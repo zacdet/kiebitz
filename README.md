@@ -23,6 +23,18 @@ What you solve stays in your browser, in a database called `freibauer`. The page
 
 `src/progress/index.ts` says where progress is kept. Any other place has to pass the checks in `src/progress/storage.checks.ts` as well.
 
+## Website
+
+The website works without the internet. On the first visit the browser saves everything that belongs to the app, and as soon as all of it is there, the start page says “Ready offline”. Nobody has to keep a list for that: `scripts/service-worker.ts` takes every file the build has. A new version is loaded in the background and is there on the next visit. A page that is open stays as it is, so nobody is thrown out of a puzzle.
+
+This is the work of `sw.js`, which stays with everyone who has been on the website. Browsers look for a newer one at the same address. So that address must never change, and a mistake in there is repaired by publishing a correct one. `pnpm dev` does without it. To try it out, run `pnpm build` and `pnpm exec vite preview --port 4180`. The browser then keeps the app at that address too, so choose a port no other project needs.
+
+### Deployment
+
+The workflow `deploy.yml` publishes every merge into `main` on GitHub Pages once all checks have passed. It can also be started by hand. Only its job `deploy` puts anything online, so a green job `build` alone does not mean that the website is up to date. On pull requests, and as long as this repository is private, `deploy` is skipped.
+
+`version.json` on the website names the commit that is online, and no browser saves it. Which version somebody is using stands at the end of the page of sources.
+
 ## Checks
 
 | Command      | What it checks                                                       |
