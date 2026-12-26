@@ -5,6 +5,7 @@ import { makeBoardFen, parseFen } from 'chessops/fen';
 import { parseUci } from 'chessops/util';
 import type { Pack } from '../src/exercise/puzzle';
 import { openBoard } from './support/board';
+import { blockStorage } from './support/progress';
 import { openPuzzle } from './support/puzzle';
 
 /** The fork, move by move. The opponent has already made the first move. */
@@ -182,6 +183,32 @@ for (const viewport of [
       await expect(status).toHaveText('Nicht gelöst');
       await fits(page, ['Freibauer', 'Nächste Aufgabe', 'Zum Anfang', 'Brett drehen']);
       expect(await flip.boundingBox()).toEqual(before);
+    });
+
+    test('if a result cannot be kept, the player sees it, and nothing moves', async ({ page }) => {
+      await page.addInitScript(blockStorage);
+      const board = await openPuzzle(page, 'fork', 'twoMates');
+      await board.shows(fork[0]);
+      const places = async () => [
+        await page.locator('cg-board').boundingBox(),
+        await page.getByRole('button', { name: /Brett drehen|Flip board/ }).boundingBox(),
+      ];
+      const before = await places();
+      const warns = async (text: string) => {
+        const warning = page.getByRole('alert');
+        await expect(warning).toHaveText(text);
+        await expect(warning).toBeInViewport({ ratio: 1 });
+        // Nothing has moved, and nobody had to scroll.
+        expect(await places()).toEqual(before);
+      };
+
+      await board.drag('f4', 'h5');
+      await warns('Nicht gespeichert');
+      await page.getByRole('button', { name: 'English' }).click();
+      await warns('Not saved');
+      await page.getByRole('button', { name: 'Next puzzle' }).click();
+      await expect(page.getByRole('status')).toHaveText('Find the best move for White');
+      await warns('Not saved');
     });
   });
 }

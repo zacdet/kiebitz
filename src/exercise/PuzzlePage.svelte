@@ -15,21 +15,30 @@
 
   let loading = $state.raw(load());
   let current = $state(0);
+  /** It stays until everything is kept, whichever puzzle is on the board by then. */
+  let notKept = $state(progress.notKept);
 
-  function record(puzzle: Puzzle, result: Pick<Result, 'solved' | 'duration'>): Promise<void> {
+  /** Nobody waits for this. The player goes on while it is written. */
+  async function record(puzzle: Puzzle, result: Pick<Result, 'solved' | 'duration'>) {
     const { id, rating, deviation } = puzzle;
-    return progress.record({
+    await progress.record({
       kind: 'free',
       puzzle: { id, rating, deviation, area: area(puzzle) },
       ...result,
     });
+    notKept = progress.notKept;
   }
 </script>
 
 {#await loading then puzzles}
   {#key current}
     {const puzzle = $derived(puzzles[current % puzzles.length]!)}
-    <PuzzleBoard {puzzle} onresult={(result) => record(puzzle, result)} onnext={() => current++} />
+    <PuzzleBoard
+      {puzzle}
+      {notKept}
+      onresult={(result) => record(puzzle, result)}
+      onnext={() => current++}
+    />
   {/key}
 {:catch}
   <p role="alert">{t.notLoaded}</p>

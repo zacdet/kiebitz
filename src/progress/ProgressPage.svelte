@@ -8,7 +8,7 @@
 
   const t = $derived(texts({ de, en }));
 
-  let numbers: Solved;
+  let numbers: Solved | undefined;
   let feedback = $state.raw<{ added: number } | { failed: Flaw | 'error' }>();
 
   const message = $derived.by(() => {
@@ -25,7 +25,8 @@
     } catch {
       feedback = { failed: 'error' };
     }
-    await numbers.refresh();
+    // The player may have left the page meanwhile.
+    await numbers?.refresh();
   }
 </script>
 

@@ -14,12 +14,13 @@
   interface Props {
     /** It never changes: another puzzle needs another board. */
     puzzle: Puzzle;
-    /** Keeps the result. If that fails, the player is told. */
-    onresult: (result: Pick<Result, 'solved' | 'duration'>) => Promise<void>;
+    /** Whether there are results that could not be kept so far, from this puzzle or another. */
+    notKept: boolean;
+    onresult: (result: Pick<Result, 'solved' | 'duration'>) => void;
     onnext: () => void;
   }
 
-  let { puzzle, onresult, onnext }: Props = $props();
+  let { puzzle, notKept, onresult, onnext }: Props = $props();
 
   /** How long the board waits before it goes on by itself, in milliseconds. */
   const pauses: Partial<Record<Attempt['phase'], number>> = {
@@ -51,7 +52,6 @@
 
   /** When it became the player's turn for the first time. */
   let begin: number | undefined;
-  let notKept = $state(false);
 
   $effect(() => {
     if (attempt.phase === 'player') begin ??= performance.now();
@@ -61,9 +61,7 @@
     const { solved } = attempt;
     attempt = attempt.play(move);
     if (solved === undefined && attempt.solved !== undefined) {
-      const duration = Math.round(performance.now() - begin!);
-      // The player goes on meanwhile.
-      onresult({ solved: attempt.solved, duration }).catch(() => (notKept = true));
+      onresult({ solved: attempt.solved, duration: Math.round(performance.now() - begin!) });
     }
   }
 

@@ -11,12 +11,26 @@ export async function save(page: Page): Promise<{ name: string; content: string 
 
 /** Reads a file in on the page for progress, as the player does. */
 export async function readIn(page: Page, content: string): Promise<void> {
+  const pick = await openDialog(page);
+  await pick(content);
+}
+
+/** Opens the dialog for reading a file in. What it returns picks a file with this content. */
+export async function openDialog(page: Page): Promise<(content: string) => Promise<void>> {
   const dialog = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Read in a file' }).click();
-  const file = {
-    name: 'progress.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(content),
+  const chooser = await dialog;
+  return (content) =>
+    chooser.setFiles({
+      name: 'progress.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(content),
+    });
+}
+
+/** Runs in the page: from now on, the browser refuses to keep or to read anything. */
+export function blockStorage(): void {
+  IDBFactory.prototype.open = () => {
+    throw new DOMException('The storage is blocked', 'SecurityError');
   };
-  await (await dialog).setFiles(file);
 }

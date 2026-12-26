@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Result } from '../src/progress/result';
-import { readIn, save } from './support/progress';
+import { firstFile } from '../src/progress/storage.checks';
+import type { ScreenBoard } from './support/board';
+import { blockStorage, openDialog, readIn, save } from './support/progress';
 import { openPuzzle } from './support/puzzle';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -135,54 +137,33 @@ test('a file that cannot be read in changes nothing and says why', async ({ page
   }
 });
 
-test('whoever picks no file after all can go on', async ({ page }) => {
+test('whoever picks no file after all can still pick one later', async ({ page }) => {
   await page.goto('./#progress');
-  const dialog = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Read in a file' }).click();
-  await dialog;
+  await openDialog(page);
   // Playwright cannot close the dialog, so this says what the browser would say.
   const input = page.locator('input[type=file]');
   await input.dispatchEvent('cancel');
   await expect(input).toHaveCount(0);
   await expect(page.getByRole('status')).toBeEmpty();
+  await readIn(page, firstFile);
+  await expect(page.getByRole('status')).toHaveText('New results: 5');
 });
 
-for (const viewport of [
-  { width: 360, height: 640 },
-  { width: 1280, height: 720 },
-]) {
-  test.describe(`on a screen of ${viewport.width} x ${viewport.height} pixels`, () => {
-    test.use({ viewport });
-
-    test('where nothing can be kept, the player sees it beside the result', async ({ page }) => {
-      await page.addInitScript(blockStorage);
-      const board = await openPuzzle(page, 'fork', 'twoMates');
-      await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
-      const places = async () => [
-        await page.locator('cg-board').boundingBox(),
-        await page.getByRole('button', { name: /Flip board|Brett drehen/ }).boundingBox(),
-      ];
-      const before = await places();
-      await board.drag('f4', 'h5');
-
-      const warning = page.getByRole('alert');
-      for (const [text, otherLanguage] of [
-        ['Not saved', 'Deutsch'],
-        ['Nicht gespeichert', 'English'],
-      ] as const) {
-        await expect(warning).toHaveText(text);
-        await expect(warning).toBeInViewport({ ratio: 1 });
-        // Nothing has moved, and nobody had to scroll.
-        expect(await places()).toEqual(before);
-        await page.getByRole('button', { name: otherLanguage }).click();
-      }
-
-      await page.getByRole('button', { name: 'Next puzzle' }).click();
-      await expect(page.getByRole('status')).toHaveText('Find the best move for White');
-      await expect(warning).toBeHidden();
-    });
-  });
-}
+test('a file is read in even if the player has left the page meanwhile', async ({ page }) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  await page.goto('./#progress');
+  const pick = await openDialog(page);
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await expect(page.getByRole('link', { name: 'Sources' })).toBeVisible();
+  await pick(firstFile);
+  await expect(async () => {
+    // A dialog that closes gives the window its focus back.
+    await page.evaluate(() => dispatchEvent(new Event('focus')));
+    await expect(page.getByText('In total: 4')).toBeVisible({ timeout: 100 });
+  }).toPass();
+  expect(errors).toEqual([]);
+});
 
 test('where nothing can be kept, the player can still solve puzzles', async ({ page }) => {
   const errors: Error[] = [];
@@ -194,6 +175,29 @@ test('where nothing can be kept, the player can still solve puzzles', async ({ p
   await page.getByRole('button', { name: 'Save as a file' }).click();
   await expect(page.getByRole('status')).toContainText('That did not work');
   expect(errors).toEqual([]);
+});
+
+test('what could not be kept is kept as soon as possible, and only then the warning goes', async ({
+  page,
+}) => {
+  const board = await openPuzzle(page, 'twoMates');
+  const open = await page.evaluateHandle(() => IDBFactory.prototype.open);
+  await page.evaluate(blockStorage);
+  await solveOn(board, page);
+  const warning = page.getByRole('alert');
+  await expect(warning).toHaveText('Not saved');
+
+  // A look at the start page does not change that.
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await shows(page, { today: '–', total: '–' });
+  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await expect(warning).toHaveText('Not saved');
+
+  await page.evaluate((open) => void (IDBFactory.prototype.open = open), open);
+  await solveOn(board, page);
+  await expect(warning).toBeHidden();
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await shows(page, { today: 2, total: 2 });
 });
 
 test('numbers that can no longer be read are not shown any more', async ({ page }) => {
@@ -234,16 +238,13 @@ test('what other websites keep under the same address stays as it is', async ({ 
   expect(kept).toEqual({ other: 'theirs', theirs: ['theirs'], databases: ['freibauer', 'other'] });
 });
 
-/** Runs in the page: from now on, the browser refuses to keep or to read anything. */
-function blockStorage(): void {
-  IDBFactory.prototype.open = () => {
-    throw new DOMException('The storage is blocked', 'SecurityError');
-  };
-}
-
 /** Opens a puzzle and solves it. */
 async function solve(page: Page): Promise<void> {
-  const board = await openPuzzle(page, 'twoMates');
+  await solveOn(await openPuzzle(page, 'twoMates'), page);
+}
+
+/** Solves the puzzle "twoMates", which is on the board already. */
+async function solveOn(board: ScreenBoard, page: Page): Promise<void> {
   await board.shows('7r/1pR2pb1/pP1k4/P2Pp1p1/4P1q1/4Q3/6Br/R5K1');
   await board.drag('e3', 'c5');
   await expect(page.getByRole('status')).toHaveText('Solved');
