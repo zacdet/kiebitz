@@ -104,6 +104,25 @@ test('a strategy puzzle only has a theme, whatever there is to see', () => {
   expect(explain(fork, 'other', 'kingSafety')).toEqual({ theme: 'kingSafety' });
 });
 
+// These are all the themes that the collection of strategy puzzles knows.
+test.each([
+  'initiative',
+  'development',
+  'endgameTechnique',
+  'space',
+  'trading',
+  'prophylaxis',
+  'coordination',
+  'exploitingWeakness',
+  'kingSafety',
+  'restriction',
+  'fixingStructure',
+  'centreControl',
+  'other',
+])('a puzzle about %s is about strategy', (theme) => {
+  expect(explain(fork, theme)).toEqual({ theme });
+});
+
 test('any other puzzle also says what its solution brings', () => {
   expect(explain(fork, 'short')).toMatchObject({ gain: 'material', motif: { kind: 'fork' } });
 });

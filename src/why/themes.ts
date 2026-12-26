@@ -1,16 +1,16 @@
 /** What strategy puzzles are about. */
 const strategyThemes = [
-  'gainingSpace',
-  'controllingTheCentre',
-  'pieceDevelopment',
+  'space',
+  'centreControl',
+  'development',
   'initiative',
-  'pieceCoordination',
-  'restrictingOpponentsPieces',
+  'coordination',
+  'restriction',
   'prophylaxis',
   'trading',
-  'fixingThePawnStructure',
+  'fixingStructure',
   'kingSafety',
-  'exploitingAWeakness',
+  'exploitingWeakness',
   'endgameTechnique',
   'other',
 ] as const;
