@@ -1,0 +1,162 @@
+<script lang="ts">
+  import { Chessground } from '@lichess-org/chessground';
+  import type { Api } from '@lichess-org/chessground/api';
+  import type { Chess } from 'chessops/chess';
+  import { chessgroundDests, chessgroundMove } from 'chessops/compat';
+  import { makeBoardFen } from 'chessops/fen';
+  import { SquareSet } from 'chessops/squareSet';
+  import type { Color, NormalMove, Role, SquareName } from 'chessops/types';
+  import { parseSquare } from 'chessops/util';
+  import { tick, untrack } from 'svelte';
+  import '@lichess-org/chessground/assets/chessground.base.css';
+  import '@lichess-org/chessground/assets/chessground.brown.css';
+  import '@lichess-org/chessground/assets/chessground.cburnett.css';
+  import { toShape, type Mark } from './marks';
+  import Promotion from './Promotion.svelte';
+
+  interface Props {
+    position: Chess;
+    /** The move that led to the position. */
+    lastMove?: NormalMove | undefined;
+    /** The side at the bottom. */
+    orientation?: Color;
+    /** Whether the player may move the pieces. Drawing is always possible. */
+    canMove?: boolean;
+    /** What the program shows. The player's own drawings are separate. */
+    marks?: Mark[];
+    /** The player made a move. It stays on the board only if `position` follows. */
+    onmove: (move: NormalMove) => void;
+  }
+
+  let {
+    position,
+    lastMove,
+    orientation = 'white',
+    canMove = true,
+    marks = [],
+    onmove,
+  }: Props = $props();
+
+  let ground: Api;
+
+  /** A pawn that has reached the last rank and waits for the player to choose a piece. */
+  let promoting = $state.raw<NormalMove>();
+
+  $effect(showPosition);
+
+  // Apart from the position, because setting that clears what the player has drawn.
+  $effect(() => {
+    ground.set({ orientation, movable: { color: canMove ? position.turn : undefined } });
+    if (!canMove) putBack();
+  });
+
+  $effect(() => {
+    ground.setAutoShapes(marks.map(toShape));
+  });
+
+  function mount(element: HTMLElement) {
+    // It starts out in its position. Otherwise the pieces would have to move there.
+    ground = untrack(() =>
+      Chessground(element, {
+        fen: makeBoardFen(position.board),
+        orientation,
+        movable: { free: false, events: { after: moved } },
+        premovable: { enabled: false },
+        addDimensionsCssVarsTo: element.parentElement!,
+      }),
+    );
+    return () => ground.destroy();
+  }
+
+  function showPosition() {
+    promoting = undefined;
+    ground.set({
+      fen: makeBoardFen(position.board),
+      turnColor: position.turn,
+      check: position.isCheck(),
+      lastMove: lastMove && chessgroundMove(lastMove),
+      movable: { dests: chessgroundDests(position) },
+    });
+  }
+
+  /** Puts back the piece that the player is about to move. */
+  function putBack() {
+    ground.cancelMove();
+    if (untrack(() => promoting)) showPosition();
+  }
+
+  function moved(from: string, to: string) {
+    const move = { from: parseSquare(from as SquareName), to: parseSquare(to as SquareName) };
+    if (position.board.pawn.has(move.from) && SquareSet.backranks().has(move.to)) promoting = move;
+    else void report(move);
+  }
+
+  function promote(role: Role) {
+    if (promoting) void report({ ...promoting, promotion: role });
+  }
+
+  async function report(move: NormalMove) {
+    onmove(move);
+    await tick();
+    // If the position did not follow, the piece goes back.
+    showPosition();
+  }
+</script>
+
+<div class="frame">
+  <div class="board" {@attach mount}></div>
+  {#if promoting}
+    <Promotion
+      square={promoting.to}
+      color={position.turn}
+      {orientation}
+      onchoose={promote}
+      oncancel={showPosition}
+    />
+  {/if}
+</div>
+
+<style>
+  .frame {
+    position: relative;
+  }
+
+  .board {
+    aspect-ratio: 1;
+    container-type: inline-size;
+  }
+
+  /* The brown of Lichess. The board package comes with a greyer one. */
+  .board :global(cg-board) {
+    background: url('./squares.svg') 0 0 / 25% 25%;
+  }
+
+  /* The coordinates go into the corners of the squares along the right and the lower edge. */
+  .board :global(coords) {
+    font:
+      600 clamp(0.5625rem, 2cqw, 0.8125rem) / 1.4 system-ui,
+      sans-serif;
+    opacity: 1;
+  }
+
+  .board :global(coords.ranks) {
+    inset: 0 0.2em auto auto;
+    width: auto;
+  }
+
+  .board :global(coords.files) {
+    inset: auto auto 0 0;
+    height: auto;
+    text-align: left;
+    text-transform: none;
+  }
+
+  .board :global(coords coord) {
+    flex: 1 1 0;
+    transform: none;
+  }
+
+  .board :global(coords.files coord) {
+    padding-left: 0.3em;
+  }
+</style>

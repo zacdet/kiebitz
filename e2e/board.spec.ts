@@ -1,0 +1,194 @@
+import { expect, test } from '@playwright/test';
+import { openBoard, START } from './support/board';
+
+test('opens with a board in the start position', async ({ page }) => {
+  await openBoard(page);
+  await expect(page.getByRole('heading', { name: 'Freibauer' })).toBeVisible();
+});
+
+test('plays moves by dragging, White and Black in turn', async ({ page }) => {
+  const board = await openBoard(page);
+  await board.drag('e2', 'e4');
+  await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
+  await board.drag('d2', 'd4');
+  await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
+  await board.drag('e7', 'e5');
+  await board.shows('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR');
+});
+
+test('plays moves by clicking a piece and one of the squares marked for it', async ({ page }) => {
+  const board = await openBoard(page);
+  await board.click('g1');
+  expect(await board.highlights('move-dest')).toEqual(['f3', 'h3']);
+  await board.click('f3');
+  await board.shows('rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R');
+  expect(await board.highlights('move-dest')).toEqual([]);
+});
+
+test('a move against the rules springs back', async ({ page }) => {
+  const board = await openBoard(page);
+  await board.drag('e2', 'e5');
+  await board.shows(START);
+  await board.drag('e2', 'e4');
+  await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
+});
+
+test('marks the last move and the king in check', async ({ page }) => {
+  const board = await openBoard(page);
+  await board.drag('e2', 'e4');
+  await board.drag('d7', 'd5');
+  expect(await board.highlights('last-move')).toEqual(['d5', 'd7']);
+  expect(await board.highlights('check')).toEqual([]);
+  await board.drag('f1', 'b5');
+  expect(await board.highlights('last-move')).toEqual(['b5', 'f1']);
+  expect(await board.highlights('check')).toEqual(['e8']);
+});
+
+test('goes through the line with the arrow keys', async ({ page }) => {
+  const board = await openBoard(page);
+  await board.drag('e2', 'e4');
+  await board.drag('e7', 'e5');
+  await board.drag('g1', 'f3');
+  const last = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R';
+  await board.shows(last);
+
+  await page.keyboard.press('ArrowLeft');
+  await board.shows('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR');
+  expect(await board.highlights('last-move')).toEqual(['e5', 'e7']);
+  await page.keyboard.press('ArrowRight');
+  await board.shows(last);
+  await page.keyboard.press('ArrowUp');
+  await board.shows(START);
+  expect(await board.highlights('last-move')).toEqual([]);
+  await page.keyboard.press('ArrowDown');
+  await board.shows(last);
+});
+
+test('goes through the line with buttons that rest where there is nothing more', async ({
+  page,
+}) => {
+  const board = await openBoard(page);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await expect(button('Back')).toBeDisabled();
+  await expect(button('Forward')).toBeDisabled();
+  await board.drag('e2', 'e4');
+  await board.drag('e7', 'e5');
+
+  await button('Back').click();
+  await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
+  await button('Forward').click();
+  await board.shows('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR');
+  await expect(button('Forward')).toBeDisabled();
+  await button('To the start').click();
+  await board.shows(START);
+  await expect(button('To the start')).toBeDisabled();
+  await button('To the end').click();
+  await board.shows('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR');
+  await expect(button('To the end')).toBeDisabled();
+
+  await page.keyboard.press('ArrowLeft');
+  await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
+});
+
+test('another move from an earlier position replaces the rest of the line', async ({ page }) => {
+  const board = await openBoard(page);
+  await board.drag('e2', 'e4');
+  await board.drag('e7', 'e5');
+  await page.keyboard.press('ArrowUp');
+  await board.shows(START);
+  await board.drag('d2', 'd4');
+  await page.keyboard.press('ArrowDown');
+  await board.shows('rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR');
+});
+
+test('turns the board and still plays from the other side', async ({ page }) => {
+  const board = await openBoard(page);
+  await board.flip();
+  await board.shows(START);
+  await board.drag('e2', 'e4');
+  await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
+  await board.flip();
+  await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
+});
+
+test('castles and takes en passant', async ({ page }) => {
+  const board = await openBoard(page);
+  await board.play('e2e4 g8f6 e4e5 d7d5 e5d6');
+  await board.shows('rnbqkb1r/ppp1pppp/3P1n2/8/8/8/PPPP1PPP/RNBQKBNR');
+  await board.play('e7d6 g1f3 f8e7 f1e2 e8g8');
+  await board.shows('rnbq1rk1/ppp1bppp/3p1n2/8/8/5N2/PPPPBPPP/RNBQK2R');
+  expect(await board.highlights('last-move')).toEqual(['e8', 'g8']);
+});
+
+test.describe('a pawn on the last rank', () => {
+  const pawnOnA7 = 'a2a4 b7b5 a4b5 a7a6 b5a6 g8f6 a6a7 f6g8';
+  const beforePromotion = 'rnbqkbnr/P1pppppp/8/8/8/8/1PPPPPPP/RNBQKBNR';
+
+  test('becomes the piece the player chooses', async ({ page }) => {
+    const board = await openBoard(page);
+    await board.play(pawnOnA7);
+    await board.drag('a7', 'b8');
+    await page.getByRole('button', { name: 'Knight' }).click();
+    await board.shows('rNbqkbnr/2pppppp/8/8/8/8/1PPPPPPP/RNBQKBNR');
+  });
+
+  test('goes back when no piece is chosen', async ({ page }) => {
+    const board = await openBoard(page);
+    await board.play(pawnOnA7);
+    await board.drag('a7', 'b8');
+    await expect(page.getByRole('button', { name: 'Queen' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await board.shows(beforePromotion);
+    await board.drag('a7', 'b8');
+    await expect(page.getByRole('button', { name: 'Queen' })).toBeVisible();
+    await board.click('e4');
+    await board.shows(beforePromotion);
+    await expect(page.getByRole('button', { name: 'Queen' })).toBeHidden();
+  });
+
+  test('offers the pieces where the pawn stands, whichever way round the board is', async ({
+    page,
+  }) => {
+    // Leaves 580 pixels for the board, which cannot be divided into eight equal squares.
+    await page.setViewportSize({ width: 1000, height: 700 });
+    const board = await openBoard(page);
+    await board.play(pawnOnA7);
+    const offered = async () => {
+      await board.drag('a7', 'b8');
+      return Promise.all(
+        ['Queen', 'Knight', 'Rook', 'Bishop'].map(async (name) => {
+          const box = (await page.getByRole('button', { name }).boundingBox())!;
+          return [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+        }),
+      );
+    };
+    const squares = () =>
+      Promise.all(
+        ['b8', 'b7', 'b6', 'b5'].map(async (square) => {
+          const { x, y } = await board.point(square);
+          return [Math.round(x), Math.round(y)];
+        }),
+      );
+    expect(await offered()).toEqual(await squares());
+    await page.keyboard.press('Escape');
+    await board.flip();
+    expect(await offered()).toEqual(await squares());
+  });
+});
+
+test('says whose turn it is and how the game ended', async ({ page }) => {
+  const board = await openBoard(page);
+  const status = page.getByRole('status');
+  await expect(status).toHaveText('White to move');
+  await board.play('f2f3');
+  await expect(status).toHaveText('Black to move');
+  await board.play('e7e5 g2g4 d8h4');
+  await expect(status).toHaveText('Checkmate');
+
+  // Sam Loyd's shortest stalemate
+  await page.keyboard.press('ArrowUp');
+  await board.shows(START);
+  await board.play('e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6');
+  await board.play('c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6 c8e6');
+  await expect(status).toHaveText('Stalemate');
+});

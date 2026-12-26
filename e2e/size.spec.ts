@@ -1,0 +1,51 @@
+import { randomBytes } from 'node:crypto';
+import { basename } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { expect, test, type Page } from '@playwright/test';
+
+/** How many bytes of JavaScript the start page may load, packed with gzip. */
+const LIMIT = 150_000;
+
+test('the start page stays within its limit of JavaScript', async ({ page }) => {
+  const scripts = await scriptsLoadedBy(page, './');
+  for (const { name, size } of scripts) console.log(`${kilobytes(size)}  ${name}`);
+  console.log(`${kilobytes(sum(scripts))}  of ${LIMIT / 1000} kB`);
+  expect(scripts).not.toEqual([]);
+  expect(sum(scripts)).toBeLessThanOrEqual(LIMIT);
+});
+
+test('scripts that are loaded later count as well', async ({ page }) => {
+  const files: Record<string, { contentType: string; body: string }> = {
+    'page.html': {
+      contentType: 'text/html',
+      body: `<script type="module">setTimeout(() => import('./later.js'), 100)</script>`,
+    },
+    'later.js': {
+      contentType: 'text/javascript',
+      // Random bytes cannot be packed, only the base64 around them.
+      body: `// ${randomBytes(LIMIT).toString('base64')}`,
+    },
+  };
+  await page.route('**/oversized/*', (route) =>
+    route.fulfill(files[basename(new URL(route.request().url()).pathname)]!),
+  );
+  expect(sum(await scriptsLoadedBy(page, './oversized/page.html'))).toBeGreaterThan(LIMIT);
+});
+
+type Script = { name: string; size: number };
+
+/** Opens a page and waits until it loads nothing more. */
+async function scriptsLoadedBy(page: Page, address: string): Promise<Script[]> {
+  const scripts: Promise<Script>[] = [];
+  page.on('response', (response) => {
+    if (!response.headers()['content-type']?.includes('javascript')) return;
+    const name = basename(new URL(response.url()).pathname);
+    scripts.push(response.body().then((body) => ({ name, size: gzipSync(body).length })));
+  });
+  await page.goto(address, { waitUntil: 'networkidle' });
+  return Promise.all(scripts);
+}
+
+const sum = (scripts: Script[]) => scripts.reduce((total, { size }) => total + size, 0);
+
+const kilobytes = (bytes: number) => `${(bytes / 1000).toFixed(1).padStart(7)} kB`;

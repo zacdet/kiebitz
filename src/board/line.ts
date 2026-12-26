@@ -1,0 +1,71 @@
+import { Chess, normalizeMove } from 'chessops/chess';
+import type { NormalMove } from 'chessops/types';
+import { moveEquals } from 'chessops/util';
+
+/** A line of moves and the point in it that is on the board. Lines never change; every step makes a new one. */
+export class Line {
+  private constructor(
+    private readonly positions: readonly Chess[],
+    private readonly moves: readonly NormalMove[],
+    /** How many of the moves are on the board. */
+    private readonly ply: number,
+  ) {}
+
+  static fromStart(): Line {
+    return Line.from(Chess.default());
+  }
+
+  static from(position: Chess): Line {
+    return new Line([position.clone()], [], 0);
+  }
+
+  /** The position on the board. It belongs to the line: clone it before playing on it. */
+  get position(): Chess {
+    return this.positions[this.ply]!;
+  }
+
+  /** The move that led to the position on the board. */
+  get lastMove(): NormalMove | undefined {
+    return this.moves[this.ply - 1];
+  }
+
+  /**
+   * The line with this move played. The move that comes next anyway is a step forward, any other
+   * replaces the rest of the line. A move against the rules changes nothing.
+   */
+  play(move: NormalMove): Line {
+    if (!this.position.isLegal(move)) return this;
+    // Castling can be entered in two ways. Stored in one, it can be compared.
+    const played = normalizeMove(this.position, move) as NormalMove;
+    const upcoming = this.moves[this.ply];
+    if (upcoming && moveEquals(upcoming, played)) return this.forward();
+    const next = this.position.clone();
+    next.play(played);
+    return new Line(
+      [...this.positions.slice(0, this.ply + 1), next],
+      [...this.moves.slice(0, this.ply), played],
+      this.ply + 1,
+    );
+  }
+
+  first(): Line {
+    return this.at(0);
+  }
+
+  back(): Line {
+    return this.at(this.ply - 1);
+  }
+
+  forward(): Line {
+    return this.at(this.ply + 1);
+  }
+
+  last(): Line {
+    return this.at(this.moves.length);
+  }
+
+  private at(ply: number): Line {
+    if (ply < 0 || ply > this.moves.length || ply === this.ply) return this;
+    return new Line(this.positions, this.moves, ply);
+  }
+}

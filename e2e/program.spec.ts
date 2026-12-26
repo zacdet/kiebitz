@@ -1,0 +1,81 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { SquareName } from 'chessops/types';
+import { parseSquare } from 'chessops/util';
+import type { Mark } from '../src/board/marks';
+import { ScreenBoard, START } from './support/board';
+
+test('a board opens in its position, no piece has to move there', async ({ page }) => {
+  // While the clock stands still, nothing on the board can move.
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+  await openSteeredBoard(page, '6k1/5ppp/8/8/8/8/5PPP/3R2K1');
+});
+
+test('locking the board puts back what the player has not finished', async ({ page }) => {
+  const pieces = '7k/P7/8/8/8/8/8/7K';
+  const board = await openSteeredBoard(page, pieces);
+  await board.click('h1');
+  expect(await board.highlights('move-dest')).toEqual(['g1', 'g2', 'h2']);
+  await steer(page, { canMove: false });
+  expect(await board.highlights('move-dest')).toEqual([]);
+
+  await steer(page, { canMove: true });
+  await board.drag('a7', 'a8');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await steer(page, { canMove: false });
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await board.shows(pieces);
+});
+
+test('a locked board takes no moves, but drawings', async ({ page }) => {
+  const board = await openSteeredBoard(page);
+  await steer(page, { canMove: false });
+  await board.click('e2');
+  expect(await board.highlights('move-dest')).toEqual([]);
+  await board.drag('e2', 'e4');
+  await board.shows(START);
+  await board.click('g5', 'right');
+  expect(await board.drawings()).toEqual(['g5']);
+
+  await steer(page, { canMove: true });
+  expect(await board.drawings()).toEqual(['g5']);
+  await board.drag('e2', 'e4');
+  await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
+});
+
+test('marks of the program and drawings of the player leave each other alone', async ({ page }) => {
+  const board = await openSteeredBoard(page);
+  await board.click('a5', 'right');
+  await steer(page, {
+    marks: [
+      { kind: 'arrow', from: square('g1'), to: square('f3') },
+      { kind: 'circle', square: square('d4') },
+      { kind: 'right', square: square('e4') },
+      { kind: 'wrong', square: square('h7') },
+    ],
+  });
+  expect(await board.drawings()).toEqual(['a5', 'd4', 'e4✓', 'g1f3', 'h7✗']);
+
+  await board.click('b5');
+  expect(await board.drawings()).toEqual(['d4', 'e4✓', 'g1f3', 'h7✗']);
+
+  await steer(page, { marks: [] });
+  expect(await board.drawings()).toEqual([]);
+});
+
+const square = (name: SquareName) => parseSquare(name);
+
+/** Opens the page on which the tests take the part of the program. */
+async function openSteeredBoard(page: Page, pieces = START): Promise<ScreenBoard> {
+  const position = new URLSearchParams({ fen: `${pieces} w - - 0 1` });
+  await page.goto(`./e2e/pages/board.html?${position}`);
+  const board = new ScreenBoard(page);
+  await board.shows(pieces);
+  return board;
+}
+
+async function steer(page: Page, program: { canMove?: boolean; marks?: Mark[] }): Promise<void> {
+  await page.evaluate((changes) => {
+    Object.assign((window as unknown as { program: object }).program, changes);
+  }, program);
+}
