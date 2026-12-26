@@ -232,7 +232,7 @@ const discoveredAttack: Rule = (key) => {
     if (target === undefined) return [];
     if (!after.board.king.has(target)) {
       const result = threatens(after, by, target) && outcome(key, { by: [by], targets: [target] });
-      if (!result) return [];
+      if (!result || !result.falls.includes(target)) return [];
       return [
         {
           marks: [arrow(by, target), circle(target)],

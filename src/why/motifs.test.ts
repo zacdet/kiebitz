@@ -509,6 +509,12 @@ noMarks('discoveredAttack', [
     moves: 'b1d2 g6d3 a7a8 c8d7 a8a6 d3a6',
     side: 'black',
   },
+  {
+    name: 'I3Yav, the queen takes the rook that attacks, and falls instead of the knight',
+    fen: '4r1k1/pp3q2/2p1n1pQ/2P5/1Pb1N2P/P4p2/6P1/R3K2R w KQ - 0 28',
+    moves: 'g2f3 f7f3 h6g6 e6g7 g6e8 g7e8',
+    side: 'black',
+  },
 ]);
 
 marks('pin', [
