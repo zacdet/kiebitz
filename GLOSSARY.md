@@ -1,0 +1,105 @@
+# Freibauer
+
+A chess trainer that works offline, finds out where you stand, hands you the one round to do next and shows why a wrong move was wrong. *Freibauer* is German for passed pawn. Words in brackets are the German terms used in the interface and in the tickets.
+
+## Language
+
+### Practising
+
+**Puzzle** (Aufgabe):
+A single position with a known solution.
+_Avoid_: Problem, task
+
+**Exercise** (Übung):
+One of the 23 themes a player can practise on purpose. Belongs to exactly one area.
+_Avoid_: Lesson, course
+
+**Demo** (Vormachen):
+The short example the board plays before an exercise.
+_Avoid_: Tutorial, lesson
+
+**Placement test** (Test):
+The 20 adaptive puzzles a new player starts with.
+_Avoid_: Onboarding, exam
+
+**Mixed round** (gemischte Runde):
+Ten puzzles given without naming their theme.
+_Avoid_: Random puzzles, set
+
+**Round** (Runde):
+What a player does in one go: the placement test, a mixed round or an exercise.
+_Avoid_: Session, lesson
+
+**Suggestion** (Vorschlag):
+The single next round the start page offers, and why.
+_Avoid_: Recommendation, plan
+
+### Learning from mistakes
+
+**Wrong move** (falscher Zug):
+A move that does not solve the puzzle. It either loses something or only misses something.
+_Avoid_: Error, blunder
+
+**Reply** (Antwort):
+The best move against a wrong move.
+_Avoid_: Refutation, punishment
+
+**Cost** (was er kostet):
+What a wrong move leads to after the reply: mate, lost material, a worse position or only a missed chance. Never an amount.
+_Avoid_: Loss, penalty
+
+**Missed chance** (verpasste Chance):
+The cost of a wrong move that leaves the player about as well off as before the opponent's last move.
+_Avoid_: Inaccuracy
+
+**Reason** (Grund):
+What makes a move wrong or a solution work, named only when it can be proven on the board.
+_Avoid_: Explanation, comment
+
+**Motif** (Motiv):
+A pattern a fixed rule can prove in a position, such as a fork or a pin.
+_Avoid_: Tactic, theme
+
+**Your mistakes** (Deine Fehler):
+The list of puzzles a player has missed and not solved since. It is not an exercise.
+_Avoid_: Review queue, history
+
+**Blunder** (Blunder):
+A move in a game that throws away a large part of the winning chances. Belongs to games, not to puzzles.
+_Avoid_: Mistake, wrong move
+
+### Assessing
+
+**Area** (Bereich):
+One of the five parts of the game a player is assessed in: tactics, calculation, strategy, endgame, opening.
+_Avoid_: Category, skill
+
+**Rating** (Wertung):
+The estimated strength at puzzles. It is not the Elo a player has in games.
+_Avoid_: Elo, score
+
+**Range** (Spanne):
+The span around a rating that contains the true strength in 19 of 20 cases.
+_Avoid_: Error, deviation
+
+**Tendency** (wahrscheinlich):
+The step before a verdict: an area is probably stronger or weaker, and may still turn out not to be.
+_Avoid_: Hint, preliminary verdict
+
+**Verdict** (Urteil):
+The word “strength” or “weakness” attached to an area once chance is an unlikely explanation.
+_Avoid_: Label, grade
+
+**Profile** (Profil):
+A player's rating, range and five areas taken together.
+_Avoid_: Dashboard, statistics
+
+### Keeping
+
+**Result** (Ergebnis):
+What happened in one attempt at one puzzle. Never changes once recorded.
+_Avoid_: Event, log entry
+
+**Progress** (Fortschritt):
+All results of a player, from every device.
+_Avoid_: Save game, history
