@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { Result } from '../src/progress/result';
 import { readIn, save } from './support/progress';
 import { openPuzzle } from './support/puzzle';
+
+// This is not about how the board looks, and WebKit takes much longer to draw a large one.
+test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 
 test('what was solved is still there after a restart, and can be saved and read in', async ({
   page,
@@ -26,35 +30,52 @@ test('what was solved is still there after a restart, and can be saved and read 
   await shows(page, { today: 1, total: 1 });
 });
 
-test('an attempt is recorded once, and what happens after it does not count', async ({ page }) => {
-  const board = await openPuzzle(page, 'fork');
+test('every attempt is recorded once, with its puzzle and the time it took', async ({ page }) => {
+  const board = await openPuzzle(page, 'fork', 'endgame');
+  const status = page.getByRole('status');
   await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
   await page.clock.fastForward('10:00');
   await board.drag('f4', 'e2');
   await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPPK/3R1R2');
   await page.clock.fastForward('10:00');
   await board.drag('e2', 'd4');
-  await expect(page.getByRole('status')).toHaveText('Not solved');
+  await expect(status).toHaveText('Not solved');
+  // It is over. What the player does now takes no more of their time.
   await page.clock.fastForward('10:00');
-  await page.goto('./#progress');
-  await shows(page, { today: 0, total: 0 });
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  board.bottom = 'white';
+  await board.shows('7k/1R6/5N2/p7/1p2P3/2p2K2/3q4/8');
+  await page.clock.fastForward('05:00');
+  await board.drag('b7', 'h7');
+  await expect(status).toHaveText('Solved');
 
-  const { results } = JSON.parse((await save(page)).content);
-  expect(results).toEqual([
+  await page.goto('./#progress');
+  await shows(page, { today: 1, total: 1 });
+  const results: Result[] = JSON.parse((await save(page)).content).results;
+  const inMinutes = results
+    .sort((a, b) => a.time - b.time)
+    .map((result) => ({ ...result, duration: Math.floor(result.duration / 60_000) }));
+  const always = {
+    version: 1,
+    id: expect.any(String),
+    device: results[0]!.device,
+    time: expect.any(Number),
+    kind: 'free',
+  };
+  expect(inMinutes).toEqual([
     {
-      version: 1,
-      id: expect.any(String),
-      device: expect.any(String),
-      time: expect.any(Number),
-      kind: 'free',
-      puzzle: { id: 'y0Utw', rating: 700, deviation: 80, area: 'tactics' },
+      ...always,
+      puzzle: { id: 'y0Utw', rating: 700, deviation: 86, area: 'tactics' },
       solved: false,
-      duration: expect.any(Number),
+      duration: 20,
+    },
+    {
+      ...always,
+      puzzle: { id: '5SYDu', rating: 900, deviation: 94, area: 'endgame' },
+      solved: true,
+      duration: 5,
     },
   ]);
-  const minutes = results[0].duration / 60_000;
-  expect(minutes).toBeGreaterThan(20);
-  expect(minutes).toBeLessThan(21);
 });
 
 test('two windows keep what is solved in both of them', async ({ page, context }) => {
@@ -64,15 +85,25 @@ test('two windows keep what is solved in both of them', async ({ page, context }
     await window.getByRole('link', { name: 'Freibauer' }).click();
     await shows(window, { today: 2, total: 2 });
   }
+});
 
-  // Whoever returns to a window finds what has happened meanwhile, in the other one as well.
-  await other.getByRole('link', { name: 'Solve a puzzle' }).click();
-  await solve(other);
-  await returnTo(page);
-  await shows(page, { today: 3, total: 3 });
+test('whoever returns to a window finds what was solved in the other one', async ({
+  page,
+  context,
+}) => {
+  await page.goto('./');
+  await shows(page, { today: 0, total: 0 });
+  await solve(await context.newPage());
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await shows(page, { today: 1, total: 1 });
+});
+
+test('on a page that stays open, a new day begins by itself', async ({ page }) => {
+  await solve(page);
+  await page.goto('./');
+  await shows(page, { today: 1, total: 1 });
   await page.clock.fastForward('24:00:00');
-  await returnTo(page);
-  await shows(page, { today: 0, total: 3 });
+  await shows(page, { today: 0, total: 1 });
 });
 
 test('a file that cannot be read in changes nothing and says why', async ({ page }) => {
@@ -157,6 +188,3 @@ const forget = (page: Page) =>
         request.onerror = request.onblocked = reject;
       }),
   );
-
-/** The window comes to the front again. */
-const returnTo = (page: Page) => page.evaluate(() => dispatchEvent(new Event('focus')));

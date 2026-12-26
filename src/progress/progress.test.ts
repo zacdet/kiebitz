@@ -2,16 +2,16 @@ import 'fake-indexeddb/auto';
 import { expect, test } from 'vitest';
 import { BrowserStorage } from './browser-storage';
 import { Progress } from './progress';
-import type { Outcome } from './result';
+import type { NewResult } from './result';
 
-const solved: Outcome = {
+const solved: NewResult = {
   kind: 'free',
   puzzle: { id: '00sHx', rating: 1760, deviation: 80, area: 'tactics' },
   solved: true,
   duration: 8123,
 };
 
-test('keeps nothing that no file could be read in with', async () => {
+test('a result that could not be read later is refused', async () => {
   const progress = new Progress(new BrowserStorage('invalid'), noDialogs);
   await expect(progress.record({ ...solved, duration: NaN })).rejects.toThrow('not a result');
   expect(await progress.results()).toEqual([]);

@@ -9,21 +9,21 @@
   const t = $derived(texts({ de, en }));
 
   let numbers: Solved;
-  let outcome = $state.raw<{ added: number } | { failed: Flaw | 'failed' }>();
+  let feedback = $state.raw<{ added: number } | { failed: Flaw | 'error' }>();
 
   const message = $derived.by(() => {
-    if (!outcome) return '';
-    if ('failed' in outcome) return t[outcome.failed];
-    return outcome.added ? `${t.added}: ${outcome.added}` : t.nothingNew;
+    if (!feedback) return '';
+    if ('failed' in feedback) return t[feedback.failed];
+    return feedback.added ? `${t.added}: ${feedback.added}` : t.nothingNew;
   });
 
   /** Shows what comes of a click. */
-  async function show(action: Promise<typeof outcome | void>) {
-    outcome = undefined;
+  async function show(action: Promise<typeof feedback | void>) {
+    feedback = undefined;
     try {
-      outcome = (await action) ?? undefined;
+      feedback = (await action) ?? undefined;
     } catch {
-      outcome = { failed: 'failed' };
+      feedback = { failed: 'error' };
     }
     await numbers.refresh();
   }
@@ -31,17 +31,12 @@
 
 <h2>{t.progress}</h2>
 <p><Solved bind:this={numbers} /></p>
-<p>{t.onlyHere}</p>
+<p>{t.explanation}</p>
 <button class="primary" onclick={() => show(progress.save())}>{t.save}</button>
 <button onclick={() => show(progress.readIn())}>{t.readIn}</button>
 <p role="status">{message}</p>
 
 <style>
-  h2 {
-    margin: 0.5rem 0 0;
-    font-size: 1.5rem;
-  }
-
   button {
     height: 2.75rem;
     padding: 0 1rem;

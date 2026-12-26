@@ -1,6 +1,6 @@
 import type { Dialogs } from './dialogs';
 import { Progress } from './progress';
-import type { Outcome, Result } from './result';
+import type { Flaw, NewResult, Result } from './result';
 import { countSolved } from './solved';
 import type { ProgressStorage } from './storage';
 
@@ -20,6 +20,18 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     const results = await before.results();
     equal(names(results), ['one', 'two']);
     equal(await start(open('here')).results(), results);
+  },
+
+  'whoever asks while a result is being recorded gets it as well': async (open) => {
+    const drawer = new Drawer();
+    const here = start(open('here'), drawer);
+    const recorded = here.record(attempt('one'), 1);
+    equal(names(await here.results()), ['one']);
+    await recorded;
+
+    void here.record(attempt('two'), 2);
+    await here.save();
+    equal(names(JSON.parse(drawer.file ?? '').results).sort(), ['one', 'two']);
   },
 
   'two windows keep what is recorded in both of them at once': async (open) => {
@@ -121,29 +133,24 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     equal(await other.results(), await one.results());
   },
 
-  'a broken file changes nothing': async (open) => {
-    const drawer = new Drawer();
-    const here = start(open('here'), drawer);
-    await here.record(attempt('one'), 1);
-    const results = await here.results();
-    for (const file of brokenFiles()) {
-      drawer.file = file;
-      equal([file, await here.readIn()], [file, { failed: 'broken' }]);
-      equal(await here.results(), results);
-    }
+  'if one of several results cannot be kept, none of them is': async (open) => {
+    const [first] = JSON.parse(firstFile).results;
+    const impossible = {
+      get id(): string {
+        throw new Error('This cannot be kept');
+      },
+    } as Result;
+    const added = await open('here')
+      .add([first, impossible])
+      .catch(() => 'refused');
+    equal(added, 'refused');
+    equal(await open('here').read(), []);
   },
 
-  'a file from a newer version changes nothing': async (open) => {
-    const drawer = new Drawer();
-    const here = start(open('here'), drawer);
-    await here.record(attempt('one'), 1);
-    const results = await here.results();
-    for (const file of newerFiles()) {
-      drawer.file = file;
-      equal([file, await here.readIn()], [file, { failed: 'newer' }]);
-      equal(await here.results(), results);
-    }
-  },
+  'a broken file changes nothing': (open) => cannotBeReadIn(open, brokenFiles(), 'broken'),
+
+  'a file from a newer version changes nothing': (open) =>
+    cannotBeReadIn(open, newerFiles(), 'newer'),
 
   'a file from the first version can still be read in': async (open) => {
     const here = start(open('here'), new Drawer(firstFile));
@@ -175,9 +182,22 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     const here = start(open('here'), drawer);
     equal(await here.results(), [first]);
     await here.save();
-    equal(JSON.parse(drawer.file ?? '').results, [first, newer]);
+    const saved = JSON.parse(drawer.file ?? '').results;
+    equal(saved.toSorted(byId), [first, newer]);
   },
 };
+
+async function cannotBeReadIn(open: Open, files: Iterable<string>, failed: Flaw): Promise<void> {
+  const drawer = new Drawer();
+  const here = start(open('here'), drawer);
+  await here.record(attempt('one'), 1);
+  const results = await here.results();
+  for (const file of files) {
+    drawer.file = file;
+    equal([file, await here.readIn()], [file, { failed }]);
+    equal(await here.results(), results);
+  }
+}
 
 /**
  * A file as the first version saves it, with one result of each kind. It is never to be changed:
@@ -248,12 +268,14 @@ class Drawer implements Dialogs {
 /** Starts the app on a device. */
 const start = (storage: ProgressStorage, drawer = new Drawer()) => new Progress(storage, drawer);
 
-const attempt = (puzzle: string, solved = true): Outcome => ({
+const attempt = (puzzle: string, solved = true): NewResult => ({
   kind: 'free',
   puzzle: { id: puzzle, rating: 1500, deviation: 80, area: 'tactics' },
   solved,
   duration: 4000,
 });
+
+const byId = (a: Result, b: Result) => (a.id < b.id ? -1 : 1);
 
 const names = (results: Result[]) => results.map(({ puzzle }) => puzzle.id);
 

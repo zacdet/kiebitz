@@ -7,14 +7,14 @@
   import de from '../i18n/de/exercise';
   import en from '../i18n/en/exercise';
   import { texts } from '../i18n/language.svelte';
+  import type { Result } from '../progress/result';
   import { Attempt } from './attempt';
   import type { Puzzle } from './puzzle';
 
   interface Props {
     /** It never changes: another puzzle needs another board. */
     puzzle: Puzzle;
-    /** The attempt is over. How long the player took is in milliseconds. */
-    onresult: (result: { solved: boolean; duration: number }) => void;
+    onresult: (result: Pick<Result, 'solved' | 'duration'>) => void;
     onnext: () => void;
   }
 
@@ -32,10 +32,6 @@
   let attempt = $state.raw(untrack(() => Attempt.at(puzzle)));
   let orientation = $state(untrack(() => attempt.player));
 
-  // On their own, because a new position clears what the player has drawn. New marks must not.
-  const position = $derived(attempt.line.position);
-  const lastMove = $derived(attempt.line.lastMove);
-
   const message = $derived.by(() => {
     if (attempt.solved === undefined) {
       return attempt.player === 'white' ? t.findForWhite : t.findForBlack;
@@ -52,7 +48,7 @@
     return () => clearInterval(timer);
   });
 
-  /** When the player was first to move. */
+  /** When it became the player's turn for the first time. */
   let begin: number | undefined;
 
   $effect(() => {
@@ -77,8 +73,8 @@
 
 <div {@attach waitForDrawings}>
   <Board
-    {position}
-    {lastMove}
+    position={attempt.line.position}
+    lastMove={attempt.line.lastMove}
     {orientation}
     canMove={attempt.canMove}
     marks={attempt.marks}

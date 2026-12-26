@@ -8,8 +8,8 @@ export type Occasion =
   | { kind: 'test' | 'mixed'; round: string }
   | { kind: 'exercise'; round: string; exercise: string };
 
-/** What there is to say about an attempt that is over. */
-export type Outcome = Occasion & {
+/** What there is to say about an attempt that is over, before it is recorded. */
+export type NewResult = Occasion & {
   /** The puzzle as it was at that time. Later it may be rated differently, or be gone. */
   puzzle: { id: string; rating: number; deviation: number; area: Area };
   solved: boolean;
@@ -22,15 +22,20 @@ export type Outcome = Occasion & {
  * are optional: the results before them do not have them. Versions of the app that do not know a
  * field keep it.
  */
-export type Result = Outcome & {
-  /** Only goes up when older versions of the app would get something wrong, as with a new kind. */
-  version: 1;
+export type Result = NewResult & {
+  version: typeof formatVersion;
   id: string;
-  /** Where it was recorded: in this browser, or in the app on that Mac. */
+  /** The id of the browser, or of the app on a Mac, where it was recorded. */
   device: string;
   /** When the attempt was over, in milliseconds since 1970. */
   time: number;
 };
+
+/**
+ * The version of results and of files with them. It only goes up when older versions of the app
+ * would get something wrong, for example with a new kind.
+ */
+export const formatVersion = 1;
 
 /** Why something cannot be read: it is damaged, or a newer version of the app has written it. */
 export type Flaw = 'broken' | 'newer';
@@ -43,10 +48,10 @@ export function flawOf(value: unknown): Flaw | undefined {
 
 export const isResult = (value: unknown): value is Result => flawOf(value) === undefined;
 
-/** Versions are counted from 1, and this one is the first. */
+/** Versions are counted from 1. */
 export function flawOfVersion(version: unknown): Flaw | undefined {
   if (!isNumber(version) || !Number.isInteger(version) || version < 1) return 'broken';
-  return version > 1 ? 'newer' : undefined;
+  return version > formatVersion ? 'newer' : undefined;
 }
 
 export function isRecord(value: unknown): value is Fields {

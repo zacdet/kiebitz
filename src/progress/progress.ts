@@ -1,34 +1,46 @@
 import type { Dialogs } from './dialogs';
 import { fileName, fromFile, toFile } from './file';
 import { newId } from './id';
-import { flawOf, isResult, type Flaw, type Outcome, type Result } from './result';
+import { flawOf, formatVersion, isResult, type Flaw, type NewResult, type Result } from './result';
 import type { ProgressStorage } from './storage';
 
 /** All results of a player. Every number the app shows is calculated from them. */
 export class Progress {
+  /** Over as soon as nothing is being recorded any more. */
+  private recording: Promise<unknown> = Promise.resolve();
+
   constructor(
     private readonly storage: ProgressStorage,
     private readonly dialogs: Dialogs,
   ) {}
 
-  /** Every result, in the order in which they happened. */
+  /** Every result this version can read, in the order in which they happened. */
   async results(): Promise<Result[]> {
-    const results = (await this.storage.read()).filter(isResult);
+    const results = (await this.read()).filter(isResult);
     return results.sort((a, b) => a.time - b.time || (a.id < b.id ? -1 : 1));
   }
 
-  /** Keeps the outcome of an attempt that is over by now. */
-  async record(outcome: Outcome, time = Date.now()): Promise<void> {
+  /**
+   * Keeps the result of an attempt that is over by now. Nobody has to wait for it: whoever asks for
+   * the results meanwhile gets this one as well.
+   */
+  record(newResult: NewResult, time = Date.now()): Promise<void> {
+    const recorded = this.write(newResult, time);
+    this.recording = Promise.allSettled([this.recording, recorded]);
+    return recorded;
+  }
+
+  private async write(newResult: NewResult, time: number): Promise<void> {
     const device = await this.storage.device();
-    const result: Result = { ...outcome, version: 1, id: newId(), device, time };
-    // One of these would be enough to make a file with it unreadable.
+    const result: Result = { ...newResult, version: formatVersion, id: newId(), device, time };
+    // It would lie there for good, but never be counted or saved.
     if (!isResult(result)) throw new Error(`This is not a result: ${JSON.stringify(result)}`);
     await this.storage.add([result]);
   }
 
   /** Lets the player put all results away in a file, also those only a newer version can read. */
   async save(now = new Date()): Promise<void> {
-    const results = (await this.storage.read()).filter((value) => flawOf(value) !== 'broken');
+    const results = (await this.read()).filter((value) => flawOf(value) !== 'broken');
     await this.dialogs.save(fileName(now), toFile(results));
   }
 
@@ -46,5 +58,10 @@ export class Progress {
     for (const { id } of await this.results()) added.delete(id);
     await this.storage.add([...added.values()]);
     return { added: added.size };
+  }
+
+  private async read(): Promise<unknown[]> {
+    await this.recording;
+    return this.storage.read();
   }
 }

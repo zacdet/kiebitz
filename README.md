@@ -21,7 +21,7 @@ They come from the [puzzle database of Lichess](https://database.lichess.org/#pu
 
 What you solve stays in your browser, in a database called `freibauer`. The page behind the numbers on the start page saves it as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
 
-The app asks for progress in `src/progress/progress.ts`. Where it is kept can be exchanged: whatever keeps it has to pass the checks in `src/progress/storage.checks.ts`.
+`src/progress/index.ts` says where progress is kept. Any other place has to pass the checks in `src/progress/storage.checks.ts` as well.
 
 ## Checks
 

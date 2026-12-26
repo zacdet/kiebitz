@@ -3,25 +3,35 @@
   import en from '../i18n/en/progress';
   import { texts } from '../i18n/language.svelte';
   import { progress } from '.';
+  import type { Result } from './result';
   import { countSolved } from './solved';
 
   const t = $derived(texts({ de, en }));
 
-  let solved = $state.raw<ReturnType<typeof countSolved>>();
+  let results = $state.raw<Result[]>();
+  let now = $state.raw(new Date());
+  const solved = $derived(results && countSolved(results, now));
 
-  /** Counts again. */
+  /** Has a new look at the results. */
   export async function refresh() {
     try {
-      solved = countSolved(await progress.results(), new Date());
+      results = await progress.results();
     } catch {
-      solved = undefined;
+      results = undefined;
     }
+    now = new Date();
   }
 
   void refresh();
+
+  // The page may still be open when a new day begins.
+  $effect(() => {
+    const clock = setInterval(() => (now = new Date()), 60_000);
+    return () => clearInterval(clock);
+  });
 </script>
 
-<!-- Meanwhile a new day may have begun, or a puzzle been solved in another window. -->
+<!-- Meanwhile, puzzles may have been solved in another window. -->
 <svelte:window onfocus={refresh} />
 
 <span>{t.today}: <b>{solved?.today ?? '–'}</b></span>

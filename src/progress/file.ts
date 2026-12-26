@@ -1,4 +1,4 @@
-import { flawOf, flawOfVersion, isRecord, type Flaw, type Result } from './result';
+import { flawOf, flawOfVersion, formatVersion, isRecord, type Flaw, type Result } from './result';
 
 /** What a file with progress is called if it is saved on this day. */
 export function fileName(date: Date): string {
@@ -7,7 +7,7 @@ export function fileName(date: Date): string {
 }
 
 export function toFile(results: readonly unknown[]): string {
-  return JSON.stringify({ app: 'freibauer', version: 1, results });
+  return JSON.stringify({ app: 'freibauer', version: formatVersion, results });
 }
 
 /** The results in a file: all of them or, if there is anything wrong with it, none. */

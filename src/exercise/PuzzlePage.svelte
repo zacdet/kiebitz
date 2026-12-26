@@ -3,6 +3,7 @@
   import en from '../i18n/en/exercise';
   import { texts } from '../i18n/language.svelte';
   import { progress } from '../progress';
+  import type { Result } from '../progress/result';
   import { loadPuzzles } from './load';
   import { fromEasyToHard } from './order';
   import { area, type Puzzle } from './puzzle';
@@ -16,8 +17,8 @@
   let current = $state(0);
   let notKept = $state(false);
 
-  /** The player goes on meanwhile. Nothing here waits until it is written. */
-  async function record(puzzle: Puzzle, result: { solved: boolean; duration: number }) {
+  /** Nobody waits for this. The player goes on while it is written. */
+  async function record(puzzle: Puzzle, result: Pick<Result, 'solved' | 'duration'>) {
     const { id, rating, deviation } = puzzle;
     try {
       await progress.record({
