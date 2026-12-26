@@ -11,4 +11,5 @@ export default {
   next: 'Nächste Aufgabe',
   notLoaded: 'Die Aufgaben lassen sich nicht laden',
   retry: 'Noch einmal versuchen',
+  notKept: 'Nicht gespeichert',
 };

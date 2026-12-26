@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { NormalMove } from 'chessops/types';
   import { untrack } from 'svelte';
   import { on } from 'svelte/events';
   import Board from '../board/Board.svelte';
@@ -6,6 +7,7 @@
   import de from '../i18n/de/exercise';
   import en from '../i18n/en/exercise';
   import { texts } from '../i18n/language.svelte';
+  import type { Result } from '../progress/result';
   import Why from '../why/Why.svelte';
   import { Attempt } from './attempt';
   import type { Puzzle } from './puzzle';
@@ -13,10 +15,13 @@
   interface Props {
     /** It never changes: another puzzle needs another board. */
     puzzle: Puzzle;
+    /** Whether there are results that could not be kept so far, from this puzzle or another. */
+    notKept: boolean;
+    onresult: (result: Pick<Result, 'solved' | 'duration'>) => void;
     onnext: () => void;
   }
 
-  let { puzzle, onnext }: Props = $props();
+  let { puzzle, notKept, onresult, onnext }: Props = $props();
 
   /** How long the board waits before it goes on by itself, in milliseconds. */
   const pauses: Partial<Record<Attempt['phase'], number>> = {
@@ -31,10 +36,6 @@
 
   let attempt = $state.raw(untrack(() => Attempt.at(puzzle)));
   let orientation = $state(untrack(() => attempt.player));
-
-  // On their own, because a new position clears what the player has drawn. New marks must not.
-  const position = $derived(attempt.line.position);
-  const lastMove = $derived(attempt.line.lastMove);
 
   /** What the solution brings, as soon as it is on the board. */
   const gain = $derived(attempt.why?.gain);
@@ -56,6 +57,21 @@
     return () => clearInterval(timer);
   });
 
+  /** When it became the player's turn for the first time. */
+  let begin: number | undefined;
+
+  $effect(() => {
+    if (attempt.phase === 'player') begin ??= performance.now();
+  });
+
+  function play(move: NormalMove) {
+    const { solved } = attempt;
+    attempt = attempt.play(move);
+    if (solved === undefined && attempt.solved !== undefined) {
+      onresult({ solved: attempt.solved, duration: Math.round(performance.now() - begin!) });
+    }
+  }
+
   /** The solution waits for a player who draws, with the right button or with shift. */
   function waitForDrawings(element: HTMLElement) {
     return on(element, 'pointerdown', ({ button, shiftKey }) => {
@@ -66,21 +82,26 @@
 
 <div {@attach waitForDrawings}>
   <Board
-    {position}
-    {lastMove}
+    position={attempt.line.position}
+    lastMove={attempt.line.lastMove}
     {orientation}
     canMove={attempt.canMove}
     marks={attempt.marks}
-    onmove={(move) => (attempt = attempt.play(move))}
+    onmove={play}
   />
 </div>
 <div class="message">
-  <p
-    role="status"
-    class={{ right: attempt.solved === true, wrong: attempt.solved === false && !gain }}
-  >
-    {message}
-  </p>
+  <div>
+    <p
+      role="status"
+      class={{ right: attempt.solved === true, wrong: attempt.solved === false && !gain }}
+    >
+      {message}
+    </p>
+    {#if notKept}
+      <p role="alert">{t.notKept}</p>
+    {/if}
+  </div>
   {#if attempt.solved !== undefined}
     <button class="primary" onclick={onnext}>{t.next}</button>
   {/if}
@@ -94,7 +115,7 @@
 </div>
 
 <style>
-  /* So high that nothing moves when the button appears. */
+  /* So high that nothing moves when the button and a second line of text appear. */
   .message {
     display: flex;
     align-items: center;
@@ -116,6 +137,10 @@
 
   .wrong::before {
     content: '✗ ';
+    color: var(--wrong);
+  }
+
+  [role='alert'] {
     color: var(--wrong);
   }
 

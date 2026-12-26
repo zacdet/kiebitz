@@ -104,6 +104,14 @@ _Avoid_: Dashboard, statistics
 What happened in one attempt at one puzzle. Never changes once recorded.
 _Avoid_: Event, log entry
 
+**Occasion** (Art):
+What a puzzle was given for: the placement test, a mixed round, an exercise, or none of them when a player solves puzzles freely.
+_Avoid_: Mode, type
+
+**Device** (Gerät):
+A browser or the Mac app, wherever results are recorded. Two browsers on one Mac are two devices.
+_Avoid_: Computer, client
+
 **Progress** (Fortschritt):
 All results of a player, from every device.
 _Avoid_: Save game, history

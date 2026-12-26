@@ -28,6 +28,14 @@ const known = {
     deviation: 76,
     themes: 'advantage deflection endgame short',
   },
+  /** White mates at once, with the rook on h7. */
+  endgame: {
+    id: '5SYDu',
+    fen: '6k1/1R6/5N2/p7/1p2P3/2p2K2/3q4/8 b - - 1 55',
+    moves: 'g8h8 b7h7',
+    deviation: 94,
+    themes: 'arabianMate endgame mate mateIn1 oneMove',
+  },
 };
 
 /**
