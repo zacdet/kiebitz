@@ -1,6 +1,6 @@
 <script lang="ts">
-  // For tests only. Exercises will steer the board like this: all of the page comes out of one
-  // state, which is replaced as a whole with every change.
+  // For tests only. The pages of the app will steer the board like this: everything on them comes
+  // out of one state, which is replaced as a whole with every change.
   import { Chess } from 'chessops/chess';
   import { parseFen } from 'chessops/fen';
   import type { NormalMove } from 'chessops/types';
@@ -10,35 +10,35 @@
 
   const fen = new URLSearchParams(location.search).get('fen')!;
 
-  let exercise = $state.raw<(Program & { line: Line }) | undefined>({
+  let page = $state.raw<(Program & { line: Line }) | undefined>({
     line: Line.from(Chess.fromSetup(parseFen(fen).unwrap()).unwrap()),
     canMove: true,
     marks: [],
-    hint: false,
+    notice: false,
     answer: 'play',
   });
 
-  // This is what the tests call. Without changes to make, the page goes on without the board.
-  Object.assign(window, {
-    steer: (changes?: Partial<Program>) => {
-      exercise = exercise && changes && { ...exercise, ...changes };
-    },
-  });
+  const steer = (changes: Partial<Program>) => (page = page && { ...page, ...changes });
+  const leave = () => (page = undefined);
+
+  // This is what the tests call.
+  Object.assign(window, { steer, leave });
 
   function onmove(move: NormalMove) {
-    if (!exercise || exercise.answer === 'leave') exercise = undefined;
-    else if (exercise.answer === 'play') exercise = { ...exercise, line: exercise.line.play(move) };
-    else exercise = { ...exercise, marks: [{ kind: 'wrong', square: move.to }] };
+    if (!page) return;
+    if (page.answer === 'play') page = { ...page, line: page.line.play(move) };
+    if (page.answer === 'refuse') steer({ marks: [{ kind: 'wrong', square: move.to }] });
+    if (page.answer === 'leave') leave();
   }
 </script>
 
-{#if exercise}
-  {#if exercise.hint}<p>A hint</p>{/if}
+{#if page}
+  {#if page.notice}<p>Something pushes the board down.</p>{/if}
   <Board
-    position={exercise.line.position}
-    lastMove={exercise.line.lastMove}
-    canMove={exercise.canMove}
-    marks={exercise.marks}
+    position={page.line.position}
+    lastMove={page.line.lastMove}
+    canMove={page.canMove}
+    marks={page.marks}
     {onmove}
   />
 {/if}

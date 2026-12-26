@@ -1,18 +1,17 @@
 import type { Page } from '@playwright/test';
+import type { Box, Point } from './board';
 
-type Area = { x: number; y: number; width: number; height: number };
-
-/** How bright the top left corner of an area is, from 0 (black) to 1 (white). */
-export async function brightness(page: Page, area: Area): Promise<number> {
-  const [corner] = await colours(page, area);
-  return corner!.reduce((sum, part) => sum + part, 0) / 3;
+/** How bright a spot is, from 0 (black) to 1 (white). */
+export async function brightness(page: Page, spot: Point): Promise<number> {
+  const [colour] = await colours(page, { ...spot, width: 1, height: 1 });
+  return colour!.reduce((sum, part) => sum + part, 0) / 3;
 }
 
 /**
  * How well something can be told from what it lies on, from 1 (not at all) to 21 (black on white).
  * Compares the top left corner of an area with the spot that differs most from it.
  */
-export async function contrast(page: Page, area: Area): Promise<number> {
+export async function contrast(page: Page, area: Box): Promise<number> {
   const [corner, ...others] = (await colours(page, area)).map(luminance);
   return others.reduce((most, other) => {
     const [dark, light] = corner! < other ? [corner!, other] : [other, corner!];
@@ -21,7 +20,7 @@ export async function contrast(page: Page, area: Area): Promise<number> {
 }
 
 /** Red, green and blue of every pixel as the player sees it, each from 0 to 1. */
-async function colours(page: Page, area: Area): Promise<number[][]> {
+async function colours(page: Page, area: Box): Promise<number[][]> {
   const picture = await page.screenshot({ clip: area, scale: 'css' });
   return page.evaluate(async (base64) => {
     const image = new Image();

@@ -2,8 +2,8 @@ import { expect, type Page } from '@playwright/test';
 
 export const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 
-type Point = { x: number; y: number };
-type Box = Point & { width: number; height: number };
+export type Point = { x: number; y: number };
+export type Box = Point & { width: number; height: number };
 
 /** Opens the board to try things out on. */
 export async function openBoard(page: Page): Promise<ScreenBoard> {

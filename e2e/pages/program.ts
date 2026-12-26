@@ -5,7 +5,7 @@ export interface Program {
   canMove: boolean;
   marks: Mark[];
   /** Shows a line of text above the board, which pushes it down. */
-  hint: boolean;
-  /** Play a move of the player, refuse it, or go on to a page without a board. */
+  notice: boolean;
+  /** Play a move of the player, refuse it, or go on without the board. */
   answer: 'play' | 'refuse' | 'leave';
 }

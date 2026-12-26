@@ -50,13 +50,14 @@
   let promoting = $state.raw<NormalMove>();
 
   // Setting the position clears what the player has drawn and is about to move. That must only
-  // happen for another position, not whenever the page gives the board something new.
+  // happen for another position. Read as they are, the props would count as changed whenever
+  // anything changes in the state they come from; a derived value only when it is another one.
   const shownPosition = $derived(position);
   const shownMove = $derived(lastMove);
   $effect(showPosition);
 
   $effect(() => {
-    ground.set({ orientation, movable: { color: canMove ? position.turn : undefined } });
+    ground.set({ orientation, movable: { color: canMove ? shownPosition.turn : undefined } });
     if (!canMove) putBack();
   });
 
@@ -146,8 +147,9 @@
     container-type: inline-size;
   }
 
-  /* Left to itself, the board stays up to 7 pixels short of its frame to get squares of whole
-     pixels. Here the page takes care of that, and nothing sticks out beside the board. */
+  /* Left to itself, the board stays up to 7 pixels short of its frame to get squares of whole dots
+     on the screen, and what stands above and below it sticks out. Here it fills the frame. A page
+     gets squares of whole pixels by giving it a width that can be divided by 8. */
   .board :global(cg-container) {
     width: 100% !important;
     height: 100% !important;

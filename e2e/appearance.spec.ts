@@ -19,7 +19,7 @@ for (const { locale, lang, turn, flip } of languages) {
         await expect(page.locator('html')).toHaveAttribute('lang', lang);
 
         await page.screenshot({ path: testInfo.outputPath(`${lang}-${colorScheme}.png`) });
-        const ground = await brightness(page, { x: 0, y: 0, width: 1, height: 1 });
+        const ground = await brightness(page, { x: 0, y: 0 });
         if (colorScheme === 'light') expect(ground).toBeGreaterThan(0.85);
         else expect(ground).toBeLessThan(0.15);
         // The writing has to change with the ground.

@@ -165,6 +165,8 @@ test.describe('a pawn on the last rank', () => {
   test('offers the pieces where the pawn stands, whichever way round the board is', async ({
     page,
   }) => {
+    // Leaves 580 pixels for the board, which cannot be divided into eight equal squares.
+    await page.setViewportSize({ width: 1000, height: 700 });
     const board = await openBoard(page);
     await board.play(pawnOnA7);
     const offered = async () => {

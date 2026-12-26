@@ -77,14 +77,14 @@ for (const hasTouch of [false, true]) {
   test.describe(hasTouch ? 'with a finger' : 'with a mouse', () => {
     test.use({ hasTouch });
 
-    test('squares are where the player sees them after a hint pushed the board down', async ({
+    test('squares are where the player sees them after something pushed the board down', async ({
       page,
     }) => {
       const board = await openSteeredBoard(page);
       const press = (at: string) => (hasTouch ? board.tap(at) : board.click(at));
       await press('g1');
       expect(await board.highlights('move-dest')).toEqual(['f3', 'h3']);
-      await steer(page, { hint: true });
+      await steer(page, { notice: true });
       await press('f3');
       await board.shows('rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R');
     });
@@ -100,9 +100,9 @@ for (const [button, gesture] of [
   }) => {
     const board = await openSteeredBoard(page);
     await board.grab('e2', 'e4', button);
-    await steer(page);
+    await leave(page);
     await expect(page.locator('cg-board')).toBeHidden();
-    await expect.poll(() => framesDrawn(page)).toBe(0);
+    await expect.poll(() => framesRequested(page)).toBe(0);
   });
 }
 
@@ -148,14 +148,19 @@ async function openSteeredBoard(page: Page, pieces = START): Promise<ScreenBoard
   return board;
 }
 
-async function steer(page: Page, changes?: Partial<Program>): Promise<void> {
+async function steer(page: Page, changes: Partial<Program>): Promise<void> {
   await page.evaluate((changes) => {
-    (window as unknown as { steer: (changes?: object) => void }).steer(changes);
+    (window as unknown as { steer: (changes: object) => void }).steer(changes);
   }, changes);
 }
 
-/** How many frames the page draws in a fifth of a second. */
-async function framesDrawn(page: Page): Promise<number> {
+/** Goes on without the board. */
+async function leave(page: Page): Promise<void> {
+  await page.evaluate(() => (window as unknown as { leave: () => void }).leave());
+}
+
+/** How many frames the page asks for in a fifth of a second. */
+async function framesRequested(page: Page): Promise<number> {
   return page.evaluate(async () => {
     const request = window.requestAnimationFrame;
     let frames = 0;

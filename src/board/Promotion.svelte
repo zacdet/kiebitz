@@ -58,7 +58,7 @@
   }
 
   /* What follows looks the same in the light and in the dark, so the ring around the focus has to
-     as well. */
+     as well: white on the darkened board, on the pieces the green from the light. */
   .cancel,
   .cancel:hover {
     --focus: #fff;
