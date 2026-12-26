@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openBoard, START } from './support/board';
+import { contrast } from './support/colours';
 
 test('opens with a board in the start position', async ({ page }) => {
   await openBoard(page);
@@ -188,6 +189,30 @@ test.describe('a pawn on the last rank', () => {
     await page.keyboard.press('Escape');
     await board.flip();
     expect(await offered()).toEqual(await squares());
+  });
+
+  test('shows where the focus is, in the light and in the dark', async ({ page }) => {
+    const board = await openBoard(page);
+    await board.play(pawnOnA7);
+    await board.drag('a7', 'b8');
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      // The left edge of a button, in the middle of these squares. To cancel, the player presses
+      // the rest of the board, light squares and dark ones.
+      for (const [name, square] of [
+        ['Queen', 'b8'],
+        ['Bishop', 'b5'],
+        ['Cancel', 'a8'],
+        ['Cancel', 'a7'],
+      ] as const) {
+        const button = page.getByRole('button', { name });
+        await button.focus();
+        const { x } = (await button.boundingBox())!;
+        const { y } = await board.point(square);
+        const ring = await contrast(page, { x, y, width: 6, height: 1 });
+        expect.soft(ring, `${name} on ${square}, ${colorScheme}`).toBeGreaterThan(3);
+      }
+    }
   });
 });
 

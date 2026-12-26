@@ -57,14 +57,18 @@
     grid-template: repeat(8, 1fr) / repeat(8, 1fr);
   }
 
+  /* What follows looks the same in the light and in the dark, so the ring around the focus has to
+     as well. */
   .cancel,
   .cancel:hover {
+    --focus: #fff;
     grid-area: 1 / 1 / -1 / -1;
     border-radius: 0;
     background: rgb(0 0 0 / 50%);
   }
 
   .choice {
+    --focus: #2d6a33;
     position: relative;
     margin: 0;
     background: #e9e9e8;
