@@ -1,5 +1,6 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { openBoard, START } from './support/board';
+import { brightness, contrast } from './support/colours';
 
 const languages = [
   { locale: 'de-AT', lang: 'de', turn: 'Weiß am Zug', flip: 'Brett drehen' },
@@ -17,12 +18,18 @@ for (const { locale, lang, turn, flip } of languages) {
         await expect(page.getByRole('button', { name: flip })).toBeVisible();
         await expect(page.locator('html')).toHaveAttribute('lang', lang);
 
-        const picture = await page.screenshot({
-          path: testInfo.outputPath(`${lang}-${colorScheme}.png`),
-        });
-        const brightness = await cornerBrightness(page, picture);
-        if (colorScheme === 'light') expect(brightness).toBeGreaterThan(0.85);
-        else expect(brightness).toBeLessThan(0.15);
+        await page.screenshot({ path: testInfo.outputPath(`${lang}-${colorScheme}.png`) });
+        const ground = await brightness(page, { x: 0, y: 0, width: 1, height: 1 });
+        if (colorScheme === 'light') expect(ground).toBeGreaterThan(0.85);
+        else expect(ground).toBeLessThan(0.15);
+        // The writing has to change with the ground.
+        for (const writing of [
+          page.getByRole('heading'),
+          page.getByText(turn),
+          page.getByRole('button', { name: flip }),
+        ]) {
+          expect(await contrast(page, (await writing.boundingBox())!)).toBeGreaterThan(4.5);
+        }
       });
     });
   }
@@ -100,16 +107,3 @@ test.describe('on a screen 360 pixels wide', () => {
     await page.screenshot({ path: testInfo.outputPath('narrow.png') });
   });
 });
-
-/** How bright the page is in its top left corner, from 0 (black) to 1 (white). */
-async function cornerBrightness(page: Page, picture: Buffer): Promise<number> {
-  return page.evaluate(async (base64) => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${base64}`;
-    await image.decode();
-    const canvas = new OffscreenCanvas(1, 1).getContext('2d')!;
-    canvas.drawImage(image, 0, 0);
-    const [red, green, blue] = canvas.getImageData(0, 0, 1, 1).data;
-    return (red! + green! + blue!) / (3 * 255);
-  }, picture.toString('base64'));
-}
