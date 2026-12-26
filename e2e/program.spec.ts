@@ -106,6 +106,37 @@ for (const [button, gesture] of [
   });
 }
 
+test('the program may answer a move by taking the board away', async ({ page }) => {
+  const complaints: string[] = [];
+  page.on('pageerror', (error) => complaints.push(error.message));
+  page.on('console', (message) => complaints.push(message.text()));
+  const board = await openSteeredBoard(page);
+  await steer(page, { answer: 'leave' });
+  await board.drag('e2', 'e4');
+  await expect(page.locator('cg-board')).toBeHidden();
+  expect(complaints).toEqual([]);
+});
+
+test('a move that the program refuses goes back, and so does a promotion', async ({ page }) => {
+  const pieces = '7k/P7/8/8/8/8/8/7K';
+  const board = await openSteeredBoard(page, pieces);
+  await steer(page, { answer: 'refuse' });
+  await board.drag('h1', 'g2');
+  expect(await board.drawings()).toEqual(['g2✗']);
+  await board.shows(pieces);
+
+  await board.drag('a7', 'a8');
+  await page.getByRole('button', { name: 'Queen' }).click();
+  expect(await board.drawings()).toEqual(['a8✗']);
+  await board.shows(pieces);
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  // The player can go on from there.
+  await steer(page, { answer: 'play' });
+  await board.drag('h1', 'g2');
+  await board.shows('7k/P7/8/8/8/8/6K1/8');
+});
+
 const square = (name: SquareName) => parseSquare(name);
 
 /** Opens the page on which the tests take the part of the program. */

@@ -110,8 +110,9 @@
   async function report(move: NormalMove) {
     onmove(move);
     await tick();
-    // If the position did not follow, the piece goes back.
-    showPosition();
+    // If the position did not follow, the piece goes back. The page may also have answered by
+    // taking the board away.
+    if (!ground.state.dom.destroyed) showPosition();
   }
 </script>
 
