@@ -17,7 +17,7 @@ const read = (file: string) =>
   });
 const puzzles = read(lichess);
 
-test('there is something to say about every puzzle that comes with the app', () => {
+test('there is something to say about every puzzle from Lichess that comes with the app', () => {
   for (const { id, area, themes, solution, player } of puzzles) {
     const { gain, motif, theme } = why(solution, player, { area, themes });
     expect(gain, id).toBeDefined();

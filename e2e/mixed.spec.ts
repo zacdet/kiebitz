@@ -206,7 +206,7 @@ test('works without a place to keep results, and says so', async ({ page }) => {
   await shows(page, outcome);
 });
 
-test('where no room is left, every round still counts until the page is closed', async ({
+test('where no room is left, every round still counts until the app starts again', async ({
   page,
 }) => {
   await page.goto('./#progress');
@@ -225,16 +225,16 @@ test('where no room is left, every round still counts until the page is closed',
   // The next round goes on from there, not from what is kept.
   count.measured = 2;
   await page.getByRole('button', { name: 'Another round' }).click();
-  expect(await answer(page, () => true), 'a new puzzle comes first').not.toBe(first);
+  expect(await answer(page, () => false), 'a new puzzle comes first').not.toBe(first);
   await page.getByRole('button', { name: 'Next puzzle' }).click();
-  await answer(page, () => false);
+  await answer(page, () => true);
   await page.getByRole('button', { name: 'Outcome' }).click();
   const outcome = {
     title: '1 of 2 solved',
-    Rating: '1585 ± 372 +63',
-    // It was solved the first time, and only that counts.
+    Rating: '1412 ± 336 −110',
+    // The puzzle that came again does not count.
     Tactics: '1790 ± 627',
-    Calculation: '1421 ± 450 +240',
+    Calculation: '1084 ± 571 −97',
     Endgame: '–',
     'Strategy (its own scale)': '–',
   };

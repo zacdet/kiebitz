@@ -27,6 +27,7 @@ export class BrowserStorage implements ProgressStorage {
       ids.onsuccess = () => {
         const missing = (ids.result as string[]).filter((id) => !known.has(id));
         // One by one is only faster up to a point: half of all in Chromium, a fifteenth in WebKit.
+        // A third is slow in neither of them.
         if (missing.length > ids.result.length / 3) requests.push(store.getAll());
         else for (const id of missing) requests.push(store.get(id));
       };

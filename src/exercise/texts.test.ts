@@ -2,8 +2,8 @@ import { expect, test } from 'vitest';
 import { languages } from '../i18n/language.svelte';
 
 /**
- * Everything there is to read while solving puzzles: next to the board and about the round. The name
- * of a piece is always one word.
+ * Everything there is to read while solving puzzles: next to the board and about the round. The
+ * name of a piece is always one word.
  */
 const files = import.meta.glob<Record<string, string>>(
   '../i18n/*/{board,exercise,session,why}.ts',

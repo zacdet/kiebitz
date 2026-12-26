@@ -21,7 +21,7 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 
 ## Rounds and rating
 
-A mixed round has ten puzzles and does not name their themes. Eight come from tactics, calculation and endgame in turn, two are on strategy. Below a rating of 1200 and above 1800, too few puzzles on strategy would suit you, so all ten come from the other three. The puzzles are chosen so that you solve about six of ten.
+A mixed round has ten puzzles and does not name their themes beforehand. Eight come from tactics, calculation and endgame in turn, two are on strategy. Below a rating of 1200 and above 1800, too few puzzles on strategy would suit you, so all ten come from the other three. The puzzles are chosen so that you solve about six of ten.
 
 Your rating is the strength that makes your last 200 results the most likely. It comes with a range that holds in 19 of 20 cases. Only the first attempt at a puzzle counts, and only in mixed rounds. Strategy has a scale of its own and does not change the rating.
 
@@ -29,7 +29,7 @@ Nothing of this is stored. `src/rating/rating.ts` calculates it from the list of
 
 ## Why a solution works
 
-After every puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves alone. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, as always on strategy, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md).
+After a puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves alone. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md). On strategy there is nothing to prove, so there it only ever names the theme.
 
 ## Progress
 

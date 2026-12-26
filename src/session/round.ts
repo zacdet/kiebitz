@@ -53,9 +53,9 @@ const EASIER = 400 * Math.log10(6 / 4);
 const ALIKE = 50;
 
 /**
- * Ten puzzles without a word about their themes: from tactics, calculation and endgame in turn, and
- * two on strategy if they suit the player. A lot decides when these two come, because a fixed place
- * would tell what they are about.
+ * Ten puzzles without a word about their themes beforehand: from tactics, calculation and endgame in
+ * turn, and two on strategy if they suit the player. A lot decides when these two come, because a
+ * fixed place would tell what they are about.
  */
 export function mixedRound(id: string): Round {
   const places = Array.from({ length: 10 }, (_, place) => place);

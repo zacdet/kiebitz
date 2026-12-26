@@ -16,8 +16,8 @@ export interface Why {
 }
 
 /**
- * Explains the rest of the solution of a puzzle to a side. Strategy puzzles have nothing to count or
- * to prove.
+ * Explains the rest of the solution of a puzzle to a side. Strategy puzzles have nothing to count
+ * or to prove.
  */
 export function why(
   solution: Line,

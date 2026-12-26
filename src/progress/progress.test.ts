@@ -80,7 +80,7 @@ test('what still cannot be written does not get in the way of the rest', async (
   expect(progress.notKept).toBe(true);
 });
 
-test('what cannot be kept still counts until the window is closed', async () => {
+test('what cannot be kept still counts until the app starts again', async () => {
   const storage = new BrowserStorage('no room');
   const progress = new Progress(storage, noDialogs);
   await progress.record(solved, 1);
@@ -165,7 +165,7 @@ test('if the results from a file cannot be written, later ones still are', async
   expect(times(await progress.results())).toEqual([1]);
 });
 
-test('what was read once is not read again', async () => {
+test('if only a little is new, the rest is not read again', async () => {
   const storage = new BrowserStorage('once');
   const progress = new Progress(storage, noDialogs);
   const read = vi.spyOn(IDBObjectStore.prototype, 'getAll');

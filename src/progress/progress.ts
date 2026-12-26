@@ -33,7 +33,7 @@ export class Progress {
 
   /**
    * The same together with the results that could not be kept, so that these count at least until
-   * the window is closed. Whoever shows what comes from them has to show `notKept` as well. This
+   * the app starts again. Whoever shows what comes from them has to show `notKept` as well. This
    * never fails: if nothing can be read, there still is what is known here.
    */
   async resultsKeptOrNot(): Promise<Recorded[]> {
