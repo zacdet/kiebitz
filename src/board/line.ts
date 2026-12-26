@@ -24,7 +24,7 @@ export class Line {
     return this.positions[this.ply]!;
   }
 
-  /** The move that led to the position on the board. */
+  /** The move that led to the position on the board. In castling the king goes onto the rook. */
   get lastMove(): NormalMove | undefined {
     return this.moves[this.ply - 1];
   }

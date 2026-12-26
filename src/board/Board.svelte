@@ -16,7 +16,10 @@
 
   interface Props {
     position: Chess;
-    /** The move that led to the position. */
+    /**
+     * The move that led to the position. Castling may be written either way, with the king going to
+     * its own target or onto the rook.
+     */
     lastMove?: NormalMove | undefined;
     /** The side at the bottom. */
     orientation?: Color;
@@ -24,7 +27,11 @@
     canMove?: boolean;
     /** What the program shows. The player's own drawings are separate. */
     marks?: Mark[];
-    /** The player made a move. It stays on the board only if `position` follows. */
+    /**
+     * The player made a move. It stays on the board only if `position` follows. Castling comes the
+     * way it was entered, with the king going to its own target or onto the rook. `normalizeMove`
+     * from chessops turns both into the second.
+     */
     onmove: (move: NormalMove) => void;
   }
 
