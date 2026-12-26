@@ -17,6 +17,20 @@ test('a result that could not be read later is refused', async () => {
   expect(await progress.results()).toEqual([]);
 });
 
+test('whoever asks waits for everything that is being recorded, not only for the latest', async () => {
+  const storage = new BrowserStorage('several');
+  const add = storage.add.bind(storage);
+  const delays = [50, 0];
+  storage.add = async (results) => {
+    await new Promise((resolve) => setTimeout(resolve, delays.shift()));
+    await add(results);
+  };
+  const progress = new Progress(storage, noDialogs);
+  void progress.record(solved, 1);
+  void progress.record(solved, 2);
+  expect((await progress.results()).map(({ time }) => time)).toEqual([1, 2]);
+});
+
 test('a saved file has the day in its name', async () => {
   const saved: [string, string][] = [];
   const save = async (name: string, content: string) => void saved.push([name, content]);

@@ -6,8 +6,8 @@ import type { ProgressStorage } from './storage';
 
 /** All results of a player. Every number the app shows is calculated from them. */
 export class Progress {
-  /** Over as soon as nothing is being recorded any more. */
-  private recording: Promise<unknown> = Promise.resolve();
+  /** What is being recorded at the moment. */
+  private readonly recording = new Set<Promise<void>>();
 
   constructor(
     private readonly storage: ProgressStorage,
@@ -25,8 +25,10 @@ export class Progress {
    * the results meanwhile gets this one as well.
    */
   record(newResult: NewResult, time = Date.now()): Promise<void> {
-    const recorded = this.write(newResult, time);
-    this.recording = Promise.allSettled([this.recording, recorded]);
+    const recorded: Promise<void> = this.write(newResult, time).finally(() =>
+      this.recording.delete(recorded),
+    );
+    this.recording.add(recorded);
     return recorded;
   }
 
@@ -61,7 +63,7 @@ export class Progress {
   }
 
   private async read(): Promise<unknown[]> {
-    await this.recording;
+    await Promise.allSettled(this.recording);
     return this.storage.read();
   }
 }
