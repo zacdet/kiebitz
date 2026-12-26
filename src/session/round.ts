@@ -2,6 +2,7 @@ import { measuredAreas, type Puzzle } from '../exercise/puzzle';
 import type { Area, NewResult, Occasion } from '../progress/result';
 import { assess, measures, strengthIn } from '../rating/rating';
 import { lot } from './lot';
+import { isFrom } from './rounds';
 
 /** What a player does in one go. */
 export interface Round {
@@ -37,15 +38,15 @@ const ALIKE = 50;
 export function mixedRound(id: string): Round {
   const places = Array.from({ length: 10 }, (_, place) => place);
   const drawn = places.toSorted((a, b) => lot(`${id} ${a}`) - lot(`${id} ${b}`)).slice(0, STRATEGY);
-  const isMine = (result: NewResult) => result.kind !== 'free' && result.round === id;
+  const isMine = isFrom(id);
   return {
     occasion: { kind: 'mixed', round: id },
     length: places.length,
     next(results, puzzles) {
       const mine = results.filter(isMine);
-      const fresh = without(puzzles, results);
+      const fresh = untried(puzzles, results);
       const pick = (area: Area, from: readonly Puzzle[]) =>
-        closest(from.filter(isIn(area)), strengthIn(area, results).rating - EASIER, id);
+        suitable(from.filter(isIn(area)), strengthIn(area, results).rating, id);
 
       if (drawn.includes(mine.length) && fresh.some(isIn('strategy'))) {
         // The rating before the round decides. Otherwise its make-up could change halfway.
@@ -55,14 +56,15 @@ export function mixedRound(id: string): Round {
         }
       }
       // Once all have been tried, they come again, but only once in a round.
-      const left = areasOf(fresh).length > 0 ? fresh : without(puzzles, mine);
+      const left = areasOf(fresh).length > 0 ? fresh : untried(puzzles, mine);
       const area = longestAgo(areasOf(left), results);
       return area && pick(area, left);
     },
   };
 }
 
-function without(puzzles: readonly Puzzle[], results: readonly NewResult[]): Puzzle[] {
+/** The puzzles that are not among these results yet, whatever they were given for. */
+export function untried(puzzles: readonly Puzzle[], results: readonly NewResult[]): Puzzle[] {
   const tried = new Set(results.map(({ puzzle }) => puzzle.id));
   return puzzles.filter(({ id }) => !tried.has(id));
 }
@@ -83,11 +85,19 @@ function longestAgo<A extends Area>(areas: readonly A[], results: readonly NewRe
   return areas.toSorted((a, b) => latest(a) - latest(b))[0];
 }
 
-/** One of the puzzles that are about this hard. The id of the round decides which one. */
-function closest(puzzles: readonly Puzzle[], rating: number, id: string): Puzzle | undefined {
+/**
+ * One of the puzzles that players of this strength solve in about 6 of 10 cases. The id of the round
+ * decides which one, so that it is the same after an interruption.
+ */
+export function suitable(
+  puzzles: readonly Puzzle[],
+  strength: number,
+  id: string,
+): Puzzle | undefined {
   let [best, least]: [Puzzle | undefined, number] = [undefined, Infinity];
   for (const puzzle of puzzles) {
-    const distance = Math.abs(puzzle.rating - rating) + ALIKE * lot(`${id} ${puzzle.id}`);
+    const distance =
+      Math.abs(puzzle.rating - (strength - EASIER)) + ALIKE * lot(`${id} ${puzzle.id}`);
     if (distance < least) [best, least] = [puzzle, distance];
   }
   return best;

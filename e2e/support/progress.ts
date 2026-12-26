@@ -28,6 +28,23 @@ export async function openDialog(page: Page): Promise<(content: string) => Promi
     });
 }
 
+/** Runs in the page: the storage is there, but for a while nobody else gets to write. */
+export function keepStorageBusy(milliseconds: number): Promise<void> {
+  return new Promise((done, fail) => {
+    const request = indexedDB.open('freibauer');
+    request.onerror = fail;
+    request.onsuccess = () => {
+      const results = request.result.transaction('results', 'readwrite').objectStore('results');
+      const end = Date.now() + milliseconds;
+      const goOn = () => {
+        done();
+        if (Date.now() < end) results.count().onsuccess = goOn;
+      };
+      results.count().onsuccess = goOn;
+    };
+  });
+}
+
 /** Runs in the page: from now on, the browser refuses to keep or to read anything. */
 export function blockStorage(): void {
   IDBFactory.prototype.open = () => {

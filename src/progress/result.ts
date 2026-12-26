@@ -9,13 +9,16 @@ export type Occasion =
   | { kind: 'exercise'; round: string; exercise: string };
 
 /** What there is to say about an attempt that is over, before it is recorded. */
-export type NewResult = Occasion & {
+export type NewResult = Occasion & AttemptMade;
+
+/** The same without saying what the puzzle was given for. */
+export interface AttemptMade {
   /** The puzzle as it was at that time. Later it may be rated differently, or be gone. */
   puzzle: { id: string; rating: number; deviation: number; area: Area };
   solved: boolean;
   /** How long the player took, in milliseconds. */
   duration: number;
-};
+}
 
 /**
  * What happened in one attempt at one puzzle. It never changes once it is recorded, so new fields

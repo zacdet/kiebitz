@@ -1,6 +1,6 @@
 # Freibauer
 
-A chess trainer. So far it gives you puzzles to solve, from easy to hard, counts what you have solved, and has a board to try things out on.
+A chess trainer. So far it plays mixed rounds with you and tells you your rating. It also gives you puzzles to solve, from easy to hard, counts what you have solved, and has a board to try things out on.
 
 ## Start
 
@@ -19,6 +19,14 @@ Most come from the [puzzle database of Lichess](https://database.lichess.org/#pu
 
 The puzzles on strategy come from [a collection by neilgd](https://github.com/neilgd/chess-position-analysis-results) (MIT). Strong players have chosen them, named their themes and graded them in four steps. `pnpm strategy` downloads the collection and writes `content/strategy/strategy.json`.
 
+## Rounds and rating
+
+A mixed round has ten puzzles and does not name their themes. Eight come from tactics, calculation and endgame in turn, two are on strategy. Below a rating of 1200 and above 1800, too few puzzles on strategy would suit you, so all ten come from the other three. The puzzles are chosen so that you solve about six of ten.
+
+Your rating is the strength that makes your last 200 results the most likely. It comes with a range that holds in 19 of 20 cases. Only the first attempt at a puzzle counts, and only in mixed rounds. Strategy has a scale of its own and does not change the rating.
+
+Nothing of this is stored. `src/rating/rating.ts` calculates it from the list of results, and the same list always leads to the same numbers. `src/session/round.ts` says which puzzle comes next. That depends only on the results so far, the puzzles there are and the id of the round. `src/session/Flow.svelte` plays any round that is described this way.
+
 ## Progress
 
 What you solve stays in your browser, in a database called `freibauer`. The page behind the numbers on the start page saves it as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
@@ -27,11 +35,11 @@ What you solve stays in your browser, in a database called `freibauer`. The page
 
 ## Checks
 
-| Command      | What it checks                                                       |
-| ------------ | -------------------------------------------------------------------- |
-| `pnpm check` | types and style (`pnpm format` corrects the style)                   |
-| `pnpm test`  | the rules of puzzles and of progress, all puzzles, sources and texts |
-| `pnpm e2e`   | the whole app in Chromium and WebKit                                 |
-| `pnpm size`  | the start page loads at most 150 kB of JavaScript, packed with gzip  |
+| Command      | What it checks                                                      |
+| ------------ | ------------------------------------------------------------------- |
+| `pnpm check` | types and style (`pnpm format` corrects the style)                  |
+| `pnpm test`  | rounds, rating and progress, all puzzles, sources and texts         |
+| `pnpm e2e`   | the whole app in Chromium and WebKit                                |
+| `pnpm size`  | the start page loads at most 150 kB of JavaScript, packed with gzip |
 
 The last two need browsers, once per machine: `pnpm exec playwright install chromium webkit`.

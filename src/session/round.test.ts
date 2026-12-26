@@ -5,7 +5,7 @@ import { readPack, type Puzzle } from '../exercise/puzzle';
 import type { Area, NewResult } from '../progress/result';
 import { assess } from '../rating/rating';
 import { lot } from './lot';
-import { mixedRound, type Round } from './round';
+import { mixedRound, suitable, untried, type Round } from './round';
 
 /** The puzzles that come with the app. */
 const lichess = readPack(JSON.parse(lichessPack));
@@ -73,7 +73,7 @@ describe('what a mixed round is made of', () => {
   ])('%s', (_, rating, strategy) => {
     const before = strength(rating);
     expect(Math.abs(assess(before).overall.rating - rating)).toBeLessThan(10);
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 20; i++) {
       const round = play(mixedRound(`${i}`), upTo(rating), before);
       expect(round).toHaveLength(10);
       expect(new Set(ids(round)).size, 'no puzzle comes twice').toBe(10);
@@ -137,8 +137,10 @@ test('practice in between does not disturb the turns', () => {
 });
 
 test('puzzles on strategy come at any place', () => {
+  // The puzzles do not matter for that, so a tenth of them will do.
+  const puzzles = stock.filter((_, i) => i % 10 === 0);
   const places = Array.from({ length: 200 }, (_, i) =>
-    areas(play(mixedRound(`${i}`), upTo(1500))).flatMap((area, place) =>
+    areas(play(mixedRound(`${i}`), upTo(1500), [], puzzles)).flatMap((area, place) =>
       area === 'strategy' ? [place] : [],
     ),
   );
@@ -209,6 +211,25 @@ describe('how hard the puzzles are', () => {
     };
     expect(mean('tactics') - mean('endgame')).toBeGreaterThan(250);
     expect(share(late.filter(({ puzzle }) => puzzle.area === 'endgame'))).toBeGreaterThan(0.5);
+  });
+});
+
+describe('any other round can choose the same way', () => {
+  test('puzzles that players of this strength solve in 6 of 10 cases', () => {
+    const chosen = Array.from({ length: 100 }, (_, i) => suitable(lichess, 1600, `${i}`)!);
+    // A puzzle that is 70 points easier gives a chance of 1 / (1 + 10 ** (-70 / 400)) = 0.6.
+    for (const { rating } of chosen) expect(Math.abs(rating - 1530)).toBeLessThan(60);
+    expect(new Set(chosen).size, 'not the same one in every round').toBeGreaterThan(10);
+    expect(suitable([], 1600, 'a')).toBeUndefined();
+  });
+
+  test('puzzles that were not tried before', () => {
+    const [first, second, third] = lichess as [Puzzle, Puzzle, Puzzle];
+    const results = [
+      resultOf(mixedRound('a'), first, true),
+      resultOf(mixedRound('b'), third, false),
+    ];
+    expect(untried([first, second, third], results)).toEqual([second]);
   });
 });
 

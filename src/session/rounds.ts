@@ -9,6 +9,12 @@ export type PlayedRound<R extends NewResult> = Exclude<Occasion, { kind: 'free' 
   end: number;
 };
 
+/** Whether a result belongs to the round with this id. */
+export const isFrom =
+  (id: string) =>
+  (result: NewResult): boolean =>
+    result.kind !== 'free' && result.round === id;
+
 /** All rounds, in the order in which they began. The results have to be in order as well. */
 export function playedRounds<R extends NewResult>(results: readonly R[]): PlayedRound<R>[] {
   const rounds = new Map<string, PlayedRound<R>>();
@@ -40,12 +46,11 @@ export interface Outcome {
 export function outcomeOf(id: string, results: readonly NewResult[]): Outcome | undefined {
   const round = playedRounds(results).find(({ round }) => round === id);
   if (!round) return undefined;
-  const mine = new Set(round.results);
   const all = results.slice(0, round.end);
   return {
     solved: round.results.filter(({ solved }) => solved).length,
     count: round.results.length,
-    before: assess(all.filter((result) => !mine.has(result))),
+    before: assess(all.filter((result) => !isFrom(id)(result))),
     after: assess(all),
   };
 }

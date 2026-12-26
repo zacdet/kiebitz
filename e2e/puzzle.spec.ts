@@ -5,6 +5,7 @@ import { makeBoardFen, parseFen } from 'chessops/fen';
 import { parseUci } from 'chessops/util';
 import type { Pack } from '../src/exercise/puzzle';
 import { openBoard } from './support/board';
+import { contrast } from './support/colours';
 import { blockStorage } from './support/progress';
 import { openPuzzle } from './support/puzzle';
 
@@ -142,6 +143,32 @@ test('puzzles that did not arrive can be fetched again', async ({ page }) => {
   await expect(page.getByRole('alert')).toBeHidden();
 });
 
+test('the button for the next puzzle shows the focus, in the light and in the dark', async ({
+  page,
+}) => {
+  const board = await openPuzzle(page, 'fork');
+  await board.shows(fork[0]);
+  await board.drag('f4', 'h5');
+  const button = page.getByRole('button', { name: 'Next puzzle' });
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await button.focus();
+    // What lies to the left of the button
+    const { x, y } = (await button.boundingBox())!;
+    const ring = await contrast(page, { x: x - 6, y: y + 20, width: 6, height: 6 });
+    expect.soft(ring, colorScheme).toBeGreaterThan(3);
+  }
+});
+
+test('a double click on that button marks nothing in the next puzzle', async ({ page }) => {
+  const board = await openPuzzle(page, 'fork', 'twoMates');
+  await board.shows(fork[0]);
+  await board.drag('f4', 'h5');
+  await page.getByRole('button', { name: 'Next puzzle' }).dblclick();
+  await expect(page.getByRole('status')).toHaveText('Find the best move for White');
+  expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
+});
+
 test('the start page leads to the puzzles that come with the app', async ({ page }) => {
   // Without chance they come as they are listed.
   await page.addInitScript(() => (Math.random = () => 0));
@@ -170,7 +197,8 @@ for (const viewport of [
 
     test('everything fits, and nothing moves when the puzzle is over', async ({ page }) => {
       await page.goto('./');
-      await fits(page, ['Aufgabe lösen', 'Heute gelöst', 'Quellen', 'Brett drehen']);
+      const links = ['Gemischte Runde', 'Aufgabe lösen', 'Heute gelöst', 'Quellen'];
+      await fits(page, [...links, 'Brett drehen']);
 
       const board = await openPuzzle(page, 'fork');
       await board.shows(fork[0]);

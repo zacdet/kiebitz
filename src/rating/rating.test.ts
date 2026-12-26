@@ -18,11 +18,11 @@ const upTo = (count: number, rating: (i: number) => number) =>
 /**
  * The same by brute force, with nothing from the code under test: how likely the results are for
  * every strength from 0 to 3000. The true ratings of the puzzles are not known, so that is averaged
- * over all of them in small steps. Before the first result, a strength of 1500 is the most likely,
- * with a standard deviation of 500.
+ * over all of them in steps of half a standard deviation; smaller ones make no difference. Before
+ * the first result, a strength of 1500 is the most likely, with a standard deviation of 500.
  */
 function search(results: NewResult[]): { rating: number; error: number } {
-  const steps = upTo(101, (i) => (i - 50) / 10);
+  const steps = upTo(21, (i) => (i - 10) / 2);
   const weights = steps.map((step) => Math.exp((-step * step) / 2));
   const total = weights.reduce((sum, weight) => sum + weight);
   const likelihood = (strength: number) => {

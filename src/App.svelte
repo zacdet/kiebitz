@@ -4,10 +4,13 @@
   import Home from './home/Home.svelte';
   import { language, languages } from './i18n/language.svelte';
   import ProgressPage from './progress/ProgressPage.svelte';
+  import Counter from './session/Counter.svelte';
+  import MixedPage from './session/MixedPage.svelte';
   import Sources from './sources/Sources.svelte';
 
   /** The pages by their addresses. Everything else is the start page. */
   const pages: Record<string, Component> = {
+    '#mixed': MixedPage,
     '#puzzle': PuzzlePage,
     '#progress': ProgressPage,
     '#sources': Sources,
@@ -42,6 +45,7 @@
         </a>
       {/if}
     </h1>
+    <Counter />
     <button lang={other} onclick={() => (language.current = other)}>{languages[other]}</button>
   </header>
   <main>

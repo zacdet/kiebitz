@@ -65,3 +65,8 @@ button:disabled {
 .primary:hover {
   opacity: 0.85;
 }
+
+/* On the button itself, the ring could hardly be seen. */
+.primary:focus-visible {
+  outline-offset: 2px;
+}

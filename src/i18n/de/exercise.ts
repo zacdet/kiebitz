@@ -4,6 +4,7 @@ export default {
   solved: 'Gelöst',
   failed: 'Nicht gelöst',
   next: 'Nächste Aufgabe',
+  result: 'Ergebnis',
   notLoaded: 'Die Aufgaben lassen sich nicht laden',
   retry: 'Noch einmal versuchen',
   notKept: 'Nicht gespeichert',
