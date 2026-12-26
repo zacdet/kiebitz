@@ -73,6 +73,11 @@ test('if the page crashes, it comes back and nothing is missing', async ({ mac }
   await app.shows('Solved today: 1');
 });
 
+test('if the page crashes before it is there, the window still comes', async ({ mac }) => {
+  const app = await mac.start({ crashAtOnce: true });
+  await app.shows('Solve a puzzle');
+});
+
 async function openProgress(mac: Mac, limit?: number): Promise<App> {
   const app = await mac.start({ limit });
   await app.open('check/progress.html');

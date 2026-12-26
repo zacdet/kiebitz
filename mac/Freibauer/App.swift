@@ -41,6 +41,10 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     window.isRestorable = false
     window.center()
     window.setFrameAutosaveName("main")
+    openStart()
+  }
+
+  private func openStart() {
     page.load(URLRequest(url: WebFiles.address("index.html")))
   }
 
@@ -83,7 +87,8 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
 
   /// The page runs in a process of its own. If that one crashes, a new one starts.
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-    webView.reload()
+    // Before the first page is there, WebKit has nothing to load again.
+    if webView.reload() == nil { openStart() }
   }
 
   // MARK: Links

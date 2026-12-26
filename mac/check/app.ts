@@ -3,6 +3,7 @@ import { mkdtempSync } from 'node:fs';
 import { createServer, type AddressInfo, type Server } from 'node:net';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { setTimeout as wait } from 'node:timers/promises';
 import { test as base, expect } from '@playwright/test';
 import { middleOf, piecesOnBoard, type Box } from '../../e2e/support/board';
 import { ownPuzzles, positionsOf, promotions } from '../../e2e/support/own-puzzles';
@@ -23,7 +24,10 @@ export const test = base.extend<{ mac: Mac }>({
   mac: async ({}, use, info) => {
     const mac = await Mac.setUp();
     await use(mac);
-    if (info.status !== info.expectedStatus) await mac.photograph(info.outputPath('window.png'));
+    if (info.status !== info.expectedStatus) {
+      // An app that hangs cannot be photographed.
+      await Promise.race([mac.photograph(info.outputPath('window.png')), wait(5_000)]);
+    }
     await mac.tearDown();
     // Whatever a test is about, the app never asks for anything outside, and nothing goes wrong
     // without anybody noticing.
@@ -60,9 +64,13 @@ export class Mac {
    * Starts the app and waits for its window. It speaks English unless told otherwise. With a limit,
    * the disk is full as soon as somebody writes more kilobytes at once.
    */
-  async start({ language = 'en', limit }: { language?: string; limit?: number } = {}) {
+  async start({ language = 'en', limit, crashAtOnce = false }: Circumstances = {}) {
     const app = new App(this, this.launch(language, limit));
     this.apps.push(app);
+    if (crashAtOnce) {
+      const crash = () => process.kill(app.process('WebContent'), 'SIGKILL');
+      await expect(crash).toPass({ intervals: [1] });
+    }
     await app.started;
     return app;
   }
@@ -87,6 +95,13 @@ export class Mac {
       stdio: ['pipe', 'pipe', 'inherit'],
     });
   }
+}
+
+interface Circumstances {
+  language?: string;
+  limit?: number;
+  /** The page crashes before it is there. */
+  crashAtOnce?: boolean;
 }
 
 /** The app while it runs, as the player meets it. */
@@ -239,21 +254,26 @@ export class App {
   /** Ends only the page from one moment to the next, and waits until it is back. */
   async crashPage(): Promise<void> {
     const back = this.nextPage();
-    process.kill(this.processes().WebContent, 'SIGKILL');
+    process.kill(this.process('WebContent'), 'SIGKILL');
     await back;
   }
 
   /** The app and the processes WebKit has started for it, by what they do. */
-  processes(): Record<'App' | 'GPU' | 'Networking' | 'WebContent', number> {
-    const services = execFileSync('launchctl', ['print', `pid/${this.pid}`], { encoding: 'utf8' });
-    const find = (kind: string) => {
-      // Others are listed as well, without a process.
-      const line = new RegExp(`^\\s+([1-9]\\d*) .*com\\.apple\\.WebKit\\.${kind}`, 'm');
-      const [, pid] = services.match(line)!;
-      return Number(pid);
+  processes(): Record<'App' | Service, number> {
+    return {
+      App: this.pid,
+      GPU: this.process('GPU'),
+      Networking: this.process('Networking'),
+      WebContent: this.process('WebContent'),
     };
-    const [GPU, Networking, WebContent] = ['GPU', 'Networking', 'WebContent'].map(find);
-    return { App: this.pid, GPU: GPU!, Networking: Networking!, WebContent: WebContent! };
+  }
+
+  /** The process WebKit has started for a part of its work. Without one, this fails. */
+  process(service: Service): number {
+    const services = execFileSync('launchctl', ['print', `pid/${this.pid}`], { encoding: 'utf8' });
+    // Others are listed as well, without a process.
+    const line = new RegExp(`^\\s+([1-9]\\d*) .*com\\.apple\\.WebKit\\.${service}`, 'm');
+    return Number(services.match(line)![1]);
   }
 
   /** Waits until the window has loaded a page and its scripts have run. */
@@ -290,6 +310,8 @@ export class App {
 
 /** How often to look whether something has happened, in milliseconds. */
 const often = { intervals: [50] };
+
+type Service = 'GPU' | 'Networking' | 'WebContent';
 
 type Work<T, A extends unknown[]> = (...args: A) => T | Promise<T>;
 

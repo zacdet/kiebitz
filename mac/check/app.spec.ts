@@ -76,11 +76,11 @@ test('a small marker of the page lasts, even if the player quits at once', async
   const before = await mac.start();
   await before.evaluate(() => localStorage.setItem('freibauer.marker', 'still there'));
   // While the Mac is busy, the process that writes it to the disk waits for its turn.
-  const { Networking } = before.processes();
-  process.kill(Networking, 'SIGSTOP');
+  const writer = before.process('Networking');
+  process.kill(writer, 'SIGSTOP');
   const quit = before.quit();
   await wait(300);
-  if (before.isOpen) process.kill(Networking, 'SIGCONT');
+  if (before.isOpen) process.kill(writer, 'SIGCONT');
   await quit;
 
   const after = await mac.start();

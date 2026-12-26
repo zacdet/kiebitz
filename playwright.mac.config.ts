@@ -13,6 +13,7 @@ export default defineConfig({
   fullyParallel: true,
   workers: 2,
   // The Mac may be busy with something else.
+  timeout: 60_000,
   expect: { timeout: 10_000 },
   reporter: 'list',
   projects: [

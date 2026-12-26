@@ -39,15 +39,19 @@ final class CheckedApp: App {
     configuration.userContentController.add(self, name: "check")
   }
 
-  override func show() {
-    window.alphaValue = 0
-    window.ignoresMouseEvents = true
-    window.orderBack(nil)
+  override func applicationDidFinishLaunching(_ notification: Notification) {
+    super.applicationDidFinishLaunching(notification)
     Task {
       try? await listen()
       // The check is gone, whatever has happened to it.
       exit(1)
     }
+  }
+
+  override func show() {
+    window.alphaValue = 0
+    window.ignoresMouseEvents = true
+    window.orderBack(nil)
   }
 
   override func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
