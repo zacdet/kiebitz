@@ -14,7 +14,7 @@ interface Attack {
 export interface Outcome {
   /**
    * Which targets can fall, by where they stood. More than one if the other side can still choose,
-   * none if it takes the attacker instead, at a higher price.
+   * none if another piece takes the attacker instead, or still can, at a higher price.
    */
   falls: Square[];
   /** What the piece that falls is worth at least, in pawns. */
@@ -71,8 +71,9 @@ export function forced(
     outcomes.push(best);
   }
   if (!outcomes.length) return undefined;
+  const all = outcomes.map(({ falls }) => falls);
   return {
-    falls: [...new Set(outcomes.flatMap(({ falls }) => falls))],
+    falls: all.every((falls) => falls.length) ? [...new Set(all.flat())] : [],
     value: Math.min(...outcomes.map(({ value }) => value)),
   };
 }

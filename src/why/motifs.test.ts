@@ -226,6 +226,12 @@ noMarks('passedPawn', [
     side: 'black',
   },
   {
+    name: '1V1TV, the king stops the pawn, which can only take the rook',
+    fen: '4r1k1/pp3pp1/2p2P2/3p4/6Q1/6PP/P1q5/5RK1 b - - 0 27',
+    moves: 'c2g6 g4g6 f7g6 f6f7',
+    side: 'white',
+  },
+  {
     name: '4rrbo, the new knight is taken at once',
     fen: '8/PR5P/1n6/1B3k2/1P1pp3/2P1K3/5p1r/8 w - - 0 52',
     moves: 'c3d4 f2f1n b5f1 b6d5',
@@ -355,6 +361,23 @@ marks('skewer', [
     ply: 2,
     paysOff: 6,
     shows: 'e5h8 h8',
+  },
+  {
+    name: '0xP8W, the queen behind the king, from where a rook stood',
+    fen: '7k/pp2Q2p/6p1/2pP4/3b4/8/Pq1KR1PP/8 w - - 6 32',
+    moves: 'd2d3 c5c4 d3e4 b2e2 e4d4 e2e7',
+    side: 'black',
+    ply: 4,
+    paysOff: 6,
+    shows: 'e2e7 e7',
+  },
+  {
+    name: '0awu7, the rook behind the queen, which falls if she takes the bishop',
+    fen: '4rrk1/3R1qpp/b7/p4p2/5B2/2P3QP/P5PK/3R4 b - - 8 33',
+    moves: 'e8e7 d7e7 f7e7 f4d6',
+    side: 'white',
+    ply: 4,
+    shows: 'd6f8 f8',
   },
   {
     name: '10gQX, the solution ends before the rook falls',
@@ -549,6 +572,12 @@ noMarks('discoveredAttack', [
     name: '0zTcC, the queen gives herself up to stop a mate',
     fen: '2kr4/Q1p1n3/2p3q1/3p3p/6pP/2P1Pb2/PP3P2/RN2K1R1 w Q - 0 21',
     moves: 'b1d2 g6d3 a7a8 c8d7 a8a6 d3a6',
+    side: 'black',
+  },
+  {
+    name: 'pBLY8, the check wins one of two rooks, but which one is open',
+    fen: '3r4/5k2/1b1BR1p1/p2p2Pp/5P2/P6P/2r3K1/4R3 w - - 1 39',
+    moves: 'g2f1 c2f2 f1g1 f2e2',
     side: 'black',
   },
   {
@@ -797,6 +826,22 @@ marks('fork', [
     ply: 2,
     paysOff: 4,
     shows: 'f5e4 f5g4',
+  },
+  {
+    name: '0C8SN, of the queen and the rook, the queen falls',
+    fen: 'r2qkb1r/pppbpppp/2n5/8/Qn1PP3/5N2/PP3PPP/RNB1KB1R w KQkq - 1 7',
+    moves: 'a2a3 c6d4 a4b4 d4c2',
+    side: 'black',
+    ply: 4,
+    shows: 'b4 c2b4 c2e1',
+  },
+  {
+    name: '0TN5i, either the rook falls, or the queen that takes the knight',
+    fen: 'r3kbnr/pp3ppp/4p3/q2pn3/3N4/2N3Q1/PPPB1PPP/R3K2R b KQkq - 1 11',
+    moves: 'e5d7 c3b5 a5b6 b5c7',
+    side: 'white',
+    ply: 4,
+    shows: 'c7a8 c7e8',
   },
   {
     name: '3OnCE, both queens go in the meantime',
