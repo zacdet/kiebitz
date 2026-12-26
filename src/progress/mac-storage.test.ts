@@ -1,0 +1,165 @@
+import { expect, test } from 'vitest';
+import { shellBehind, type Request } from './mac-shell';
+import { MacStorage } from './mac-storage';
+import { Progress } from './progress';
+import type { NewResult } from './result';
+import { checks, firstFile } from './storage.checks';
+
+// In the window of the Mac app, `pnpm mac:check` runs them.
+for (const [name, check] of Object.entries(checks)) {
+  test(`the storage for the Mac app: ${name}`, () => {
+    const mac = new Mac();
+    return check((device) => mac.storage(device));
+  });
+}
+
+test('there is something to check', () => {
+  expect(Object.keys(checks)).not.toEqual([]);
+});
+
+test('a crash while something is written harms nothing else, wherever it happens', async () => {
+  const [first, second, third, next] = JSON.parse(firstFile).results;
+  const mac = new Mac();
+  await mac.storage().device();
+  await mac.storage().add([first]);
+  await mac.storage().add([second, third]);
+  const file = mac.files.get('progress.jsonl')!;
+  for (let end = 0; end < file.length; end++) {
+    mac.files.set('progress.jsonl', file.slice(0, end));
+    const kept = await mac.storage().read();
+    // What was added together is there together, or not at all.
+    expect([[], [first], [first, second, third]]).toContainEqual(kept);
+
+    const device = await mac.storage().device();
+    await mac.storage().add([next]);
+    expect(await mac.storage().device()).toBe(device);
+    expect(await mac.storage().read()).toEqual([...kept, next]);
+  }
+});
+
+test('if the disk is full, a result waits until there is room again', async () => {
+  const mac = new Mac();
+  const progress = new Progress(mac.storage(), mac.dialogs);
+  await progress.record(solved, 1);
+  mac.room = 100;
+  await progress.record(solved, 2);
+  expect(progress.notKept).toBe(true);
+  expect((await progress.results()).map(({ time }) => time)).toEqual([1]);
+  mac.room = Infinity;
+  await progress.record(solved, 3);
+  expect(progress.notKept).toBe(false);
+  expect((await progress.results()).map(({ time }) => time)).toEqual([1, 2, 3]);
+});
+
+test('the file that the first version has left can still be read', async () => {
+  const { results } = JSON.parse(firstFile);
+  // Like the file for reading in, this is never to be changed.
+  const entries = [{ device: 'd1' }, results.slice(0, 1), results.slice(1)];
+  const mac = new Mac();
+  mac.files.set('progress.jsonl', entries.map((entry) => `\n${JSON.stringify(entry)}\n`).join(''));
+  expect(await mac.storage().device()).toBe('d1');
+  expect(await mac.storage().read()).toEqual(results);
+});
+
+test('entries of a newer version stay in the file and do not get in the way', async () => {
+  const [first, second] = JSON.parse(firstFile).results;
+  const mac = new Mac();
+  await mac.storage().add([first]);
+  const newer = '\n{"goal":2000}\n\n[42,null,{"id":7}]\n';
+  mac.files.set('progress.jsonl', mac.files.get('progress.jsonl') + newer);
+  await mac.storage().device();
+  await mac.storage().add([second]);
+  expect(await mac.storage().read()).toEqual([first, second]);
+  expect(mac.files.get('progress.jsonl')).toContain(newer);
+});
+
+test('an id that another window makes up a little later does not count', async () => {
+  const mac = new Mac();
+  const storage = mac.storage();
+  const device = await storage.device();
+  const later = '\n{"device":"later"}\n';
+  mac.files.set('progress.jsonl', mac.files.get('progress.jsonl') + later);
+  expect(await storage.device()).toBe(device);
+  expect(await mac.storage().device()).toBe(device);
+});
+
+test('letters and signs of every kind stay what they are', async () => {
+  const [first, second] = JSON.parse(firstFile).results;
+  const storage = new Mac().storage();
+  const written = { ...first, note: 'Dvořák über „♞f3“\n\u2028\u007f😀\ud800' };
+  await storage.add([written]);
+  expect(await storage.read()).toEqual([written]);
+  await storage.add([second]);
+  expect(await storage.read()).toEqual([written, second]);
+});
+
+test('what was read once is not read again', async () => {
+  const [first, second] = JSON.parse(firstFile).results;
+  const mac = new Mac();
+  const storage = mac.storage();
+  await storage.add([first]);
+  await storage.read();
+  await storage.add([second]);
+  mac.handedOut = '';
+  expect(await storage.read()).toEqual([first, second]);
+  expect(await storage.read()).toEqual([first, second]);
+  expect(mac.handedOut).toContain(second.id);
+  expect(mac.handedOut).not.toContain(first.id);
+});
+
+test('if somebody replaces the file while the app is open, the new one counts', async () => {
+  const [first, second, third, next] = JSON.parse(firstFile).results;
+  const mac = new Mac();
+  const storage = mac.storage();
+  await storage.add([first, second]);
+  const device = await storage.device();
+  const other = mac.storage('other');
+  await other.add([third]);
+  mac.files.set('progress.jsonl', mac.files.get('other.jsonl')!);
+  expect(await storage.read()).toEqual([third]);
+  expect(await storage.device()).not.toBe(device);
+  await storage.add([next]);
+  expect(await storage.read()).toEqual([third, next]);
+
+  mac.files.delete('progress.jsonl');
+  expect(await storage.read()).toEqual([]);
+});
+
+const solved: NewResult = {
+  kind: 'free',
+  puzzle: { id: '00sHx', rating: 1760, deviation: 80, area: 'tactics' },
+  solved: true,
+  duration: 8123,
+};
+
+/** Stands in for the Mac app and its data folder. */
+class Mac {
+  readonly files = new Map<string, string>();
+  /** How many characters still fit on the disk. */
+  room = Infinity;
+  /** Everything the page got to read. */
+  handedOut = '';
+  readonly dialogs = { save: async () => {}, choose: async () => undefined };
+
+  /** What the page of a window uses. Every window has one of its own. */
+  storage(name?: string): MacStorage {
+    return new MacStorage(
+      shellBehind((request) => this.answer(request)),
+      name,
+    );
+  }
+
+  private async answer(request: Request): Promise<unknown> {
+    if (request.do !== 'read' && request.do !== 'append') throw new Error('There is no dialog');
+    const content = this.files.get(request.file) ?? '';
+    if (request.do === 'read') {
+      if (request.from > content.length) return undefined;
+      this.handedOut += content.slice(request.from);
+      return content.slice(request.from);
+    }
+    // One byte for every character
+    if (/[^\n\x20-\x7e]/.test(request.text)) throw new Error('This is not plain text');
+    this.files.set(request.file, content + request.text.slice(0, this.room));
+    if (request.text.length > this.room) throw new Error('The disk is full');
+  }
+}
