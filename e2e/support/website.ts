@@ -15,11 +15,13 @@ const types: Record<string, string> = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
-/**
- * The app as it is on the web: below a path, and with the header that lets browsers use a file for
- * ten minutes without asking again, as GitHub Pages does. Unlike there, tests can switch it off.
- */
+/** The app as it is on GitHub Pages, but tests can switch it off or put another version online. */
 export class Website {
+  /**
+   * GitHub Pages lets browsers use a file for ten minutes without asking again. With `no-store`,
+   * they have nothing but what the app has saved.
+   */
+  cacheControl = 'max-age=600';
   /** Files it answers for only when these are over. If one fails, the file is not found. */
   readonly delays = new Map<string, Promise<void>>();
   /** What it has been asked for so far. */
@@ -36,12 +38,12 @@ export class Website {
       const [, path] = pathname.match(/^\/freibauer\/(.*)$/) ?? [];
       const file = path === '' ? 'index.html' : path;
       try {
-        if (!file) throw new Error('This belongs to another website');
+        if (!file || isHidden(file)) throw new Error('There is nothing here');
         this.asked.add(file);
         await this.delays.get(file);
         const content = await readFile(join(this.folder, file));
         const type = types[extname(file)] ?? 'application/octet-stream';
-        response.writeHead(200, { 'content-type': type, 'cache-control': 'max-age=600' });
+        response.writeHead(200, { 'content-type': type, 'cache-control': this.cacheControl });
         response.end(content);
       } catch {
         response.writeHead(404, { 'content-type': 'text/html' }).end('<h1>404</h1>');
@@ -65,7 +67,7 @@ export class Website {
   get files(): string[] {
     return readdirSync(this.folder, { recursive: true, encoding: 'utf8' })
       .filter((path) => statSync(join(this.folder, path)).isFile())
-      .filter((path) => path !== 'sw.js' && path !== 'version.json');
+      .filter((path) => path !== 'sw.js' && path !== 'version.json' && !isHidden(path));
   }
 
   /** From now on, nothing answers. */
@@ -78,6 +80,9 @@ export class Website {
 }
 
 const folderOf = (build: string) => join(import.meta.dirname, '../..', build);
+
+/** Such files never get to GitHub Pages. */
+const isHidden = (path: string) => path.split('/').some((name) => name.startsWith('.'));
 
 /** Every test gets a website for itself, and the browser may keep what comes from it. */
 export const test = base.extend<{ website: Website }>({

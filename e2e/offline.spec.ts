@@ -35,6 +35,7 @@ function showNewVersion(): void {
 const newVersion = (page: Page) => page.locator('#new-version');
 
 test('once it says so, the app works without the internet', async ({ page, website }) => {
+  website.cacheControl = 'no-store';
   await page.goto('./');
   await expect(ready(page)).toBeVisible();
   await website.stop();
@@ -85,6 +86,34 @@ test('it does not say so if a file is missing, and gets it on the next visit', a
   website.delays.clear();
   await page.reload();
   await expect(ready(page)).toBeVisible();
+});
+
+test('what the browser has cleared away is fetched again before it says so', async ({
+  page,
+  website,
+}) => {
+  await page.goto('./');
+  await expect(ready(page)).toBeVisible();
+  const gone = website.files.find((path) => path.includes('lichess'))!;
+  await page.evaluate(async (gone) => {
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+      for (const request of await cache.keys()) {
+        if (request.url.includes(gone)) await cache.delete(request);
+      }
+    }
+  }, gone);
+
+  const arrival = Promise.withResolvers<void>();
+  website.delays.set(gone, arrival.promise);
+  website.asked.clear();
+  await page.reload();
+  await expect.poll(() => website.asked.has(gone)).toBe(true);
+  await expect(ready(page)).toBeHidden();
+  arrival.resolve();
+  await expect(ready(page)).toBeVisible();
+  await website.stop();
+  expect(await gets(page, website.files)).toEqual(website.files);
 });
 
 test('a new version comes with the next visit and leaves a puzzle alone that has begun', async ({
@@ -186,6 +215,7 @@ test('it also works after the browser was closed', async ({
   browserName,
   website,
 }, testInfo) => {
+  website.cacheControl = 'no-store';
   const open = async () => {
     const profile = testInfo.outputPath('profile');
     const context = await playwright[browserName].launchPersistentContext(profile);
