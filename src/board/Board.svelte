@@ -4,11 +4,14 @@
   import type { Chess } from 'chessops/chess';
   import { chessgroundDests, chessgroundMove } from 'chessops/compat';
   import { makeBoardFen } from 'chessops/fen';
-  import type { Color, NormalMove, SquareName } from 'chessops/types';
+  import { SquareSet } from 'chessops/squareSet';
+  import type { Color, NormalMove, Role, SquareName } from 'chessops/types';
   import { parseSquare } from 'chessops/util';
+  import { tick } from 'svelte';
   import '@lichess-org/chessground/assets/chessground.base.css';
   import '@lichess-org/chessground/assets/chessground.brown.css';
   import '@lichess-org/chessground/assets/chessground.cburnett.css';
+  import Promotion from './Promotion.svelte';
 
   interface Props {
     position: Chess;
@@ -16,7 +19,7 @@
     lastMove?: NormalMove | undefined;
     /** The side at the bottom. */
     orientation?: Color;
-    /** A move the player made on the board. It stays there only if `position` follows. */
+    /** The player made a move. It stays on the board only if `position` follows. */
     onmove: (move: NormalMove) => void;
   }
 
@@ -24,15 +27,10 @@
 
   let ground: Api;
 
-  $effect(() => {
-    ground.set({
-      fen: makeBoardFen(position.board),
-      turnColor: position.turn,
-      check: position.isCheck(),
-      lastMove: lastMove && chessgroundMove(lastMove),
-      movable: { color: position.turn, dests: chessgroundDests(position) },
-    });
-  });
+  /** A pawn that has reached the last rank and waits for the player to choose a piece. */
+  let promoting = $state.raw<NormalMove>();
+
+  $effect(showPosition);
 
   $effect(() => {
     ground.set({ orientation });
@@ -46,14 +44,53 @@
     return () => ground.destroy();
   }
 
+  function showPosition() {
+    promoting = undefined;
+    ground.set({
+      fen: makeBoardFen(position.board),
+      turnColor: position.turn,
+      check: position.isCheck(),
+      lastMove: lastMove && chessgroundMove(lastMove),
+      movable: { color: position.turn, dests: chessgroundDests(position) },
+    });
+  }
+
   function moved(from: string, to: string) {
-    onmove({ from: parseSquare(from as SquareName), to: parseSquare(to as SquareName) });
+    const move = { from: parseSquare(from as SquareName), to: parseSquare(to as SquareName) };
+    if (position.board.pawn.has(move.from) && SquareSet.backranks().has(move.to)) promoting = move;
+    else void report(move);
+  }
+
+  function promote(role: Role) {
+    if (promoting) void report({ ...promoting, promotion: role });
+  }
+
+  async function report(move: NormalMove) {
+    onmove(move);
+    await tick();
+    // If the position did not follow, the piece goes back.
+    showPosition();
   }
 </script>
 
-<div class="board" {@attach mount}></div>
+<div class="frame">
+  <div class="board" {@attach mount}></div>
+  {#if promoting}
+    <Promotion
+      square={promoting.to}
+      color={position.turn}
+      {orientation}
+      onchoose={promote}
+      oncancel={showPosition}
+    />
+  {/if}
+</div>
 
 <style>
+  .frame {
+    position: relative;
+  }
+
   .board {
     aspect-ratio: 1;
   }

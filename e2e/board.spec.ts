@@ -119,3 +119,67 @@ test('turns the board and still plays from the other side', async ({ page }) => 
   board.bottom = 'white';
   await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
 });
+
+test('castles and takes en passant', async ({ page }) => {
+  const board = await openBoard(page);
+  await board.play('e2e4 g8f6 e4e5 d7d5 e5d6');
+  await board.shows('rnbqkb1r/ppp1pppp/3P1n2/8/8/8/PPPP1PPP/RNBQKBNR');
+  await board.play('e7d6 g1f3 f8e7 f1e2 e8g8');
+  await board.shows('rnbq1rk1/ppp1bppp/3p1n2/8/8/5N2/PPPPBPPP/RNBQK2R');
+  expect(await board.marks('last-move')).toEqual(['e8', 'g8']);
+});
+
+test.describe('a pawn on the last rank', () => {
+  const pawnOnA7 = 'a2a4 b7b5 a4b5 a7a6 b5a6 g8f6 a6a7 f6g8';
+  const beforePromotion = 'rnbqkbnr/P1pppppp/8/8/8/8/1PPPPPPP/RNBQKBNR';
+
+  test('becomes the piece the player chooses', async ({ page }) => {
+    const board = await openBoard(page);
+    await board.play(pawnOnA7);
+    await board.drag('a7', 'b8');
+    await page.getByRole('button', { name: 'Knight' }).click();
+    await board.shows('rNbqkbnr/2pppppp/8/8/8/8/1PPPPPPP/RNBQKBNR');
+  });
+
+  test('goes back when no piece is chosen', async ({ page }) => {
+    const board = await openBoard(page);
+    await board.play(pawnOnA7);
+    await board.drag('a7', 'b8');
+    await expect(page.getByRole('button', { name: 'Queen' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await board.shows(beforePromotion);
+    await board.drag('a7', 'b8');
+    await expect(page.getByRole('button', { name: 'Queen' })).toBeVisible();
+    await board.click('e4');
+    await board.shows(beforePromotion);
+    await expect(page.getByRole('button', { name: 'Queen' })).toBeHidden();
+  });
+
+  test('offers the pieces where the pawn stands, whichever way round the board is', async ({
+    page,
+  }) => {
+    const board = await openBoard(page);
+    await board.play(pawnOnA7);
+    const offered = async () => {
+      await board.drag('a7', 'b8');
+      return Promise.all(
+        ['Queen', 'Knight', 'Rook', 'Bishop'].map(async (name) => {
+          const box = (await page.getByRole('button', { name }).boundingBox())!;
+          return [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+        }),
+      );
+    };
+    const squares = () =>
+      Promise.all(
+        ['b8', 'b7', 'b6', 'b5'].map(async (square) => {
+          const { x, y } = await board.point(square);
+          return [Math.round(x), Math.round(y)];
+        }),
+      );
+    expect(await offered()).toEqual(await squares());
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Flip board' }).click();
+    board.bottom = 'black';
+    expect(await offered()).toEqual(await squares());
+  });
+});

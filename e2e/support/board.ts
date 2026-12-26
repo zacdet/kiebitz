@@ -14,6 +14,11 @@ export class ScreenBoard {
     await expect.poll(() => this.pieces(), { intervals: [50] }).toBe(pieces);
   }
 
+  /** Plays moves like "e2e4 e7e5". */
+  async play(moves: string): Promise<void> {
+    for (const move of moves.split(' ')) await this.drag(move.slice(0, 2), move.slice(2));
+  }
+
   /** Moves a piece with the mouse button held down. */
   async drag(from: string, to: string): Promise<void> {
     await this.moveMouseTo(from);
@@ -50,7 +55,7 @@ export class ScreenBoard {
   }
 
   /** The middle of a square on the screen. */
-  private async point(square: string): Promise<{ x: number; y: number }> {
+  async point(square: string): Promise<{ x: number; y: number }> {
     const area = (await this.page.locator('cg-board').boundingBox())!;
     let column = square.charCodeAt(0) - 'a'.charCodeAt(0);
     let row = 8 - Number(square[1]);
