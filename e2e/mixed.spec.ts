@@ -3,7 +3,13 @@ import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { ScreenBoard } from './support/board';
 import { brightness } from './support/colours';
-import { blockStorage, fillStorage, keepStorageBusy, readIn } from './support/progress';
+import {
+  blockStorage,
+  countResults,
+  fillStorage,
+  keepStorageBusy,
+  readIn,
+} from './support/progress';
 import { answer, isStrategy, servePuzzles } from './support/round';
 import { nothingOutside } from './support/window';
 
@@ -148,6 +154,18 @@ test('nothing of the round is missing after a restart, even if writing takes a w
   await expect(title).toHaveText('1 of 1 solved');
   await page.reload();
   await expect(title).toHaveText('1 of 1 solved');
+});
+
+test('whoever loads the page again after the last puzzle still gets the outcome', async ({
+  page,
+}) => {
+  await servePuzzles(page, { measured: 1, strategy: 0 });
+  await page.goto('./#mixed');
+  await answer(page, () => true);
+  await expect(page.getByRole('button', { name: 'Outcome' })).toBeVisible();
+  await expect.poll(() => page.evaluate(countResults)).toBe(1);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 of 1 solved');
 });
 
 test('works without a place to keep results, and says so', async ({ page }) => {

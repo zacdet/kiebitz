@@ -13,6 +13,8 @@
     /** It never changes: another round needs another flow. If it has results already, it goes on. */
     round: Round;
     load: () => Promise<Puzzle[]>;
+    /** The last result is there. Its puzzle stays on the board until the player goes on. */
+    onlast?: () => void;
     /**
      * The round is over, and everything that can be kept is written. These are all results there
      * are. If the player has left by then, nobody is told: another page has the address now.
@@ -20,7 +22,7 @@
     onover: (results: NewResult[]) => void;
   }
 
-  let { round, load, onover }: Props = $props();
+  let { round, load, onlast, onover }: Props = $props();
 
   const recorder = new Recorder();
 
@@ -47,6 +49,7 @@
     results = [...results, result];
     next = following(round, results, puzzles);
     void recorder.record(result);
+    if (!next) onlast?.();
   }
 
   async function goOn() {

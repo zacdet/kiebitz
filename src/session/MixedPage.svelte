@@ -23,10 +23,13 @@
     return id === undefined ? undefined : outcomeOf(id, await progress.resultsKeptOrNot());
   }
 
+  /** As soon as the round has an outcome, and not only when the player looks at it. */
+  function remember() {
+    history.replaceState({ round: round.occasion.round }, '');
+  }
+
   function finish(results: NewResult[]) {
-    const id = round.occasion.round;
-    history.replaceState({ round: id }, '');
-    outcome = Promise.resolve(outcomeOf(id, results));
+    outcome = Promise.resolve(outcomeOf(round.occasion.round, results));
     // Like every page, it starts at its top. The button was at the bottom of the last one.
     scrollTo(0, 0);
   }
@@ -42,6 +45,6 @@
   {#if outcome}
     <Outcome {outcome} notKept={progress.notKept} onagain={again} />
   {:else}
-    <Flow {round} {load} onover={finish} />
+    <Flow {round} {load} onlast={remember} onover={finish} />
   {/if}
 {/await}

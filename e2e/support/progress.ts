@@ -45,6 +45,18 @@ export function keepStorageBusy(): Promise<{ release: () => void }> {
   });
 }
 
+/** Runs in the page: how many results are kept. */
+export function countResults(): Promise<number> {
+  return new Promise((done, fail) => {
+    const request = indexedDB.open('freibauer');
+    request.onerror = fail;
+    request.onsuccess = () => {
+      const count = request.result.transaction('results').objectStore('results').count();
+      count.onsuccess = () => done(count.result);
+    };
+  });
+}
+
 /**
  * Runs in the page: there is no room for anything new until somebody makes some. The rest can still
  * be read.
