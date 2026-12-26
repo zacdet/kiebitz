@@ -126,7 +126,7 @@ for (const { locale, failed, exercise, why } of [
 
 /** Every sentence with every piece in it, and the name of every theme. */
 function allReasons(t: typeof enWhy): string[] {
-  const pieces = ['queen', 'rook', 'bishop', 'knight', 'pawn'] as const;
+  const pieces = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'] as const;
   const texts = Object.entries(t).flatMap(([key, text]) => {
     if (!text.includes('{')) return `${t.theme}: ${text}`;
     const says = key as Sentence;

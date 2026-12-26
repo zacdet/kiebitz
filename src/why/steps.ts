@@ -46,12 +46,12 @@ function step(before: Chess, move: NormalMove, after: Chess): Step {
  * Every legal move, or only those that take something, except en passant. A pawn on the last rank
  * becomes a queen.
  */
-export function choices(position: Chess, only: 'all' | 'captures' = 'all'): Step[] {
+export function choices(position: Chess, which: 'all' | 'captures' = 'all'): Step[] {
   const { board, turn } = position;
   const context = position.ctx();
   return [...board[turn]].flatMap((from) => {
     const dests = position.dests(from, context);
-    const wanted = only === 'all' ? dests : dests.intersect(board[opposite(turn)]);
+    const wanted = which === 'all' ? dests : dests.intersect(board[opposite(turn)]);
     return [...wanted].map((to) => play(position, from, to));
   });
 }

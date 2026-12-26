@@ -18,7 +18,7 @@ export function gain(line: Line, side: Color): Gain {
   return won >= ENOUGH ? 'material' : 'advantage';
 }
 
-/** Whether a pawn of a side becomes a queen and is still on the board at the end. */
+/** Whether a pawn of a side becomes a queen that stays: at the end nobody can win it either. */
 function hasNewQueen(line: Line, side: Color): boolean {
   let queens = SquareSet.empty();
   let at = line;

@@ -10,7 +10,7 @@ export interface Why {
   gain?: Gain;
   /** Why it works, if the board proves it. */
   motif?: Motif;
-  /** What the puzzle is about, for those that cannot be proven. */
+  /** What the puzzle is about. It is shown if there is no motif. */
   theme?: Theme;
 }
 

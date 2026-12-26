@@ -20,7 +20,7 @@ export interface Outcome {
   /** What the piece that falls is worth at least, in pawns. */
   value: number;
   /** How many moves are on the board when it has fallen, unless the line ends before. */
-  ply?: number;
+  paysOff?: number;
 }
 
 /**
@@ -39,6 +39,7 @@ export function outcome(key: Step & { rest: Step[] }, attack: Attack): Outcome |
   const last = rest.at(-1) ?? key;
   // If the line has won something else by now, this is not what it was about.
   if (kept(last.after, side, last.to) - balance(after, side) >= ENOUGH) return undefined;
+  // Only a capture can win a target, so there is no need to try the other moves.
   return forced(last.after, side, 'captures', (moves) => {
     const result = follow(key, [...rest, ...moves], aim);
     return typeof result === 'object' ? result : undefined;
@@ -52,18 +53,18 @@ export function outcome(key: Step & { rest: Step[] }, attack: Attack): Outcome |
 export function forced(
   position: Chess,
   side: Color,
-  only: 'all' | 'captures',
+  which: 'all' | 'captures',
   judge: (moves: Step[]) => Outcome | undefined,
 ): Outcome | undefined {
   const outcomes: Outcome[] = [];
   for (const answer of position.turn === side ? [undefined] : choices(position)) {
-    const moves = choices(answer?.after ?? position, only);
+    const moves = choices(answer?.after ?? position, which);
     let results = moves.map((move) => judge(answer ? [answer, move] : [move]));
     // Giving up a piece may only put things off.
     if (answer && results.every((result) => !result))
       results = moves
         .filter(({ taken }) => taken === answer.to)
-        .map((move) => forced(move.after, side, only, (later) => judge([answer, move, ...later])));
+        .map((move) => forced(move.after, side, which, (later) => judge([answer, move, ...later])));
     const [best] = results
       .filter((result) => result !== undefined)
       .sort((a, b) => b.value - a.value);
@@ -84,11 +85,10 @@ interface Target {
   from?: Square;
   /** Where it is now. */
   at: Square;
-  /**
-   * What it has taken since, in pawns, which counts against what falls. Set as soon as it has taken
-   * something or given check: that may only put things off.
-   */
-  took?: number;
+  /** What it has taken since, in pawns. That counts against what falls. */
+  took: number;
+  /** Whether it has just taken something or given check, which may only put things off. */
+  delays: boolean;
 }
 
 /** Whether the attack wins something in these moves, or is over, or still open at the end. */
@@ -97,7 +97,12 @@ function follow(key: Step, moves: Step[], attack: Attack): Outcome | 'over' | 'o
   /** The attackers that still stand where they did. */
   let by = attack.by;
   /** The targets that have not got away. */
-  let targets: Target[] = attack.targets.map((from) => ({ from, at: from }));
+  let targets: Target[] = attack.targets.map((from) => ({
+    from,
+    at: from,
+    took: 0,
+    delays: false,
+  }));
   /** Without an attacker, only what the others attack is still a target. */
   const drop = (attacker: Square, { after }: Step) => {
     by = by.filter((square) => square !== attacker);
@@ -108,14 +113,14 @@ function follow(key: Step, moves: Step[], attack: Attack): Outcome | 'over' | 'o
     const { from, to, taken, before, after, promotion } = move;
     if (move.side === side) {
       const target = targets.find(({ at }) => at === taken);
-      if (target && (target.took !== undefined || takesPart(move, by))) {
+      if (target && (target.delays || takesPart(move, by))) {
         const wins = won(move, moves.at(-1)!, balance(key.before, side), target.took);
         // If a pawn becomes a queen with it, that is what wins most.
         if (wins >= ENOUGH && !promotion)
           return {
             falls: target.from === undefined ? [] : [target.from],
             value: value(before, target.at),
-            ply: move.ply,
+            paysOff: move.ply,
           };
       }
       targets = targets.filter((other) => other !== target);
@@ -126,12 +131,13 @@ function follow(key: Step, moves: Step[], attack: Attack): Outcome | 'over' | 'o
       targets = targets.filter((other) => other !== target);
       if (attacker !== undefined) drop(attacker, move);
       if (target || attacker !== undefined) {
-        const delays = taken !== undefined || after.isCheck();
         const took = balance(before, side) - balance(after, side) + (target?.took ?? 0);
-        targets.push({ from: target?.from, at: to, took: delays ? took : undefined });
+        const delays = taken !== undefined || after.isCheck();
+        targets.push({ from: target?.from, at: to, took, delays });
       }
-      // If nothing can be taken now, then what falls later falls for another reason. Only a piece
-      // that is pinned stays where it is, so there is time to attack it once more.
+      // If nothing can be taken now, then what falls later falls for another reason, unless it is a
+      // check that puts it off. Only a piece that is pinned stays where it is, so there is time to
+      // attack it once more.
       const holds = ({ at }: Target) =>
         exchange(after, at) >= ENOUGH || by.some((square) => pins(after, square, at));
       if (!after.isCheck() && !targets.some(holds)) return 'over';
@@ -149,8 +155,8 @@ function pins(position: Chess, by: Square, front: Square): boolean {
 }
 
 /** Whether one of the attackers takes, or at least covers the piece that does. */
-function takesPart({ from, to, before }: Step, by: Square[]): boolean {
-  return by.includes(from) || by.some((square) => reach(before, square).has(to));
+function takesPart({ to, before }: Step, by: Square[]): boolean {
+  return by.some((square) => reach(before, square).has(to));
 }
 
 /**

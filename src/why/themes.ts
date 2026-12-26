@@ -18,7 +18,8 @@ const strategyThemes = [
 /**
  * What puzzles from Lichess are about, from the themes that say most about the idea to those that
  * say least. Every puzzle has one of the last three. Mates are missing, because every mate can be
- * proven, and so is what says nothing about the idea, such as how long the solution is.
+ * proven, and so is what says little about the idea, such as how long the solution is, or that a
+ * piece stays on its line (`collinearMove`).
  */
 const lichessThemes = [
   'capturingDefender',

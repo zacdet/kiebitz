@@ -42,10 +42,13 @@ export interface Motif {
   kind: Kind;
   /** How many moves of the line are on the board when it can be seen. */
   ply: number;
-  /** Arrows for attacks, and a circle around what falls or what the sentence is about. */
+  /**
+   * Arrows for attacks or for the way of a pawn, and a circle around what falls or what the sentence
+   * is about.
+   */
   marks: Mark[];
   says: Sentence;
-  /** The pieces that take part, first those in the sentence, in the order in which it names them. */
+  /** The pieces for the gaps in the sentence, in this order. Others that take part may follow. */
   pieces: Role[];
   /**
    * What the piece that falls is worth, in pawns, or how much a pawn gains by its promotion. It is
@@ -167,7 +170,7 @@ const passedPawn: Rule = (key) => {
   const goal = lastSquare(side, last.to);
   const pays = ({ to, before, after }: Step) => kept(after, side, to) - balance(before, side);
   const result = last.promotion
-    ? { value: pays(last), ply: last.ply }
+    ? { value: pays(last), paysOff: last.ply }
     : forced((rest.at(-1) ?? key).after, side, 'all', (moves) => {
         const step = moves.at(-1)!;
         const wins = step.from === last.to && step.to === goal ? pays(step) : 0;
@@ -183,7 +186,7 @@ const passedPawn: Rule = (key) => {
       says: 'getsThrough',
       pieces: [],
       value: result.value,
-      paysOff: result.ply,
+      paysOff: result.paysOff,
     },
   ];
 };
@@ -203,7 +206,7 @@ function hasFreeWay({ board }: Chess, side: Color, from: Square): boolean {
   );
 }
 
-/** The piece that has just moved attacks two others at once, and one of them falls. */
+/** The piece that has just moved attacks two others at once, and wins one or what takes it. */
 const fork: Rule = (key) => {
   const { side, to, after } = key;
   const targets = byImportance(
@@ -227,12 +230,12 @@ const fork: Rule = (key) => {
       says: pieces[1] === pieces[2] ? 'attacksTwo' : 'attacksBoth',
       pieces,
       value: result.value,
-      paysOff: result.ply,
+      paysOff: result.paysOff,
     },
   ];
 };
 
-/** A piece steps out of the way of another one, whose target falls. */
+/** A piece steps out of the way of another one, which then wins something or gives check. */
 const discoveredAttack: Rule = (key) => {
   const { side, from, to, taken, before, after, ply } = key;
   const opponents = after.board[opposite(side)];
@@ -248,20 +251,16 @@ const discoveredAttack: Rule = (key) => {
           says: 'clearsTheWay',
           pieces: roles(before, [from, by, target]),
           value: result.value,
-          paysOff: result.ply,
+          paysOff: result.paysOff,
         },
       ];
     }
     const found: Proof[] = [];
     // The check keeps the other side from taking back.
     if (taken !== undefined) {
-      const start = balance(before, side);
       const free = after.clone();
       free.board.take(by);
-      if (
-        kept(after, side, to) - start >= ENOUGH &&
-        balance(after, side) - exchange(free, to) - start < ENOUGH
-      )
+      if (paysOnlyWithoutReply(key, balance(after, side) - exchange(free, to)))
         found.push({
           marks: [arrow(by, target), circle(to)],
           says: 'nobodyCanTakeBack',
@@ -282,7 +281,7 @@ const discoveredAttack: Rule = (key) => {
         says: 'gainsTime',
         pieces: roles(before, [by, falls]),
         value: result.value,
-        paysOff: result.ply,
+        paysOff: result.paysOff,
       });
     return found;
   });
@@ -305,7 +304,7 @@ const skewer: Rule = (key) => {
         says: 'hasToMove',
         pieces: roles(after, [front, behind]),
         value: result.value,
-        paysOff: result.ply,
+        paysOff: result.paysOff,
       },
     ];
   });
@@ -321,12 +320,8 @@ const pin: Rule = (key) => {
     const pieces = roles(after, [front]);
     const found: Proof[] = [];
     if (taken !== undefined && reach(after, front).has(to)) {
-      const start = balance(before, side);
-      const { after: takenBack } = play(after, front, to);
-      if (
-        kept(after, side, to) - start >= ENOUGH &&
-        balance(takenBack, side) + exchange(takenBack, to) - start < ENOUGH
-      )
+      const { after: reply } = play(after, front, to);
+      if (paysOnlyWithoutReply(key, balance(reply, side) + exchange(reply, to)))
         found.push({
           marks,
           says: 'cannotTakeBack',
@@ -343,7 +338,7 @@ const pin: Rule = (key) => {
           says: 'cannotLeave',
           pieces,
           value: result.value,
-          paysOff: result.ply,
+          paysOff: result.paysOff,
         });
     }
     return found;
@@ -375,6 +370,15 @@ function lines(position: Chess, side: Color): { by: Square; front: Square; behin
         .first(),
     }));
   });
+}
+
+/**
+ * Whether taking something pays, but would not if the other side could take back in a way that the
+ * position forbids. `left` is the balance after that.
+ */
+function paysOnlyWithoutReply({ side, to, before, after }: Step, left: number): boolean {
+  const start = balance(before, side);
+  return kept(after, side, to) - start >= ENOUGH && left - start < ENOUGH;
 }
 
 /** Whether a move brings one more attacker against a square, or takes away one that covers it. */
