@@ -35,11 +35,16 @@ export class ScreenBoard {
 
   /** Moves the mouse from square to square with a button held down. */
   async drag(from: string, to: string, button: 'left' | 'right' = 'left'): Promise<void> {
+    await this.grab(from, to, button);
+    await this.page.mouse.up({ button });
+    await this.nextFrame();
+  }
+
+  /** The same without letting go. */
+  async grab(from: string, to: string, button: 'left' | 'right' = 'left'): Promise<void> {
     await this.moveMouseTo(from);
     await this.page.mouse.down({ button });
     await this.moveMouseTo(to);
-    await this.page.mouse.up({ button });
-    await this.nextFrame();
   }
 
   async click(square: string, button: 'left' | 'right' = 'left'): Promise<void> {

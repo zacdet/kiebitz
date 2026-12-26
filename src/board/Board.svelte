@@ -72,7 +72,12 @@
     const forget = () => ground.state.dom.bounds.clear();
     element.addEventListener('mousedown', forget, { capture: true });
     element.addEventListener('touchstart', forget, { capture: true, passive: true });
-    return () => ground.destroy();
+    return () => {
+      // Whatever the player is about to move or draw would otherwise be followed for ever.
+      ground.state.draggable.current = undefined;
+      ground.state.drawable.current = undefined;
+      ground.destroy();
+    };
   }
 
   function showPosition() {

@@ -91,6 +91,21 @@ for (const hasTouch of [false, true]) {
   });
 }
 
+for (const [button, gesture] of [
+  ['left', 'moves a piece'],
+  ['right', 'draws an arrow'],
+] as const) {
+  test(`nothing goes on when the board disappears while the player ${gesture}`, async ({
+    page,
+  }) => {
+    const board = await openSteeredBoard(page);
+    await board.grab('e2', 'e4', button);
+    await steer(page);
+    await expect(page.locator('cg-board')).toBeHidden();
+    await expect.poll(() => framesDrawn(page)).toBe(0);
+  });
+}
+
 const square = (name: SquareName) => parseSquare(name);
 
 /** Opens the page on which the tests take the part of the program. */
@@ -106,4 +121,19 @@ async function steer(page: Page, changes?: Partial<Program>): Promise<void> {
   await page.evaluate((changes) => {
     (window as unknown as { steer: (changes?: object) => void }).steer(changes);
   }, changes);
+}
+
+/** How many frames the page draws in a fifth of a second. */
+async function framesDrawn(page: Page): Promise<number> {
+  return page.evaluate(async () => {
+    const request = window.requestAnimationFrame;
+    let frames = 0;
+    window.requestAnimationFrame = (draw) => {
+      frames++;
+      return request(draw);
+    };
+    await new Promise((done) => setTimeout(done, 200));
+    window.requestAnimationFrame = request;
+    return frames;
+  });
 }
