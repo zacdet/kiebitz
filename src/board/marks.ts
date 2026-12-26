@@ -9,7 +9,7 @@ export type Mark =
   /** ✓ and ✗ */
   | { kind: 'right' | 'wrong'; square: Square };
 
-/** Blue, because the player draws in green. */
+/** Stands out from the green in which players draw unless they hold down another key. */
 const brush = 'blue';
 
 export function toShape(mark: Mark): DrawShape {

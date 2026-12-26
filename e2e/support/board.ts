@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 export const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 
 type Point = { x: number; y: number };
-type Area = Point & { width: number; height: number };
+type Box = Point & { width: number; height: number };
 
 /** Opens the board to try things out on. */
 export async function openBoard(page: Page): Promise<ScreenBoard> {
@@ -15,7 +15,10 @@ export async function openBoard(page: Page): Promise<ScreenBoard> {
 
 /** The board as a player meets it: squares are places on the screen, pieces are where they are drawn. */
 export class ScreenBoard {
-  /** The side the player sits on. The board does not tell; whoever flips it has to say so. */
+  /**
+   * The side at the bottom. A test that expects Black there has to say so. Read from the page, a
+   * board turned the wrong way would go unnoticed.
+   */
   bottom: 'white' | 'black' = 'white';
 
   constructor(private readonly page: Page) {}
@@ -41,6 +44,12 @@ export class ScreenBoard {
 
   async click(square: string, button: 'left' | 'right' = 'left'): Promise<void> {
     await this.drag(square, square, button);
+  }
+
+  /** Turns the board with the button below it. */
+  async flip(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Flip board' }).click();
+    this.bottom = this.bottom === 'white' ? 'black' : 'white';
   }
 
   /** Touches a square with a finger. */
@@ -69,45 +78,45 @@ export class ScreenBoard {
           return { points: [point('x', 'y')], sign: shape.textContent };
         }),
       );
-    const area = await this.area();
+    const box = await this.box();
     return drawn
-      .map(({ points, sign }) => points.map((at) => this.squareAt(at, area)).join('') + sign)
+      .map(({ points, sign }) => points.map((at) => this.squareAt(at, box)).join('') + sign)
       .sort();
   }
 
-  /** The squares marked as possible, as the last move or as the king in check. */
-  async marks(kind: 'move-dest' | 'last-move' | 'check'): Promise<string[]> {
+  /** The squares highlighted as possible, as the last move or as the king in check. */
+  async highlights(kind: 'move-dest' | 'last-move' | 'check'): Promise<string[]> {
     await this.nextFrame();
     const middles = await this.page.locator(`cg-board square.${kind}:visible`).evaluateAll((all) =>
-      all.map((mark) => {
-        const { x, y, width, height } = mark.getBoundingClientRect();
+      all.map((square) => {
+        const { x, y, width, height } = square.getBoundingClientRect();
         return { x: x + width / 2, y: y + height / 2 };
       }),
     );
-    const area = await this.area();
-    return middles.map((middle) => this.squareAt(middle, area)).sort();
+    const box = await this.box();
+    return middles.map((middle) => this.squareAt(middle, box)).sort();
   }
 
   /** The middle of a square on the screen. */
   async point(square: string): Promise<Point> {
-    const area = await this.area();
+    const box = await this.box();
     let column = square.charCodeAt(0) - 'a'.charCodeAt(0);
     let row = 8 - Number(square[1]);
     if (this.bottom === 'black') [column, row] = [7 - column, 7 - row];
     return {
-      x: area.x + ((column + 0.5) * area.width) / 8,
-      y: area.y + ((row + 0.5) * area.height) / 8,
+      x: box.x + ((column + 0.5) * box.width) / 8,
+      y: box.y + ((row + 0.5) * box.height) / 8,
     };
   }
 
-  private squareAt(point: Point, area: Area): string {
-    let column = Math.floor(((point.x - area.x) / area.width) * 8);
-    let row = Math.floor(((point.y - area.y) / area.height) * 8);
+  private squareAt(point: Point, box: Box): string {
+    let column = Math.floor(((point.x - box.x) / box.width) * 8);
+    let row = Math.floor(((point.y - box.y) / box.height) * 8);
     if (this.bottom === 'black') [column, row] = [7 - column, 7 - row];
     return String.fromCharCode('a'.charCodeAt(0) + column) + (8 - row);
   }
 
-  private async area(): Promise<Area> {
+  private async box(): Promise<Box> {
     return (await this.page.locator('cg-board').boundingBox())!;
   }
 
@@ -126,12 +135,12 @@ export class ScreenBoard {
 
   private pieces(): Promise<string> {
     return this.page.locator('cg-board').evaluate((board, flipped) => {
-      const area = board.getBoundingClientRect();
+      const whole = board.getBoundingClientRect();
       const squares = Array.from({ length: 8 }, () => Array<string>(8).fill('1'));
       for (const piece of board.querySelectorAll('piece')) {
         const box = piece.getBoundingClientRect();
-        const file = ((box.x + box.width / 2 - area.x) / area.width) * 8 - 0.5;
-        const rank = ((box.y + box.height / 2 - area.y) / area.height) * 8 - 0.5;
+        const file = ((box.x + box.width / 2 - whole.x) / whole.width) * 8 - 0.5;
+        const rank = ((box.y + box.height / 2 - whole.y) / whole.height) * 8 - 0.5;
         const [column, row] = [Math.round(file), Math.round(rank)];
         const settled = Math.hypot(file - column, rank - row) < 0.05;
         if (!settled || !squares[row]?.[column]) return 'a piece is between squares';

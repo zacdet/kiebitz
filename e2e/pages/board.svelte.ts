@@ -1,11 +1,14 @@
 // A page for tests only. Exercises will steer the board like this: they decide when the player may
 // move and what is marked.
+import { Chess } from 'chessops/chess';
+import { parseFen } from 'chessops/fen';
 import { mount } from 'svelte';
 import Board from '../../src/board/Board.svelte';
 import { Line } from '../../src/board/line';
 import type { Mark } from '../../src/board/marks';
 
-let line = $state.raw(Line.fromStart());
+const fen = new URLSearchParams(location.search).get('fen')!;
+let line = $state.raw(Line.from(Chess.fromSetup(parseFen(fen).unwrap()).unwrap()));
 const program = $state({ canMove: true, marks: [] as Mark[] });
 
 // This is what the tests change.

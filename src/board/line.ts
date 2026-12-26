@@ -19,6 +19,7 @@ export class Line {
     return new Line([position.clone()], [], 0);
   }
 
+  /** The position on the board. It belongs to the line: clone it before playing on it. */
   get position(): Chess {
     return this.positions[this.ply]!;
   }

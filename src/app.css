@@ -5,8 +5,7 @@
   --ink: light-dark(#2c2c2d, #d8d8d9);
   --quiet: light-dark(#5c5c5e, #a0a0a3);
   --press: light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 10%));
-  /* The green of a possible move */
-  --go: light-dark(#2d6a33, #7fb36a);
+  --focus: light-dark(#2d6a33, #7fb36a);
 
   font:
     100%/1.4 system-ui,
@@ -39,6 +38,6 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid var(--go);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }

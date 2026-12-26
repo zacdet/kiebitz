@@ -19,10 +19,10 @@ test('plays moves by dragging, White and Black in turn', async ({ page }) => {
 test('plays moves by clicking a piece and one of the squares marked for it', async ({ page }) => {
   const board = await openBoard(page);
   await board.click('g1');
-  expect(await board.marks('move-dest')).toEqual(['f3', 'h3']);
+  expect(await board.highlights('move-dest')).toEqual(['f3', 'h3']);
   await board.click('f3');
   await board.shows('rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R');
-  expect(await board.marks('move-dest')).toEqual([]);
+  expect(await board.highlights('move-dest')).toEqual([]);
 });
 
 test('a move against the rules springs back', async ({ page }) => {
@@ -37,11 +37,11 @@ test('marks the last move and the king in check', async ({ page }) => {
   const board = await openBoard(page);
   await board.drag('e2', 'e4');
   await board.drag('d7', 'd5');
-  expect(await board.marks('last-move')).toEqual(['d5', 'd7']);
-  expect(await board.marks('check')).toEqual([]);
+  expect(await board.highlights('last-move')).toEqual(['d5', 'd7']);
+  expect(await board.highlights('check')).toEqual([]);
   await board.drag('f1', 'b5');
-  expect(await board.marks('last-move')).toEqual(['b5', 'f1']);
-  expect(await board.marks('check')).toEqual(['e8']);
+  expect(await board.highlights('last-move')).toEqual(['b5', 'f1']);
+  expect(await board.highlights('check')).toEqual(['e8']);
 });
 
 test('goes through the line with the arrow keys', async ({ page }) => {
@@ -54,12 +54,12 @@ test('goes through the line with the arrow keys', async ({ page }) => {
 
   await page.keyboard.press('ArrowLeft');
   await board.shows('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR');
-  expect(await board.marks('last-move')).toEqual(['e5', 'e7']);
+  expect(await board.highlights('last-move')).toEqual(['e5', 'e7']);
   await page.keyboard.press('ArrowRight');
   await board.shows(last);
   await page.keyboard.press('ArrowUp');
   await board.shows(START);
-  expect(await board.marks('last-move')).toEqual([]);
+  expect(await board.highlights('last-move')).toEqual([]);
   await page.keyboard.press('ArrowDown');
   await board.shows(last);
 });
@@ -103,13 +103,11 @@ test('another move from an earlier position replaces the rest of the line', asyn
 
 test('turns the board and still plays from the other side', async ({ page }) => {
   const board = await openBoard(page);
-  await page.getByRole('button', { name: 'Flip board' }).click();
-  board.bottom = 'black';
+  await board.flip();
   await board.shows(START);
   await board.drag('e2', 'e4');
   await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
-  await page.getByRole('button', { name: 'Flip board' }).click();
-  board.bottom = 'white';
+  await board.flip();
   await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
 });
 
@@ -119,7 +117,7 @@ test('castles and takes en passant', async ({ page }) => {
   await board.shows('rnbqkb1r/ppp1pppp/3P1n2/8/8/8/PPPP1PPP/RNBQKBNR');
   await board.play('e7d6 g1f3 f8e7 f1e2 e8g8');
   await board.shows('rnbq1rk1/ppp1bppp/3p1n2/8/8/5N2/PPPPBPPP/RNBQK2R');
-  expect(await board.marks('last-move')).toEqual(['e8', 'g8']);
+  expect(await board.highlights('last-move')).toEqual(['e8', 'g8']);
 });
 
 test.describe('a pawn on the last rank', () => {
@@ -151,6 +149,8 @@ test.describe('a pawn on the last rank', () => {
   test('offers the pieces where the pawn stands, whichever way round the board is', async ({
     page,
   }) => {
+    // Leaves 580 pixels for the board, which cannot be divided into eight equal squares.
+    await page.setViewportSize({ width: 1000, height: 700 });
     const board = await openBoard(page);
     await board.play(pawnOnA7);
     const offered = async () => {
@@ -171,8 +171,7 @@ test.describe('a pawn on the last rank', () => {
       );
     expect(await offered()).toEqual(await squares());
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Flip board' }).click();
-    board.bottom = 'black';
+    await board.flip();
     expect(await offered()).toEqual(await squares());
   });
 });

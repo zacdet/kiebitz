@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vitest/config';
 
@@ -12,8 +13,9 @@ export default defineConfig(({ mode }) => ({
     },
   },
   server: {
-    // Other checkouts of this repository may live here. Their changes must not reload this one.
-    watch: { ignored: ['**/.claude/**'] },
+    // Other checkouts of this repository may live in here. Their changes must not reload this one.
+    // The whole path matters: this checkout may itself be one of those.
+    watch: { ignored: [resolve(import.meta.dirname, '.claude/**')] },
   },
   test: {
     include: ['src/**/*.test.ts'],

@@ -1,6 +1,3 @@
-import type en from '../en/board';
-import type { SameTexts } from '../language.svelte';
-
 export default {
   first: 'Zum Anfang',
   back: 'Zurück',
@@ -17,4 +14,4 @@ export default {
   blackToMove: 'Schwarz am Zug',
   checkmate: 'Schachmatt',
   stalemate: 'Patt',
-} satisfies SameTexts<typeof en>;
+};

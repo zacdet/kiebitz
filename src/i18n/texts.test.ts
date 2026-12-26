@@ -1,29 +1,26 @@
 import { expect, test } from 'vitest';
-import { missingTexts } from './missingTexts';
+import { languages } from './language.svelte';
 
-test('a text that one language lacks is missing', () => {
-  const files = {
-    './de/board.ts': { back: 'Zurück' },
-    './en/board.ts': { back: 'Back', flip: 'Flip board' },
-  };
-  expect(missingTexts(files)).toEqual(['de/board: flip']);
+const files = import.meta.glob<Record<string, string>>('./*/*.ts', {
+  eager: true,
+  import: 'default',
 });
 
-test('a file that one language lacks is missing with all its texts', () => {
-  const files = { './de/board.ts': { back: 'Zurück', flip: 'Brett drehen' } };
-  expect(missingTexts(files)).toEqual(['en/board: back', 'en/board: flip']);
-});
+/** Everything there is to read in a language, as "board.ts: flip". */
+function textsIn(language: string): string[] {
+  return Object.entries(files)
+    .filter(([path]) => path.startsWith(`./${language}/`))
+    .flatMap(([path, texts]) =>
+      Object.keys(texts)
+        .filter((key) => texts[key]!.trim())
+        .map((key) => `${path.split('/').pop()}: ${key}`),
+    )
+    .sort();
+}
 
-test('an empty text is missing', () => {
-  const files = { './de/board.ts': { back: ' ' }, './en/board.ts': { back: 'Back' } };
-  expect(missingTexts(files)).toEqual(['de/board: back']);
-});
-
-test('no text of the app is missing', () => {
-  const files = import.meta.glob<Record<string, string>>('./*/*.ts', {
-    eager: true,
-    import: 'default',
-  });
-  expect(Object.keys(files)).toContain('./en/board.ts');
-  expect(missingTexts(files)).toEqual([]);
+test('every text exists in every language', () => {
+  expect(textsIn('en')).toContain('board.ts: flip');
+  for (const language of Object.keys(languages)) {
+    expect(textsIn(language), language).toEqual(textsIn('en'));
+  }
 });

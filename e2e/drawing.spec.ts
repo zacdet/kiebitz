@@ -34,7 +34,6 @@ test('drawings stay when the board is turned', async ({ page }) => {
   const board = await openBoard(page);
   await board.click('e4', 'right');
   await board.drag('g1', 'f3', 'right');
-  await page.getByRole('button', { name: 'Flip board' }).click();
-  board.bottom = 'black';
+  await board.flip();
   expect(await board.drawings()).toEqual(['e4', 'g1f3']);
 });

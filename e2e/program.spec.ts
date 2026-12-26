@@ -4,11 +4,34 @@ import { parseSquare } from 'chessops/util';
 import type { Mark } from '../src/board/marks';
 import { ScreenBoard, START } from './support/board';
 
+test('a board opens in its position, no piece has to move there', async ({ page }) => {
+  // While the clock stands still, nothing on the board can move.
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+  await openSteeredBoard(page, '6k1/5ppp/8/8/8/8/5PPP/3R2K1');
+});
+
+test('locking the board puts back what the player has not finished', async ({ page }) => {
+  const pieces = '7k/P7/8/8/8/8/8/7K';
+  const board = await openSteeredBoard(page, pieces);
+  await board.click('h1');
+  expect(await board.highlights('move-dest')).toEqual(['g1', 'g2', 'h2']);
+  await steer(page, { canMove: false });
+  expect(await board.highlights('move-dest')).toEqual([]);
+
+  await steer(page, { canMove: true });
+  await board.drag('a7', 'a8');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await steer(page, { canMove: false });
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await board.shows(pieces);
+});
+
 test('a locked board takes no moves, but drawings', async ({ page }) => {
   const board = await openSteeredBoard(page);
   await steer(page, { canMove: false });
   await board.click('e2');
-  expect(await board.marks('move-dest')).toEqual([]);
+  expect(await board.highlights('move-dest')).toEqual([]);
   await board.drag('e2', 'e4');
   await board.shows(START);
   await board.click('g5', 'right');
@@ -43,10 +66,11 @@ test('marks of the program and drawings of the player leave each other alone', a
 const square = (name: SquareName) => parseSquare(name);
 
 /** Opens the page on which the tests take the part of the program. */
-async function openSteeredBoard(page: Page): Promise<ScreenBoard> {
-  await page.goto('./e2e/pages/board.html');
+async function openSteeredBoard(page: Page, pieces = START): Promise<ScreenBoard> {
+  const position = new URLSearchParams({ fen: `${pieces} w - - 0 1` });
+  await page.goto(`./e2e/pages/board.html?${position}`);
   const board = new ScreenBoard(page);
-  await board.shows(START);
+  await board.shows(pieces);
   return board;
 }
 

@@ -16,14 +16,11 @@ export function preferredLanguage(wanted: readonly string[]): Language {
 export const language = $state({ current: preferredLanguage(navigator.languages) });
 
 /**
- * Picks the texts of the current language. Each area has one file per language and is only named
- * where it is used, so areas can be added side by side:
+ * Picks the texts of the current language. Each part of the app has one file per language and is
+ * only named where it is used, so new parts can be added side by side:
  *
  *     const t = $derived(texts({ de, en }));
  */
 export function texts<T>(inEachLanguage: Record<Language, T>): T {
   return inEachLanguage[language.current];
 }
-
-/** What a file has to provide when `T` is the file of another language. */
-export type SameTexts<T> = Record<keyof T, string>;

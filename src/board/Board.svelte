@@ -7,7 +7,7 @@
   import { SquareSet } from 'chessops/squareSet';
   import type { Color, NormalMove, Role, SquareName } from 'chessops/types';
   import { parseSquare } from 'chessops/util';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import '@lichess-org/chessground/assets/chessground.base.css';
   import '@lichess-org/chessground/assets/chessground.brown.css';
   import '@lichess-org/chessground/assets/chessground.cburnett.css';
@@ -47,6 +47,7 @@
   // Apart from the position, because setting that clears what the player has drawn.
   $effect(() => {
     ground.set({ orientation, movable: { color: canMove ? position.turn : undefined } });
+    if (!canMove) putBack();
   });
 
   $effect(() => {
@@ -54,10 +55,16 @@
   });
 
   function mount(element: HTMLElement) {
-    ground = Chessground(element, {
-      movable: { free: false, events: { after: moved } },
-      premovable: { enabled: false },
-    });
+    // It starts out in its position. Otherwise the pieces would have to move there.
+    ground = untrack(() =>
+      Chessground(element, {
+        fen: makeBoardFen(position.board),
+        orientation,
+        movable: { free: false, events: { after: moved } },
+        premovable: { enabled: false },
+        addDimensionsCssVarsTo: element.parentElement!,
+      }),
+    );
     return () => ground.destroy();
   }
 
@@ -70,6 +77,12 @@
       lastMove: lastMove && chessgroundMove(lastMove),
       movable: { dests: chessgroundDests(position) },
     });
+  }
+
+  /** Puts back the piece that the player is about to move. */
+  function putBack() {
+    ground.cancelMove();
+    if (untrack(() => promoting)) showPosition();
   }
 
   function moved(from: string, to: string) {
