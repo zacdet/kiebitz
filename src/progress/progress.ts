@@ -8,7 +8,10 @@ import type { ProgressStorage } from './storage';
 export class Progress {
   /** Results that could not be written so far. */
   private unwritten: Unwritten[] = [];
-  /** Everything is written one after the other, so the next one waits for this. */
+  /**
+   * Everything is written one after the other, so the next one waits for this. If two overlapped,
+   * one that works could forget what the other could not write.
+   */
   private lastWrite: Promise<unknown> = Promise.resolve();
 
   constructor(
@@ -59,6 +62,7 @@ export class Progress {
     if ('failed' in file) return file;
     const added = new Map(file.results.map((result) => [result.id, result]));
     return this.inTurn(async () => {
+      // Not with `results()`, which would wait for this turn to end.
       for (const { id } of (await this.storage.read()).filter(isResult)) added.delete(id);
       await this.storage.add([...added.values()]);
       return { added: added.size };
@@ -84,13 +88,13 @@ export class Progress {
     }
   }
 
-  /** Writes something as soon as everything before it is written or has failed. */
-  private inTurn<T>(write: () => Promise<T>): Promise<T> {
-    const written = this.lastWrite.then(write, write);
-    this.lastWrite = written;
-    return written;
+  /** Does something that writes, as soon as everything before it is written or has failed. */
+  private inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const done = this.lastWrite.then(work, work);
+    this.lastWrite = done;
+    return done;
   }
 }
 
-/** A result before it is written. The id of the device comes last, for reading it can fail as well. */
+/** A result before it is written. The device comes last, because reading its id can fail as well. */
 type Unwritten = NewResult & Pick<Result, 'version' | 'id' | 'time'>;

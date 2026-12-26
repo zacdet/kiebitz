@@ -26,18 +26,23 @@ test('whoever asks waits for everything that is being recorded, not only for the
   const storage = new BrowserStorage('several');
   const add = storage.add.bind(storage);
   const delays = [50, 0];
-  const warnings: boolean[] = [];
   storage.add = async (results) => {
     await new Promise((resolve) => setTimeout(resolve, delays.shift()));
-    warnings.push(progress.notKept);
     await add(results);
   };
   const progress = new Progress(storage, noDialogs);
   void progress.record(solved, 1);
   void progress.record(solved, 2);
   expect(times(await progress.results())).toEqual([1, 2]);
-  // It takes a while, but nothing has gone wrong.
-  expect(warnings).toEqual([false, false]);
+});
+
+test('nothing counts as not kept while it is still being written', async () => {
+  const storage = new BrowserStorage('no hurry');
+  const progress = new Progress(storage, noDialogs);
+  let meanwhile: boolean | undefined;
+  vi.spyOn(storage, 'add').mockImplementationOnce(async () => void (meanwhile = progress.notKept));
+  await progress.record(solved);
+  expect(meanwhile).toBe(false);
 });
 
 test('a result that could not be written is written with the next one', async () => {
@@ -102,7 +107,7 @@ test('whoever asks while a file is being read in gets its results as well', asyn
   expect(await Promise.all(answers)).toEqual([results, results]);
 });
 
-test('a file that cannot be written does not stop what comes after it', async () => {
+test('if the results from a file cannot be written, later ones still are', async () => {
   const storage = new BrowserStorage('full for a file');
   const progress = new Progress(storage, { ...noDialogs, choose: async () => firstFile });
   vi.spyOn(storage, 'add').mockRejectedValueOnce(new Error('The disk is full'));

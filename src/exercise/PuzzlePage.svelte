@@ -15,7 +15,7 @@
 
   let loading = $state.raw(load());
   let current = $state(0);
-  /** It stays until everything is kept, whichever puzzle is on the board by then. */
+  /** It outlasts the puzzle that caused it, so it has no place in `PuzzleBoard`. */
   let notKept = $state(progress.notKept);
 
   /** Nobody waits for this. The player goes on while it is written. */

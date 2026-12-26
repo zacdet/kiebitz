@@ -155,8 +155,7 @@ test('whoever picks no file after all can still pick one later', async ({ page }
 });
 
 test('a file is read in even if the player has left the page meanwhile', async ({ page }) => {
-  const errors: Error[] = [];
-  page.on('pageerror', (error) => errors.push(error));
+  const errors = uncaughtErrors(page);
   await page.goto('./#progress');
   const pick = await openDialog(page);
   await page.getByRole('link', { name: 'Freibauer' }).click();
@@ -171,8 +170,7 @@ test('a file is read in even if the player has left the page meanwhile', async (
 });
 
 test('where nothing can be kept, the player can still solve puzzles', async ({ page }) => {
-  const errors: Error[] = [];
-  page.on('pageerror', (error) => errors.push(error));
+  const errors = uncaughtErrors(page);
   await page.addInitScript(blockStorage);
   await solve(page);
   await page.goto('./#progress');
@@ -182,13 +180,13 @@ test('where nothing can be kept, the player can still solve puzzles', async ({ p
   expect(errors).toEqual([]);
 });
 
-test('what could not be kept is kept as soon as possible, and only then the warning goes', async ({
+test('what could not be kept is kept with the next result, and the warning stays until then', async ({
   page,
 }) => {
   const board = await openPuzzle(page, 'twoMates');
   const open = await page.evaluateHandle(() => IDBFactory.prototype.open);
   await page.evaluate(blockStorage);
-  await solveOn(board, page);
+  await solveOn(page, board);
   const warning = page.getByRole('alert');
   await expect(warning).toHaveText('Not saved');
 
@@ -199,7 +197,7 @@ test('what could not be kept is kept as soon as possible, and only then the warn
   await expect(warning).toHaveText('Not saved');
 
   await page.evaluate((open) => void (IDBFactory.prototype.open = open), open);
-  await solveOn(board, page);
+  await solveOn(page, board);
   await expect(warning).toBeHidden();
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await shows(page, { today: 2, total: 2 });
@@ -245,14 +243,21 @@ test('what other websites keep under the same address stays as it is', async ({ 
 
 /** Opens a puzzle and solves it. */
 async function solve(page: Page): Promise<void> {
-  await solveOn(await openPuzzle(page, 'twoMates'), page);
+  await solveOn(page, await openPuzzle(page, 'twoMates'));
 }
 
 /** Solves the puzzle "twoMates", which is on the board already. */
-async function solveOn(board: ScreenBoard, page: Page): Promise<void> {
+async function solveOn(page: Page, board: ScreenBoard): Promise<void> {
   await board.shows('7r/1pR2pb1/pP1k4/P2Pp1p1/4P1q1/4Q3/6Br/R5K1');
   await board.drag('e3', 'c5');
   await expect(page.getByRole('status')).toHaveText('Solved');
+}
+
+/** The errors on this page that nobody has caught. More may come. */
+function uncaughtErrors(page: Page): Error[] {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  return errors;
 }
 
 /** Checks the numbers on the page. */
