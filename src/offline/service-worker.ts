@@ -46,9 +46,9 @@ self.addEventListener('message', (event) => {
 
 async function answer(request: Request, path: string): Promise<Response> {
   const saved = files[path]
-    ? await caches.match(keyOf(path))
+    ? await find(keyOf(path))
     : // Maybe it belongs to the version that a page is still running.
-      await caches.match(new URL(path, HERE), { ignoreSearch: true });
+      await find(new URL(path, HERE).href, { ignoreSearch: true });
   return saved ?? fetch(request);
 }
 
@@ -74,7 +74,7 @@ async function saveAll(): Promise<void> {
   await Promise.all(
     missing.map(async (path) => {
       // An older version may have had the very same file.
-      const file = (await caches.match(keyOf(path))) ?? (await download(path));
+      const file = (await find(keyOf(path))) ?? (await download(path));
       await cache.put(keyOf(path), file);
     }),
   );
@@ -93,9 +93,23 @@ function download(path: string): Promise<Response> {
 
 /** Removes all older versions. A newer one, which may just be arriving, comes after this one. */
 async function tidyUp(): Promise<void> {
-  const versions = (await caches.keys()).filter((name) => name.startsWith(OURS));
+  const versions = await ourCaches();
   const older = versions.slice(0, versions.indexOf(CACHE));
   await Promise.all(older.map((name) => caches.delete(name)));
+}
+
+/** Looks for something in every version that is here. */
+async function find(address: string, options?: CacheQueryOptions): Promise<Response | undefined> {
+  for (const cacheName of await ourCaches()) {
+    const found = await caches.match(address, { ...options, cacheName });
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** The versions that are here, in the order in which they came. */
+async function ourCaches(): Promise<string[]> {
+  return (await caches.keys()).filter((name) => name.startsWith(OURS));
 }
 
 /** The address under which a file is saved. It says what is in the file, not only its name. */

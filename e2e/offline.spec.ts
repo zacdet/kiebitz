@@ -25,11 +25,14 @@ const gets = (page: Page, files: string[]) =>
     return files.filter((_, i) => answers[i]?.ok);
   }, files);
 
-/** Is over as soon as a new version has taken over. */
-const newVersion = (page: Page) =>
-  page.evaluate(
-    () => new Promise((done) => (navigator.serviceWorker.oncontrollerchange = () => done(true))),
-  );
+/** Runs in the page: from now on, it shows when a new version has taken over. */
+function showNewVersion(): void {
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    document.documentElement.id = 'new-version';
+  });
+}
+
+const newVersion = (page: Page) => page.locator('#new-version');
 
 test('once it says so, the app works without the internet', async ({ page, website }) => {
   await page.goto('./');
@@ -93,14 +96,14 @@ test('a new version comes with the next visit and leaves a puzzle alone that has
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await expect(page.getByRole('status')).toHaveText(/^Find the best move/);
 
+  await page.evaluate(showNewVersion);
   const files = website.files;
   website.publish('dist-e2e-next');
-  const arrival = newVersion(page);
   // Whoever comes first makes the browser look for it.
   const visit = await page.context().newPage();
   await visit.goto('./#sources');
   await expect(version(visit)).toContainText(commit.slice(0, 7));
-  await arrival;
+  await expect(newVersion(page)).toBeAttached();
   await visit.reload();
   await expect(version(visit)).toContainText('next');
 
@@ -120,6 +123,7 @@ test('a page that starts while a new version arrives keeps its files as well', a
 }) => {
   await page.goto('./');
   await expect(ready(page)).toBeVisible();
+  await page.addInitScript(showNewVersion);
   // From the next visit on, it takes a while until the page turns to its service worker.
   await page.addInitScript(() => {
     const register = navigator.serviceWorker.register.bind(navigator.serviceWorker);
@@ -131,7 +135,7 @@ test('a page that starts while a new version arrives keeps its files as well', a
   const files = website.files;
   website.publish('dist-e2e-next');
   await page.reload();
-  await newVersion(page);
+  await expect(newVersion(page)).toBeAttached();
   await page.evaluate(() => dispatchEvent(new Event('go-on')));
   // What it says to the service worker is over in no time.
   await page.waitForTimeout(500);
@@ -144,13 +148,19 @@ test('the files of older versions go once nobody needs them, and nothing else', 
 }) => {
   await page.goto('./');
   await expect(ready(page)).toBeVisible();
-  await page.evaluate(() => caches.open('another website'));
+  // All websites of an account share this storage. What it says is no business of the app.
+  await page.evaluate(async () => {
+    const theirs = await caches.open('another website');
+    await theirs.put('theirs.txt', new Response('Theirs'));
+  });
+  expect(await gets(page, ['theirs.txt'])).toEqual([]);
   const kept = () => page.evaluate(() => caches.keys());
   expect(await kept()).toHaveLength(2);
 
+  await page.addInitScript(showNewVersion);
   website.publish('dist-e2e-next');
   await page.reload();
-  await newVersion(page);
+  await expect(newVersion(page)).toBeAttached();
   expect(await kept()).toHaveLength(3);
   await page.reload();
   await expect.poll(kept).toEqual(['another website', 'freibauer next']);
