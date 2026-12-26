@@ -1,9 +1,9 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 
-type Point = { x: number; y: number };
-type Box = Point & { width: number; height: number };
+export type Point = { x: number; y: number };
+export type Box = Point & { width: number; height: number };
 
 /** Opens the board to try things out on. */
 export async function openBoard(page: Page): Promise<ScreenBoard> {
@@ -35,10 +35,16 @@ export class ScreenBoard {
 
   /** Moves the mouse from square to square with a button held down. */
   async drag(from: string, to: string, button: 'left' | 'right' = 'left'): Promise<void> {
+    await this.grab(from, to, button);
+    await this.page.mouse.up({ button });
+    await this.nextFrame();
+  }
+
+  /** The same without letting go. */
+  async grab(from: string, to: string, button: 'left' | 'right' = 'left'): Promise<void> {
     await this.moveMouseTo(from);
     await this.page.mouse.down({ button });
     await this.moveMouseTo(to);
-    await this.page.mouse.up({ button });
     await this.nextFrame();
   }
 
@@ -84,8 +90,8 @@ export class ScreenBoard {
       .sort();
   }
 
-  /** The squares highlighted as possible, as the last move or as the king in check. */
-  async highlights(kind: 'move-dest' | 'last-move' | 'check'): Promise<string[]> {
+  /** The squares highlighted as selected, as possible, as the last move or as the king in check. */
+  async highlights(kind: 'selected' | 'move-dest' | 'last-move' | 'check'): Promise<string[]> {
     await this.nextFrame();
     const middles = await this.page.locator(`cg-board square.${kind}:visible`).evaluateAll((all) =>
       all.map((square) => {
@@ -109,6 +115,13 @@ export class ScreenBoard {
     };
   }
 
+  /** How many pixels lie between the middle of a square and the middle of something on the page. */
+  async distance(square: string, element: Locator): Promise<number> {
+    const { x, y } = await this.point(square);
+    const box = (await element.boundingBox())!;
+    return Math.hypot(box.x + box.width / 2 - x, box.y + box.height / 2 - y);
+  }
+
   private squareAt(point: Point, box: Box): string {
     let column = Math.floor(((point.x - box.x) / box.width) * 8);
     let row = Math.floor(((point.y - box.y) / box.height) * 8);
@@ -123,7 +136,6 @@ export class ScreenBoard {
   private async moveMouseTo(square: string): Promise<void> {
     const { x, y } = await this.point(square);
     await this.page.mouse.move(x, y);
-    await this.nextFrame();
   }
 
   /** The board draws once per frame and looks at the mouse no more often. No hand is faster than that. */

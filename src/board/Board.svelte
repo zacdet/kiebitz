@@ -16,7 +16,10 @@
 
   interface Props {
     position: Chess;
-    /** The move that led to the position. */
+    /**
+     * The move that led to the position. Castling may be written either way, with the king going to
+     * its own target or onto the rook.
+     */
     lastMove?: NormalMove | undefined;
     /** The side at the bottom. */
     orientation?: Color;
@@ -24,7 +27,11 @@
     canMove?: boolean;
     /** What the program shows. The player's own drawings are separate. */
     marks?: Mark[];
-    /** The player made a move. It stays on the board only if `position` follows. */
+    /**
+     * The player made a move. It stays on the board only if `position` follows. Castling comes the
+     * way it was entered, with the king going to its own target or onto the rook. `normalizeMove`
+     * from chessops turns both into the second.
+     */
     onmove: (move: NormalMove) => void;
   }
 
@@ -42,11 +49,23 @@
   /** A pawn that has reached the last rank and waits for the player to choose a piece. */
   let promoting = $state.raw<NormalMove>();
 
-  $effect(showPosition);
+  // Setting the position clears what the player has drawn and is about to move. That must only
+  // happen for another position. Read as they are, the props would count as changed whenever
+  // anything changes in the state they come from; a derived value only when it is another one.
+  const shownPosition = $derived(position);
+  const shownMove = $derived(lastMove);
 
-  // Apart from the position, because setting that clears what the player has drawn.
+  /** Goes up with every move of the player. */
+  let moves = $state(0);
+
   $effect(() => {
-    ground.set({ orientation, movable: { color: canMove ? position.turn : undefined } });
+    // After every move as well: the piece goes back unless the position has followed.
+    void moves;
+    showPosition();
+  });
+
+  $effect(() => {
+    ground.set({ orientation, movable: { color: canMove ? shownPosition.turn : undefined } });
     if (!canMove) putBack();
   });
 
@@ -62,20 +81,29 @@
         orientation,
         movable: { free: false, events: { after: moved } },
         premovable: { enabled: false },
-        addDimensionsCssVarsTo: element.parentElement!,
       }),
     );
-    return () => ground.destroy();
+    // It remembers where it is on the screen and does not notice when something pushes it away.
+    const forget = () => ground.state.dom.bounds.clear();
+    element.addEventListener('mousedown', forget, { capture: true });
+    element.addEventListener('touchstart', forget, { capture: true, passive: true });
+    return () => {
+      // Whatever the player is about to move or draw would otherwise be followed for ever.
+      ground.state.draggable.current = undefined;
+      ground.state.drawable.current = undefined;
+      ground.destroy();
+    };
   }
 
   function showPosition() {
     promoting = undefined;
+    ground.cancelMove();
     ground.set({
-      fen: makeBoardFen(position.board),
-      turnColor: position.turn,
-      check: position.isCheck(),
-      lastMove: lastMove && chessgroundMove(lastMove),
-      movable: { dests: chessgroundDests(position) },
+      fen: makeBoardFen(shownPosition.board),
+      turnColor: shownPosition.turn,
+      check: shownPosition.isCheck(),
+      lastMove: shownMove && chessgroundMove(shownMove),
+      movable: { dests: chessgroundDests(shownPosition) },
     });
   }
 
@@ -86,6 +114,8 @@
   }
 
   function moved(from: string, to: string) {
+    // The board reports a move with a little delay and may be gone by then.
+    if (ground.state.dom.destroyed) return;
     const move = { from: parseSquare(from as SquareName), to: parseSquare(to as SquareName) };
     if (position.board.pawn.has(move.from) && SquareSet.backranks().has(move.to)) promoting = move;
     else void report(move);
@@ -97,9 +127,11 @@
 
   async function report(move: NormalMove) {
     onmove(move);
+    // The answer may take a moment. Without this, the piece would go back first.
     await tick();
-    // If the position did not follow, the piece goes back.
-    showPosition();
+    // The answer may also be to take the board away, and with it the position. So nothing reads it
+    // here, only the effect above, which no longer runs then.
+    moves++;
   }
 </script>
 
@@ -124,6 +156,14 @@
   .board {
     aspect-ratio: 1;
     container-type: inline-size;
+  }
+
+  /* Left to itself, the board stays up to 7 pixels short of its frame to get squares of whole dots
+     on the screen, and what stands above and below it sticks out. Here it fills the frame. A page
+     gets squares of whole pixels by giving it a width that can be divided by 8. */
+  .board :global(cg-container) {
+    width: 100% !important;
+    height: 100% !important;
   }
 
   /* The brown of Lichess. The board package comes with a greyer one. */
