@@ -30,6 +30,13 @@ test.each<Case & { says: string }>([
     says: 'getsThrough',
   },
   {
+    name: '0A577, and more than the rook that the first move takes',
+    fen: '8/3PR1p1/5pkp/8/4P3/1p4P1/3r3P/4K3 b - - 1 37',
+    moves: 'b3b2 e1d2 b2b1q d7d8q',
+    side: 'white',
+    says: 'getsThrough',
+  },
+  {
     name: '61Yuz, and less than the queen that it wins behind the king',
     fen: '8/p2k4/7P/8/5P2/r1R3PK/1p6/8 w - - 0 46',
     moves: 'h6h7 b2b1q h7h8q b1h1 h3g4 h1h8',
@@ -68,13 +75,6 @@ test.each<Case & { says: string }>([
     name: '8ezsl, the first move takes nothing, so it is what explains more',
     fen: 'rnbqk2r/pp2nppp/1b2p3/3pP3/1P6/P1NB4/2P2PPP/R1BQK1NR b KQkq - 2 8',
     moves: 'b6d4 d3b5 b8c6 d1d4',
-    side: 'white',
-    says: 'clearsTheWay',
-  },
-  {
-    name: '9luuG, the fork at the end wins a rook or only a knight, so no more than a bishop',
-    fen: 'rn2kb1r/pbppqp2/1p2p2p/3P4/2P1B3/2N5/PP2QPPP/R3K1NR b KQkq - 0 10',
-    moves: 'b8a6 d5d6 c7d6 e4b7',
     side: 'white',
     says: 'clearsTheWay',
   },

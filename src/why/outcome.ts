@@ -37,14 +37,11 @@ export function outcome(key: Start, attack: Attack): Outcome | undefined {
  * side answers. That is enough to say that it cannot get away.
  */
 export function isBoundToFall(key: Start, attack: Attack): boolean {
-  const { side, after, rest } = key;
+  const { side, rest } = key;
   if (follow(key, rest, attack) !== 'open') return false;
-  const last = rest.at(-1) ?? key;
-  // If the line has won something else by now, this is not what it was about.
-  if (kept(last.after, side, last.to) - balance(after, side) >= ENOUGH) return false;
   // Only a capture can win a piece, so there is no need to try the other moves.
   return forced(
-    last.after,
+    (rest.at(-1) ?? key).after,
     side,
     'captures',
     (moves) => typeof follow(key, [...rest, ...moves], attack) === 'object',

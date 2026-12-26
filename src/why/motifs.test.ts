@@ -17,7 +17,7 @@ interface Case {
   paysOff?: number;
   /** Arrows like "e2g1" and circles like "g3". */
   shows: string;
-  /** Where the piece stood that falls, unless it is still open which one. */
+  /** Where the piece stood that falls. There is none for a mate or for a pawn that gets through. */
   falls?: SquareName;
 }
 
@@ -48,9 +48,9 @@ const noMarks = (kind: Kind, cases: Pick<Case, 'name' | 'fen' | 'moves' | 'side'
     expect(found(kind, example)).toEqual([]);
   });
 
-// Puzzles from Lichess, a few only from a later move on. The squares were read off the board by
-// hand. The positions without marks look much the same: there is a check, a fork, a pin, but it is
-// not what wins anything.
+// Puzzles from Lichess, a few only from a later move on or without the last moves. The squares were
+// read off the board by hand. The positions without marks look much the same: there is a check, a
+// fork, a pin, but it is not what wins anything, or the solution does not show that it is.
 
 marks('mate', [
   {
@@ -274,6 +274,18 @@ noMarks('passedPawn', [
     moves: 'f5h7 f7f8 h7e4 e6e7 d6d7 f6f7',
     side: 'white',
   },
+  {
+    name: 'laqe2, straight on it would fall, the pawn has to take the rook',
+    fen: '7r/5k1P/6P1/5P1K/8/8/8/8 b - - 0 54',
+    moves: 'f7g7 h5g5 h8f8 f5f6 g7h8 g6g7',
+    side: 'white',
+  },
+  {
+    name: 'oqO3s, the pawn gives mate before it gets through',
+    fen: '2k5/2P5/p1KP4/P6p/8/5P2/6p1/8 b - - 0 48',
+    moves: 'g2g1q d6d7',
+    side: 'white',
+  },
 ]);
 
 marks('hangingPiece', [
@@ -394,6 +406,16 @@ marks('skewer', [
     paysOff: 6,
     shows: 'e2e7 e7',
     falls: 'e7',
+  },
+  {
+    name: 'ZFF1P, the rooks are traded first, but the queen is still attacked',
+    fen: '1r2r3/3q2k1/p2p2p1/2pPbp1p/2P5/7P/P1B1RPP1/3QR1K1 b - - 2 27',
+    moves: 'b8b2 c2a4 b2e2 e1e2 d7d8 a4e8',
+    side: 'white',
+    ply: 2,
+    paysOff: 6,
+    shows: 'a4e8 e8',
+    falls: 'e8',
   },
 ]);
 
@@ -626,6 +648,15 @@ marks('pin', [
     falls: 'c1',
   },
   {
+    name: 'oqK8W, the rook gives itself up, but the queen still cannot get away',
+    fen: '1q2r3/pp4k1/2b1pp2/2B1b2Q/2P5/8/P4PP1/3RR2K w - - 1 30',
+    moves: 'c5d4 e8h8 e1e5 f6e5',
+    side: 'black',
+    ply: 2,
+    shows: 'h5 h8h1',
+    falls: 'h5',
+  },
+  {
     name: '82D8G, the knight is covered, so a pawn attacks it too',
     fen: 'r1b1k2r/p1ppqppp/2p2n2/8/3QP3/8/PPP2PPP/RNB2RK1 b kq - 0 9',
     moves: 'e7e4 d4e4 f6e4 f1e1 d7d5 f2f3',
@@ -757,6 +788,12 @@ noMarks('pin', [
     moves: 'f7g6 h4d4 g7g8 d5d8 e8d8 d4d8 c7d8 d1d8',
     side: 'white',
   },
+  {
+    name: '2mWbF, the pinned bishop falls, but it cost a rook to get there',
+    fen: '5k2/p2b1p2/3b4/2p4p/3p2rP/1P1B2NK/P1P2PP1/3R4 w - - 3 33',
+    moves: 'd3f5 g4g3 f2g3 d7f5',
+    side: 'black',
+  },
 ]);
 
 marks('fork', [
@@ -829,6 +866,16 @@ marks('fork', [
     paysOff: 6,
     shows: 'c2d4 c2e3 e3',
     falls: 'e3',
+  },
+  {
+    name: '1ZI7e, the rook gives itself up with a check, so it falls all the same',
+    fen: '1r1r2k1/p4ppp/4p3/Q1Pq4/3PN3/5PP1/P2R1K1P/8 b - - 2 27',
+    moves: 'b8b1 e4c3 b1f1 f2f1',
+    side: 'white',
+    ply: 2,
+    paysOff: 4,
+    shows: 'b1 c3b1 c3d5',
+    falls: 'b1',
   },
 ]);
 
@@ -940,6 +987,18 @@ noMarks('fork', [
     fen: '6k1/6pp/pnpq4/4r3/3p1N2/P5P1/1P1Q1P1P/3R2K1 w - - 0 29',
     moves: 'd2d4 e5e1 g1g2 e1d1',
     side: 'black',
+  },
+  {
+    name: 'uV2eg, the queen goes on to threaten mate, the bishop only puts it off',
+    fen: '2k1B3/1pp5/1p1p1p2/6q1/8/5PPb/PP5P/R2Q2K1 w - - 1 24',
+    moves: 'a1c1 g5e3 g1h1 e3f2 e8d7 c8d7',
+    side: 'black',
+  },
+  {
+    name: '5tzjh, the rook that attacks is traded, and the knight falls after it',
+    fen: '3r2k1/1b4p1/p3pp1p/1p6/5B2/PPP1nP2/2B2RPP/6K1 b - - 1 25',
+    moves: 'e3d1 f2d2 d8d2 f4d2 d1c3 d2c3',
+    side: 'white',
   },
 ]);
 
