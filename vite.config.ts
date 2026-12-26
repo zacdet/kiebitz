@@ -8,8 +8,11 @@ export default defineConfig(({ mode }) => ({
   plugins: [svelte()],
   build: {
     rolldownOptions: {
-      // The browser tests also need a page on which they can steer the board themselves.
-      input: mode === 'e2e' ? ['index.html', 'e2e/pages/board.html'] : 'index.html',
+      // The browser tests also need pages of their own, for what the app does not show.
+      input:
+        mode === 'e2e'
+          ? ['index.html', 'e2e/pages/board.html', 'e2e/pages/storage.html']
+          : 'index.html',
     },
   },
   server: {
