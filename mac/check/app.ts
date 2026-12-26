@@ -100,25 +100,25 @@ export class App {
   private readonly exit: Promise<number | null>;
   private readonly answers = new Map<number, (answer: Answer) => void>();
   private asked = 0;
+  /** Called when the window has loaded a page. */
+  private loaded = () => {};
 
   constructor(
     mac: Mac,
     private readonly program: ChildProcess,
   ) {
     this.exit = new Promise((resolve) => program.once('exit', resolve));
-    this.started = new Promise((resolve, reject) => {
-      void this.exit.then((code) => reject(new Error(`The app has ended with ${code}`)));
-      createInterface({ input: program.stdout! }).on('line', (line) => {
-        const report = JSON.parse(line);
-        if ('id' in report) this.answers.get(report.id)!(report);
-        if ('started' in report) resolve();
-        if ('request' in report) mac.requests.push(report.request);
-        if ('error' in report) mac.errors.push(report.error);
-        if ('link' in report) this.links.push(report.link);
-        if ('dialog' in report) this.dialogs.push(report.dialog);
-        if ('kept' in report) this.kept.push(report.kept);
-      });
+    createInterface({ input: program.stdout! }).on('line', (line) => {
+      const report = JSON.parse(line);
+      if ('id' in report) this.answers.get(report.id)!(report);
+      if ('loaded' in report) this.loaded();
+      if ('request' in report) mac.requests.push(report.request);
+      if ('error' in report) mac.errors.push(report.error);
+      if ('link' in report) this.links.push(report.link);
+      if ('dialog' in report) this.dialogs.push(report.dialog);
+      if ('kept' in report) this.kept.push(report.kept);
     });
+    this.started = this.nextPage();
   }
 
   get pid(): number {
@@ -143,10 +143,11 @@ export class App {
     return JSON.parse((await this.ask({ do: 'evaluate', script, apart: true })) as string);
   }
 
-  /** Opens another page of the app. */
+  /** Opens another file of the app in its window. */
   async open(path: string): Promise<void> {
-    await this.evaluate((path) => void (location.href = path), path);
-    await expect.poll(() => this.evaluate(() => location.pathname)).toBe(`/${path}`);
+    const opened = this.nextPage();
+    await this.ask({ do: 'open', path });
+    await opened;
   }
 
   async clickAt({ x, y }: { x: number; y: number }): Promise<void> {
@@ -165,7 +166,7 @@ export class App {
         const box = element?.getBoundingClientRect();
         return box && { x: box.x + box.width / 2, y: box.y + box.height / 2 };
       }, name);
-    await expect.poll(find, `a link or button with “${name}”`).toBeTruthy();
+    await expect.poll(find, { ...often, message: `a link or button with “${name}”` }).toBeTruthy();
     await this.clickAt((await find())!);
   }
 
@@ -183,7 +184,7 @@ export class App {
     };
 
     const find = async () => ownPuzzles.get(await look());
-    await expect.poll(find, { intervals: [50] }).toBeDefined();
+    await expect.poll(find, often).toBeDefined();
     const puzzle = (await find())!;
     const positions = positionsOf(puzzle);
     // The first move is the opponent's, and then both sides move in turn.
@@ -194,14 +195,14 @@ export class App {
         const piece = promotions[move[4] ?? ''];
         if (piece) await this.click(piece);
       }
-      await expect.poll(look, { intervals: [50] }).toBe(positions[i]);
+      await expect.poll(look, often).toBe(positions[i]);
     }
     await this.shows('Solved');
   }
 
   /** Waits until the page shows this text. */
   async shows(text: string): Promise<void> {
-    await expect.poll(() => this.text()).toContain(text);
+    await expect.poll(() => this.text(), often).toContain(text);
   }
 
   /** What the player picks in the next dialog. */
@@ -235,9 +236,11 @@ export class App {
     await this.exit;
   }
 
-  /** Ends only the page. The app stays. */
-  crashPage(): void {
+  /** Ends only the page from one moment to the next, and waits until it is back. */
+  async crashPage(): Promise<void> {
+    const back = this.nextPage();
     process.kill(this.processes().WebContent, 'SIGKILL');
+    await back;
   }
 
   /** The app and the processes WebKit has started for it, by what they do. */
@@ -251,6 +254,23 @@ export class App {
     };
     const [GPU, Networking, WebContent] = ['GPU', 'Networking', 'WebContent'].map(find);
     return { App: this.pid, GPU: GPU!, Networking: Networking!, WebContent: WebContent! };
+  }
+
+  /** Waits until the window has loaded a page and its scripts have run. */
+  private async nextPage(): Promise<void> {
+    // Before, WebKit may leave questions to the page without an answer.
+    await new Promise<void>((resolve, reject) => {
+      this.loaded = resolve;
+      void this.exit.then((code) => reject(new Error(`The app has ended with ${code}`)));
+    });
+    // WebKit says a little too early that a page is there.
+    await this.evaluate(
+      () =>
+        new Promise<void>((done) => {
+          if (document.readyState === 'complete') done();
+          else addEventListener('load', () => done());
+        }),
+    );
   }
 
   private text(): Promise<string> {
@@ -267,6 +287,9 @@ export class App {
     return answer.value;
   }
 }
+
+/** How often to look whether something has happened, in milliseconds. */
+const often = { intervals: [50] };
 
 type Work<T, A extends unknown[]> = (...args: A) => T | Promise<T>;
 

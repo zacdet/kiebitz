@@ -43,12 +43,16 @@ final class CheckedApp: App {
     window.alphaValue = 0
     window.ignoresMouseEvents = true
     window.orderBack(nil)
-    write(["started": true])
     Task {
       try? await listen()
       // The check is gone, whatever has happened to it.
       exit(1)
     }
+  }
+
+  override func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    super.webView(webView, didFinish: navigation)
+    write(["loaded": true])
   }
 
   private func listen() async throws {
@@ -94,6 +98,8 @@ final class CheckedApp: App {
       return try await page.callAsyncJavaScript(
         command["script"] as! String,
         contentWorld: command["apart"] == nil ? .page : .defaultClient)
+    case "open":
+      page.load(URLRequest(url: WebFiles.address(command["path"] as! String)))
     case "click":
       click(NSPoint(x: command["x"] as! Double, y: command["y"] as! Double))
     case "pick":

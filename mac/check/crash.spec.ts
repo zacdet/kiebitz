@@ -68,17 +68,14 @@ test('if the page crashes, it comes back and nothing is missing', async ({ mac }
   await app.click('Freibauer');
   await app.shows('Solved today: 1');
   await app.evaluate(() => void Object.assign(globalThis, { old: true }));
-  app.crashPage();
-  await expect(async () => {
-    expect(await app.evaluate(() => 'old' in globalThis)).toBe(false);
-  }).toPass();
+  await app.crashPage();
+  expect(await app.evaluate(() => 'old' in globalThis)).toBe(false);
   await app.shows('Solved today: 1');
 });
 
 async function openProgress(mac: Mac, limit?: number): Promise<App> {
   const app = await mac.start({ limit });
   await app.open('check/progress.html');
-  await expect.poll(() => app.evaluate(() => 'progress' in globalThis)).toBe(true);
   return app;
 }
 

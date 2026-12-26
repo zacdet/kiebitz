@@ -12,7 +12,8 @@ export default defineConfig({
   globalSetup: './mac/check/setup.ts',
   fullyParallel: true,
   workers: 2,
-  timeout: 15_000,
+  // The Mac may be busy with something else.
+  expect: { timeout: 10_000 },
   reporter: 'list',
   projects: [
     { name: 'checks', testIgnore: 'measures.spec.ts' },
