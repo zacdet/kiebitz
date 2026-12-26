@@ -294,7 +294,7 @@ test('without any puzzles there is no round, but another try', async ({ page }) 
   await expect(page.getByRole('banner')).toContainText('1 of 10');
 });
 
-test('whoever does not wait for the outcome does not get it on another page', async ({ page }) => {
+test('whoever does not wait for the outcome is left alone on the next page', async ({ page }) => {
   await servePuzzles(page, { measured: 2, strategy: 0 });
   await page.goto('./');
   await page.getByRole('link', { name: 'Mixed round' }).click();
@@ -305,9 +305,17 @@ test('whoever does not wait for the outcome does not get it on another page', as
   await page.getByRole('button', { name: 'Outcome' }).click();
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await page.getByRole('link', { name: 'Mixed round' }).click();
+  await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeHidden();
+  // So low that the page can be scrolled
+  await page.setViewportSize({ width: 640, height: 320 });
+  const scrolled = await page.evaluate(() => (scrollTo(0, 1000), scrollY));
+  expect(scrolled).toBeGreaterThan(0);
+
+  // The new round waits for the storage as well, and longer than the one before.
   await storage.evaluate(({ release }) => release());
   const header = page.getByRole('banner');
   await expect(header).toContainText('1 of 10');
+  expect(await page.evaluate(() => scrollY)).toBe(scrolled);
   // The browser remembers for a page which round is over. This one has only just begun.
   await page.reload();
   await expect(header).toContainText('1 of 10');
