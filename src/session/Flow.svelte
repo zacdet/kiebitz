@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import Loaded from '../exercise/Loaded.svelte';
   import type { Puzzle } from '../exercise/puzzle';
   import PuzzleBoard from '../exercise/PuzzleBoard.svelte';
@@ -12,7 +13,10 @@
     /** It never changes: another round needs another flow. If it has results already, it goes on. */
     round: Round;
     load: () => Promise<Puzzle[]>;
-    /** The round is over, and everything is written. These are all results there are. */
+    /**
+     * The round is over, and everything that can be kept is written. These are all results there
+     * are. If the player has left by then, nobody is told: another page has the address now.
+     */
     onover: (results: NewResult[]) => void;
   }
 
@@ -29,10 +33,13 @@
   /** What comes after it, as soon as there is a result. Nothing, if the round is over then. */
   let next = $state.raw<Step>();
 
+  let left = false;
+  onDestroy(() => (left = true));
+
   async function start() {
     [results, puzzles] = await Promise.all([progress.resultsKeptOrNot(), load()]);
     current = following(round, results, puzzles);
-    if (!current) onover(results);
+    if (!current) end(results);
   }
 
   function record(attempt: AttemptMade) {
@@ -49,7 +56,11 @@
     }
     // From now on, the page has to say the same whenever it is loaded again. So this waits until
     // everything is written, and gets what another window has added meanwhile.
-    onover(await progress.resultsKeptOrNot());
+    end(await progress.resultsKeptOrNot());
+  }
+
+  function end(results: NewResult[]) {
+    if (!left) onover(results);
   }
 
   // The player may leave while the puzzles are still loading, and then this never happens.

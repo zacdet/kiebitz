@@ -25,7 +25,10 @@ export interface Step {
   place: number;
 }
 
-/** What comes next in a round. Nothing, if it is over: it has all its puzzles, or none is left. */
+/**
+ * What comes next in a round. Nothing, if it is over: it has all its puzzles, or none is left. If
+ * there has not been any, it is not over but cannot begin, and that is an error.
+ */
 export function following(
   round: Round,
   results: readonly NewResult[],
@@ -33,6 +36,7 @@ export function following(
 ): Step | undefined {
   const place = results.filter(isFrom(round.occasion.round)).length + 1;
   const puzzle = place <= round.length ? round.next(results, puzzles) : undefined;
+  if (!puzzle && place === 1) throw new Error('There are no puzzles for this round');
   return puzzle && { puzzle, place };
 }
 

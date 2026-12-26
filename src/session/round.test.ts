@@ -264,3 +264,18 @@ test('without enough puzzles, the round is over sooner', () => {
   expect(play(mixedRound('a'), upTo(1500), [], some(2, 'tactics', 'endgame'))).toHaveLength(4);
   expect(mixedRound('a').next([], [])).toBeUndefined();
 });
+
+test('a round that is over stays over after a restart', () => {
+  const before = strength(1500);
+  for (const puzzles of [stock, some(1, 'tactics')]) {
+    const results = [...before, ...play(mixedRound('a'), upTo(1500), before, puzzles)];
+    expect(following(mixedRound('a'), results, puzzles)).toBeUndefined();
+    expect(following(mixedRound('a'), results, [])).toBeUndefined();
+  }
+});
+
+test('without a single puzzle there is no round that could be over', () => {
+  for (const before of [[], strength(1500)]) {
+    expect(() => following(mixedRound('a'), before, [])).toThrow('no puzzles');
+  }
+});

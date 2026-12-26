@@ -229,6 +229,39 @@ test('an empty board holds the place while the puzzles are loading', async ({ pa
   await expect(page.getByRole('banner')).not.toContainText('of 10');
 });
 
+test('without any puzzles there is no round, but another try', async ({ page }) => {
+  const count = { measured: 0, strategy: 0 };
+  await servePuzzles(page, count);
+  let requests = 0;
+  page.on('request', (request) => (requests += +request.url().includes('/lichess-')));
+  await page.goto('./#mixed');
+  await expect(page.getByRole('alert')).toHaveText('The puzzles could not be loaded');
+  expect(requests).toBe(1);
+  await expect(page.getByRole('banner')).not.toContainText('of 10');
+  count.measured = 1;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('banner')).toContainText('1 of 10');
+});
+
+test('whoever does not wait for the outcome does not get it on another page', async ({ page }) => {
+  await servePuzzles(page, { measured: 2, strategy: 0 });
+  await page.goto('./');
+  await page.getByRole('link', { name: 'Mixed round' }).click();
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  const storage = await page.evaluateHandle(keepStorageBusy);
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Outcome' }).click();
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.getByRole('link', { name: 'Mixed round' }).click();
+  await storage.evaluate(({ release }) => release());
+  const header = page.getByRole('banner');
+  await expect(header).toContainText('1 of 10');
+  // The browser remembers for a page which round is over. This one has only just begun.
+  await page.reload();
+  await expect(header).toContainText('1 of 10');
+});
+
 test('the outcome starts at its top, however far down the button was', async ({ page }) => {
   // A phone held sideways, where the button is below the edge of the screen
   await page.setViewportSize({ width: 640, height: 360 });
