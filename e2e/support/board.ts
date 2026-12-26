@@ -11,7 +11,67 @@ export class ScreenBoard {
 
   /** Waits until the pieces have come to rest in this position (the first field of a FEN). */
   async shows(pieces: string): Promise<void> {
-    await expect.poll(() => this.pieces()).toBe(pieces);
+    await expect.poll(() => this.pieces(), { intervals: [50] }).toBe(pieces);
+  }
+
+  /** Moves a piece with the mouse button held down. */
+  async drag(from: string, to: string): Promise<void> {
+    await this.moveMouseTo(from);
+    await this.page.mouse.down();
+    await this.moveMouseTo(to);
+    await this.page.mouse.up();
+    await this.nextFrame();
+  }
+
+  /** Presses and releases the mouse button on one square after the other. */
+  async click(...squares: string[]): Promise<void> {
+    for (const square of squares) await this.drag(square, square);
+  }
+
+  /** The squares marked as possible, as the last move or as the king in check. */
+  async marks(kind: 'move-dest' | 'last-move' | 'check'): Promise<string[]> {
+    await this.nextFrame();
+    const middles = await this.page.locator(`cg-board square.${kind}:visible`).evaluateAll((all) =>
+      all.map((mark) => {
+        const area = mark.parentElement!.getBoundingClientRect();
+        const box = mark.getBoundingClientRect();
+        return {
+          column: Math.round(((box.x - area.x) / area.width) * 8),
+          row: Math.round(((box.y - area.y) / area.height) * 8),
+        };
+      }),
+    );
+    return middles
+      .map(({ column, row }) => {
+        if (this.bottom === 'black') [column, row] = [7 - column, 7 - row];
+        return String.fromCharCode('a'.charCodeAt(0) + column) + (8 - row);
+      })
+      .sort();
+  }
+
+  /** The middle of a square on the screen. */
+  private async point(square: string): Promise<{ x: number; y: number }> {
+    const area = (await this.page.locator('cg-board').boundingBox())!;
+    let column = square.charCodeAt(0) - 'a'.charCodeAt(0);
+    let row = 8 - Number(square[1]);
+    if (this.bottom === 'black') [column, row] = [7 - column, 7 - row];
+    return {
+      x: area.x + ((column + 0.5) * area.width) / 8,
+      y: area.y + ((row + 0.5) * area.height) / 8,
+    };
+  }
+
+  private async moveMouseTo(square: string): Promise<void> {
+    const { x, y } = await this.point(square);
+    await this.page.mouse.move(x, y);
+    await this.nextFrame();
+  }
+
+  /** The board draws once per frame and looks at the mouse no more often. No hand is faster than that. */
+  private nextFrame(): Promise<void> {
+    return this.page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+    );
   }
 
   private pieces(): Promise<string> {

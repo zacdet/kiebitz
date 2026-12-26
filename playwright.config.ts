@@ -6,6 +6,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // Several checkouts may be tested on one machine at the same time, so each run stays small.
   workers: 2,
+  timeout: 15_000,
   reporter: 'list',
   // The tests see the finished build. Port 0 lets the system pick a free port, so that runs in
   // different checkouts never meet. Playwright reads the address from Vite's output, which must be
@@ -17,6 +18,7 @@ export default defineConfig({
   },
   use: {
     baseURL: process.env.FREIBAUER_URL,
+    actionTimeout: 5_000,
     trace: 'retain-on-failure',
   },
   projects: [
