@@ -1,8 +1,8 @@
 import { measuredAreas, type Puzzle } from '../exercise/puzzle';
 import type { Area, NewResult, Occasion } from '../progress/result';
-import { assess, measures, strengthIn } from '../rating/rating';
+import { measures, strengthIn } from '../rating/rating';
 import { lot } from './lot';
-import { isFrom } from './rounds';
+import { isFrom, profileWithout } from './played';
 
 /** What a player does in one go. */
 export interface Round {
@@ -11,11 +11,29 @@ export interface Round {
   /** How many puzzles it has. */
   length: number;
   /**
-   * The next puzzle, or nothing if none is left. It depends only on the results so far, in the order
-   * in which they happened, on the puzzles there are and on the id of the round. So a round that was
+   * The next puzzle, or nothing if none is left. `following` ends the round when it has all its
+   * puzzles, so this does not have to. It depends only on the results so far, in the order in which
+   * they happened, on the puzzles there are and on the id of the round. So a round that was
    * interrupted goes on with the same puzzle.
    */
   next: (results: readonly NewResult[], puzzles: readonly Puzzle[]) => Puzzle | undefined;
+}
+
+/** A puzzle of a round, and which one it is, counted from 1. */
+export interface Step {
+  puzzle: Puzzle;
+  place: number;
+}
+
+/** What comes next in a round. Nothing, if it is over: it has all its puzzles, or none is left. */
+export function following(
+  round: Round,
+  results: readonly NewResult[],
+  puzzles: readonly Puzzle[],
+): Step | undefined {
+  const place = results.filter(isFrom(round.occasion.round)).length + 1;
+  const puzzle = place <= round.length ? round.next(results, puzzles) : undefined;
+  return puzzle && { puzzle, place };
 }
 
 /** Only from this rating up to that one, there are enough puzzles on strategy that suit a player. */
@@ -50,7 +68,7 @@ export function mixedRound(id: string): Round {
 
       if (drawn.includes(mine.length) && fresh.some(isIn('strategy'))) {
         // The rating before the round decides. Otherwise its make-up could change halfway.
-        const { rating } = assess(results.filter((result) => !isMine(result))).overall;
+        const { rating } = profileWithout(id, results).overall;
         if (rating >= strategyRatings.from && rating <= strategyRatings.to) {
           return pick('strategy', fresh);
         }

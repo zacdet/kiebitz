@@ -16,7 +16,7 @@
     puzzle: Puzzle;
     /** Whether there are results that could not be kept so far, from this puzzle or another. */
     notKept: boolean;
-    /** Whether the result of the round comes next, and not another puzzle. */
+    /** Whether the outcome of the round comes next, and not another puzzle. */
     last?: boolean;
     onresult: (attempt: AttemptMade) => void;
     onnext: () => void;
@@ -100,7 +100,7 @@
     {/if}
   </div>
   {#if attempt.solved !== undefined}
-    <button class="primary" onclick={onnext}>{last ? t.result : t.next}</button>
+    <button class="primary" onclick={onnext}>{last ? t.outcome : t.next}</button>
   {/if}
 </div>
 <div class="controls">

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import '@lichess-org/chessground/assets/chessground.cburnett.css';
+  import Piece from '../board/Piece.svelte';
   import { range, type Estimate } from './rating';
 
   interface Props {
@@ -28,8 +28,8 @@
     {#each squares as rating (rating)}<span>{rating}</span>{/each}
   {/if}
   {#if estimate.count > 0}
-    <div class={['place', { 'cg-wrap': board }]} style:--at="{at(estimate.rating)}%">
-      {#if board}<piece class="white pawn"></piece>{/if}
+    <div class="place" style:--at="{at(estimate.rating)}%">
+      {#if board}<Piece color="white" role="pawn" />{/if}
     </div>
   {/if}
 </div>
@@ -77,11 +77,6 @@
   .rank .place {
     left: clamp(0%, var(--at) - 6.25%, 87.5%);
     width: 12.5%;
-  }
-
-  piece {
-    width: 100%;
-    height: 100%;
   }
 
   .line {

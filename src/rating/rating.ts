@@ -16,7 +16,7 @@ export interface Estimate {
  * endgame together, and the strength in each area. Strategy has a scale of its own and is no part
  * of the rating. Puzzles say nothing about the opening.
  */
-export type Assessment = Record<'overall' | (typeof measuredAreas)[number] | 'strategy', Estimate>;
+export type Profile = Record<'overall' | (typeof measuredAreas)[number] | 'strategy', Estimate>;
 
 /** How many results an estimate comes from at most. Players change, so older ones do not count. */
 const LATEST = 200;
@@ -25,7 +25,7 @@ const LATEST = 200;
 type Known = Pick<Estimate, 'rating' | 'error'>;
 
 /** Hardly anything: almost any strength is possible. */
-const unknown: Known = { rating: 1500, error: 500 };
+const nothingKnown: Known = { rating: 1500, error: 500 };
 
 /** How far the areas of one player may lie apart, as a standard deviation. */
 const APART = 150;
@@ -44,7 +44,7 @@ const errors = [
 ];
 
 /** The strength for which these results are the most likely, after what was known before them. */
-export function estimate(results: readonly NewResult[], start: Known = unknown): Estimate {
+export function estimate(results: readonly NewResult[], start: Known = nothingKnown): Estimate {
   let { rating } = start;
   let sharpness = 0;
   // Newton's method. It takes about five steps; the limit is there for absurd numbers from a file.
@@ -81,7 +81,7 @@ export function estimate(results: readonly NewResult[], start: Known = unknown):
 export const range = ({ error }: Estimate) => 1.96 * error;
 
 /** What these results say about the player. They have to be in the order in which they happened. */
-export function assess(results: readonly NewResult[]): Assessment {
+export function assess(results: readonly NewResult[]): Profile {
   const counting = countingOf(results);
   return {
     overall: estimate(latest(counting, ...measuredAreas)),
@@ -100,7 +100,7 @@ export function assess(results: readonly NewResult[]): Assessment {
 export function strengthIn(
   area: Area,
   results: readonly NewResult[],
-  start: Known = unknown,
+  start: Known = nothingKnown,
 ): Estimate {
   const counting = countingOf(results);
   if (area === 'strategy') return estimate(latest(counting, area));

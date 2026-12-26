@@ -5,8 +5,8 @@
   import type { NewResult } from '../progress/result';
   import Flow from './Flow.svelte';
   import Outcome from './Outcome.svelte';
+  import { outcomeOf } from './played';
   import { mixedRound } from './round';
-  import { outcomeOf } from './rounds';
 
   const load = async () => (await Promise.all([loadPuzzles(), loadStrategy()])).flat();
 
@@ -27,6 +27,8 @@
     const id = round.occasion.round;
     history.replaceState({ round: id }, '');
     outcome = Promise.resolve(outcomeOf(id, results));
+    // Like every page, it starts at its top. The button was at the bottom of the last one.
+    scrollTo(0, 0);
   }
 
   function again() {

@@ -1,12 +1,9 @@
 // The open puzzle database of Lichess, https://database.lichess.org/#puzzles
-import { createReadStream, createWriteStream, existsSync } from 'node:fs';
-import { mkdir, rename } from 'node:fs/promises';
-import { homedir } from 'node:os';
-import { basename, join } from 'node:path';
-import { pipeline } from 'node:stream/promises';
+import { createReadStream } from 'node:fs';
 import { createZstdDecompress } from 'node:zlib';
 
-const DATABASE = 'https://database.lichess.org/lichess_db_puzzle.csv.zst';
+/** All of it, 311 MB. */
+export const DATABASE = 'https://database.lichess.org/lichess_db_puzzle.csv.zst';
 
 /** One puzzle as the database has it. Lists are one text, separated by blanks. */
 export interface Row {
@@ -22,25 +19,6 @@ export interface Row {
   /** How often it was played. */
   plays: number;
   themes: string;
-}
-
-/**
- * Where a file that puzzles are chosen from lies on this computer, outside the repository. It is
- * downloaded only if it is not there yet. The database of Lichess has 311 MB.
- */
-export async function databaseFile(
-  url = DATABASE,
-  folder = join(homedir(), '.cache', 'freibauer'),
-): Promise<string> {
-  const file = join(folder, basename(new URL(url).pathname));
-  if (existsSync(file)) return file;
-  await mkdir(folder, { recursive: true });
-  const response = await fetch(url);
-  if (!response.ok || !response.body) throw new Error(`${url} answered ${response.status}`);
-  // It gets its name once it is complete, so that half a file is never taken for the whole.
-  await pipeline(response.body, createWriteStream(`${file}.part`));
-  await rename(`${file}.part`, file);
-  return file;
 }
 
 /** Reads the database row by row. Unpacked it would take more than a gigabyte. */

@@ -8,6 +8,7 @@ import { openBoard } from './support/board';
 import { contrast } from './support/colours';
 import { blockStorage } from './support/progress';
 import { openPuzzle } from './support/puzzle';
+import { nothingOutside } from './support/window';
 
 /** The fork, move by move. The opponent has already made the first move. */
 const fork = [
@@ -249,9 +250,5 @@ async function fits(page: Page, names: string[]): Promise<void> {
   for (const element of [page.locator('cg-board'), ...controls]) {
     await expect(element).toBeInViewport({ ratio: 1 });
   }
-  const outside = await page.evaluate(() => {
-    const { scrollWidth, clientWidth, scrollHeight, clientHeight } = document.documentElement;
-    return [scrollWidth - clientWidth, scrollHeight - clientHeight];
-  });
-  expect(outside).toEqual([0, 0]);
+  await nothingOutside(page);
 }

@@ -4,7 +4,7 @@
   import { texts } from '../i18n/language.svelte';
   import { range } from '../rating/rating';
   import Scale from '../rating/Scale.svelte';
-  import type { Outcome } from './rounds';
+  import type { Outcome } from './played';
 
   interface Props {
     outcome: Outcome;
@@ -26,6 +26,9 @@
     if (before[key].count === 0 || points === 0) return '';
     return points > 0 ? `+${points}` : `−${-points}`;
   }
+
+  /** Whether there is a column for changes. The very first round has nothing to compare with. */
+  const hasChanges = $derived(rows.some(change));
 </script>
 
 <h2>{outcome.solved} {t.of} {outcome.count} {t.solved}</h2>
@@ -41,7 +44,7 @@
         {estimate.count > 0
           ? `${Math.round(estimate.rating)} ± ${Math.round(range(estimate))}`
           : '–'}
-        {#if outcome.before.overall.count > 0}<span>{change(key)}</span>{/if}
+        {#if hasChanges}<span>{change(key)}</span>{/if}
       </dd>
       <dd aria-hidden="true"><Scale {estimate} board={key === 'overall'} /></dd>
     </div>

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { NewResult, Occasion } from '../progress/result';
 import { assess } from '../rating/rating';
-import { outcomeOf, playedRounds } from './rounds';
+import { outcomeOf, playedRounds } from './played';
 
 const result = (occasion: Occasion, id: string, solved = true, rating = 1500): NewResult => ({
   ...occasion,

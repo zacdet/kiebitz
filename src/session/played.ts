@@ -1,5 +1,5 @@
 import type { NewResult, Occasion } from '../progress/result';
-import { assess, type Assessment } from '../rating/rating';
+import { assess, type Profile } from '../rating/rating';
 
 /** A round that was played. It counts as one from its first result on, whether it was finished or not. */
 export type PlayedRound<R extends NewResult> = Exclude<Occasion, { kind: 'free' }> & {
@@ -14,6 +14,10 @@ export const isFrom =
   (id: string) =>
   (result: NewResult): boolean =>
     result.kind !== 'free' && result.round === id;
+
+/** What is known about the player without the round with this id. */
+export const profileWithout = (id: string, results: readonly NewResult[]): Profile =>
+  assess(results.filter((result) => !isFrom(id)(result)));
 
 /** All rounds, in the order in which they began. The results have to be in order as well. */
 export function playedRounds<R extends NewResult>(results: readonly R[]): PlayedRound<R>[] {
@@ -38,8 +42,8 @@ export function playedRounds<R extends NewResult>(results: readonly R[]): Played
 export interface Outcome {
   solved: number;
   count: number;
-  before: Assessment;
-  after: Assessment;
+  before: Profile;
+  after: Profile;
 }
 
 /** What the round with this id has changed. Results that came after it make no difference. */
@@ -50,7 +54,7 @@ export function outcomeOf(id: string, results: readonly NewResult[]): Outcome | 
   return {
     solved: round.results.filter(({ solved }) => solved).length,
     count: round.results.length,
-    before: assess(all.filter((result) => !isFrom(id)(result))),
+    before: profileWithout(id, all),
     after: assess(all),
   };
 }

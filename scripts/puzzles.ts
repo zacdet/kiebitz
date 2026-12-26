@@ -5,13 +5,14 @@ import { createReadStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { areaByThemes, measuredAreas, type Pack } from '../src/exercise/puzzle.ts';
 import { choose, steps } from './choose.ts';
-import { databaseFile, readDatabase } from './lichess.ts';
+import { DATABASE, readDatabase } from './lichess.ts';
 import { writePack } from './pack.ts';
+import { sourceFile } from './source-file.ts';
 
 /** How many puzzles there are for each step of difficulty in each area. */
 const EACH = 30;
 
-const file = await databaseFile();
+const file = await sourceFile(DATABASE);
 const checksum = createHash('sha256');
 await pipeline(createReadStream(file), checksum);
 const source: Pack['source'] = {

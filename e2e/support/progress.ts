@@ -28,21 +28,28 @@ export async function openDialog(page: Page): Promise<(content: string) => Promi
     });
 }
 
-/** Runs in the page: the storage is there, but for a while nobody else gets to write. */
-export function keepStorageBusy(milliseconds: number): Promise<void> {
+/** Runs in the page: the storage is there, but nobody else gets to write until it is released. */
+export function keepStorageBusy(): Promise<{ release: () => void }> {
   return new Promise((done, fail) => {
     const request = indexedDB.open('freibauer');
     request.onerror = fail;
     request.onsuccess = () => {
       const results = request.result.transaction('results', 'readwrite').objectStore('results');
-      const end = Date.now() + milliseconds;
+      let busy = true;
       const goOn = () => {
-        done();
-        if (Date.now() < end) results.count().onsuccess = goOn;
+        done({ release: () => (busy = false) });
+        if (busy) results.count().onsuccess = goOn;
       };
       results.count().onsuccess = goOn;
     };
   });
+}
+
+/** Runs in the page: from now on there is no room for anything new. The rest can still be read. */
+export function fillStorage(): void {
+  IDBObjectStore.prototype.add = () => {
+    throw new DOMException('The storage is full', 'QuotaExceededError');
+  };
 }
 
 /** Runs in the page: from now on, the browser refuses to keep or to read anything. */

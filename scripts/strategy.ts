@@ -2,11 +2,11 @@
 // `pnpm strategy`. The same collection always gives the same file.
 import { hash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { databaseFile } from './lichess.ts';
 import { COLLECTION, strategyPuzzles } from './neilgd.ts';
 import { writePack } from './pack.ts';
+import { sourceFile } from './source-file.ts';
 
-const file = await databaseFile(COLLECTION);
+const file = await sourceFile(COLLECTION);
 const csv = await readFile(file, 'utf8');
 const sha256 = hash('sha256', csv);
 console.log(`${sha256}  ${file.split('/').pop()}`);

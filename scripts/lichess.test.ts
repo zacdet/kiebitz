@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zstdCompressSync } from 'node:zlib';
 import { expect, onTestFinished, test } from 'vitest';
-import { databaseFile, readDatabase, type Row } from './lichess.ts';
+import { readDatabase, type Row } from './lichess.ts';
+import { sourceFile } from './source-file.ts';
 
 const header =
   'PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags,DailyDate';
@@ -20,8 +21,8 @@ test('downloads the database only if it is not there yet', async () => {
     response.end(packed);
   });
   const folder = join(await emptyFolder(), 'not', 'there', 'yet');
-  const file = await databaseFile(url, folder);
-  expect(await databaseFile(url, folder)).toBe(file);
+  const file = await sourceFile(url, folder);
+  expect(await sourceFile(url, folder)).toBe(file);
   expect(downloads).toBe(1);
   expect(await rowsOf(file)).toEqual([
     {
@@ -43,7 +44,7 @@ test('does not take a broken download for the database', async () => {
     setTimeout(() => response.destroy(), 50);
   });
   const folder = await emptyFolder();
-  await expect(databaseFile(url, folder)).rejects.toThrow();
+  await expect(sourceFile(url, folder)).rejects.toThrow();
   expect(await readdir(folder)).not.toContain('database.csv.zst');
 });
 

@@ -21,5 +21,5 @@ export interface Entry {
   id: string;
 }
 
-/** The ids of some entries. */
+/** Whether an id is among some, and how many they are. A map of the entries can say that as well. */
 export type Ids = Pick<ReadonlySet<string>, 'has' | 'size'>;

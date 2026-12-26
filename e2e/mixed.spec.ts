@@ -3,8 +3,9 @@ import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { ScreenBoard } from './support/board';
 import { brightness } from './support/colours';
-import { blockStorage, keepStorageBusy, readIn } from './support/progress';
+import { blockStorage, fillStorage, keepStorageBusy, readIn } from './support/progress';
 import { answer, isStrategy, servePuzzles } from './support/round';
+import { nothingOutside } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -25,7 +26,7 @@ test('a whole round, and after a restart the rating is still the same', async ({
       return before >= (isStrategy(id) ? 1 : 2);
     });
     played.push(id);
-    await page.getByRole('button', { name: place < 10 ? 'Next puzzle' : 'Result' }).click();
+    await page.getByRole('button', { name: place < 10 ? 'Next puzzle' : 'Outcome' }).click();
   }
   expect(new Set(played).size, 'no puzzle comes twice').toBe(10);
   expect(played.filter(isStrategy)).toHaveLength(2);
@@ -62,7 +63,7 @@ test('shows what the round has changed', async ({ page }) => {
   for (const solved of [true, false, true]) {
     await answer(page, () => solved);
     // After the third, no puzzle is left, so the round is over sooner.
-    await page.getByRole('button', { name: /Next puzzle|Result/ }).click();
+    await page.getByRole('button', { name: /Next puzzle|Outcome/ }).click();
   }
   await shows(page, {
     title: '2 of 3 solved',
@@ -81,16 +82,63 @@ test('shows what the round has changed', async ({ page }) => {
   expect(Math.abs(600 + 1600 * place - 1477)).toBeLessThan(5);
 });
 
+test('shows a change in strategy, even if nothing else was known before', async ({ page }) => {
+  await page.goto('./#progress');
+  // The first round was given up after one puzzle, the second had just one.
+  const rounds = ['first', 'second'].map((round, i): Result => {
+    const puzzle = { id: `strategy-${i}`, rating: 1350, deviation: 80, area: 'strategy' as const };
+    return { ...earlier[i]!, kind: 'mixed', round, puzzle, solved: round === 'second' };
+  });
+  await readIn(page, toFile(rounds));
+  await expect(page.getByRole('status')).toHaveText('New results: 2');
+  await page.goto('./#mixed');
+  // This is how the page remembers which round is over.
+  await page.evaluate(() => history.replaceState({ round: 'second' }, ''));
+  await page.reload();
+  await shows(page, {
+    title: '1 of 1 solved',
+    Rating: '–',
+    Tactics: '–',
+    Calculation: '–',
+    Endgame: '–',
+    'Strategy (its own scale)': '1382 ± 451 +230',
+  });
+});
+
+test('counts what another window has added during the round, as after a restart', async ({
+  page,
+  context,
+}) => {
+  await servePuzzles(page, { measured: 1, strategy: 0 });
+  await page.goto('./#mixed');
+  await expect(page.getByRole('status')).toBeVisible();
+  const other = await context.newPage();
+  await other.goto('./#progress');
+  await readIn(other, toFile(earlier));
+  await expect(other.getByRole('status')).toHaveText('New results: 2');
+
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Outcome' }).click();
+  await shows(page, oneMore);
+  await page.reload();
+  await shows(page, oneMore);
+});
+
 test('nothing of the round is missing after a restart, even if writing takes a while', async ({
   page,
 }) => {
   await servePuzzles(page, { measured: 1, strategy: 0 });
   await page.goto('./#mixed');
   await expect(page.getByRole('status')).toBeVisible();
-  await page.evaluate(keepStorageBusy, 1000);
+  const storage = await page.evaluateHandle(keepStorageBusy);
   await answer(page, () => true);
-  await page.getByRole('button', { name: 'Result' }).click();
+  const button = page.getByRole('button', { name: 'Outcome' });
+  await button.click();
+  // Whoever sees the outcome may leave. So it does not come before everything is written.
   const title = page.getByRole('heading', { level: 2 });
+  await expect(title).toBeHidden();
+  await expect(button).toBeVisible();
+  await storage.evaluate(({ release }) => release());
   await expect(title).toHaveText('1 of 1 solved');
   await page.reload();
   await expect(title).toHaveText('1 of 1 solved');
@@ -101,9 +149,22 @@ test('works without a place to keep results, and says so', async ({ page }) => {
   await servePuzzles(page, { measured: 1, strategy: 0 });
   await page.goto('./#mixed');
   await answer(page, () => true);
-  await page.getByRole('button', { name: 'Result' }).click();
+  await page.getByRole('button', { name: 'Outcome' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 of 1 solved');
   await expect(page.getByRole('definition').first()).toHaveText('1712 ± 695');
+  await expect(page.getByRole('alert')).toHaveText('Not saved');
+});
+
+test('where no room is left, the round still counts until the page is closed', async ({ page }) => {
+  await page.goto('./#progress');
+  await readIn(page, toFile(earlier));
+  await expect(page.getByRole('status')).toHaveText('New results: 2');
+  await servePuzzles(page, { measured: 1, strategy: 0 });
+  await page.goto('./#mixed');
+  await page.evaluate(fillStorage);
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Outcome' }).click();
+  await shows(page, oneMore);
   await expect(page.getByRole('alert')).toHaveText('Not saved');
 });
 
@@ -135,6 +196,16 @@ test('an empty board holds the place while the puzzles are loading', async ({ pa
   await expect(page.getByRole('banner')).not.toContainText('of 10');
 });
 
+test('the outcome starts at its top, however far down the button was', async ({ page }) => {
+  // A phone held sideways, where the button is below the edge of the screen
+  await page.setViewportSize({ width: 640, height: 360 });
+  await servePuzzles(page, { measured: 1, strategy: 0 });
+  await page.goto('./#mixed');
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Outcome' }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toBeInViewport({ ratio: 1 });
+});
+
 for (const viewport of [
   { width: 360, height: 640 },
   { width: 1280, height: 720 },
@@ -147,19 +218,19 @@ for (const viewport of [
       await page.goto('./#mixed');
       await expect(page.getByRole('status')).toHaveText(/^Finde den besten Zug/);
       await expect(page.getByText('1 von 10')).toBeInViewport({ ratio: 1 });
-      await fits(page);
+      await nothingOutside(page);
     });
 
     test('everything fits when the round is over', async ({ page }) => {
       await servePuzzles(page, { measured: 1, strategy: 0 });
       await page.goto('./#mixed');
       await answer(page, () => true);
-      await page.getByRole('button', { name: 'Ergebnis' }).click();
+      await page.getByRole('button', { name: 'Auswertung' }).click();
       await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 von 1 gelöst');
       await expect(page.getByRole('button', { name: 'Noch eine Runde' })).toBeInViewport({
         ratio: 1,
       });
-      await fits(page);
+      await nothingOutside(page);
     });
   });
 }
@@ -177,18 +248,19 @@ const earlier = (['tactics', 'calculation'] as const).map((area, i): Result => (
   duration: 5000,
 }));
 
+/** The outcome of a round after these two, with one puzzle on tactics that was solved. */
+const oneMore = {
+  title: '1 of 1 solved',
+  Rating: '1522 ± 397 +101',
+  Tactics: '1790 ± 627 +78',
+  Calculation: '1181 ± 642',
+  Endgame: '–',
+  'Strategy (its own scale)': '–',
+};
+
 /** Checks the title and everything the page says about the player. */
 async function shows(page: Page, { title, ...ratings }: Record<string, string>): Promise<void> {
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(title!);
   await expect(page.getByRole('term')).toHaveText(Object.keys(ratings));
   await expect(page.getByRole('definition')).toHaveText(Object.values(ratings));
-}
-
-/** Checks that nobody has to scroll. */
-async function fits(page: Page): Promise<void> {
-  const outside = await page.evaluate(() => {
-    const { scrollWidth, clientWidth, scrollHeight, clientHeight } = document.documentElement;
-    return [scrollWidth - clientWidth, scrollHeight - clientHeight];
-  });
-  expect(outside).toEqual([0, 0]);
 }

@@ -4,7 +4,7 @@ export default {
   solved: 'Solved',
   failed: 'Not solved',
   next: 'Next puzzle',
-  result: 'Result',
+  outcome: 'Outcome',
   notLoaded: 'The puzzles could not be loaded',
   retry: 'Try again',
   notKept: 'Not saved',

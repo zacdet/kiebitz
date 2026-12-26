@@ -5,9 +5,8 @@
   import { progress } from '../progress';
   import { Recorder } from '../progress/recorder.svelte';
   import type { AttemptMade, NewResult } from '../progress/result';
-  import { counter } from './Counter.svelte';
-  import type { Round } from './round';
-  import { isFrom } from './rounds';
+  import { counter } from './counter.svelte';
+  import { following, type Round, type Step } from './round';
 
   interface Props {
     /** It never changes: another round needs another flow. If it has results already, it goes on. */
@@ -26,38 +25,33 @@
   let puzzles: Puzzle[] = [];
 
   /** What is on the board. It stays there until the player goes on. */
-  let current = $state.raw<ReturnType<typeof following>>();
+  let current = $state.raw<Step>();
   /** What comes after it, as soon as there is a result. Nothing, if the round is over then. */
-  let next = $state.raw<typeof current>();
-  let written: Promise<void> | undefined;
-
-  function following() {
-    const place = results.filter(isFrom(round.occasion.round)).length + 1;
-    const puzzle = place <= round.length ? round.next(results, puzzles) : undefined;
-    return puzzle && { puzzle, place };
-  }
+  let next = $state.raw<Step>();
 
   async function start() {
     [results, puzzles] = await Promise.all([progress.results().catch(() => []), load()]);
-    show(following());
-  }
-
-  function show(step: typeof current) {
-    current = step;
-    if (!step) onover(results);
+    current = following(round, results, puzzles);
+    if (!current) onover(results);
   }
 
   function record(attempt: AttemptMade) {
     const result = { ...round.occasion, ...attempt };
     results = [...results, result];
-    next = following();
-    written = recorder.record(result);
+    next = following(round, results, puzzles);
+    void recorder.record(result);
   }
 
   async function goOn() {
-    // Whoever loads the page again after the round has to find all of it.
-    if (!next) await written;
-    show(next);
+    if (next) {
+      current = next;
+      return;
+    }
+    // From now on, the page has to say the same whenever it is loaded again. So this waits until
+    // everything is written, and gets what another window has added meanwhile. Only if something
+    // could not be kept, it is nowhere but here.
+    const kept = await progress.results().catch(() => results);
+    onover(progress.notKept ? results : kept);
   }
 
   // The player may leave while the puzzles are still loading, and then this never happens.
