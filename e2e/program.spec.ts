@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { SquareName } from 'chessops/types';
 import { parseSquare } from 'chessops/util';
-import type { Mark } from '../src/board/marks';
+import type { Program } from './pages/program';
 import { ScreenBoard, START } from './support/board';
 
 test('a board opens in its position, no piece has to move there', async ({ page }) => {
@@ -63,6 +63,16 @@ test('marks of the program and drawings of the player leave each other alone', a
   expect(await board.drawings()).toEqual([]);
 });
 
+test('marks of the program leave the player time to choose a piece', async ({ page }) => {
+  const board = await openSteeredBoard(page, '7k/P7/8/8/8/8/8/7K');
+  await board.drag('a7', 'a8');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await steer(page, { marks: [{ kind: 'circle', square: square('h8') }] });
+  expect(await board.drawings()).toEqual(['h8']);
+  await page.getByRole('button', { name: 'Queen' }).click();
+  await board.shows('Q6k/8/8/8/8/8/8/7K');
+});
+
 const square = (name: SquareName) => parseSquare(name);
 
 /** Opens the page on which the tests take the part of the program. */
@@ -74,8 +84,8 @@ async function openSteeredBoard(page: Page, pieces = START): Promise<ScreenBoard
   return board;
 }
 
-async function steer(page: Page, program: { canMove?: boolean; marks?: Mark[] }): Promise<void> {
+async function steer(page: Page, changes?: Partial<Program>): Promise<void> {
   await page.evaluate((changes) => {
-    Object.assign((window as unknown as { program: object }).program, changes);
-  }, program);
+    (window as unknown as { steer: (changes?: object) => void }).steer(changes);
+  }, changes);
 }

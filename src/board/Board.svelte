@@ -42,9 +42,12 @@
   /** A pawn that has reached the last rank and waits for the player to choose a piece. */
   let promoting = $state.raw<NormalMove>();
 
+  // Setting the position clears what the player has drawn and is about to move. That must only
+  // happen for another position, not whenever the page gives the board something new.
+  const shownPosition = $derived(position);
+  const shownMove = $derived(lastMove);
   $effect(showPosition);
 
-  // Apart from the position, because setting that clears what the player has drawn.
   $effect(() => {
     ground.set({ orientation, movable: { color: canMove ? position.turn : undefined } });
     if (!canMove) putBack();
@@ -71,11 +74,11 @@
   function showPosition() {
     promoting = undefined;
     ground.set({
-      fen: makeBoardFen(position.board),
-      turnColor: position.turn,
-      check: position.isCheck(),
-      lastMove: lastMove && chessgroundMove(lastMove),
-      movable: { dests: chessgroundDests(position) },
+      fen: makeBoardFen(shownPosition.board),
+      turnColor: shownPosition.turn,
+      check: shownPosition.isCheck(),
+      lastMove: shownMove && chessgroundMove(shownMove),
+      movable: { dests: chessgroundDests(shownPosition) },
     });
   }
 
