@@ -46,6 +46,14 @@ const isInstalling = (page: Page) =>
 /** What the browser has saved, by the names of the versions. */
 const kept = (page: Page) => page.evaluate(() => caches.keys());
 
+/** As a delay, it makes the website say that there is no such file. */
+function notFound(): Promise<void> {
+  const refusal = Promise.reject(new Error('Not found'));
+  // Nobody may ask for the file.
+  refusal.catch(() => {});
+  return refusal;
+}
+
 /** Makes this file disappear from everything the browser has saved. */
 const clearAway = (page: Page, gone: string) =>
   page.evaluate(async (gone) => {
@@ -111,9 +119,7 @@ test('it says so once every file is here, and not before', async ({ page, websit
 /** What may go wrong on the first visit. Each returns what puts it right again. */
 const mishaps: Record<string, (website: Website, page: Page) => Promise<() => unknown>> = {
   'a file is missing': async ({ files, delays }) => {
-    const refusal = Promise.reject(new Error('Not found'));
-    refusal.catch(() => {});
-    delays.set(files.find(isPuzzles)!, refusal);
+    delays.set(files.find(isPuzzles)!, notFound());
     return () => delays.clear();
   },
   'there is something else in a file': async ({ files, contents }) => {
@@ -416,6 +422,53 @@ test('version.json names the commit that is online, whatever the browser has sav
   expect(await online()).toEqual({ commit: 'next' });
   await website.stop();
   await expect(online()).rejects.toThrow();
+});
+
+test.describe('in a browser that saves nothing', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  const missing = (page: Page) => page.getByText('The puzzles could not be loaded');
+  const retry = (page: Page) => page.getByRole('button', { name: 'Try again' }).click();
+
+  test('trying again gets the new version as soon as there is one', async ({ page, website }) => {
+    await page.goto('./');
+    const puzzles = website.files.find(isPuzzles)!;
+    website.delays.set(puzzles, notFound());
+    await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+    await expect(missing(page)).toBeVisible();
+    // From now on, the browser might remember which version was online.
+    await retry(page);
+    await expect(missing(page)).toBeVisible();
+
+    website.publish('dist-e2e-next');
+    // Here, the puzzles have the same name in both versions. The old page must not get them.
+    const { promise, resolve } = Promise.withResolvers<void>();
+    website.delays.set(puzzles, promise);
+    page.once('domcontentloaded', () => resolve());
+    await retry(page);
+    await solveOwnPuzzle(page);
+    await page.goto('./#sources');
+    await expect(version(page)).toContainText('next');
+  });
+
+  test('trying again leaves the page alone without a new version or the internet', async ({
+    page,
+    website,
+  }) => {
+    await page.goto('./');
+    await page.evaluate(() => (document.documentElement.id = 'same-page'));
+    website.delays.set(website.files.find(isPuzzles)!, notFound());
+    await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+    await expect(missing(page)).toBeVisible();
+
+    await retry(page);
+    await expect(missing(page)).toBeVisible();
+    await expect(page.locator('#same-page')).toBeAttached();
+    await website.stop();
+    await retry(page);
+    await expect(missing(page)).toBeVisible();
+    await expect(page.locator('#same-page')).toBeAttached();
+  });
 });
 
 test('it also works after the browser was closed', async ({
