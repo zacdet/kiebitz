@@ -89,8 +89,8 @@ export class ScreenBoard {
       .sort();
   }
 
-  /** The squares highlighted as possible, as the last move or as the king in check. */
-  async highlights(kind: 'move-dest' | 'last-move' | 'check'): Promise<string[]> {
+  /** The squares highlighted as selected, as possible, as the last move or as the king in check. */
+  async highlights(kind: 'selected' | 'move-dest' | 'last-move' | 'check'): Promise<string[]> {
     await this.nextFrame();
     const middles = await this.page.locator(`cg-board square.${kind}:visible`).evaluateAll((all) =>
       all.map((square) => {

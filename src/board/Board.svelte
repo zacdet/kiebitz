@@ -82,6 +82,7 @@
 
   function showPosition() {
     promoting = undefined;
+    ground.cancelMove();
     ground.set({
       fen: makeBoardFen(shownPosition.board),
       turnColor: shownPosition.turn,

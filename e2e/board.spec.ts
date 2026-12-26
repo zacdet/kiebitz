@@ -90,6 +90,21 @@ test('goes through the line with buttons that rest where there is nothing more',
   await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
 });
 
+test('a step through the line puts back the piece in hand', async ({ page }) => {
+  const board = await openBoard(page);
+  await board.play('e2e4');
+  await board.click('e7');
+  expect(await board.highlights('selected')).toEqual(['e7']);
+  await page.keyboard.press('ArrowLeft');
+  await board.shows(START);
+  expect(await board.highlights('selected')).toEqual([]);
+
+  await board.grab('d2', 'd4');
+  await page.keyboard.press('ArrowRight');
+  await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
+  expect(await board.highlights('selected')).toEqual([]);
+});
+
 test('another move from an earlier position replaces the rest of the line', async ({ page }) => {
   const board = await openBoard(page);
   await board.drag('e2', 'e4');
