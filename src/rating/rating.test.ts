@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Area, NewResult, Occasion } from '../progress/result';
-import { assess, estimate, range } from './rating';
+import { assess, estimate, range, strengthIn } from './rating';
 
 /** Attempts at puzzles with these ratings. A minus says that the puzzle was not solved. */
 const attempts = (ratings: number[], deviation = 80): NewResult[] =>
@@ -165,6 +165,56 @@ test('only the latest 200 results count, in each area as well as altogether', ()
   const { overall: rating, tactics: former } = assess([...latest, ...of('endgame', old)]);
   expect(rating).toEqual(estimate([...latest.slice(50), ...of('endgame', old)]));
   expect(former).toEqual(estimate(latest));
+});
+
+describe('the strength to choose puzzles by', () => {
+  const tactics = attempts([1900, 1950, 2000, 2050, -2100, 1950, 2000, -2050, 1900, 2000]);
+  const { overall } = assess(tactics);
+
+  test('in an area without results, the rating is the best guess', () => {
+    expect(strengthIn('endgame', []).rating).toBe(1500);
+    expect(strengthIn('endgame', tactics).rating).toBeCloseTo(overall.rating);
+  });
+
+  test('the more results there are in the area, the more they count', () => {
+    const endgame = of('endgame', attempts(upTo(100, (i) => (i % 2 ? 1300 : -1300))));
+    const strengths = [4, 20, 100].map(
+      (count) => strengthIn('endgame', [...tactics, ...endgame.slice(0, count)]).rating,
+    );
+    expect(strengths).toEqual(strengths.toSorted((a, b) => b - a));
+    expect(strengths[0]).toBeLessThan(overall.rating - 50);
+    expect(strengths[2]).toBeLessThan(1350);
+  });
+
+  test('strategy has a scale of its own', () => {
+    const strategy = of('strategy', attempts([1350, 1350, -1650], 150));
+    expect(strengthIn('strategy', tactics)).toEqual(estimate([]));
+    expect(strengthIn('strategy', [...tactics, ...strategy])).toEqual(estimate(strategy));
+    expect(strengthIn('tactics', [...tactics, ...strategy])).toEqual(
+      strengthIn('tactics', tactics),
+    );
+  });
+
+  test('what players say about themselves counts less with every result', () => {
+    const start = { rating: 900, error: 300 };
+    expect(strengthIn('tactics', [], start).rating).toBe(900);
+    const [with10, without] = [
+      strengthIn('tactics', tactics, start),
+      strengthIn('tactics', tactics),
+    ];
+    expect(without.rating - with10.rating).toBeGreaterThan(20);
+    expect(without.rating - with10.rating).toBeLessThan(250);
+  });
+
+  test('here as well, free practice changes nothing', () => {
+    const free = tactics.map(({ puzzle, solved, duration }): NewResult => ({
+      kind: 'free',
+      puzzle: { ...puzzle, id: `free ${puzzle.id}`, rating: 2400 },
+      solved,
+      duration,
+    }));
+    expect(strengthIn('tactics', [...free, ...tactics])).toEqual(strengthIn('tactics', tactics));
+  });
 });
 
 test('the range contains the true strength in 19 of 20 cases', () => {

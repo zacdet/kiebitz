@@ -21,8 +21,14 @@ export type Assessment = Record<'overall' | (typeof measuredAreas)[number] | 'st
 /** How many results an estimate comes from at most. Players change, so older ones do not count. */
 const LATEST = 200;
 
-/** Before the first result, almost any strength is possible. */
-const unknown = { rating: 1500, error: 500 };
+/** What is known about a strength before its first result. */
+type Known = Pick<Estimate, 'rating' | 'error'>;
+
+/** Hardly anything: almost any strength is possible. */
+const unknown: Known = { rating: 1500, error: 500 };
+
+/** How far the areas of one player may lie apart, as a standard deviation. */
+const APART = 150;
 
 /** A puzzle that is this much harder than the player is strong gives odds of 1 to e. */
 const SCALE = 400 / Math.log(10);
@@ -37,11 +43,8 @@ const errors = [
   { at: -Math.sqrt(3), weight: 1 / 6 },
 ];
 
-/**
- * The strength for which these results are the most likely. `start` is what is known without them:
- * the most likely strength and its standard error.
- */
-export function estimate(results: readonly NewResult[], start = unknown): Estimate {
+/** The strength for which these results are the most likely, after what was known before them. */
+export function estimate(results: readonly NewResult[], start: Known = unknown): Estimate {
   let { rating } = start;
   let sharpness = 0;
   // Newton's method. It takes about five steps; the limit is there for absurd numbers from a file.
@@ -80,23 +83,43 @@ export const range = ({ error }: Estimate) => 1.96 * error;
 /** What these results say about the player. They have to be in the order in which they happened. */
 export function assess(results: readonly NewResult[]): Assessment {
   const counting = countingOf(results);
-  const latest = (...areas: Area[]) =>
-    estimate(counting.filter(({ puzzle }) => areas.includes(puzzle.area)).slice(-LATEST));
   return {
-    overall: latest(...measuredAreas),
-    tactics: latest('tactics'),
-    calculation: latest('calculation'),
-    endgame: latest('endgame'),
-    strategy: latest('strategy'),
+    overall: estimate(latest(counting, ...measuredAreas)),
+    tactics: estimate(latest(counting, 'tactics')),
+    calculation: estimate(latest(counting, 'calculation')),
+    endgame: estimate(latest(counting, 'endgame')),
+    strategy: estimate(latest(counting, 'strategy')),
   };
 }
 
-/** The first attempt at every puzzle, if it was in the test or in a mixed round. */
+/**
+ * The strength in an area for choosing puzzles, which has to be about right from the first one on.
+ * That is why it starts from the rating of the player, and that from `start`: what players say
+ * about themselves, for example. Strategy has a scale of its own and starts from nothing.
+ */
+export function strengthIn(
+  area: Area,
+  results: readonly NewResult[],
+  start: Known = unknown,
+): Estimate {
+  const counting = countingOf(results);
+  if (area === 'strategy') return estimate(latest(counting, area));
+  const { rating } = estimate(latest(counting, ...measuredAreas), start);
+  return estimate(latest(counting, area), { rating, error: APART });
+}
+
+/** The results that count: the first attempt at every puzzle, if it was given to measure. */
 function countingOf(results: readonly NewResult[]): NewResult[] {
   const seen = new Set<string>();
-  return results.filter(({ kind, puzzle }) => {
-    if (seen.has(puzzle.id)) return false;
-    seen.add(puzzle.id);
-    return kind === 'test' || kind === 'mixed';
+  return results.filter((result) => {
+    if (seen.has(result.puzzle.id)) return false;
+    seen.add(result.puzzle.id);
+    return measures(result);
   });
 }
+
+/** Only the test and mixed rounds measure. An exercise names the theme, which is half the solution. */
+export const measures = ({ kind }: NewResult) => kind === 'test' || kind === 'mixed';
+
+const latest = (results: readonly NewResult[], ...areas: Area[]) =>
+  results.filter(({ puzzle }) => areas.includes(puzzle.area)).slice(-LATEST);

@@ -1,0 +1,94 @@
+import { measuredAreas, type Puzzle } from '../exercise/puzzle';
+import type { Area, NewResult, Occasion } from '../progress/result';
+import { assess, measures, strengthIn } from '../rating/rating';
+import { lot } from './lot';
+
+/** What a player does in one go. */
+export interface Round {
+  /** What its puzzles are given for. It goes into every result and contains the id of the round. */
+  occasion: Exclude<Occasion, { kind: 'free' }>;
+  /** How many puzzles it has. */
+  length: number;
+  /**
+   * The next puzzle, or nothing if none is left. It depends only on the results so far, in the order
+   * in which they happened, on the puzzles there are and on the id of the round. So a round that was
+   * interrupted goes on with the same puzzle.
+   */
+  next: (results: readonly NewResult[], puzzles: readonly Puzzle[]) => Puzzle | undefined;
+}
+
+/** Only from this rating up to that one, there are enough puzzles on strategy that suit a player. */
+export const strategyRatings = { from: 1200, to: 1800 };
+
+/** How many of the ten puzzles in a mixed round are on strategy. */
+const STRATEGY = 2;
+
+/** How much easier than their own strength a puzzle is for players who solve it in 6 of 10 cases. */
+const EASIER = 400 * Math.log10(6 / 4);
+
+/** Puzzles whose ratings are this far apart are about equally hard. */
+const ALIKE = 50;
+
+/**
+ * Ten puzzles without a word about their themes: from tactics, calculation and endgame in turn, and
+ * two on strategy if they suit the player. A lot decides when these two come, because a fixed place
+ * would tell what they are about.
+ */
+export function mixedRound(id: string): Round {
+  const places = Array.from({ length: 10 }, (_, place) => place);
+  const drawn = places.toSorted((a, b) => lot(`${id} ${a}`) - lot(`${id} ${b}`)).slice(0, STRATEGY);
+  const isMine = (result: NewResult) => result.kind !== 'free' && result.round === id;
+  return {
+    occasion: { kind: 'mixed', round: id },
+    length: places.length,
+    next(results, puzzles) {
+      const mine = results.filter(isMine);
+      const fresh = without(puzzles, results);
+      const pick = (area: Area, from: readonly Puzzle[]) =>
+        closest(from.filter(isIn(area)), strengthIn(area, results).rating - EASIER, id);
+
+      if (drawn.includes(mine.length) && fresh.some(isIn('strategy'))) {
+        // The rating before the round decides. Otherwise its make-up could change halfway.
+        const { rating } = assess(results.filter((result) => !isMine(result))).overall;
+        if (rating >= strategyRatings.from && rating <= strategyRatings.to) {
+          return pick('strategy', fresh);
+        }
+      }
+      // Once all have been tried, they come again, but only once in a round.
+      const left = areasOf(fresh).length > 0 ? fresh : without(puzzles, mine);
+      const area = longestAgo(areasOf(left), results);
+      return area && pick(area, left);
+    },
+  };
+}
+
+function without(puzzles: readonly Puzzle[], results: readonly NewResult[]): Puzzle[] {
+  const tried = new Set(results.map(({ puzzle }) => puzzle.id));
+  return puzzles.filter(({ id }) => !tried.has(id));
+}
+
+const isIn =
+  (area: Area) =>
+  (puzzle: Puzzle): boolean =>
+    puzzle.area === area;
+
+/** Those of the measured areas that have puzzles here. */
+const areasOf = (puzzles: readonly Puzzle[]) =>
+  measuredAreas.filter((area) => puzzles.some(isIn(area)));
+
+/** The area whose turn was the longest time ago. Practice is no turn. */
+function longestAgo<A extends Area>(areas: readonly A[], results: readonly NewResult[]) {
+  const latest = (area: Area) =>
+    results.findLastIndex((result) => result.puzzle.area === area && measures(result));
+  return areas.toSorted((a, b) => latest(a) - latest(b))[0];
+}
+
+/** One of the puzzles that are about this hard. The id of the round decides which one. */
+function closest(puzzles: readonly Puzzle[], rating: number, id: string): Puzzle | undefined {
+  let [best, least]: [Puzzle | undefined, number] = [undefined, Infinity];
+  for (const puzzle of puzzles) {
+    const distance = Math.abs(puzzle.rating - rating) + ALIKE * lot(`${id} ${puzzle.id}`);
+    if (distance < least) [best, least] = [puzzle, distance];
+  }
+  return best;
+}
