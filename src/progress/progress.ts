@@ -14,8 +14,8 @@ export class Progress {
    */
   private lastWrite: Promise<unknown> = Promise.resolve();
   /**
-   * Everything that is kept as far as this window knows: what it has read, and what it has written.
-   * It never changes, so nobody has to read it again, and it still counts if nobody can.
+   * Everything that is kept as far as this window knows: what it has read, and what was recorded
+   * here. It never changes, so nobody has to read it again, and it still counts if nobody can.
    */
   private readonly entries = new Map<string, Entry>();
 
