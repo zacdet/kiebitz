@@ -2,7 +2,7 @@ import type { Dialogs } from './dialogs';
 import { fileName, fromFile, toFile } from './file';
 import { newId } from './id';
 import { flawOf, formatVersion, isResult, type Flaw, type NewResult, type Result } from './result';
-import type { ProgressStorage } from './storage';
+import type { Entry, ProgressStorage } from './storage';
 
 /** All results of a player. Every number the app shows is calculated from them. */
 export class Progress {
@@ -13,6 +13,8 @@ export class Progress {
    * one that works could forget what the other could not write.
    */
   private lastWrite: Promise<unknown> = Promise.resolve();
+  /** Everything that was read so far. It never changes, so nobody has to read it again. */
+  private readonly entries = new Map<string, Entry>();
 
   constructor(
     private readonly storage: ProgressStorage,
@@ -62,7 +64,8 @@ export class Progress {
     if ('failed' in file) return file;
     const added = new Map(file.results.map((result) => [result.id, result]));
     return this.inTurn(async () => {
-      // Not with `results()`, which would wait for this turn to end.
+      // Not with `results()`, which would wait for this turn to end. And everything once more, in
+      // case the storage has lost what was read before.
       for (const { id } of (await this.storage.read()).filter(isResult)) added.delete(id);
       await this.storage.add([...added.values()]);
       return { added: added.size };
@@ -74,9 +77,10 @@ export class Progress {
     await this.inTurn(() => this.write());
   }
 
-  private async read(): Promise<unknown[]> {
+  private async read(): Promise<Entry[]> {
     await this.catchUp();
-    return this.storage.read();
+    for (const entry of await this.storage.read(this.entries)) this.entries.set(entry.id, entry);
+    return [...this.entries.values()];
   }
 
   /** Writes results, together with those that could not be written so far. */

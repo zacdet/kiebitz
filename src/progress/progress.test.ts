@@ -5,7 +5,10 @@ import { Progress } from './progress';
 import type { NewResult, Result } from './result';
 import { firstFile } from './storage.checks';
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 const solved: NewResult = {
   kind: 'free',
@@ -122,6 +125,47 @@ test('if the results from a file cannot be written, later ones still are', async
   await expect(progress.readIn()).rejects.toThrow('The disk is full');
   await progress.record(solved, 1);
   expect(times(await progress.results())).toEqual([1]);
+});
+
+test('what was read once is not read again', async () => {
+  const storage = new BrowserStorage('once');
+  const progress = new Progress(storage, noDialogs);
+  const read = vi.spyOn(IDBObjectStore.prototype, 'getAll');
+  const get = vi.spyOn(IDBObjectStore.prototype, 'get');
+  await progress.record(solved, 1);
+  await progress.record(solved, 2);
+  expect(times(await progress.results())).toEqual([1, 2]);
+
+  read.mockClear();
+  get.mockClear();
+  await progress.record(solved, 3);
+  expect(times(await progress.results())).toEqual([1, 2, 3]);
+  expect(times(await progress.results())).toEqual([1, 2, 3]);
+  expect(read).not.toHaveBeenCalled();
+  // The id of the device, and the one result that is new
+  expect(get).toHaveBeenCalledTimes(2);
+});
+
+test('a storage may ignore what is known already', async () => {
+  const storage = new BrowserStorage('simple');
+  const read = storage.read.bind(storage);
+  storage.read = () => read();
+  const progress = new Progress(storage, noDialogs);
+  await progress.record(solved, 1);
+  expect(times(await progress.results())).toEqual([1]);
+  await progress.record(solved, 2);
+  expect(times(await progress.results())).toEqual([1, 2]);
+});
+
+test('what the storage has lost can be read in again', async () => {
+  const storage = new BrowserStorage('lost');
+  const progress = new Progress(storage, { ...noDialogs, choose: async () => firstFile });
+  await progress.readIn();
+  const { results } = JSON.parse(firstFile);
+  expect(await progress.results()).toEqual(results);
+  await new Promise((resolve) => (indexedDB.deleteDatabase('lost').onsuccess = resolve));
+  expect(await progress.readIn()).toEqual({ added: results.length });
+  expect(await storage.read()).toHaveLength(results.length);
 });
 
 test('a saved file has the day in its name', async () => {
