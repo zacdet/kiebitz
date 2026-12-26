@@ -1,21 +1,46 @@
 <script lang="ts">
-  import TryOutBoard from './board/TryOutBoard.svelte';
+  import type { Component } from 'svelte';
+  import PuzzlePage from './exercise/PuzzlePage.svelte';
+  import Home from './home/Home.svelte';
   import { language, languages } from './i18n/language.svelte';
+  import Sources from './sources/Sources.svelte';
+
+  /** The pages by their addresses. Everything else is the start page. */
+  const pages: Record<string, Component> = { '#puzzle': PuzzlePage, '#sources': Sources };
+
+  let address = $state(location.hash);
+  const Page = $derived(pages[address] ?? Home);
 
   const other = $derived(language.current === 'de' ? 'en' : 'de');
 
   $effect(() => {
     document.documentElement.lang = language.current;
   });
+
+  function changePage() {
+    address = location.hash;
+    // Every page starts at its top, wherever the last one was.
+    scrollTo(0, 0);
+  }
 </script>
+
+<svelte:window onhashchange={changePage} />
 
 <div class="page">
   <header>
-    <h1>Freibauer</h1>
+    <h1>
+      {#if Page === Home}
+        Freibauer
+      {:else}
+        <a href="#start">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Freibauer
+        </a>
+      {/if}
+    </h1>
     <button lang={other} onclick={() => (language.current = other)}>{languages[other]}</button>
   </header>
   <main>
-    <TryOutBoard />
+    <Page />
   </main>
 </div>
 
@@ -23,7 +48,7 @@
   /* As wide as the board, which leaves room for what stands above and below it. In a low window
      the page scrolls before the board becomes too small to use. */
   .page {
-    width: min(100% - 1rem, max(20rem, 100dvh - 7.5rem), 48rem);
+    width: min(100% - 1rem, max(20rem, 100dvh - 11rem), 48rem);
     margin: auto;
   }
 
@@ -38,6 +63,25 @@
     margin: 0;
     font-size: 1.25rem;
     font-weight: 600;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    height: 2.75rem;
+    padding-right: 0.5rem;
+    margin-left: -0.5rem;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  svg {
+    width: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   button {
