@@ -228,10 +228,16 @@ test('says whose turn it is and when it is checkmate', async ({ page }) => {
   await expect(status).toHaveText('Black to move');
 });
 
-test('says when it is stalemate', async ({ page }) => {
-  const board = await openBoard(page);
-  // Sam Loyd's shortest stalemate
-  await board.play('e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6');
-  await board.play('c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6 c8e6');
-  await expect(page.getByRole('status')).toHaveText('Stalemate');
+test.describe('on a small screen', () => {
+  // Nineteen moves take a while. In the CI, WebKit needs more than a tenth of a second to paint a
+  // large board at double resolution, which brought this test close to the time limit.
+  test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
+
+  test('says when it is stalemate', async ({ page }) => {
+    const board = await openBoard(page);
+    // Sam Loyd's shortest stalemate
+    await board.play('e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6');
+    await board.play('c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6 c8e6');
+    await expect(page.getByRole('status')).toHaveText('Stalemate');
+  });
 });
