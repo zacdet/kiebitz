@@ -15,7 +15,8 @@
     "check": "svelte-check --fail-on-warnings && tsc -p tsconfig.node.json && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "size": "playwright test -c playwright.size.config.ts"
   },
   "dependencies": {
     "@lichess-org/chessground": "^10.5.0",
