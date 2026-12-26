@@ -1,7 +1,7 @@
-import type { SquareName } from 'chessops/types';
+import type { Color, SquareName } from 'chessops/types';
 import { parseSquare } from 'chessops/util';
 import { expect, test } from 'vitest';
-import { exchange } from './material';
+import { exchange, kept } from './material';
 import { position } from './play.test-support';
 
 test.each<[string, string, SquareName, number]>([
@@ -17,4 +17,12 @@ test.each<[string, string, SquareName, number]>([
   ['a piece of one’s own', '4k3/8/8/3R4/8/8/6B1/4K3 w - - 0 1', 'd5', 0],
 ])('what taking on a square wins: %s', (_, fen, square, won) => {
   expect(exchange(position(fen), parseSquare(square))).toBe(won);
+});
+
+test.each<[string, string, SquareName, Color, number]>([
+  ['a pawn takes the rook', '4k3/8/4p3/3R4/8/8/8/4K3 b - - 0 1', 'd5', 'white', 0 - 1],
+  ['better not take it', '4k3/8/8/1r1R4/8/1B6/8/4K3 b - - 0 1', 'd5', 'white', 5 + 3 - 5],
+  ['what it can win there itself', '4k3/8/8/3r4/8/8/6B1/4K3 w - - 0 1', 'd5', 'white', 3 - 5],
+])('what a side keeps, whatever happens on a square: %s', (_, fen, square, side, balance) => {
+  expect(kept(position(fen), side, parseSquare(square))).toBe(balance);
 });

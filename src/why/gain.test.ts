@@ -94,3 +94,10 @@ test('the rest of a solution counts from the opponent’s last move on', () => {
   expect(gain(trade, 'black'), 'nothing comes after the last move').toBe('advantage');
   expect(gain(Line.from(position('8/8/4k3/8/8/3QK3/8/8 b - - 0 1')), 'white')).toBe('advantage');
 });
+
+test('what one side gets is no gain for the other', () => {
+  const mate = play('7r/1pRk1pb1/pP1P4/P2Pp1p1/4P1q1/4Q3/6Br/R5K1 b - - 2 32', 'd7d6 e3c5');
+  expect(gain(mate.first(), 'black')).not.toBe('mate');
+  const queen = play('8/8/4P3/p2k4/1p1pn3/1P3KB1/P7/8 b - - 0 45', 'e4g3 e6e7 g3e4 e7e8q');
+  expect(gain(queen.first(), 'black')).not.toBe('newQueen');
+});
