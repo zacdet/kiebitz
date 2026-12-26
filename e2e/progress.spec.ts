@@ -34,6 +34,11 @@ test('what was solved is still there after a restart, and can be saved and read 
 
 test('every attempt is recorded once, with its puzzle and the time it took', async ({ page }) => {
   const board = await openPuzzle(page, 'fork', 'endgame');
+  // Unlike the clock of these tests, a real one also counts parts of a millisecond.
+  await page.evaluate(() => {
+    const now = performance.now.bind(performance);
+    performance.now = () => now() + Math.random();
+  });
   const status = page.getByRole('status');
   await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
   await page.clock.fastForward('10:00');
@@ -45,7 +50,7 @@ test('every attempt is recorded once, with its puzzle and the time it took', asy
   // It is over. What the player does now takes no more of their time.
   await page.clock.fastForward('10:00');
   // Nor does the opponent, who takes ten minutes for the first move.
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
   await page.getByRole('button', { name: 'Next puzzle' }).click();
   await page.clock.fastForward('10:00');
   await page.clock.resume();
