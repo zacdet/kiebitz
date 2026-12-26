@@ -11,9 +11,9 @@
 {#each sources as { title, groups } (title)}
   <h3>{t[title]}</h3>
   <dl>
-    {#each groups as { title, works } (title)}
+    {#each groups as { topic, works } (topic)}
       <div>
-        <dt>{t[title]}</dt>
+        <dt>{t[topic]}</dt>
         {#each works as { name, url, by, license } (name)}
           <dd>
             {#if url}<a href={url}>{name}</a>{:else}{name}{/if}

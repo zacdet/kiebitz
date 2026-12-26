@@ -4,22 +4,21 @@ type Text = keyof typeof en;
 
 /** Something others have made. */
 export interface Work {
+  /** Packages have the name under which one can find them. */
   name: string;
   by?: string;
   url?: string;
   /** As in https://spdx.org/licenses */
   license?: string;
-  /** Its name as a package, if it is one. */
-  package?: string;
 }
 
 /** What the app consists of, apart from its own code, and what it is based on. */
-export const sources: { title: Text; groups: { title: Text; works: Work[] }[] }[] = [
+export const sources: { title: Text; groups: { topic: Text; works: Work[] }[] }[] = [
   {
     title: 'puzzles',
     groups: [
       {
-        title: 'chosen',
+        topic: 'chosen',
         works: [
           {
             name: 'Lichess puzzle database',
@@ -34,19 +33,18 @@ export const sources: { title: Text; groups: { title: Text; works: Work[] }[] }[
     title: 'parts',
     groups: [
       {
-        title: 'board',
+        topic: 'board',
         works: [
           {
-            name: 'chessground',
+            name: '@lichess-org/chessground',
             by: 'Lichess',
             url: 'https://github.com/lichess-org/chessground',
             license: 'GPL-3.0-or-later',
-            package: '@lichess-org/chessground',
           },
         ],
       },
       {
-        title: 'pieces',
+        topic: 'pieces',
         works: [
           {
             name: 'Cburnett',
@@ -57,33 +55,30 @@ export const sources: { title: Text; groups: { title: Text; works: Work[] }[] }[
         ],
       },
       {
-        title: 'rules',
+        topic: 'rules',
         works: [
           {
             name: 'chessops',
             by: 'Niklas Fiekas',
             url: 'https://github.com/niklasf/chessops',
             license: 'GPL-3.0-or-later',
-            package: 'chessops',
           },
           {
             name: '@badrap/result',
             by: 'Badrap',
             url: 'https://github.com/badrap/result',
             license: 'MIT',
-            package: '@badrap/result',
           },
         ],
       },
       {
-        title: 'interface',
+        topic: 'interface',
         works: [
           {
-            name: 'Svelte',
+            name: 'svelte',
             by: 'Svelte Contributors',
             url: 'https://svelte.dev',
             license: 'MIT',
-            package: 'svelte',
           },
         ],
       },
@@ -93,7 +88,7 @@ export const sources: { title: Text; groups: { title: Text; works: Work[] }[] }[
     title: 'books',
     groups: [
       {
-        title: 'tactics',
+        topic: 'tactics',
         works: [
           { name: 'The Woodpecker Method', by: 'Axel Smith, Hans Tikkanen' },
           { name: 'Think Like a Grandmaster', by: 'Alexander Kotov' },
@@ -101,7 +96,7 @@ export const sources: { title: Text; groups: { title: Text; works: Work[] }[] }[
         ],
       },
       {
-        title: 'strategy',
+        topic: 'strategy',
         works: [
           { name: 'How to Reassess Your Chess', by: 'Jeremy Silman' },
           { name: 'My System & Chess Praxis', by: 'Aron Nimzowitsch' },
@@ -110,7 +105,7 @@ export const sources: { title: Text; groups: { title: Text; works: Work[] }[] }[
         ],
       },
       {
-        title: 'endgame',
+        topic: 'endgame',
         works: [
           { name: '100 Endgames You Must Know', by: 'Jesus de la Villa' },
           { name: 'Dvoretsky’s Endgame Manual', by: 'Mark Dvoretsky' },

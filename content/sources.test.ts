@@ -33,7 +33,7 @@ test('the page of sources names every package in the app, with its licence', () 
   });
   expect(shipped).toContainEqual({ name: 'chessops', license: 'GPL-3.0-or-later' });
   for (const { name, license } of shipped) {
-    expect(works, name).toContainEqual(expect.objectContaining({ package: name, license }));
+    expect(works, name).toContainEqual(expect.objectContaining({ name, license }));
   }
 });
 
