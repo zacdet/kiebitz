@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 
+// This is not about how the board looks, and WebKit takes much longer to draw a large one.
+test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
+
 const gpl2 = ['Version 2, June 1991', 'use the GNU Lesser General Public License instead'];
 const gpl3 = ['Version 3, 29 June 2007', 'why-not-lgpl.html'];
 const mit = ['Permission is hereby granted, free of charge', 'DEALINGS IN THE SOFTWARE'];
