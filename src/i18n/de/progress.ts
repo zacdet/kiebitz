@@ -2,8 +2,10 @@ export default {
   progress: 'Fortschritt',
   today: 'Heute gelöst',
   total: 'Insgesamt',
-  explanation:
-    'Dein Fortschritt liegt nur hier, andere Browser sehen ihn nicht. Einlesen ergänzt ihn und ersetzt nichts.',
+  inBrowser:
+    'Dein Fortschritt liegt nur in diesem Browser. Andere Browser und das Mac-Programm sehen ihn nicht.',
+  onMac: 'Dein Fortschritt liegt in einer Datei auf diesem Mac. Browser sehen ihn nicht.',
+  readingIn: 'Einlesen ergänzt ihn und ersetzt nichts.',
   save: 'Als Datei sichern',
   readIn: 'Datei einlesen',
   added: 'Neue Ergebnisse',

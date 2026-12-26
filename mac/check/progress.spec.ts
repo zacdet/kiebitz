@@ -61,6 +61,7 @@ test('a file moves progress from the browser to the Mac app and back', async ({ 
 
   const app = await mac.start();
   await app.click('In total: 0');
+  await app.shows('Your progress is kept in a file on this Mac.');
   await app.pickNext(file);
   await app.click('Read in a file');
   await app.shows('New results: 2');
@@ -80,7 +81,7 @@ test('a file moves progress from the browser to the Mac app and back', async ({ 
   await app.click('Save as a file');
   await expect.poll(() => existsSync(back)).toBe(true);
   const name = expect.stringMatching(/^save as freibauer-\d{4}-\d\d-\d\d\.json$/);
-  expect(app.dialogs).toEqual(['open', 'open', name]);
+  await expect.poll(() => app.dialogs).toEqual(['open', 'open', name]);
 
   await readIn(page, readFileSync(back, 'utf8'));
   await expect(page.getByRole('status')).toHaveText('New results: 1');
