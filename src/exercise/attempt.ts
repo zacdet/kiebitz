@@ -124,7 +124,7 @@ export class Attempt {
   /** What happens next without the player. Nothing changes if it is up to them. */
   proceed(): Attempt {
     if (this.state.stopped) return this;
-    const { solution, solved, player, why } = this.state;
+    const { solution, solved, player } = this.state;
     switch (this.phase) {
       case 'opponent': {
         const next = solution.forward();
@@ -135,9 +135,10 @@ export class Attempt {
         // Whoever solved the puzzle sees the whole solution. The others see the rest of it, but
         // from no later than where the board shows why it works.
         const first = solution.first();
+        const motif = this.state.why?.motif;
         let line = solution;
         if (solved) line = first.position.turn === player ? first : first.forward();
-        while (why?.motif && why.motif.ply < line.ply) line = line.back();
+        while (motif && motif.ply < line.ply) line = line.back();
         return this.with({ line, phase: 'solution' });
       }
       case 'solution': {

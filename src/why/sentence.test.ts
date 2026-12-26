@@ -6,7 +6,8 @@ import { play } from './play.test-support';
 import { sentence } from './sentence';
 import { why } from './why';
 
-// Puzzles from Lichess. The sentences were written by hand while looking at the board.
+// Puzzles from Lichess, a few only from a later move on. The sentences were written by hand while
+// looking at the board.
 
 test.each<{ name: string; fen: string; moves: string; side: Color; de: string; en: string }>([
   {

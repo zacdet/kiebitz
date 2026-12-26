@@ -6,7 +6,7 @@ import { motifs } from './motifs';
 import { play } from './play.test-support';
 
 interface Case {
-  /** The puzzle at Lichess, or what the position is about. */
+  /** The puzzle at Lichess, and what there is to see in it. */
   name: string;
   fen: string;
   moves: string;
@@ -39,8 +39,9 @@ const noMarks = (kind: string, cases: Pick<Case, 'name' | 'fen' | 'moves' | 'sid
     expect(found(kind, example)).toEqual([]);
   });
 
-// Puzzles from Lichess. The squares were read off the board by hand. The positions without marks
-// look much the same: there is a check, a fork, a pin, but it is not what wins anything.
+// Puzzles from Lichess, a few only from a later move on. The squares were read off the board by
+// hand. The positions without marks look much the same: there is a check, a fork, a pin, but it is
+// not what wins anything.
 
 marks('mate', [
   {
@@ -609,7 +610,7 @@ marks('fork', [
   },
   {
     name: 'okq8N, the bishop takes the pawn that attacks it, and falls',
-    fen: 'r5k1/pp3pp1/4b1rp/2p5/3p1P2/7P/PPPB2P1/4RRK1 b - - 1 20',
+    fen: 'r5k1/pp3pp1/4b1rp/2p5/3p1P2/7P/PPPB2P1/4RRK1 b - - 0 23',
     moves: 'g8f8 f4f5 e6f5 f1f5',
     side: 'white',
     ply: 2,
