@@ -256,6 +256,24 @@ noMarks('passedPawn', [
     moves: 'd4d3 b4d6 d7d6 a6b7 h4h8 a1a8 b8c7 a8h8 d6d8 h8d8',
     side: 'white',
   },
+  {
+    name: 'H8cOC, a rook takes the new queen at once',
+    fen: '8/3P4/6kp/p4R1R/P1P2p2/4bK2/3p4/1r6 w - - 0 73',
+    moves: 'f5d5 d2d1q d5d1 b1d1',
+    side: 'black',
+  },
+  {
+    name: 'eqmrB, the solution ends one step before, but a bishop can take the new queen',
+    fen: '8/2B5/8/p7/P3k2p/P1b3p1/4K1P1/8 w - - 0 56',
+    moves: 'c7d8 h4h3 g2h3 c3d4 d8c7 g3g2',
+    side: 'black',
+  },
+  {
+    name: 'kAkzg, a queen takes the pawn, and what takes her back is no pawn',
+    fen: '8/5K2/3kPQ2/5q2/3p4/8/8/8 b - - 7 59',
+    moves: 'f5h7 f7f8 h7e4 e6e7 d6d7 f6f7',
+    side: 'white',
+  },
 ]);
 
 marks('hangingPiece', [
@@ -358,15 +376,6 @@ marks('skewer', [
     falls: 'f1',
   },
   {
-    name: 'WHz8z again, the line ends before the rook falls',
-    fen: '8/8/5P2/1p6/1P6/2P1k3/r7/4KR2 w - - 3 43',
-    moves: 'e1d1 a2a1 d1c2',
-    side: 'black',
-    ply: 2,
-    shows: 'a1f1 f1',
-    falls: 'f1',
-  },
-  {
     name: '44SOn, the rook behind the queen',
     fen: 'r2qk2r/p4p2/2p1p2p/3p2pQ/3P4/2P3B1/P1P2PPP/4RK2 b kq - 0 18',
     moves: 'd8f6 g3e5 f6g6 h5g6 f7g6 e5h8',
@@ -385,24 +394,6 @@ marks('skewer', [
     paysOff: 6,
     shows: 'e2e7 e7',
     falls: 'e7',
-  },
-  {
-    name: '0awu7, the rook behind the queen, which falls if she takes the bishop',
-    fen: '4rrk1/3R1qpp/b7/p4p2/5B2/2P3QP/P5PK/3R4 b - - 8 33',
-    moves: 'e8e7 d7e7 f7e7 f4d6',
-    side: 'white',
-    ply: 4,
-    shows: 'd6f8 f8',
-    falls: 'f8',
-  },
-  {
-    name: '10gQX, the solution ends before the rook falls',
-    fen: '8/8/4pk1p/1Rp1r3/8/PP5K/2r4P/6R1 w - - 0 40',
-    moves: 'a3a4 e5h5 h3g3 h5g5',
-    side: 'black',
-    ply: 4,
-    shows: 'g1 g5g1',
-    falls: 'g1',
   },
 ]);
 
@@ -461,6 +452,18 @@ noMarks('skewer', [
     moves: 'd8d7 h4g4 g7f8 d1d7 e6g4 g3g4',
     side: 'white',
   },
+  {
+    name: 'WHz8z again, the line ends before the rook falls',
+    fen: '8/8/5P2/1p6/1P6/2P1k3/r7/4KR2 w - - 3 43',
+    moves: 'e1d1 a2a1 d1c2',
+    side: 'black',
+  },
+  {
+    name: 'eII5g, the rook could be taken, but then a pawn gets through',
+    fen: '5rk1/2Q2pp1/1pP1pb1p/1q1p4/3P4/3KPN2/5PPP/5B1R w - - 0 21',
+    moves: 'd3d2 b5b2 d2d1 f8a8 f1a6 b2a1',
+    side: 'black',
+  },
 ]);
 
 marks('discoveredAttack', [
@@ -471,15 +474,6 @@ marks('discoveredAttack', [
     side: 'black',
     ply: 2,
     paysOff: 4,
-    shows: 'd4 g7d4',
-    falls: 'd4',
-  },
-  {
-    name: 'W5U35 again, the line ends before the queen falls',
-    fen: 'r2qk2r/ppp1ppb1/3p2pp/3Pn2P/2PnP3/5P2/PP2BP2/RNBQK2R w KQkq - 0 12',
-    moves: 'd1d4 e5f3 e2f3',
-    side: 'black',
-    ply: 2,
     shows: 'd4 g7d4',
     falls: 'd4',
   },
@@ -512,15 +506,6 @@ marks('discoveredAttack', [
     paysOff: 4,
     shows: 'd2 f1d2 f4h2',
     falls: 'd2',
-  },
-  {
-    name: '3buOQ, the rook can only step in between, and falls there',
-    fen: '6r1/6Pp/p3bk1B/3pNp2/3P4/KP2P3/5r2/6R1 b - - 2 31',
-    moves: 'f2h2 h6g5 f6g7 g5f4',
-    side: 'white',
-    ply: 4,
-    shows: 'f4h2 g1g7 h2',
-    falls: 'h2',
   },
 ]);
 
@@ -598,15 +583,15 @@ noMarks('discoveredAttack', [
     side: 'black',
   },
   {
-    name: 'pBLY8, the check wins one of two rooks, but which one is open',
-    fen: '3r4/5k2/1b1BR1p1/p2p2Pp/5P2/P6P/2r3K1/4R3 w - - 1 39',
-    moves: 'g2f1 c2f2 f1g1 f2e2',
-    side: 'black',
-  },
-  {
     name: 'I3Yav, the queen takes the rook that attacks, and falls instead of the knight',
     fen: '4r1k1/pp3q2/2p1n1pQ/2P5/1Pb1N2P/P4p2/6P1/R3K2R w KQ - 0 28',
     moves: 'g2f3 f7f3 h6g6 e6g7 g6e8 g7e8',
+    side: 'black',
+  },
+  {
+    name: 'W5U35 again, the line ends before the queen falls',
+    fen: 'r2qk2r/ppp1ppb1/3p2pp/3Pn2P/2PnP3/5P2/PP2BP2/RNBQK2R w KQkq - 0 12',
+    moves: 'd1d4 e5f3 e2f3',
     side: 'black',
   },
 ]);
@@ -816,32 +801,6 @@ marks('fork', [
     falls: 'g3',
   },
   {
-    name: 'y0Utw again, the line ends before the queen falls',
-    fen: '4r3/2p3k1/p2ppqpp/Np6/2P1pn2/PP4QP/5PP1/3R1RK1 w - - 0 31',
-    moves: 'a5c6 f4e2 g1h2',
-    side: 'black',
-    ply: 2,
-    shows: 'e2g1 e2g3 g3',
-    falls: 'g3',
-  },
-  {
-    name: '0rA7w, the queen can still give check, and falls',
-    fen: '3r2k1/p3ppbp/1p4p1/3Nq3/2P1n3/1Q2B2P/PP3PP1/5RK1 b - - 3 21',
-    moves: 'e7e6 d5e7 g8f8 e7c6',
-    side: 'white',
-    ply: 4,
-    shows: 'c6d8 c6e5',
-  },
-  {
-    name: '0IACB, the rook can step in between, and falls there',
-    fen: 'r2R2k1/1pQ3bp/p5p1/8/4rp2/P4q2/1P3P1P/4R1K1 b - - 1 25',
-    moves: 'a8d8 c7d8 g7f8 d8d5',
-    side: 'white',
-    ply: 4,
-    shows: 'd5e4 d5g8 e4',
-    falls: 'e4',
-  },
-  {
     name: '4UEzl, a check in between helps neither the rook nor the knight',
     fen: 'rnbqk2r/ppp2ppp/3Bpn2/3p4/3P4/6Q1/PPP1PPPP/RN2KBNR b KQkq - 0 5',
     moves: 'd8d6 g3g7 d6b4 b1d2 h8g8 g7f6',
@@ -862,40 +821,14 @@ marks('fork', [
     falls: 'e6',
   },
   {
-    name: '8gmGL, the rook takes the pawn that attacks, and falls',
-    fen: '1k5r/8/1p2ppQ1/1R6/P1p2PK1/6P1/5qB1/8 w - - 2 34',
-    moves: 'g6e4 f6f5 b5f5 e6f5',
+    name: 'UTdlB, both queens go in the meantime',
+    fen: 'r3rk2/1pp4p/1n1p1ppP/p2P1q2/PnPQ4/2N1R3/1P2BPP1/5K1R w - - 0 23',
+    moves: 'c3e4 b4c2 d4f6 f5f6 e4f6 c2e3',
     side: 'black',
     ply: 2,
-    paysOff: 4,
-    shows: 'f5e4 f5g4',
-  },
-  {
-    name: '0C8SN, of the queen and the rook, the queen falls',
-    fen: 'r2qkb1r/pppbpppp/2n5/8/Qn1PP3/5N2/PP3PPP/RNB1KB1R w KQkq - 1 7',
-    moves: 'a2a3 c6d4 a4b4 d4c2',
-    side: 'black',
-    ply: 4,
-    shows: 'b4 c2b4 c2e1',
-    falls: 'b4',
-  },
-  {
-    name: '0TN5i, either the rook falls, or the queen that takes the knight',
-    fen: 'r3kbnr/pp3ppp/4p3/q2pn3/3N4/2N3Q1/PPPB1PPP/R3K2R b KQkq - 1 11',
-    moves: 'e5d7 c3b5 a5b6 b5c7',
-    side: 'white',
-    ply: 4,
-    shows: 'c7a8 c7e8',
-  },
-  {
-    name: '3OnCE, both queens go in the meantime',
-    fen: '1q2rbk1/5ppp/3p2n1/QNpP4/R3n3/1P2B2P/2P1BPP1/6K1 w - - 1 26',
-    moves: 'a5c7 e4c3 c7b8 c3e2 g1f1 e8b8',
-    side: 'black',
-    ply: 2,
-    paysOff: 4,
-    shows: 'c3a4 c3e2 e2',
-    falls: 'e2',
+    paysOff: 6,
+    shows: 'c2d4 c2e3 e3',
+    falls: 'e3',
   },
 ]);
 
@@ -970,6 +903,42 @@ noMarks('fork', [
     name: 'v6Ixz, takes a knight and trades everything behind it',
     fen: '6k1/4r2p/6pb/p5q1/3P1NP1/1PP1pQK1/P7/4R3 w - - 2 33',
     moves: 'e1e3 g5f4 f3f4 e7e3 f4e3 h6e3',
+    side: 'black',
+  },
+  {
+    name: 'y0Utw again, the line ends before the queen falls',
+    fen: '4r3/2p3k1/p2ppqpp/Np6/2P1pn2/PP4QP/5PP1/3R1RK1 w - - 0 31',
+    moves: 'a5c6 f4e2 g1h2',
+    side: 'black',
+  },
+  {
+    name: 'rM1fj, the rook could be taken, but that would only be a draw',
+    fen: '2r4r/p3kp2/1pQbpq1p/2pP2p1/4P3/2N2N2/P4PPP/R3K2R w KQ - 4 18',
+    moves: 'e4e5 d6e5 d5d6 e7d8 c6b7 e5c3',
+    side: 'black',
+  },
+  {
+    name: '8gmGL, the rook takes the pawn that attacks, and falls',
+    fen: '1k5r/8/1p2ppQ1/1R6/P1p2PK1/6P1/5qB1/8 w - - 2 34',
+    moves: 'g6e4 f6f5 b5f5 e6f5',
+    side: 'black',
+  },
+  {
+    name: '72YHP, the queen has to take the knight, and falls instead of the rook',
+    fen: 'r1bk3r/2pp1Qpp/pb6/1p2P3/4n2q/1B6/PPP2PPP/RNB2RK1 w - - 1 12',
+    moves: 'f7g7 b6f2 g1h1 e4g3 g7g3 f2g3 c1g5 h4g5',
+    side: 'black',
+  },
+  {
+    name: '4XGuz, the king can take the bishop that attacks',
+    fen: 'r1bq1rk1/ppp2pbp/2n1p1pB/3n4/4N3/1B5N/PPPQ1PPP/R4RK1 b - - 9 14',
+    moves: 'c6d4 h6g7 d4f3 g2f3',
+    side: 'white',
+  },
+  {
+    name: '0jlLd, the rook can take the one that attacks it, but has to cover the queen',
+    fen: '6k1/6pp/pnpq4/4r3/3p1N2/P5P1/1P1Q1P1P/3R2K1 w - - 0 29',
+    moves: 'd2d4 e5e1 g1g2 e1d1',
     side: 'black',
   },
 ]);

@@ -4,8 +4,8 @@ import { ROLES, type Color, type Role, type Square } from 'chessops/types';
 import { opposite, squareFile, squareFromCoords } from 'chessops/util';
 import type { Line } from '../board/line';
 import type { Mark } from '../board/marks';
-import { balance, ENOUGH, exchange, kept, value } from './material';
-import { forced, outcome, threatens, won } from './outcome';
+import { balance, ENOUGH, exchange, kept, value, worth } from './material';
+import { forced, isBoundToFall, outcome, threatens, won } from './outcome';
 import { play, reach, steps, type Step } from './steps';
 
 /** The kinds of motifs, from the one that explains most to the one that explains least. */
@@ -48,8 +48,8 @@ export interface Motif {
    */
   marks: Mark[];
   /**
-   * Where the piece stands that falls, or stood if it has just fallen. Not there for a mate, for a
-   * pawn that gets through, or if it is still open which piece falls.
+   * Where the piece stands that falls, or stood if it has just fallen. Not there for a mate or for a
+   * pawn that gets through.
    */
   falls?: Square;
   says: Sentence;
@@ -154,8 +154,8 @@ const hangingPiece: Rule = (key) => {
 };
 
 /**
- * A pawn runs through and becomes a queen that stays, or that costs the other side a piece. If the
- * line ends one step before, nothing may stop it any more.
+ * A pawn runs through and becomes a queen that nobody can win. If the line ends one step before,
+ * nothing may stop it any more.
  */
 const passedPawn: Rule = (key) => {
   const { side, before, after, rest, previous, ply } = key;
@@ -174,15 +174,13 @@ const passedPawn: Rule = (key) => {
     } else if (step.to === last.to) return [];
   }
   const goal = lastSquare(side, last.to);
-  const pays = ({ to, before, after }: Step) => kept(after, side, to) - balance(before, side);
-  const result = last.promotion
-    ? { value: pays(last), paysOff: last.ply }
+  const getsThrough = last.promotion
+    ? makesQueen(last)
     : forced((rest.at(-1) ?? key).after, side, 'all', (moves) => {
         const step = moves.at(-1)!;
-        const wins = step.from === last.to && step.to === goal ? pays(step) : 0;
-        return wins < ENOUGH ? undefined : { falls: [], value: wins };
+        return step.from === last.to && step.to === goal && makesQueen(step);
       });
-  if (!result || result.value < ENOUGH) return [];
+  if (!getsThrough) return [];
   // A pawn that has to take something first runs from there.
   const from = isStraight(key) || last.promotion ? key.from : key.to;
   return [
@@ -191,11 +189,15 @@ const passedPawn: Rule = (key) => {
       marks: [arrow(from, goal), circle(goal)],
       says: 'getsThrough',
       pieces: [],
-      value: result.value,
-      paysOff: result.paysOff,
+      value: worth.queen - worth.pawn,
+      paysOff: last.promotion && last.ply,
     },
   ];
 };
+
+/** Whether a pawn becomes a queen that nobody can win. */
+const makesQueen = ({ to, promotion, after }: Step) =>
+  promotion === 'queen' && exchange(after, to) === 0;
 
 const isStraight = ({ from, to }: Step) => squareFile(from) === squareFile(to);
 
@@ -212,27 +214,25 @@ function hasFreeWay({ board }: Chess, side: Color, from: Square): boolean {
   );
 }
 
-/** The piece that has just moved attacks two others at once, and wins one or what takes it. */
+/** The piece that has just moved attacks two others at once, and one of them falls. */
 const fork: Rule = (key) => {
   const { side, to, after } = key;
   const targets = byImportance(
     after,
     reach(after, to).intersect(after.board[opposite(side)]),
   ).filter((target) => threatens(after, to, target));
-  if (targets.length < 2) return [];
+  // If that piece hangs itself, something else keeps the other side from taking it.
+  if (targets.length < 2 || exchange(after, to) >= ENOUGH) return [];
   const result = outcome(key, { by: [to], targets });
   if (!result) return [];
-  // Of more than two it shows the one that falls, and otherwise the most important ones.
-  const falls = only(result.falls);
-  const others = targets.filter((target) => target !== falls);
-  const shown = falls === undefined ? others.slice(0, 2) : byImportance(after, [falls, others[0]!]);
+  // Of more than two it shows the one that falls and the most important of the others.
+  const { falls } = result;
+  const other = targets.find((target) => target !== falls)!;
+  const shown = byImportance(after, [falls, other]);
   const pieces = roles(after, [to, ...shown]);
   return [
     {
-      marks: [
-        ...shown.map((target) => arrow(to, target)),
-        ...(falls === undefined ? [] : [circle(falls)]),
-      ],
+      marks: [...shown.map((target) => arrow(to, target)), circle(falls)],
       falls,
       says: pieces[1] === pieces[2] ? 'attacksTwo' : 'attacksBoth',
       pieces,
@@ -251,7 +251,7 @@ const discoveredAttack: Rule = (key) => {
     if (target === undefined) return [];
     if (!after.board.king.has(target)) {
       const result = threatens(after, by, target) && outcome(key, { by: [by], targets: [target] });
-      if (!result || !result.falls.includes(target)) return [];
+      if (!result) return [];
       return [
         {
           marks: [arrow(by, target), circle(target)],
@@ -283,13 +283,12 @@ const discoveredAttack: Rule = (key) => {
       by: [by, to],
       targets: [...reach(after, to).intersect(opponents)],
     });
-    const falls = result && only(result.falls);
-    if (result && falls !== undefined)
+    if (result)
       found.push({
-        marks: [arrow(by, target), arrow(to, falls), circle(falls)],
-        falls,
+        marks: [arrow(by, target), arrow(to, result.falls), circle(result.falls)],
+        falls: result.falls,
         says: 'gainsTime',
-        pieces: roles(before, [by, falls]),
+        pieces: roles(before, [by, result.falls]),
         value: result.value,
         paysOff: result.paysOff,
       });
@@ -307,7 +306,7 @@ const skewer: Rule = (key) => {
     if (importance(after, front) < importance(after, behind)) return [];
     if (!threatens(after, by, front)) return [];
     const result = outcome(key, { by: [by], targets: [front, behind] });
-    if (!result?.falls.includes(behind)) return [];
+    if (result?.falls !== behind) return [];
     return [
       {
         marks: [arrow(by, behind), circle(behind)],
@@ -343,15 +342,16 @@ const pin: Rule = (key) => {
         });
     }
     if (presses(key, front)) {
-      const result = outcome(key, { by: [by], targets: [front] });
-      if (result?.falls.includes(front))
+      const attack = { by: [by], targets: [front] };
+      const result = outcome(key, attack);
+      if (result || isBoundToFall(key, attack))
         found.push({
           marks,
           falls: front,
           says: 'cannotLeave',
           pieces,
-          value: result.value,
-          paysOff: result.paysOff,
+          value: value(after, front),
+          paysOff: result?.paysOff,
         });
     }
     return found;
@@ -405,8 +405,6 @@ function presses({ side, before, after }: Step, square: Square): boolean {
       .nonEmpty()
   );
 }
-
-const only = <T>(list: T[]): T | undefined => (list.length === 1 ? list[0] : undefined);
 
 const roles = ({ board }: Chess, squares: Square[]): Role[] =>
   squares.map((square) => board.getRole(square)!);
