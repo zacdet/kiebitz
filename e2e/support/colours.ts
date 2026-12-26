@@ -14,9 +14,10 @@ export async function brightness(page: Page, area: Area): Promise<number> {
  */
 export async function contrast(page: Page, area: Area): Promise<number> {
   const [corner, ...others] = (await colours(page, area)).map(luminance);
-  return Math.max(
-    ...others.map((other) => (Math.max(corner!, other) + 0.05) / (Math.min(corner!, other) + 0.05)),
-  );
+  return others.reduce((most, other) => {
+    const [dark, light] = corner! < other ? [corner!, other] : [other, corner!];
+    return Math.max(most, (light + 0.05) / (dark + 0.05));
+  }, 1);
 }
 
 /** Red, green and blue of every pixel as the player sees it, each from 0 to 1. */
