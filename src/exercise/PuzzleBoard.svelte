@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { NormalMove } from 'chessops/types';
   import { untrack } from 'svelte';
   import { on } from 'svelte/events';
   import Board from '../board/Board.svelte';
@@ -12,10 +13,12 @@
   interface Props {
     /** It never changes: another puzzle needs another board. */
     puzzle: Puzzle;
+    /** The attempt is over. How long the player took is in milliseconds. */
+    onresult: (result: { solved: boolean; duration: number }) => void;
     onnext: () => void;
   }
 
-  let { puzzle, onnext }: Props = $props();
+  let { puzzle, onresult, onnext }: Props = $props();
 
   /** How long the board waits before it goes on by itself, in milliseconds. */
   const pauses: Partial<Record<Attempt['phase'], number>> = {
@@ -49,6 +52,21 @@
     return () => clearInterval(timer);
   });
 
+  /** When the player was first to move. */
+  let begin: number | undefined;
+
+  $effect(() => {
+    if (attempt.canMove) begin ??= performance.now();
+  });
+
+  function play(move: NormalMove) {
+    const { solved } = attempt;
+    attempt = attempt.play(move);
+    if (solved === undefined && attempt.solved !== undefined) {
+      onresult({ solved: attempt.solved, duration: Math.round(performance.now() - begin!) });
+    }
+  }
+
   /** The solution waits for a player who draws, with the right button or with shift. */
   function waitForDrawings(element: HTMLElement) {
     return on(element, 'pointerdown', ({ button, shiftKey }) => {
@@ -64,7 +82,7 @@
     {orientation}
     canMove={attempt.canMove}
     marks={attempt.marks}
-    onmove={(move) => (attempt = attempt.play(move))}
+    onmove={play}
   />
 </div>
 <div class="message">

@@ -2,8 +2,10 @@
   import de from '../i18n/de/exercise';
   import en from '../i18n/en/exercise';
   import { texts } from '../i18n/language.svelte';
+  import { progress } from '../progress';
   import { loadPuzzles } from './load';
   import { fromEasyToHard } from './order';
+  import { area, type Puzzle } from './puzzle';
   import PuzzleBoard from './PuzzleBoard.svelte';
 
   const t = $derived(texts({ de, en }));
@@ -12,13 +14,33 @@
 
   let loading = $state.raw(load());
   let current = $state(0);
+  let notKept = $state(false);
+
+  /** The player goes on meanwhile. Nothing here waits until it is written. */
+  async function record(puzzle: Puzzle, result: { solved: boolean; duration: number }) {
+    const { id, rating, deviation } = puzzle;
+    try {
+      await progress.record({
+        kind: 'free',
+        puzzle: { id, rating, deviation, area: area(puzzle) },
+        ...result,
+      });
+      notKept = false;
+    } catch {
+      notKept = true;
+    }
+  }
 </script>
 
 {#await loading then puzzles}
   {#key current}
-    <PuzzleBoard puzzle={puzzles[current % puzzles.length]!} onnext={() => current++} />
+    {const puzzle = $derived(puzzles[current % puzzles.length]!)}
+    <PuzzleBoard {puzzle} onresult={(result) => record(puzzle, result)} onnext={() => current++} />
   {/key}
 {:catch}
   <p role="alert">{t.notLoaded}</p>
   <button class="primary" onclick={() => (loading = load())}>{t.retry}</button>
 {/await}
+{#if notKept}
+  <p role="alert">{t.notKept}</p>
+{/if}

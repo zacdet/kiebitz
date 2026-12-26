@@ -3,10 +3,15 @@
   import PuzzlePage from './exercise/PuzzlePage.svelte';
   import Home from './home/Home.svelte';
   import { language, languages } from './i18n/language.svelte';
+  import ProgressPage from './progress/ProgressPage.svelte';
   import Sources from './sources/Sources.svelte';
 
   /** The pages by their addresses. Everything else is the start page. */
-  const pages: Record<string, Component> = { '#puzzle': PuzzlePage, '#sources': Sources };
+  const pages: Record<string, Component> = {
+    '#puzzle': PuzzlePage,
+    '#progress': ProgressPage,
+    '#sources': Sources,
+  };
 
   let address = $state(location.hash);
   const Page = $derived(pages[address] ?? Home);
