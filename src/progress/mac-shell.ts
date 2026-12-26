@@ -14,7 +14,10 @@ export interface Shell extends Dialogs {
   append(file: string, text: string): Promise<void>;
 }
 
-/** What the page asks the Mac app for. mac/Freibauer/App.swift answers. */
+/**
+ * What the page asks the Mac app for. mac/Freibauer/App.swift answers. The page does not ask about
+ * links to websites: the app has to notice them itself and open them in the browser.
+ */
 export type Request =
   | { do: 'read'; file: string; from: number }
   | { do: 'append'; file: string; text: string }

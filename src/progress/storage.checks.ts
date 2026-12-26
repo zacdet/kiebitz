@@ -299,3 +299,16 @@ function sorted(value: unknown): string {
     1,
   );
 }
+
+/** Runs all checks where the page is, and says of each that it has `passed` or what is wrong. */
+export async function outcomesOf(open: Open): Promise<Record<string, string>> {
+  const outcomes: Record<string, string> = {};
+  for (const [name, check] of Object.entries(checks)) {
+    // No check finds what another one has left.
+    outcomes[name] = await check((device) => open(`${name}, ${device}`)).then(
+      () => 'passed',
+      (error) => String(error),
+    );
+  }
+  return outcomes;
+}

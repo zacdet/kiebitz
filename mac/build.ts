@@ -100,7 +100,8 @@ async function describe(file: string): Promise<void> {
     CFBundleLocalizations: ['en', 'de'],
     LSMinimumSystemVersion: system,
     LSApplicationCategoryType: 'public.app-category.board-games',
-    NSHumanReadableCopyright: `Free software, ${manifest.license}`,
+    // The app shows it in the window about itself, in every language.
+    NSHumanReadableCopyright: manifest.license,
   };
   await writeFile(file, JSON.stringify(properties));
   await run('plutil', ['-convert', 'xml1', file]);

@@ -28,10 +28,10 @@ final class CheckedApp: App {
       ProxyConfiguration(httpCONNECTProxy: .hostPort(host: "127.0.0.1", port: proxy))
     ]
     let observer = """
-      const report = (event) => webkit.messageHandlers.check.postMessage(event);
-      addEventListener('securitypolicyviolation', (e) => report({ request: e.blockedURI }));
-      addEventListener('error', (e) => report({ error: e.message }));
-      addEventListener('unhandledrejection', (e) => report({ error: String(e.reason) }));
+      const report = (what) => webkit.messageHandlers.check.postMessage(what);
+      addEventListener('securitypolicyviolation', ({ blockedURI }) => report({ request: blockedURI }));
+      addEventListener('error', ({ message }) => report({ error: message }));
+      addEventListener('unhandledrejection', ({ reason }) => report({ error: String(reason) }));
       """
     configuration.userContentController.addUserScript(
       WKUserScript(source: observer, injectionTime: .atDocumentStart, forMainFrameOnly: false))
@@ -101,7 +101,7 @@ final class CheckedApp: App {
     case "evaluate":
       return try await page.callAsyncJavaScript(
         command["script"] as! String,
-        contentWorld: command["apart"] == nil ? .page : .defaultClient)
+        contentWorld: command["apart"] as! Bool ? .defaultClient : .page)
     case "open":
       page.load(URLRequest(url: WebFiles.address(command["path"] as! String)))
     case "click":
@@ -187,10 +187,10 @@ extension CheckedApp: WKScriptMessageHandler {
 // The player's own progress is never to be touched, so the check gives the app a home of its own.
 let home = URL(filePath: ProcessInfo.processInfo.environment["CFFIXED_USER_HOME"] ?? "/none")
   .standardizedFileURL.path
-let dataFolder = URL.applicationSupportDirectory.path
-guard dataFolder.hasPrefix(home + "/") else {
+let dataOfAllApps = URL.applicationSupportDirectory.path
+guard dataOfAllApps.hasPrefix(home + "/") else {
   // Not a crash, because the system would tell the user about it.
-  print(#"{"error": "\#(dataFolder) is not in \#(home)"}"#)
+  print(#"{"error": "\#(dataOfAllApps) is not in \#(home)"}"#)
   exit(1)
 }
 

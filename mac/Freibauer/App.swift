@@ -37,8 +37,6 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     window.setContentSize(NSSize(width: 800, height: 960))
     window.contentMinSize = NSSize(width: 360, height: 480)
     window.delegate = self
-    // Closing it ends the app, and that needs it a little longer.
-    window.isReleasedWhenClosed = false
     // It always starts with the same page, so there is nothing for the system to restore.
     window.isRestorable = false
     window.center()
@@ -127,7 +125,7 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
 
 // MARK: What the page asks for
 
-/// The requests are described in src/progress/mac-shell.ts.
+/// The requests are described in src/progress/mac-shell.ts. Only `open` comes from `links`.
 extension App: WKScriptMessageHandlerWithReply {
   func userContentController(
     _ controller: WKUserContentController, didReceive message: WKScriptMessage

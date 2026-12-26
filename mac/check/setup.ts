@@ -8,12 +8,12 @@ import { checked, folder, shipped } from './app.ts';
 
 /** Builds the app, and from it the one the check can control. Returns what is to do at the end. */
 export default async function setup(): Promise<() => void> {
-  const before = realProgress();
+  const before = stateOfDataFolder();
   await buildBoth();
   return () => {
-    spawnSync('defaults', ['delete', name]);
-    rmSync(join(homedir(), 'Library/Preferences', `${name}.plist`), { force: true });
-    if (realProgress() !== before) {
+    spawnSync('defaults', ['delete', identifier]);
+    rmSync(join(homedir(), 'Library/Preferences', `${identifier}.plist`), { force: true });
+    if (stateOfDataFolder() !== before) {
       throw new Error(`Something has changed in ${dataFolder}. Was Freibauer open meanwhile?`);
     }
     console.log(
@@ -25,8 +25,8 @@ export default async function setup(): Promise<() => void> {
 /** Where the real app keeps the player's progress. The check never touches it. */
 const dataFolder = join(homedir(), 'Library/Application Support/Freibauer');
 
-/** Everything that is in the data folder of the real app, or nothing. */
-function realProgress(): string {
+/** What anybody who writes into the data folder of the real app would change. */
+function stateOfDataFolder(): string {
   if (!existsSync(dataFolder)) return '';
   const files = readdirSync(dataFolder, { recursive: true, encoding: 'utf8' }).sort();
   const states = files.map((file) => {
@@ -37,10 +37,10 @@ function realProgress(): string {
 }
 
 /**
- * The system keeps the settings of an app under its name, whatever its home is. So every run has a
- * name of its own.
+ * The system keeps the settings of an app under its identifier, whatever its home is. So every run
+ * has one of its own.
  */
-const name = `io.github.zacdet.${basename(folder)}`;
+const identifier = `io.github.zacdet.${basename(folder)}`;
 
 async function buildBoth(): Promise<void> {
   const program = join(folder, 'program');
@@ -53,7 +53,7 @@ async function buildBoth(): Promise<void> {
   await buildPages(join(checked, 'Contents/Resources/web/check'));
   const describe = (...change: string[]) =>
     execFileSync('plutil', [...change, join(checked, 'Contents/Info.plist')]);
-  describe('-replace', 'CFBundleIdentifier', '-string', name);
+  describe('-replace', 'CFBundleIdentifier', '-string', identifier);
   // It is not in the Dock and never takes the focus.
   describe('-insert', 'LSUIElement', '-bool', 'true');
   await sign(checked);

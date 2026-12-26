@@ -21,12 +21,12 @@ export const checked = join(folder, 'Checked.app');
 
 /** Every test gets a Mac on which nobody has used the app so far. */
 export const test = base.extend<{ mac: Mac }>({
-  mac: async ({}, use, info) => {
+  mac: async ({}, use, testInfo) => {
     const mac = await Mac.setUp();
     await use(mac);
-    if (info.status !== info.expectedStatus) {
+    if (testInfo.status !== testInfo.expectedStatus) {
       // An app that hangs cannot be photographed.
-      await Promise.race([mac.photograph(info.outputPath('window.png')), wait(5_000)]);
+      await Promise.race([mac.photograph(testInfo.outputPath('window.png')), wait(5_000)]);
     }
     await mac.tearDown();
     // Whatever a test is about, the app never asks for anything outside, and nothing goes wrong
@@ -110,7 +110,7 @@ export class App {
   /** The links it has opened in the browser. */
   readonly links: string[] = [];
   readonly dialogs: string[] = [];
-  /** What the page says about itself, see pages/progress.ts. */
+  /** What the page says it has kept, see crash.spec.ts. */
   readonly kept: number[] = [];
   private readonly exit: Promise<number | null>;
   private readonly answers = new Map<number, (answer: Answer) => void>();
@@ -136,26 +136,18 @@ export class App {
     this.started = this.nextPage();
   }
 
-  get pid(): number {
-    return this.program.pid!;
-  }
-
   get isOpen(): boolean {
     return this.program.exitCode === null && this.program.signalCode === null;
   }
 
   /** Runs a function in the page. It can only use what it is given. */
-  async evaluate<T, A extends unknown[]>(work: Work<T, A>, ...args: A): Promise<T> {
-    const values = JSON.stringify(args);
-    const script = `return JSON.stringify((await (${work})(...${values})) ?? null)`;
-    return JSON.parse((await this.ask({ do: 'evaluate', script })) as string);
+  evaluate<T, V extends unknown[]>(work: Work<T, V>, ...values: V): Promise<T> {
+    return this.run(work, values, false);
   }
 
   /** The same, but the rules for what the page may load do not apply. */
-  async evaluateApart<T, A extends unknown[]>(work: Work<T, A>, ...args: A): Promise<T> {
-    const values = JSON.stringify(args);
-    const script = `return JSON.stringify((await (${work})(...${values})) ?? null)`;
-    return JSON.parse((await this.ask({ do: 'evaluate', script, apart: true })) as string);
+  evaluateApart<T, V extends unknown[]>(work: Work<T, V>, ...values: V): Promise<T> {
+    return this.run(work, values, true);
   }
 
   /** Opens another file of the app in its window. */
@@ -261,7 +253,7 @@ export class App {
   /** The app and the processes WebKit has started for it, by what they do. */
   processes(): Record<'App' | Service, number> {
     return {
-      App: this.pid,
+      App: this.program.pid!,
       GPU: this.process('GPU'),
       Networking: this.process('Networking'),
       WebContent: this.process('WebContent'),
@@ -270,7 +262,8 @@ export class App {
 
   /** The process WebKit has started for a part of its work. Without one, this fails. */
   process(service: Service): number {
-    const services = execFileSync('launchctl', ['print', `pid/${this.pid}`], { encoding: 'utf8' });
+    const domain = `pid/${this.program.pid}`;
+    const services = execFileSync('launchctl', ['print', domain], { encoding: 'utf8' });
     // Others are listed as well, without a process.
     const line = new RegExp(`^\\s+([1-9]\\d*) .*com\\.apple\\.WebKit\\.${service}`, 'm');
     return Number(services.match(line)![1]);
@@ -297,7 +290,13 @@ export class App {
     return this.evaluate(() => document.body.innerText);
   }
 
-  private async ask(command: object): Promise<unknown> {
+  private async run<T, V extends unknown[]>(work: Work<T, V>, values: V, apart: boolean) {
+    const given = JSON.stringify(values);
+    const script = `return JSON.stringify((await (${work})(...${given})) ?? null)`;
+    return JSON.parse((await this.ask({ do: 'evaluate', script, apart })) as string) as T;
+  }
+
+  private async ask(command: Command): Promise<unknown> {
     const id = ++this.asked;
     const answered = new Promise<Answer>((resolve) => this.answers.set(id, resolve));
     this.program.stdin!.write(`${JSON.stringify({ id, ...command })}\n`);
@@ -313,7 +312,16 @@ const often = { intervals: [50] };
 
 type Service = 'GPU' | 'Networking' | 'WebContent';
 
-type Work<T, A extends unknown[]> = (...args: A) => T | Promise<T>;
+/** What the app does for the check. main.swift obeys. */
+type Command =
+  | { do: 'evaluate'; script: string; apart: boolean }
+  | { do: 'open'; path: string }
+  | { do: 'click'; x: number; y: number }
+  | { do: 'pick' | 'photograph'; file: string }
+  | { do: 'move'; frame: string }
+  | { do: 'look' | 'quit' | 'close' };
+
+type Work<T, V extends unknown[]> = (...values: V) => T | Promise<T>;
 
 type Answer = { value?: unknown; failed?: string };
 

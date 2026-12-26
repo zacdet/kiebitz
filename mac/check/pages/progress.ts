@@ -1,7 +1,7 @@
 // A page for the check only. It lets the check use progress as the app does.
 import { progress } from '../../../src/progress';
 
-/** Records a result that was over at this time. The longer the name, the more there is to write. */
+/** Records an attempt that was over at this time. The longer the name, the more there is to write. */
 const record = (time: number, puzzle = 'any') =>
   progress.record(
     {
