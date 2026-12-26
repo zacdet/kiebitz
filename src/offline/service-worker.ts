@@ -5,32 +5,29 @@
  * A mistake in here would stay with everyone who has been on the website, so it sticks to this:
  * - A version counts once every one of its files is here. Until then the one before goes on.
  * - From then on, whoever opens the website gets the new version. A page that is open is left
- *   alone and still finds the files of its own version.
- * - The browser asks the server for this script on every visit and starts a changed one at once.
- *   So a mistake is gone with the next visit after it was corrected.
+ *   alone and still finds the files of its own version, because their names change with what is in
+ *   them. Only the few whose names never change, such as `licenses.json`, are always the new ones.
+ * - On every visit the browser asks the server for this script, whatever the script does, and starts
+ *   a changed one at once. So once a mistake is corrected, it lasts for one more visit at most.
  */
 declare const self: ServiceWorkerGlobalScope;
 
 /** Filled in by `scripts/service-worker.ts`: the commit, and all files with their checksums. */
-declare const VERSION: string;
+declare const COMMIT: string;
 declare const FILES: Record<string, string>;
 
+// The build puts the whole list wherever this name stands, so it stands only here.
 const files = FILES;
 
 /** All websites under one address share this storage. Only the name tells whose something is. */
 const OURS = 'freibauer ';
-const CACHE = OURS + VERSION;
+const CACHE = OURS + COMMIT;
 
 /** Where the website lies. Next to it there may be others. */
 const HERE = new URL('./', self.location.href);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(saveAll().then(() => self.skipWaiting()));
-});
-
-self.addEventListener('activate', (event) => {
-  // Otherwise the page of the very first visit would have to be loaded again.
-  event.waitUntil(self.clients.claim());
 });
 
 self.addEventListener('fetch', (event) => {
@@ -53,10 +50,13 @@ async function answer(request: Request, path: string): Promise<Response> {
   return (await saved.catch(() => undefined)) ?? fetch(request);
 }
 
-/** A page of this version has started. Says whether everything it may ever need is here. */
-async function welcome(version: string): Promise<boolean> {
-  if (version !== VERSION) return false;
+/** A page has started. Says whether everything it may ever need is here. */
+async function welcome(commit: string): Promise<boolean> {
   try {
+    // On the very first visit and after a hard reload, the page has come straight from the server.
+    // From now on it asks here first as well, and is among those that are open.
+    await self.clients.claim();
+    if (commit !== COMMIT) return false;
     // Somebody may have cleared some of it away.
     await saveAll();
   } catch {
@@ -87,7 +87,7 @@ function download(path: string): Promise<Response> {
     cache: 'no-cache',
     // Nothing else gets in, be it from another version or a page that says "not found".
     integrity: files[path]!,
-    // A browser does not open a page that came from somewhere else.
+    // Browsers refuse to open a page if its answer came from another address than they asked for.
     redirect: 'error',
   });
 }

@@ -54,5 +54,13 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      # Running an old deployment again would put its old version online.
+      - if: github.run_attempt > 1
+        run: |
+          latest=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "::error::By now, main is at $latest. To publish that, start this workflow by hand."
+            exit 1
+          fi
       - id: deploy
         uses: actions/deploy-pages@v5

@@ -13,5 +13,5 @@ export default {
   endgame: 'Endspiel',
   licenseText: 'Lizenztext',
   notLoaded: 'Der Text lässt sich nicht laden',
-  version: 'Diese Fassung und ihr Quelltext',
+  version: 'Diese Version und ihr Quelltext',
 };

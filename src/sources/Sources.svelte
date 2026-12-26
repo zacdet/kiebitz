@@ -22,7 +22,7 @@
           <dd>
             {#if url}<a href={url}>{name}</a>{:else}{name}{/if}
             <span>{[by, license].filter(Boolean).join(', ')}</span>
-            <!-- Whoever made it wants it to go along. Works without a name are free for anything. -->
+            <!-- The text has to go along with the work. Only what is free for any use names no maker. -->
             {#if by && license}<LicenseText {work} />{/if}
           </dd>
         {/each}

@@ -3,7 +3,7 @@
   import en from '../i18n/en/progress';
   import { texts } from '../i18n/language.svelte';
   import { progress } from '.';
-  import { remindInAWeek } from './hint';
+  import { remindInAWeek } from './reminder';
   import type { Flaw } from './result';
   import Solved from './Solved.svelte';
 

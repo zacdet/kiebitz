@@ -62,8 +62,8 @@
     margin: auto;
   }
 
-  /* Two more lines */
-  .page:has(:global(.hint)) {
+  /* The start page shows a reminder below everything else, in up to two lines. */
+  .page:has(:global(.reminder)) {
     --around: 14.5rem;
   }
 

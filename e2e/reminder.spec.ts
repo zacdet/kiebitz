@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { firstFile } from '../src/progress/storage.checks';
+import { solveOwnPuzzle } from './support/own-puzzles';
 import { readIn, save } from './support/progress';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -63,6 +64,19 @@ test('with lasting storage, it does not', async ({ page }) => {
   await expect(reminder(page)).toBeHidden();
 });
 
+test('the browser is asked for it with the first result, and only once', async ({ page }) => {
+  await lastingStorage(page, false);
+  await page.goto('./#puzzle');
+  await solveOwnPuzzle(page);
+  await expect.poll(() => asked(page)).toBe(1);
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  await solveOwnPuzzle(page);
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await expect(page.getByText('Solved today: 2')).toBeVisible();
+  await expect(reminder(page)).toBeVisible();
+  expect(await asked(page)).toBe(1);
+});
+
 test('without progress, there is nothing to remind of and nothing to ask for', async ({ page }) => {
   await lastingStorage(page, false);
   await page.goto('./#progress');
@@ -106,15 +120,14 @@ for (const [width, height] of [
   [1280, 720],
 ] as const) {
   test.describe(`${width}×${height}`, () => {
-    test.use({ viewport: { width, height }, locale: 'de-DE' });
+    test.use({ viewport: { width, height } });
 
     test('there is room for the reminder', async ({ page }) => {
       await lastingStorage(page, false);
       await page.goto('./#progress');
-      const dialog = page.waitForEvent('filechooser');
-      await page.getByRole('button', { name: 'Datei einlesen' }).click();
-      const file = { name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(firstFile) };
-      await (await dialog).setFiles(file);
+      await readIn(page, firstFile);
+      // German has the longer words.
+      await page.getByRole('button', { name: 'Deutsch' }).click();
       await page.getByRole('link', { name: 'Freibauer' }).click();
       const text = page.getByText('Dein Browser kann deinen Fortschritt löschen.');
       await expect(text).toBeInViewport({ ratio: 1 });
@@ -136,6 +149,8 @@ async function lastingStorage(page: Page, answer: boolean): Promise<void> {
       window.asked++;
       return answer;
     };
+    // Without being asked, it promises nothing.
+    StorageManager.prototype.persisted = async () => window.asked > 0 && answer;
   }, answer);
 }
 

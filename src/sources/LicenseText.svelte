@@ -5,7 +5,11 @@
   import { licenseText } from './license';
   import type { Work } from './sources';
 
-  const { work }: { work: Work } = $props();
+  interface Props {
+    work: Work;
+  }
+
+  const { work }: Props = $props();
   const t = $derived(texts({ de, en }));
 
   let text = $state.raw<Promise<string>>();
@@ -18,7 +22,7 @@
     {#await text then text}
       <pre>{text}</pre>
     {:catch}
-      <p>{t.notLoaded}</p>
+      <p role="alert">{t.notLoaded}</p>
     {/await}
   {/if}
 </details>

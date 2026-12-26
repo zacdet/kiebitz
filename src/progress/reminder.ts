@@ -4,13 +4,14 @@ const WEEK = 7 * 24 * 60 * 60 * 1000;
 const KEY = 'freibauer.saving';
 
 /**
- * What the website has to say about progress, if anything: `save` it, because the browser may
- * delete it, or `readIn` what there is in the browser, because the Dock starts without any.
+ * What to remind the player of now, if anything: to `save` progress, because the browser may delete
+ * it, or to `readIn` what there is in the browser, because the Dock starts without any. The one
+ * about saving counts as given, so the next comes in a week.
  */
-export async function hint(hasProgress: boolean): Promise<'save' | 'readIn' | undefined> {
+export async function takeReminder(hasProgress: boolean): Promise<'save' | 'readIn' | undefined> {
   if (!hasProgress) return inDock() ? 'readIn' : undefined;
   if (Date.now() - Number(localStorage.getItem(KEY)) < WEEK) return undefined;
-  if (await lastingStorage()) return undefined;
+  if (await isLasting()) return undefined;
   remindInAWeek();
   return 'save';
 }
@@ -27,13 +28,10 @@ export function remindInAWeek(): void {
 /** Safari gives the website a storage of its own there, apart from the one in the browser. */
 const inDock = () => matchMedia('(display-mode: standalone)').matches;
 
-/**
- * Asks the browser to keep everything until the player deletes it. Some browsers pass the question
- * on to the player, so it has to wait until there is something to keep.
- */
-async function lastingStorage(): Promise<boolean> {
+/** Whether the browser keeps everything until the player deletes it, as `BrowserStorage` has asked. */
+async function isLasting(): Promise<boolean> {
   try {
-    return await navigator.storage.persist();
+    return await navigator.storage.persisted();
   } catch {
     // This one cannot even be asked.
     return false;

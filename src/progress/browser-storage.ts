@@ -7,6 +7,8 @@ import type { ProgressStorage } from './storage';
  * windows never overwrite what the other one has added.
  */
 export class BrowserStorage implements ProgressStorage {
+  private askedToKeep = false;
+
   /** All websites under one address share their databases. Only the name tells them apart. */
   constructor(private readonly name = 'freibauer') {}
 
@@ -34,6 +36,18 @@ export class BrowserStorage implements ProgressStorage {
         };
       }
     });
+    this.askToKeep();
+  }
+
+  /**
+   * Asks the browser not to delete anything unless the player does. Some browsers pass the question
+   * on to the player. So it comes only when there is something to keep, and not after every puzzle.
+   */
+  private askToKeep(): void {
+    if (this.askedToKeep) return;
+    this.askedToKeep = true;
+    // Without HTTPS there is nobody to ask.
+    navigator.storage?.persist().catch(() => {});
   }
 
   /** Does something in one go. Nothing counts before all of it is written. */

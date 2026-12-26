@@ -33,7 +33,7 @@ This is the work of `sw.js`, which stays with everyone who has been on the websi
 
 The workflow `deploy.yml` publishes every merge into `main` on GitHub Pages once all checks have passed. It can also be started by hand. Only its job `deploy` puts anything online, so a green job `build` alone does not mean that the website is up to date. On pull requests, and as long as this repository is private, `deploy` is skipped.
 
-`version.json` on the website names the commit that is online, and no browser saves it. Which version somebody is using stands at the end of the page of sources.
+`version.json` on the website names the commit that is online. The app never saves it. After a deployment, browsers may go on showing the last one for up to ten minutes. Which version somebody is using stands at the end of the page of sources.
 
 ## Checks
 

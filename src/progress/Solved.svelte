@@ -6,8 +6,12 @@
   import type { Result } from './result';
   import { countSolved } from './solved';
 
-  /** What the numbers are about, for whoever wants to know more. */
-  let { results = $bindable() }: { results?: Result[] } = $props();
+  interface Props {
+    /** What the numbers are about, for whoever wants to know more. */
+    results?: Result[];
+  }
+
+  let { results = $bindable() }: Props = $props();
   const t = $derived(texts({ de, en }));
 
   let now = $state.raw(new Date());

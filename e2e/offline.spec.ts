@@ -1,12 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { expect, type Page } from '@playwright/test';
 import { solveOwnPuzzle } from './support/own-puzzles';
-import { test } from './support/website';
+import { test, type Website } from './support/website';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 
 const ready = (page: Page) => page.getByText('Ready offline');
+
+/** A file that the start page does without. So only the service worker asks for it. */
+const puzzles = (website: Website) => website.files.find((path) => path.includes('lichess'))!;
 
 /** The commit of the app that is online first. The next one is called "next". */
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
@@ -34,6 +37,14 @@ function showNewVersion(): void {
 
 const newVersion = (page: Page) => page.locator('#new-version');
 
+/** Loads the page anew without its service worker, as browsers do when Shift is held down. */
+async function hardReload(page: Page): Promise<void> {
+  const session = await page.context().newCDPSession(page);
+  const loaded = page.waitForEvent('load');
+  await session.send('Page.reload', { ignoreCache: true });
+  await loaded;
+}
+
 test('once it says so, the app works without the internet', async ({ page, website }) => {
   website.cacheControl = 'no-store';
   await page.goto('./');
@@ -52,7 +63,7 @@ test('once it says so, the app works without the internet', async ({ page, websi
 });
 
 test('it says so once every file is here, and not before', async ({ page, website }) => {
-  const last = website.files.find((path) => path.includes('lichess'))!;
+  const last = puzzles(website);
   const arrival = Promise.withResolvers<void>();
   website.delays.set(last, arrival.promise);
   await page.goto('./');
@@ -71,7 +82,7 @@ test('it does not say so if a file is missing, and gets it on the next visit', a
   page,
   website,
 }) => {
-  const missing = website.files.find((path) => path.includes('lichess'))!;
+  const missing = puzzles(website);
   const refusal = Promise.reject(new Error('Not found'));
   refusal.catch(() => {});
   website.delays.set(missing, refusal);
@@ -94,7 +105,7 @@ test('what the browser has cleared away is fetched again before it says so', asy
 }) => {
   await page.goto('./');
   await expect(ready(page)).toBeVisible();
-  const gone = website.files.find((path) => path.includes('lichess'))!;
+  const gone = puzzles(website);
   await page.evaluate(async (gone) => {
     for (const name of await caches.keys()) {
       const cache = await caches.open(name);
@@ -136,6 +147,39 @@ test('if the browser cannot get at what it has saved, the website still comes fr
   await expect(ready(page)).toBeHidden();
 });
 
+test('it is also true for a page that has been loaded without the service worker', async ({
+  page,
+  browserName,
+  website,
+}) => {
+  test.skip(browserName !== 'chromium', 'Playwright can do that only there');
+  await page.goto('./');
+  await expect(ready(page)).toBeVisible();
+  await hardReload(page);
+  await expect(ready(page)).toBeVisible();
+  await website.stop();
+  expect(await gets(page, website.files)).toEqual(website.files);
+});
+
+test('a page keeps its files if another one has been loaded without the service worker', async ({
+  page,
+  browserName,
+  website,
+}) => {
+  test.skip(browserName !== 'chromium', 'Playwright can do that only there');
+  await page.goto('./');
+  await expect(ready(page)).toBeVisible();
+  await page.evaluate(showNewVersion);
+  const files = website.files;
+  website.publish('dist-e2e-next');
+  const visit = await page.context().newPage();
+  await visit.goto('./');
+  await expect(newVersion(page)).toBeAttached();
+  await hardReload(visit);
+  await expect(ready(visit)).toBeVisible();
+  expect(await gets(page, files)).toEqual(files);
+});
+
 test('a new version comes with the next visit and leaves a puzzle alone that has begun', async ({
   page,
   website,
@@ -155,8 +199,9 @@ test('a new version comes with the next visit and leaves a puzzle alone that has
   await expect(newVersion(page)).toBeAttached();
   await visit.reload();
   await expect(version(visit)).toContainText('next');
-
-  // The first page still finds everything that belongs to its own version.
+  // By now it could have cleared away what the first page still needs.
+  await visit.getByRole('link', { name: 'Freibauer' }).click();
+  await expect(ready(visit)).toBeVisible();
   expect(await gets(page, files)).toEqual(files);
   await solveOwnPuzzle(page);
   await page.reload();

@@ -4,7 +4,7 @@
   import en from '../i18n/en/home';
   import { texts } from '../i18n/language.svelte';
   import { isWebsite } from '../platform';
-  import Hint from '../progress/Hint.svelte';
+  import Reminder from '../progress/Reminder.svelte';
   import type { Result } from '../progress/result';
   import Solved from '../progress/Solved.svelte';
 
@@ -19,7 +19,7 @@
   <a class="quiet" href="#progress"><Solved bind:results /></a>
   <a class="quiet" href="#sources">{t.sources}</a>
 </nav>
-{#if isWebsite && results}<Hint hasProgress={results.length > 0} />{/if}
+{#if isWebsite && results}<Reminder hasProgress={results.length > 0} />{/if}
 
 <style>
   nav {

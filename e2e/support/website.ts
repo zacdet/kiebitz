@@ -45,6 +45,7 @@ export class Website {
         response.writeHead(200, {
           'content-type': types[extname(file)] ?? 'application/octet-stream',
           'cache-control': this.cacheControl,
+          // It must not keep browsers from finding a file they have saved.
           vary: 'Accept-Encoding',
         });
         response.end(content);

@@ -31,7 +31,7 @@ export function serviceWorker(commit: string): Plugin {
           configFile: false,
           logLevel: 'warn',
           define: {
-            VERSION: JSON.stringify(commit),
+            COMMIT: JSON.stringify(commit),
             FILES: JSON.stringify(Object.fromEntries(files)),
           },
           build: {
