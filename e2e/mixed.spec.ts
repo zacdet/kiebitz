@@ -25,6 +25,12 @@ test('a whole round, and after a restart the rating is still the same', async ({
       // Two of the eight that measure go wrong, and one of the two on strategy.
       return before >= (isStrategy(id) ? 1 : 2);
     });
+    if (isStrategy(id)) {
+      // The app names the theme, but claims nothing about the solution.
+      await page.clock.fastForward(1000);
+      await expect(page.getByText('Theme: Gaining space')).toBeVisible();
+      await expect(page.getByRole('status')).toHaveText(/^(Solved|Not solved)$/);
+    }
     played.push(id);
     await page.getByRole('button', { name: place < 10 ? 'Next puzzle' : 'Outcome' }).click();
   }

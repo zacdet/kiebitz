@@ -1,5 +1,6 @@
 import type { Color } from 'chessops/types';
 import { expect, test } from 'vitest';
+import type { Area } from '../progress/result';
 import { play } from './play.test-support';
 import { why } from './why';
 
@@ -11,8 +12,8 @@ interface Case {
   side: Color;
 }
 
-const explain = ({ fen, moves, side }: Case, ...themes: string[]) =>
-  why(play(fen, moves).first(), side, themes);
+const explain = ({ fen, moves, side }: Case, themes = '', area: Area = 'tactics') =>
+  why(play(fen, moves).first(), side, { area, themes: themes.split(' ') });
 
 test.each<Case & { says: string }>([
   {
@@ -97,30 +98,13 @@ test.each([
   ['crushing long middlegame', 'middlegame'],
   ['short', undefined],
 ])('of the themes "%s" it names the one that says most: %s', (themes, theme) => {
-  expect(explain(fork, ...themes.split(' ')).theme).toBe(theme);
+  expect(explain(fork, themes).theme).toBe(theme);
 });
 
 test('a strategy puzzle only has a theme, whatever there is to see', () => {
-  expect(explain(fork, 'other', 'kingSafety')).toEqual({ theme: 'kingSafety' });
-});
-
-// These are all the themes that the collection of strategy puzzles knows.
-test.each([
-  'initiative',
-  'development',
-  'endgameTechnique',
-  'space',
-  'trading',
-  'prophylaxis',
-  'coordination',
-  'exploitingWeakness',
-  'kingSafety',
-  'restriction',
-  'fixingStructure',
-  'centreControl',
-  'other',
-])('a puzzle about %s is about strategy', (theme) => {
-  expect(explain(fork, theme)).toEqual({ theme });
+  expect(explain(fork, 'other kingSafety', 'strategy')).toEqual({ theme: 'kingSafety' });
+  // Not even if the app does not know the theme.
+  expect(explain(fork, 'new', 'strategy')).toEqual({});
 });
 
 test('any other puzzle also says what its solution brings', () => {

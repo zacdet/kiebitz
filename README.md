@@ -29,7 +29,7 @@ Nothing of this is stored. `src/rating/rating.ts` calculates it from the list of
 
 ## Why a solution works
 
-After every puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves alone. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md).
+After every puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves alone. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, as always on strategy, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md).
 
 ## Progress
 

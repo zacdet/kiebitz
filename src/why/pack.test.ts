@@ -1,25 +1,37 @@
 import type { Square } from 'chessops/types';
 import { opposite } from 'chessops/util';
 import { expect, test } from 'vitest';
-import file from '../../content/puzzles/lichess.json?raw';
+import lichess from '../../content/puzzles/lichess.json?raw';
+import strategy from '../../content/strategy/strategy.json?raw';
 import type { Line } from '../board/line';
 import { readPack } from '../exercise/puzzle';
 import { motifs } from './motifs';
 import { play } from './play.test-support';
 import { why } from './why';
 
-const puzzles = readPack(JSON.parse(file)).map(({ id, fen, moves, themes }) => {
-  const solution = play(fen, moves.join(' '));
-  // The last move is the player's.
-  return { id, themes, solution: solution.first(), player: opposite(solution.position.turn) };
-});
+const read = (file: string) =>
+  readPack(JSON.parse(file)).map(({ fen, moves, ...puzzle }) => {
+    const solution = play(fen, moves.join(' '));
+    // The last move is the player's.
+    return { ...puzzle, solution: solution.first(), player: opposite(solution.position.turn) };
+  });
+const puzzles = read(lichess);
 
 test('there is something to say about every puzzle that comes with the app', () => {
-  for (const { id, themes, solution, player } of puzzles) {
-    const { gain, motif, theme } = why(solution, player, themes);
+  for (const { id, area, themes, solution, player } of puzzles) {
+    const { gain, motif, theme } = why(solution, player, { area, themes });
     expect(gain, id).toBeDefined();
     expect(gain === 'mate', id).toBe(themes.includes('mate'));
     expect(motif ?? theme, id).toBeDefined();
+  }
+});
+
+test('every strategy puzzle that comes with the app has a theme, and the app says no more', () => {
+  for (const { id, area, themes, solution, player } of read(strategy)) {
+    // Each on its own. Otherwise another one could hide that the app does not know its name.
+    for (const theme of themes) {
+      expect(why(solution, player, { area, themes: [theme] }), id).toEqual({ theme });
+    }
   }
 });
 

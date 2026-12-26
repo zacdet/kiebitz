@@ -4,6 +4,7 @@ import type { Color, NormalMove, Square } from 'chessops/types';
 import { kingCastlesTo, moveEquals, opposite, parseUci } from 'chessops/util';
 import { Line } from '../board/line';
 import type { Mark } from '../board/marks';
+import type { Area } from '../progress/result';
 import type { Motif } from '../why/motifs';
 import { why, type Why } from '../why/why';
 import type { Puzzle } from './puzzle';
@@ -31,6 +32,7 @@ interface State {
   solution: Line;
   /** The side of the player. */
   player: Color;
+  area: Area;
   themes: string[];
   /** What the solution brings, and why it works. Known when the attempt is over. */
   why?: Why;
@@ -42,7 +44,8 @@ interface State {
 export class Attempt {
   private constructor(private readonly state: State) {}
 
-  static at({ fen, moves, themes }: Pick<Puzzle, 'fen' | 'moves' | 'themes'>): Attempt {
+  static at(puzzle: Pick<Puzzle, 'fen' | 'moves' | 'area' | 'themes'>): Attempt {
+    const { fen, moves, area, themes } = puzzle;
     const position = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
     const line = Line.from(position);
     const solution = moves.reduce((line, uci) => line.play(parseUci(uci) as NormalMove), line);
@@ -53,6 +56,7 @@ export class Attempt {
       phase: position.turn === player ? 'player' : 'opponent',
       solution: solution.first(),
       player,
+      area,
       themes,
     });
   }
@@ -117,12 +121,12 @@ export class Attempt {
     // A solution holds only one of several mates.
     const solved = line.position.isCheckmate() || (right && solution === solution.last());
     if (!solved && right) return this.with({ line, solution, phase: 'opponent' });
-    const { player, themes } = this.state;
+    const { player, area, themes } = this.state;
     return this.with({
       line,
       phase: 'over',
       solved,
-      why: why(solution.first(), player, themes),
+      why: why(solution.first(), player, { area, themes }),
     });
   }
 

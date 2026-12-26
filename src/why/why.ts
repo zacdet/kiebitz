@@ -1,8 +1,9 @@
 import type { Color } from 'chessops/types';
 import type { Line } from '../board/line';
+import type { Puzzle } from '../exercise/puzzle';
 import { gain, type Gain } from './gain';
 import { kinds, motifs, type Motif } from './motifs';
-import { isStrategy, mainTheme, type Theme } from './themes';
+import { mainTheme, type Theme } from './themes';
 
 /** What the app shows about the solution of a puzzle. */
 export interface Why {
@@ -14,10 +15,17 @@ export interface Why {
   theme?: Theme;
 }
 
-/** Explains the rest of a line to a side. Strategy puzzles have nothing to count or to prove. */
-export function why(solution: Line, side: Color, themes: string[]): Why {
+/**
+ * Explains the rest of the solution of a puzzle to a side. Strategy puzzles have nothing to count or
+ * to prove.
+ */
+export function why(
+  solution: Line,
+  side: Color,
+  { area, themes }: Pick<Puzzle, 'area' | 'themes'>,
+): Why {
   const theme = mainTheme(themes);
-  if (isStrategy(themes)) return { theme };
+  if (area === 'strategy') return { theme };
   return { gain: gain(solution, side), motif: best(motifs(solution, side)), theme };
 }
 

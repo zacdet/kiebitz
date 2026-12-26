@@ -67,7 +67,3 @@ export type Theme = (typeof strategyThemes)[number] | (typeof lichessThemes)[num
 export function mainTheme(themes: string[]): Theme | undefined {
   return [...strategyThemes, ...lichessThemes].find((theme) => themes.includes(theme));
 }
-
-export function isStrategy(themes: string[]): boolean {
-  return strategyThemes.some((theme) => themes.includes(theme));
-}
