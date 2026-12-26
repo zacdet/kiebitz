@@ -1,9 +1,9 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { Box, Point } from './board';
 
 /** How bright a spot is, from 0 (black) to 1 (white). */
 export async function brightness(page: Page, spot: Point): Promise<number> {
-  const [colour] = await colours(page, { ...spot, width: 1, height: 1 });
+  const [colour] = await colours(page, { ...spot, width: 2, height: 2 });
   return colour!.reduce((sum, part) => sum + part, 0) / 3;
 }
 
@@ -21,6 +21,8 @@ export async function contrast(page: Page, area: Box): Promise<number> {
 
 /** Red, green and blue of every pixel as the player sees it, each from 0 to 1. */
 async function colours(page: Page, area: Box): Promise<number[][]> {
+  // WebKit leaves the squares of the board out of a picture that is one pixel wide or high.
+  expect(Math.min(area.width, area.height)).toBeGreaterThanOrEqual(2);
   const picture = await page.screenshot({ clip: area, scale: 'css' });
   return page.evaluate(async (base64) => {
     const image = new Image();

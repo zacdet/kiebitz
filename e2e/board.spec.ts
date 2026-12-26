@@ -209,7 +209,7 @@ test.describe('a pawn on the last rank', () => {
         await button.focus();
         const { x } = (await button.boundingBox())!;
         const { y } = await board.point(square);
-        const ring = await contrast(page, { x, y, width: 6, height: 1 });
+        const ring = await contrast(page, { x, y, width: 6, height: 6 });
         expect.soft(ring, `${name} on ${square}, ${colorScheme}`).toBeGreaterThan(3);
       }
     }
