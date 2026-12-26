@@ -47,11 +47,10 @@
     return () => clearTimeout(timer);
   });
 
-  /** The solution waits for a player who draws on it, with the right button or with shift. */
+  /** The solution waits for a player who draws, with the right button or with shift. */
   function waitForDrawings(element: HTMLElement) {
     return on(element, 'pointerdown', ({ button, shiftKey }) => {
-      const drawing = button === 2 || shiftKey;
-      if (drawing && attempt.phase === 'solution') attempt = attempt.browse(attempt.line);
+      if (button === 2 || shiftKey) attempt = attempt.stop();
     });
   }
 </script>

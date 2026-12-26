@@ -13,10 +13,8 @@ type Phase =
   | 'player'
   /** The attempt is over, and its last move is still on the board. */
   | 'over'
-  /** The solution is played, move by move. */
-  | 'solution'
-  /** The solution is there to look at. */
-  | 'done';
+  /** The solution is on the board. */
+  | 'solution';
 
 interface State {
   /** What is on the board, and the moves before it. */
@@ -24,26 +22,32 @@ interface State {
   phase: Phase;
   /** Whether the player solved the puzzle. Open as long as the attempt is running. */
   solved?: boolean;
-  /** The whole solution, at the point the attempt has reached. When it is over: where to show it from. */
+  /**
+   * The whole solution, at the position the attempt has reached. When it is over: at the one before
+   * its last move.
+   */
   solution: Line;
   /** The side of the player. */
   player: Color;
+  /** The player has a closer look: nothing goes on by itself any more. */
+  stopped?: boolean;
 }
 
 /** One attempt at a puzzle. Attempts never change; every step makes a new one. */
 export class Attempt {
   private constructor(private readonly state: State) {}
 
-  /** Starts in the position before the opponent's move. */
   static at({ fen, moves }: Pick<Puzzle, 'fen' | 'moves'>): Attempt {
     const position = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
     const line = Line.from(position);
     const solution = moves.reduce((line, uci) => line.play(parseUci(uci) as NormalMove), line);
+    // The last move is the player's.
+    const player = opposite(solution.position.turn);
     return new Attempt({
       line,
-      phase: 'opponent',
+      phase: position.turn === player ? 'player' : 'opponent',
       solution: solution.first(),
-      player: opposite(position.turn),
+      player,
     });
   }
 
@@ -77,7 +81,6 @@ export class Attempt {
       case 'over':
         return this.badge(this.solved ? 'right' : 'wrong');
       case 'solution':
-      case 'done':
         return this.nextMove();
     }
   }
@@ -90,44 +93,49 @@ export class Attempt {
     const solution = this.state.solution.forward();
     const right = moveEquals(line.lastMove!, solution.lastMove!);
     // A solution holds only one of several mates.
-    if (line.position.isCheckmate() || (right && solution === solution.last())) {
-      const start = solution.first().forward();
-      return this.with({ line, solution: start, phase: 'over', solved: true });
-    }
-    if (!right) return this.with({ line, phase: 'over', solved: false });
+    const solved = line.position.isCheckmate() || (right && solution === solution.last());
+    if (solved || !right) return this.with({ line, phase: 'over', solved });
     return this.with({ line, solution, phase: 'opponent' });
   }
 
   /** What happens next without the player. Nothing changes if it is up to them. */
   proceed(): Attempt {
+    if (this.state.stopped) return this;
+    const { solution, solved, player } = this.state;
     switch (this.phase) {
       case 'opponent': {
-        const solution = this.state.solution.forward();
-        const line = this.line.last().play(solution.lastMove!);
-        return this.with({ line, solution, phase: 'player' });
+        const next = solution.forward();
+        const line = this.line.last().play(next.lastMove!);
+        return this.with({ line, solution: next, phase: 'player' });
       }
-      case 'over':
-        return this.with({ line: this.state.solution, phase: 'solution' });
+      case 'over': {
+        // Whoever solved the puzzle sees the whole solution, the others the rest of it.
+        const first = solution.first();
+        const start = first.position.turn === player ? first : first.forward();
+        return this.with({ line: solved ? start : solution, phase: 'solution' });
+      }
       case 'solution': {
         const line = this.line.forward();
-        return this.with({ line, phase: line === line.last() ? 'done' : 'solution' });
+        return line === this.line ? this : this.with({ line });
       }
       case 'player':
-      case 'done':
         return this;
     }
   }
 
-  /** The player looks at another position. The solution then no longer plays by itself. */
+  /** The player looks at another position. */
   browse(line: Line): Attempt {
-    switch (this.phase) {
-      case 'over':
-        return this.with({ line: this.state.solution, phase: 'done' });
-      case 'solution':
-        return this.with({ line, phase: 'done' });
-      default:
-        return this.with({ line });
-    }
+    if (line === this.line) return this;
+    if (this.phase !== 'over') return this.with({ line }).stop();
+    // The way back leads into the solution: by one move, or to where it begins.
+    const { solution } = this.state;
+    const there = line === line.first() ? solution.first() : solution;
+    return this.with({ line: there, phase: 'solution' }).stop();
+  }
+
+  /** The player has a closer look at the position. The solution then no longer plays by itself. */
+  stop(): Attempt {
+    return this.solved === undefined ? this : this.with({ stopped: true });
   }
 
   /** Whether the board shows the position after all moves so far. */

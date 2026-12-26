@@ -60,6 +60,23 @@ test('a wrong move is crossed out, and the puzzle is not solved', () => {
   expect(failed.canMove).toBe(false);
 });
 
+test('a puzzle can also begin with the player’s move', () => {
+  // The move that gives mate, without the one before it
+  const start = Attempt.at({ fen: '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1', moves: ['a1a8'] });
+  expect(start.player).toBe('white');
+  expect(start.canMove).toBe(true);
+  expect(start.proceed(), 'the player begins').toBe(start);
+
+  const failed = start.play(move('a1a7'));
+  expect(failed.solved).toBe(false);
+  for (const over of [failed, start.play(move('a1a8'))]) {
+    expect(watch(over).map(shown)).toEqual([
+      { board: '6k1/5ppp/8/8/8/8/5PPP/R5K1', marks: [arrow('a1', 'a8')] },
+      { board: 'R5k1/5ppp/8/8/8/8/5PPP/6K1', marks: [] },
+    ]);
+  }
+});
+
 test('a move against the rules, or out of turn, does not count', () => {
   const start = Attempt.at(winsRook);
   expect(start.play(move('d3h7')), 'the opponent’s piece').toBe(start);
@@ -149,7 +166,7 @@ test('after a solved puzzle the board plays the whole solution, with an arrow fo
   expect(steps.every(({ solved, canMove }) => solved === true && !canMove)).toBe(true);
 });
 
-test('after a mistake the solution goes on from there', () => {
+test('after a wrong move the solution goes on from the position before it', () => {
   const failed = ready(winsRook).play(move('f8d8')).proceed().play(move('b6d8'));
   expect(failed.solved).toBe(false);
   const steps = watch(failed);
@@ -207,10 +224,38 @@ test('the solution stops where the player starts to browse', () => {
   expect(shown(first.browse(first.line.last())).marks).toEqual([]);
 });
 
-test('whoever browses right after the last move goes straight to the solution', () => {
+test('from the last move the player goes back into the solution', () => {
+  const failed = ready(winsRook).play(move('f8d8')).proceed().play(move('b6d8'));
+  const back = failed.browse(failed.line.back());
+  expect(shown(back)).toEqual({
+    board: '3Q2k1/1p3ppp/pq3b2/8/8/1P3N2/P4PPP/3R2K1',
+    marks: [arrow('f6', 'd8')],
+  });
+  expect(back.solved).toBe(false);
+  expect(watch(back)).toEqual([]);
+  expect(shown(failed.browse(failed.line.first()))).toEqual({
+    board: before,
+    marks: [arrow('d3', 'd6')],
+  });
+
+  const solved = ready(winsRook).play(move('f8d8')).proceed().play(move('f6d8'));
+  expect(shown(solved.browse(solved.line.back()))).toEqual(shown(back));
+});
+
+test('nothing changes where there is nothing to browse', () => {
   const failed = ready(winsRook).play(move('f6d8'));
-  const browsed = failed.browse(failed.line.back());
-  expect(shown(browsed)).toEqual({ board: afterOpponent, marks: [arrow('f8', 'd8')] });
-  expect(browsed.solved).toBe(false);
-  expect(watch(browsed)).toEqual([]);
+  for (const attempt of [Attempt.at(winsRook), ready(winsRook), failed, ...watch(failed)]) {
+    expect(attempt.browse(attempt.line)).toBe(attempt);
+  }
+});
+
+test('the solution waits for the player, but the opponent does not', () => {
+  const failed = ready(winsRook).play(move('f6d8'));
+  for (const attempt of [failed, failed.proceed()]) {
+    const waiting = attempt.stop();
+    expect(shown(waiting)).toEqual(shown(attempt));
+    expect(watch(waiting)).toEqual([]);
+  }
+  const played = ready(winsRook).play(move('f8d8'));
+  expect(board(played.stop().proceed())).toBe('3Q2k1/1p3ppp/pq3b2/8/8/1P3N2/P4PPP/3R2K1');
 });

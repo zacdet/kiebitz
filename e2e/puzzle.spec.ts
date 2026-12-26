@@ -40,13 +40,15 @@ test('a puzzle solved right: the opponent moves and answers, then the solution i
   expect(await board.drawings()).toEqual([]);
 });
 
-test('a puzzle solved wrong: the solution is played from the mistake on', async ({ page }) => {
+test('a puzzle solved wrong: the solution is played from the wrong move on', async ({ page }) => {
   const board = await openPuzzle(page, 'fork');
   await board.shows(fork[0]);
   await board.drag('f4', 'h5');
   expect(await board.drawings()).toEqual(['h5✗']);
   await expect(page.getByRole('status')).toHaveText('Not solved');
 
+  // There is nothing to go forward to, so the solution plays all the same.
+  await page.keyboard.press('ArrowRight');
   await board.shows(fork[0]);
   expect(await board.drawings()).toEqual(['f4e2']);
   await board.shows(fork[3]);
@@ -94,15 +96,22 @@ test('afterwards the player can browse and draw', async ({ page }) => {
   expect(await board.drawings()).toEqual(['d6']);
 });
 
-test('the solution waits for a player who draws on it', async ({ page }) => {
-  const board = await openPuzzle(page, 'fork');
+test('a player who draws has time: on the last move and on the solution', async ({ page }) => {
+  await page.clock.install();
+  const board = await openPuzzle(page, 'fork', 'fork');
   await board.shows(fork[0]);
   await board.drag('f4', 'h5');
-  await expect(page.getByRole('status')).toHaveText('Not solved');
+  await board.click('g1', 'right');
+  await page.clock.runFor('01:00');
+  await board.shows('4r3/2p3k1/p1Nppqpp/1p5n/2P1p3/PP4QP/5PP1/3R1RK1');
+  expect(await board.drawings()).toEqual(['g1', 'h5✗']);
+
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  await board.shows(fork[0]);
+  await board.drag('f4', 'h5');
   await board.shows(fork[0]);
   await board.click('g1', 'right');
-  // Longer than the solution would wait
-  await page.waitForTimeout(1500);
+  await page.clock.runFor('01:00');
   await board.shows(fork[0]);
   expect(await board.drawings()).toEqual(['f4e2', 'g1']);
 });
