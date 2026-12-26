@@ -68,6 +68,10 @@
         addDimensionsCssVarsTo: element.parentElement!,
       }),
     );
+    // It remembers where it is on the screen and does not notice when something pushes it away.
+    const forget = () => ground.state.dom.bounds.clear();
+    element.addEventListener('mousedown', forget, { capture: true });
+    element.addEventListener('touchstart', forget, { capture: true, passive: true });
     return () => ground.destroy();
   }
 

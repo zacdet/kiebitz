@@ -73,6 +73,24 @@ test('marks of the program leave the player time to choose a piece', async ({ pa
   await board.shows('Q6k/8/8/8/8/8/8/7K');
 });
 
+for (const hasTouch of [false, true]) {
+  test.describe(hasTouch ? 'with a finger' : 'with a mouse', () => {
+    test.use({ hasTouch });
+
+    test('squares are where the player sees them after a hint pushed the board down', async ({
+      page,
+    }) => {
+      const board = await openSteeredBoard(page);
+      const press = (at: string) => (hasTouch ? board.tap(at) : board.click(at));
+      await press('g1');
+      expect(await board.highlights('move-dest')).toEqual(['f3', 'h3']);
+      await steer(page, { hint: true });
+      await press('f3');
+      await board.shows('rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R');
+    });
+  });
+}
+
 const square = (name: SquareName) => parseSquare(name);
 
 /** Opens the page on which the tests take the part of the program. */
