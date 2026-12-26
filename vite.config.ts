@@ -16,6 +16,8 @@ export default defineConfig(({ mode }) => ({
   plugins: [svelte(), serviceWorker(version.commit)],
   define: { VERSION: JSON.stringify(version) },
   build: {
+    // The licence texts of all packages in the app, for the page of sources
+    license: { fileName: 'licenses.json' },
     rolldownOptions: {
       // The browser tests also need pages of their own, for what the app does not show.
       input:

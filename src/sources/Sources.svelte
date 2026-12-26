@@ -3,6 +3,7 @@
   import en from '../i18n/en/sources';
   import { language, texts } from '../i18n/language.svelte';
   import { commit, date } from '../version';
+  import LicenseText from './LicenseText.svelte';
   import { sources } from './sources';
 
   const t = $derived(texts({ de, en }));
@@ -16,10 +17,13 @@
     {#each groups as { topic, works } (topic)}
       <div>
         <dt>{t[topic]}</dt>
-        {#each works as { name, url, by, license } (name)}
+        {#each works as work (work.name)}
+          {const { name, url, by, license } = $derived(work)}
           <dd>
             {#if url}<a href={url}>{name}</a>{:else}{name}{/if}
             <span>{[by, license].filter(Boolean).join(', ')}</span>
+            <!-- Whoever made it wants it to go along. Works without a name are free for anything. -->
+            {#if by && license}<LicenseText {work} />{/if}
           </dd>
         {/each}
       </div>

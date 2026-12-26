@@ -1,4 +1,5 @@
 import type en from '../i18n/en/sources';
+import gpl2 from './GPL-2.0.txt?url';
 
 type Text = keyof typeof en;
 
@@ -10,6 +11,8 @@ export interface Work {
   url?: string;
   /** As in https://spdx.org/licenses */
   license?: string;
+  /** Where the text of the licence is. Only what is not a package has to say so. */
+  licenseFile?: string;
 }
 
 /** What the app consists of, apart from its own code, and what it is based on. */
@@ -51,6 +54,7 @@ export const sources: { title: Text; groups: { topic: Text; works: Work[] }[] }[
             by: 'Colin M.L. Burnett',
             url: 'https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces',
             license: 'GPL-2.0-or-later',
+            licenseFile: gpl2,
           },
         ],
       },
