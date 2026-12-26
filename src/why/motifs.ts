@@ -47,6 +47,11 @@ export interface Motif {
    * is about.
    */
   marks: Mark[];
+  /**
+   * Where the piece stands that falls, or stood if it has just fallen. Not there for a mate, for a
+   * pawn that gets through, or if it is still open which piece falls.
+   */
+  falls?: Square;
   says: Sentence;
   /** The pieces for the gaps in the sentence, in this order. Others that take part may follow. */
   pieces: Role[];
@@ -139,6 +144,7 @@ const hangingPiece: Rule = (key) => {
     {
       ply: ply - 1,
       marks: [arrow(from, to), circle(taken)],
+      falls: taken,
       says,
       pieces: roles(before, [taken, from]),
       value: value(before, taken),
@@ -227,6 +233,7 @@ const fork: Rule = (key) => {
         ...shown.map((target) => arrow(to, target)),
         ...(falls === undefined ? [] : [circle(falls)]),
       ],
+      falls,
       says: pieces[1] === pieces[2] ? 'attacksTwo' : 'attacksBoth',
       pieces,
       value: result.value,
@@ -248,6 +255,7 @@ const discoveredAttack: Rule = (key) => {
       return [
         {
           marks: [arrow(by, target), circle(target)],
+          falls: target,
           says: 'clearsTheWay',
           pieces: roles(before, [from, by, target]),
           value: result.value,
@@ -263,6 +271,7 @@ const discoveredAttack: Rule = (key) => {
       if (paysOnlyWithoutReply(key, balance(after, side) - exchange(free, to)))
         found.push({
           marks: [arrow(by, target), circle(to)],
+          falls: taken,
           says: 'nobodyCanTakeBack',
           pieces: roles(before, [by]),
           value: value(before, taken),
@@ -278,6 +287,7 @@ const discoveredAttack: Rule = (key) => {
     if (result && falls !== undefined)
       found.push({
         marks: [arrow(by, target), arrow(to, falls), circle(falls)],
+        falls,
         says: 'gainsTime',
         pieces: roles(before, [by, falls]),
         value: result.value,
@@ -301,6 +311,7 @@ const skewer: Rule = (key) => {
     return [
       {
         marks: [arrow(by, behind), circle(behind)],
+        falls: behind,
         says: 'hasToMove',
         pieces: roles(after, [front, behind]),
         value: result.value,
@@ -324,6 +335,7 @@ const pin: Rule = (key) => {
       if (paysOnlyWithoutReply(key, balance(reply, side) + exchange(reply, to)))
         found.push({
           marks,
+          falls: taken,
           says: 'cannotTakeBack',
           pieces,
           value: value(before, taken),
@@ -335,6 +347,7 @@ const pin: Rule = (key) => {
       if (result?.falls.includes(front))
         found.push({
           marks,
+          falls: front,
           says: 'cannotLeave',
           pieces,
           value: result.value,

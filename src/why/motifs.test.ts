@@ -17,6 +17,8 @@ interface Case {
   paysOff?: number;
   /** Arrows like "e2g1" and circles like "g3". */
   shows: string;
+  /** Where the piece stood that falls, unless it is still open which one. */
+  falls?: SquareName;
 }
 
 const shown = (mark: Mark): string =>
@@ -24,16 +26,21 @@ const shown = (mark: Mark): string =>
     ? makeSquare(mark.from) + makeSquare(mark.to)
     : (makeSquare(mark.square) satisfies SquareName);
 
-/** What a kind of motif shows: when it can be seen and pays off, the arrows and the circles. */
+/** What a kind of motif shows: when it can be seen and pays off, the marks, and what falls. */
 const found = (kind: Kind, { fen, moves, side }: Pick<Case, 'fen' | 'moves' | 'side'>) =>
   motifs(play(fen, moves).first(), side)
     .filter((motif) => motif.kind === kind)
-    .map(({ ply, paysOff, marks }) => ({ ply, paysOff, shows: marks.map(shown).sort().join(' ') }));
+    .map(({ ply, paysOff, marks, falls }) => ({
+      ply,
+      paysOff,
+      shows: marks.map(shown).sort().join(' '),
+      falls: falls === undefined ? undefined : makeSquare(falls),
+    }));
 
 const marks = (kind: Kind, cases: Case[]) =>
   test.each(cases)(`${kind} is marked: $name`, (example) => {
-    const { ply, paysOff, shows } = example;
-    expect(found(kind, example)).toEqual([{ ply, paysOff, shows }]);
+    const { ply, paysOff, shows, falls } = example;
+    expect(found(kind, example)).toEqual([{ ply, paysOff, shows, falls }]);
   });
 
 const noMarks = (kind: Kind, cases: Pick<Case, 'name' | 'fen' | 'moves' | 'side'>[]) =>
@@ -260,6 +267,7 @@ marks('hangingPiece', [
     ply: 1,
     paysOff: 2,
     shows: 'a5f5 f5',
+    falls: 'f5',
   },
   {
     name: '33VbG, a rook for a knight',
@@ -269,6 +277,7 @@ marks('hangingPiece', [
     ply: 1,
     paysOff: 2,
     shows: 'e6 f4e6',
+    falls: 'e6',
   },
   {
     name: 'GNcNb, a queen for a bishop',
@@ -278,6 +287,7 @@ marks('hangingPiece', [
     ply: 1,
     paysOff: 2,
     shows: 'f3g2 g2',
+    falls: 'g2',
   },
   {
     name: '6VAJm, there is time to take back the other rook later',
@@ -287,6 +297,7 @@ marks('hangingPiece', [
     ply: 1,
     paysOff: 2,
     shows: 'e4f6 f6',
+    falls: 'f6',
   },
 ]);
 
@@ -344,6 +355,7 @@ marks('skewer', [
     ply: 2,
     paysOff: 4,
     shows: 'a1f1 f1',
+    falls: 'f1',
   },
   {
     name: 'WHz8z again, the line ends before the rook falls',
@@ -352,6 +364,7 @@ marks('skewer', [
     side: 'black',
     ply: 2,
     shows: 'a1f1 f1',
+    falls: 'f1',
   },
   {
     name: '44SOn, the rook behind the queen',
@@ -361,6 +374,7 @@ marks('skewer', [
     ply: 2,
     paysOff: 6,
     shows: 'e5h8 h8',
+    falls: 'h8',
   },
   {
     name: '0xP8W, the queen behind the king, from where a rook stood',
@@ -370,6 +384,7 @@ marks('skewer', [
     ply: 4,
     paysOff: 6,
     shows: 'e2e7 e7',
+    falls: 'e7',
   },
   {
     name: '0awu7, the rook behind the queen, which falls if she takes the bishop',
@@ -378,6 +393,7 @@ marks('skewer', [
     side: 'white',
     ply: 4,
     shows: 'd6f8 f8',
+    falls: 'f8',
   },
   {
     name: '10gQX, the solution ends before the rook falls',
@@ -386,6 +402,7 @@ marks('skewer', [
     side: 'black',
     ply: 4,
     shows: 'g1 g5g1',
+    falls: 'g1',
   },
 ]);
 
@@ -455,6 +472,7 @@ marks('discoveredAttack', [
     ply: 2,
     paysOff: 4,
     shows: 'd4 g7d4',
+    falls: 'd4',
   },
   {
     name: 'W5U35 again, the line ends before the queen falls',
@@ -463,6 +481,7 @@ marks('discoveredAttack', [
     side: 'black',
     ply: 2,
     shows: 'd4 g7d4',
+    falls: 'd4',
   },
   {
     name: 'QtFVj, the queen takes the knight on its way and falls',
@@ -472,6 +491,7 @@ marks('discoveredAttack', [
     ply: 2,
     paysOff: 4,
     shows: 'c3 e3c3',
+    falls: 'c3',
   },
   {
     name: '22VFG, the check keeps the queen from taking back',
@@ -481,6 +501,7 @@ marks('discoveredAttack', [
     ply: 2,
     paysOff: 2,
     shows: 'c2c8 d4',
+    falls: 'd4',
   },
   {
     name: 'iK1W0, the check gives the knight time to take the queen',
@@ -490,6 +511,7 @@ marks('discoveredAttack', [
     ply: 2,
     paysOff: 4,
     shows: 'd2 f1d2 f4h2',
+    falls: 'd2',
   },
   {
     name: '3buOQ, the rook can only step in between, and falls there',
@@ -498,6 +520,7 @@ marks('discoveredAttack', [
     side: 'white',
     ply: 4,
     shows: 'f4h2 g1g7 h2',
+    falls: 'h2',
   },
 ]);
 
@@ -597,6 +620,7 @@ marks('pin', [
     ply: 2,
     paysOff: 4,
     shows: 'e3 f4c1',
+    falls: 'e3',
   },
   {
     name: 'ZxytZ, the solution ends before the queen falls',
@@ -605,6 +629,7 @@ marks('pin', [
     side: 'black',
     ply: 2,
     shows: 'b4d2 c3',
+    falls: 'c3',
   },
   {
     name: '1LHzP, the line ends before the queen falls',
@@ -613,6 +638,7 @@ marks('pin', [
     side: 'black',
     ply: 2,
     shows: 'b1g1 c1',
+    falls: 'c1',
   },
   {
     name: '82D8G, the knight is covered, so a pawn attacks it too',
@@ -621,6 +647,7 @@ marks('pin', [
     side: 'white',
     ply: 4,
     shows: 'e1e8 e4',
+    falls: 'e4',
   },
   {
     name: 'A69xU, not again after the king has stepped out of check',
@@ -630,6 +657,7 @@ marks('pin', [
     ply: 4,
     paysOff: 8,
     shows: 'e1h1 g1',
+    falls: 'g1',
   },
   {
     name: 'd0Ytb, the knight steps off the line and gives check as well',
@@ -639,6 +667,7 @@ marks('pin', [
     ply: 2,
     paysOff: 6,
     shows: 'b2g7 f6',
+    falls: 'f6',
   },
   {
     name: 'FIBvI, where the pawn attacks the pinned knight',
@@ -648,6 +677,7 @@ marks('pin', [
     ply: 4,
     paysOff: 6,
     shows: 'g4g7 g6',
+    falls: 'g6',
   },
   {
     name: 'iUi38, the queen cannot take back',
@@ -657,6 +687,7 @@ marks('pin', [
     ply: 2,
     paysOff: 2,
     shows: 'b6g1 d4',
+    falls: 'c4',
   },
   {
     name: 'htH6b, the knight cannot take back',
@@ -666,6 +697,7 @@ marks('pin', [
     ply: 2,
     paysOff: 2,
     shows: 'a1g1 b1',
+    falls: 'a3',
   },
   {
     name: '3d53G, the queen can only move along the line',
@@ -674,6 +706,7 @@ marks('pin', [
     side: 'black',
     ply: 4,
     shows: 'd4 f4c4',
+    falls: 'd4',
   },
   {
     name: '4rTOv, the bishop that covers the pinned rook is gone',
@@ -683,6 +716,7 @@ marks('pin', [
     ply: 2,
     paysOff: 4,
     shows: 'b2b8 b4',
+    falls: 'b4',
   },
   {
     name: '1ccvS, a rook that gives itself up only puts it off',
@@ -691,6 +725,7 @@ marks('pin', [
     side: 'white',
     ply: 4,
     shows: 'd8g8 f8',
+    falls: 'f8',
   },
 ]);
 
@@ -748,6 +783,7 @@ marks('fork', [
     ply: 2,
     paysOff: 4,
     shows: 'b4 c2b4 c2e3',
+    falls: 'b4',
   },
   {
     name: 'jATUl, a queen attacks king and rook',
@@ -757,6 +793,7 @@ marks('fork', [
     ply: 2,
     paysOff: 4,
     shows: 'e3e1 e3g1 g1',
+    falls: 'g1',
   },
   {
     name: '2BqV8, of the three pieces it attacks it shows the one that falls',
@@ -766,6 +803,7 @@ marks('fork', [
     ply: 2,
     paysOff: 4,
     shows: 'e3f1 e3g2 g2',
+    falls: 'g2',
   },
   {
     name: 'y0Utw, a knight attacks king and queen',
@@ -775,6 +813,7 @@ marks('fork', [
     ply: 2,
     paysOff: 4,
     shows: 'e2g1 e2g3 g3',
+    falls: 'g3',
   },
   {
     name: 'y0Utw again, the line ends before the queen falls',
@@ -783,6 +822,7 @@ marks('fork', [
     side: 'black',
     ply: 2,
     shows: 'e2g1 e2g3 g3',
+    falls: 'g3',
   },
   {
     name: '0rA7w, the queen can still give check, and falls',
@@ -799,6 +839,7 @@ marks('fork', [
     side: 'white',
     ply: 4,
     shows: 'd5e4 d5g8 e4',
+    falls: 'e4',
   },
   {
     name: '4UEzl, a check in between helps neither the rook nor the knight',
@@ -808,6 +849,7 @@ marks('fork', [
     ply: 2,
     paysOff: 6,
     shows: 'f6 g7f6 g7h8',
+    falls: 'f6',
   },
   {
     name: 'okq8N, the bishop takes the pawn that attacks it, and falls',
@@ -817,6 +859,7 @@ marks('fork', [
     ply: 2,
     paysOff: 4,
     shows: 'e6 f5e6 f5g6',
+    falls: 'e6',
   },
   {
     name: '8gmGL, the rook takes the pawn that attacks, and falls',
@@ -834,6 +877,7 @@ marks('fork', [
     side: 'black',
     ply: 4,
     shows: 'b4 c2b4 c2e1',
+    falls: 'b4',
   },
   {
     name: '0TN5i, either the rook falls, or the queen that takes the knight',
@@ -851,6 +895,7 @@ marks('fork', [
     ply: 2,
     paysOff: 4,
     shows: 'c3a4 c3e2 e2',
+    falls: 'e2',
   },
 ]);
 

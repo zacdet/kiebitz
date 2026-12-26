@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import file from '../../content/puzzles/lichess.json?raw';
 import type { Line } from '../board/line';
 import { readPack } from '../exercise/puzzle';
-import { motifs, type Sentence } from './motifs';
+import { motifs } from './motifs';
 import { play } from './play.test-support';
 import { why } from './why';
 
@@ -31,23 +31,16 @@ function fallsAt(line: Line, square: Square): number | undefined {
   return to === square ? next.ply : fallsAt(next, from === square ? to : square);
 }
 
-test('the piece that a motif marks falls when it says so', () => {
-  // These have a circle around another piece, or around the square where a pawn becomes a queen.
-  const others: Sentence[] = [
-    'givesMate',
-    'giveMate',
-    'getsThrough',
-    'nobodyCanTakeBack',
-    'cannotTakeBack',
-  ];
+test('the piece that falls by a motif falls when it says so', () => {
   let fallen = 0;
   for (const { id, solution, player } of puzzles) {
-    for (const { ply, says, marks, paysOff } of motifs(solution, player)) {
-      const circle = marks.find((mark) => mark.kind === 'circle');
-      if (!circle || others.includes(says)) continue;
+    for (const { ply, says, falls, paysOff } of motifs(solution, player)) {
+      if (falls === undefined) continue;
+      // Where nobody can take back, it has just fallen when one can see why.
+      const from = paysOff === ply ? ply - 1 : ply;
       let line = solution;
-      while (line.ply < ply) line = line.forward();
-      expect(fallsAt(line, circle.square), `${id}, ${says}`).toBe(paysOff);
+      while (line.ply < from) line = line.forward();
+      expect(fallsAt(line, falls), `${id}, ${says}`).toBe(paysOff);
       if (paysOff !== undefined) fallen++;
     }
   }
