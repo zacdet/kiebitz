@@ -9,6 +9,11 @@ const mit = ['Permission is hereby granted, free of charge', 'DEALINGS IN THE SO
 
 /** What the app contains of others, who made it, and how their licence begins and ends. */
 const works = [
+  {
+    name: 'chess-position-analysis-results',
+    by: 'neilgd, Liwia Jarocka, Michalina Rudzińska, Margarita Voyska, Vlad Ghita, Fiddler, MIT',
+    text: ['Copyright (c) 2026 neilgd', ...mit],
+  },
   { name: '@lichess-org/chessground', by: 'Lichess, GPL-3.0-or-later', text: gpl3 },
   { name: 'Cburnett', by: 'Colin M.L. Burnett, GPL-2.0-or-later', text: gpl2 },
   { name: 'chessops', by: 'Niklas Fiekas, GPL-3.0-or-later', text: gpl3 },

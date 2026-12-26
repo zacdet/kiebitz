@@ -1,3 +1,4 @@
+import strategyLicense from '../../content/strategy/LICENSE?url';
 import type en from '../i18n/en/sources';
 import gpl2 from './GPL-2.0.txt?url';
 
@@ -39,6 +40,7 @@ export const sources: { title: Text; groups: { topic: Text; works: Work[] }[] }[
             by: 'neilgd, Liwia Jarocka, Michalina Rudzińska, Margarita Voyska, Vlad Ghita, Fiddler',
             url: 'https://github.com/neilgd/chess-position-analysis-results',
             license: 'MIT',
+            licenseFile: strategyLicense,
           },
         ],
       },
