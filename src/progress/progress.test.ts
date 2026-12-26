@@ -109,6 +109,30 @@ test('whatever is known here still counts when nothing can be read any more', as
   await expect(progress.results()).rejects.toThrow(blocked);
 });
 
+test('what is recorded here counts, whatever the storage refuses, and whenever', async () => {
+  const troubles = [[], ['read'], ['add'], ['read', 'add']] as const;
+  const courses = troubles.flatMap((a) =>
+    troubles.flatMap((b) => troubles.map((c) => [a, b, c] as const)),
+  );
+  for (const [first, second, asked] of courses) {
+    const course = JSON.stringify([first, second, asked]);
+    const storage = new BrowserStorage(course);
+    const progress = new Progress(storage, noDialogs);
+    const during = async <T>(trouble: (typeof troubles)[number], work: () => Promise<T>) => {
+      const refusals = trouble.map((access) =>
+        vi.spyOn(storage, access).mockRejectedValue(new Error(`No ${access}`)),
+      );
+      const done = await work();
+      for (const refusal of refusals) refusal.mockRestore();
+      return done;
+    };
+    await during(first, () => progress.record(solved, 1));
+    await during(second, () => progress.record(solved, 2));
+    const results = await during(asked, () => progress.resultsKeptOrNot());
+    expect(times(results), course).toEqual([1, 2]);
+  }
+});
+
 test('what only a newer version can read does not count, whether the rest can be kept or not', async () => {
   const storage = new BrowserStorage('newer');
   await storage.add([{ id: 'b1', version: 2, solved: 'twice' }] as unknown as Result[]);
