@@ -15,13 +15,20 @@ test('the start page stays within its limit of JavaScript', async ({ page }) => 
 });
 
 test('scripts that are loaded much later count as well', async ({ page }) => {
-  const inAMinute = (script: string) => `setTimeout(() => import('./${script}'), 60_000)`;
   const files: Record<string, { contentType: string; body: string }> = {
     'page.html': {
       contentType: 'text/html',
-      body: `<script type="module">${inAMinute('later.js')}</script>`,
+      // Two pauses in a row
+      body: `<script type="module">
+        setTimeout(() => setTimeout(() => import('./later.js'), 60_000), 60_000);
+      </script>`,
     },
-    'later.js': { contentType: 'text/javascript', body: inAMinute('much-later.js') },
+    'later.js': {
+      contentType: 'text/javascript',
+      // Something that happens again and again, but loads nothing at first
+      body: `let round = 0;
+        setInterval(() => ++round === 3 && import('./much-later.js'), 60_000);`,
+    },
     'much-later.js': {
       contentType: 'text/javascript',
       // Random bytes cannot be packed, only the base64 around them.
@@ -49,8 +56,8 @@ async function scriptsLoadedBy(page: Page, address: string): Promise<Script[]> {
   let known: number;
   do {
     known = scripts.length;
-    // For the page an hour goes by, and whatever it has put off is due. Loading takes real time.
-    await page.clock.fastForward('01:00:00');
+    // For the page ten minutes go by, with everything it does in them. Loading takes real time.
+    await page.clock.runFor('10:00');
     await page.waitForTimeout(1_000);
   } while (scripts.length > known);
   return Promise.all(scripts);
