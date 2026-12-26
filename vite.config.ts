@@ -18,6 +18,6 @@ export default defineConfig(({ mode }) => ({
     watch: { ignored: [resolve(import.meta.dirname, '.claude/**')] },
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['{src,content,scripts}/**/*.test.ts'],
   },
 }));
