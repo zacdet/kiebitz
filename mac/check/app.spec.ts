@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
 import { expect, folder, shipped, test } from './app';
 
 test('nobody at this Mac notices the check', async ({ mac }) => {
@@ -62,19 +63,27 @@ for (const [language, sayings, entries] of [
   });
 }
 
-test('the window opens where it was, and small markers of the page last as well', async ({
-  mac,
-}) => {
+test('the window opens where it was', async ({ mac }) => {
   const before = await mac.start();
-  const { frame } = await before.look();
   const other = '{{120, 140}, {640, 720}}';
-  expect(frame).not.toBe(other);
+  expect((await before.look()).frame).not.toBe(other);
   await before.move(other);
-  await before.evaluate(() => localStorage.setItem('freibauer.marker', 'still there'));
   await before.quit();
+  expect((await (await mac.start()).look()).frame).toBe(other);
+});
+
+test('a small marker of the page lasts, even if the player quits at once', async ({ mac }) => {
+  const before = await mac.start();
+  await before.evaluate(() => localStorage.setItem('freibauer.marker', 'still there'));
+  // While the Mac is busy, the process that writes it to the disk waits for its turn.
+  const { Networking } = before.processes();
+  process.kill(Networking, 'SIGSTOP');
+  const quit = before.quit();
+  await wait(300);
+  if (before.isOpen) process.kill(Networking, 'SIGCONT');
+  await quit;
 
   const after = await mac.start();
-  expect((await after.look()).frame).toBe(other);
   expect(await after.evaluate(() => localStorage.getItem('freibauer.marker'))).toBe('still there');
 });
 

@@ -63,11 +63,15 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     return false
   }
 
-  /// Gives the page time to write what it has. If it no longer answers, the player does not wait.
+  /// Gives the page time to write what it has. If it no longer answers, this ends anyway.
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    // The player does not have to wait for it.
+    sender.hide(nil)
     Task {
       _ = try? await page.callAsyncJavaScript(
         "await window.beforeQuit?.()", contentWorld: .page)
+      // WebKit takes half a second before it writes what is new in `localStorage`.
+      try? await Task.sleep(for: .seconds(1))
       sender.reply(toApplicationShouldTerminate: true)
     }
     Task {
