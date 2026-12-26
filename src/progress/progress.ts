@@ -69,9 +69,13 @@ export class Progress {
     });
   }
 
-  /** Reads everything, after it was written. What could not be written gets another chance. */
-  private async read(): Promise<unknown[]> {
+  /** Waits for everything that is being written. What could not be written gets another chance. */
+  async catchUp(): Promise<void> {
     await this.inTurn(() => this.write());
+  }
+
+  private async read(): Promise<unknown[]> {
+    await this.catchUp();
     return this.storage.read();
   }
 

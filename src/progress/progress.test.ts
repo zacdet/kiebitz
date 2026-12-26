@@ -107,6 +107,14 @@ test('whoever asks while a file is being read in gets its results as well', asyn
   expect(await Promise.all(answers)).toEqual([results, results]);
 });
 
+test('nobody has to wait while the player is still choosing a file', async () => {
+  const choose = () => new Promise<undefined>(() => {});
+  const progress = new Progress(new BrowserStorage('choosing'), { ...noDialogs, choose });
+  void progress.readIn();
+  await progress.record(solved, 1);
+  expect(times(await progress.results())).toEqual([1]);
+});
+
 test('if the results from a file cannot be written, later ones still are', async () => {
   const storage = new BrowserStorage('full for a file');
   const progress = new Progress(storage, { ...noDialogs, choose: async () => firstFile });

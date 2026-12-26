@@ -203,6 +203,30 @@ test('what could not be kept is kept with the next result, and the warning stays
   await shows(page, { today: 2, total: 2 });
 });
 
+test('whoever has left before a result turns out not to be kept sees it on coming back', async ({
+  page,
+}) => {
+  const board = await openPuzzle(page, 'twoMates');
+  await page.evaluate(() => {
+    // It takes a minute until the browser refuses.
+    IDBFactory.prototype.open = () => {
+      const request = { error: new DOMException('Out of order') } as IDBOpenDBRequest;
+      setTimeout(() => request.onerror?.(new Event('error')), 60_000);
+      return request;
+    };
+  });
+  await solveOn(page, board);
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await board.shows('7r/1pR2pb1/pP1k4/P2Pp1p1/4P1q1/4Q3/6Br/R5K1');
+  const warning = page.getByRole('alert');
+  await expect(warning).toBeHidden();
+  await expect(async () => {
+    await page.clock.fastForward('01:00');
+    await expect(warning).toHaveText('Not saved', { timeout: 100 });
+  }).toPass();
+});
+
 test('numbers that can no longer be read are not shown any more', async ({ page }) => {
   await solve(page);
   await page.goto('./');

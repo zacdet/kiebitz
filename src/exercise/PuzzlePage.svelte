@@ -17,6 +17,8 @@
   let current = $state(0);
   /** It outlasts the puzzle that caused it, so it has no place in `PuzzleBoard`. */
   let notKept = $state(progress.notKept);
+  // The last result may still be being written.
+  void progress.catchUp().then(() => (notKept = progress.notKept));
 
   /** Nobody waits for this. The player goes on while it is written. */
   async function record(puzzle: Puzzle, result: Pick<Result, 'solved' | 'duration'>) {
