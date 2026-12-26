@@ -95,36 +95,54 @@ test('letters and signs of every kind stay what they are', async () => {
   expect(await storage.read()).toEqual([written, second]);
 });
 
-test('what was read once is not read again', async () => {
+test('what was read once is not read again, but for its end', async () => {
+  const [first, second, third] = JSON.parse(firstFile).results;
+  const mac = new Mac();
+  const storage = mac.storage();
+  await storage.add([first]);
+  await storage.add([second]);
+  await storage.read();
+  await storage.add([third]);
+  mac.handedOut = '';
+  expect(await storage.read()).toEqual([first, second, third]);
+  expect(await storage.read()).toEqual([first, second, third]);
+  expect(mac.handedOut).toContain(third.id);
+  expect(mac.handedOut).not.toContain(first.id);
+});
+
+for (const [size, count] of [
+  ['shorter', 2],
+  ['longer', 1],
+] as const) {
+  test(`if a ${size} file replaces the one of the open app, all of it counts`, async () => {
+    const [next, ...results] = JSON.parse(firstFile).results;
+    const [before, after] = [results.slice(0, count), results.slice(count)];
+    const mac = new Mac();
+    const [storage, other] = [mac.storage(), mac.storage('other')];
+    const device = await storage.device();
+    for (const result of before) await storage.add([result]);
+    expect(await storage.read()).toEqual(before);
+    await other.device();
+    for (const result of after) await other.add([result]);
+    mac.files.set('progress.jsonl', mac.files.get('other.jsonl')!);
+
+    expect(await storage.read()).toEqual(after);
+    expect(await storage.device()).not.toBe(device);
+    await storage.add([next]);
+    expect(await storage.read()).toEqual([...after, next]);
+  });
+}
+
+test('if somebody deletes the file while the app is open, it starts anew', async () => {
   const [first, second] = JSON.parse(firstFile).results;
   const mac = new Mac();
   const storage = mac.storage();
   await storage.add([first]);
-  await storage.read();
-  await storage.add([second]);
-  mac.handedOut = '';
-  expect(await storage.read()).toEqual([first, second]);
-  expect(await storage.read()).toEqual([first, second]);
-  expect(mac.handedOut).toContain(second.id);
-  expect(mac.handedOut).not.toContain(first.id);
-});
-
-test('if somebody replaces the file while the app is open, the new one counts', async () => {
-  const [first, second, third, next] = JSON.parse(firstFile).results;
-  const mac = new Mac();
-  const storage = mac.storage();
-  await storage.add([first, second]);
-  const device = await storage.device();
-  const other = mac.storage('other');
-  await other.add([third]);
-  mac.files.set('progress.jsonl', mac.files.get('other.jsonl')!);
-  expect(await storage.read()).toEqual([third]);
-  expect(await storage.device()).not.toBe(device);
-  await storage.add([next]);
-  expect(await storage.read()).toEqual([third, next]);
-
+  expect(await storage.read()).toEqual([first]);
   mac.files.delete('progress.jsonl');
   expect(await storage.read()).toEqual([]);
+  await storage.add([second]);
+  expect(await storage.read()).toEqual([second]);
 });
 
 const solved: NewResult = {

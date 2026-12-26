@@ -10,10 +10,7 @@ import type { ProgressStorage } from './storage';
  */
 export class MacStorage implements ProgressStorage {
   private readonly file: string;
-  /** What was read so far, up to this position. */
-  private position = 0;
-  private id: string | undefined;
-  private readonly results = new Map<string, unknown>();
+  private contents = new Contents();
 
   constructor(
     private readonly shell: Shell,
@@ -23,19 +20,19 @@ export class MacStorage implements ProgressStorage {
   }
 
   async device(): Promise<string> {
-    await this.readOn();
-    if (!this.id) {
+    let { device } = await this.readOn();
+    if (!device) {
       await this.append({ device: newId() });
       // Another window may have been faster.
-      await this.readOn();
+      ({ device } = await this.readOn());
     }
-    if (!this.id) throw new Error('This device cannot keep its id');
-    return this.id;
+    if (!device) throw new Error('This device cannot keep its id');
+    return device;
   }
 
   async read(): Promise<unknown[]> {
-    await this.readOn();
-    return [...this.results.values()];
+    const { results } = await this.readOn();
+    return [...results.values()];
   }
 
   async add(results: readonly Result[]): Promise<void> {
@@ -51,31 +48,50 @@ export class MacStorage implements ProgressStorage {
   }
 
   /** Reads what was added since the last time, in this window or in another one. */
-  private async readOn(): Promise<void> {
-    const from = this.position;
-    const text = await this.shell.read(this.file, from);
-    if (text === undefined) {
-      // This is no longer the same file, for example because the player has replaced it.
-      this.position = 0;
-      this.id = undefined;
-      this.results.clear();
-      return this.readOn();
-    }
-    for (const line of text.split('\n')) this.take(line);
-    // What comes after the last line break may still be in the middle of being written.
-    this.position = Math.max(this.position, from + text.lastIndexOf('\n') + 1);
+  private async readOn(): Promise<Contents> {
+    const { contents } = this;
+    const { end, lastPart } = contents;
+    const text = await this.shell.read(this.file, end - lastPart.length);
+    // Otherwise it is another file by now, for example because the player has replaced it.
+    if (!text?.startsWith(lastPart)) return this.readAll();
+    contents.take(text, end - lastPart.length);
+    return contents;
   }
 
-  private take(line: string): void {
-    const entry = parse(line);
-    if (Array.isArray(entry)) {
-      for (const result of entry.filter(isRecord)) {
-        const { id } = result;
-        if (typeof id === 'string' && !this.results.has(id)) this.results.set(id, result);
-      }
-    } else if (isRecord(entry) && typeof entry.device === 'string') {
-      this.id ??= entry.device;
+  private async readAll(): Promise<Contents> {
+    const contents = new Contents();
+    contents.take((await this.shell.read(this.file, 0)) ?? '', 0);
+    // Not before it is complete, because somebody else may be reading on meanwhile.
+    this.contents = contents;
+    return contents;
+  }
+}
+
+/** What is in the file, as far as it was read. */
+class Contents {
+  /** Up to here, every line is complete. */
+  end = 0;
+  /** What is right before the end. There are ids and times in it, so no other file has the same. */
+  lastPart = '';
+  device: string | undefined;
+  readonly results = new Map<string, unknown>();
+
+  /** Takes in what is in the file from a position on. */
+  take(text: string, from: number): void {
+    for (const line of text.split('\n')) {
+      const entry = parse(line);
+      if (Array.isArray(entry)) entry.filter(isRecord).forEach((result) => this.keep(result));
+      else if (isRecord(entry) && typeof entry.device === 'string') this.device ??= entry.device;
     }
+    // What comes after the last line break may still be in the middle of being written.
+    const complete = text.slice(0, text.lastIndexOf('\n') + 1);
+    this.end = from + complete.length;
+    this.lastPart = complete.slice(-100);
+  }
+
+  private keep(result: Record<string, unknown>): void {
+    const { id } = result;
+    if (typeof id === 'string' && !this.results.has(id)) this.results.set(id, result);
   }
 }
 
