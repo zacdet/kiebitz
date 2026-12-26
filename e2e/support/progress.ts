@@ -45,11 +45,16 @@ export function keepStorageBusy(): Promise<{ release: () => void }> {
   });
 }
 
-/** Runs in the page: from now on there is no room for anything new. The rest can still be read. */
-export function fillStorage(): void {
+/**
+ * Runs in the page: there is no room for anything new until somebody makes some. The rest can still
+ * be read.
+ */
+export function fillStorage(): { makeRoom: () => void } {
+  const { add } = IDBObjectStore.prototype;
   IDBObjectStore.prototype.add = () => {
     throw new DOMException('The storage is full', 'QuotaExceededError');
   };
+  return { makeRoom: () => (IDBObjectStore.prototype.add = add) };
 }
 
 /** Runs in the page: from now on, the browser refuses to keep or to read anything. */

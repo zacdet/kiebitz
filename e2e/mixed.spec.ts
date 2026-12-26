@@ -188,17 +188,50 @@ test('works without a place to keep results, and says so', async ({ page }) => {
   await shows(page, outcome);
 });
 
-test('where no room is left, the round still counts until the page is closed', async ({ page }) => {
+test('where no room is left, every round still counts until the page is closed', async ({
+  page,
+}) => {
   await page.goto('./#progress');
   await readIn(page, toFile(earlier));
   await expect(page.getByRole('status')).toHaveText('New results: 2');
-  await servePuzzles(page, { measured: 1, strategy: 0 });
+  const count = { measured: 1, strategy: 0 };
+  await servePuzzles(page, count);
   await page.goto('./#mixed');
-  await page.evaluate(fillStorage);
-  await answer(page, () => true);
+  const storage = await page.evaluateHandle(fillStorage);
+  const first = await answer(page, () => true);
   await page.getByRole('button', { name: 'Outcome' }).click();
   await shows(page, oneMore);
-  await expect(page.getByRole('alert')).toHaveText('Not saved');
+  const warning = page.getByRole('alert');
+  await expect(warning).toHaveText('Not saved');
+
+  // The next round goes on from there, not from what is kept.
+  count.measured = 2;
+  await page.getByRole('button', { name: 'Another round' }).click();
+  expect(await answer(page, () => true), 'a new puzzle comes first').not.toBe(first);
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  await answer(page, () => false);
+  await page.getByRole('button', { name: 'Outcome' }).click();
+  const outcome = {
+    title: '1 of 2 solved',
+    Rating: '1585 ± 372 +63',
+    // It was solved the first time, and only that counts.
+    Tactics: '1790 ± 627',
+    Calculation: '1421 ± 450 +240',
+    Endgame: '–',
+    'Strategy (its own scale)': '–',
+  };
+  await shows(page, outcome);
+  await expect(warning).toHaveText('Not saved');
+
+  // As soon as there is room, all of it is kept, and that changes nothing.
+  await storage.evaluate(({ makeRoom }) => makeRoom());
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await expect(page.getByRole('link', { name: 'Mixed round' })).toBeVisible();
+  await page.goBack();
+  await shows(page, outcome);
+  await expect(warning).toBeHidden();
+  await page.reload();
+  await shows(page, outcome);
 });
 
 test('an empty board holds the place while the puzzles are loading', async ({ page }) => {
