@@ -6,7 +6,8 @@
  * - A version counts once every one of its files is here. Until then the one before goes on.
  * - From then on, whoever opens the website gets the new version. A page that is open is left
  *   alone and still finds the files of its own version, because their names change with what is in
- *   them. Only the few whose names never change, such as `licenses.json`, are always the new ones.
+ *   them. Only the few whose names never change, such as `licenses.json`, are always those of the
+ *   version that counts.
  * - On every visit the browser asks the server for this script, whatever the script does, and starts
  *   a changed one at once. So once a mistake is corrected, it lasts for one more visit at most.
  */

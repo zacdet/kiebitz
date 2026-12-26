@@ -11,8 +11,9 @@ on:
 permissions:
   contents: read
 
-# One after the other, so that an older version never replaces a newer one. By default only the last
-# one would wait, and the commits in between would never be checked.
+# One after the other, so that the newest version is the last to go online. Only if two merges are
+# seconds apart, GitHub may mix them up. By default only the last one would wait, and the commits in
+# between would never be checked.
 concurrency:
   group: deploy-${{ github.ref }}
   queue: max

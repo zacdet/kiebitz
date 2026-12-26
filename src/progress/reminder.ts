@@ -1,7 +1,7 @@
-const WEEK = 7 * 24 * 60 * 60 * 1000;
+import { isWithinWeek, startWeek } from './week';
 
 /** When the player last thought of saving: because of a reminder, or without one. */
-const KEY = 'freibauer.saving';
+const SAVING = 'freibauer.saving';
 
 /**
  * What to remind the player of now, if anything: to `save` progress, because the browser may delete
@@ -10,7 +10,7 @@ const KEY = 'freibauer.saving';
  */
 export async function takeReminder(hasProgress: boolean): Promise<'save' | 'readIn' | undefined> {
   if (!hasProgress) return inDock() ? 'readIn' : undefined;
-  if (Date.now() - Number(localStorage.getItem(KEY)) < WEEK) return undefined;
+  if (isWithinWeek(SAVING)) return undefined;
   if (await isLasting()) return undefined;
   remindInAWeek();
   return 'save';
@@ -18,11 +18,7 @@ export async function takeReminder(hasProgress: boolean): Promise<'save' | 'read
 
 /** The player knows about saving for now. */
 export function remindInAWeek(): void {
-  try {
-    localStorage.setItem(KEY, String(Date.now()));
-  } catch {
-    // Without room for that, the next reminder comes sooner.
-  }
+  startWeek(SAVING);
 }
 
 /** Safari gives the website a storage of its own there, apart from the one in the browser. */

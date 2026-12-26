@@ -269,6 +269,7 @@ test('what other websites keep under the same address stays as it is', async ({ 
   });
   expect(kept).toEqual({
     other: 'theirs',
+    'freibauer.asked': expect.any(String),
     'freibauer.saving': expect.any(String),
     theirs: ['theirs'],
     databases: ['freibauer', 'other'],

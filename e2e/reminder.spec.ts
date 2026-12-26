@@ -62,24 +62,37 @@ test('with lasting storage, it does not', async ({ page }) => {
   await backToStart(page, 4);
   await expect.poll(() => asked(page)).toBe(1);
   await expect(reminder(page)).toBeHidden();
+  await page.reload();
+  await showsOnStart(page, 4);
+  await expect(reminder(page)).toBeHidden();
 });
 
-test('the browser is asked for it with the first result, and only once', async ({ page }) => {
+test('the browser is asked for it with the first result, and once a week at most', async ({
+  page,
+}) => {
   await lastingStorage(page, false);
+  await page.clock.install();
   await page.goto('./#puzzle');
   await solveOwnPuzzle(page);
   await expect.poll(() => asked(page)).toBe(1);
-  await page.getByRole('button', { name: 'Next puzzle' }).click();
+
+  // Some browsers pass the question on to the player, who should not have to answer all the time.
+  await page.reload();
   await solveOwnPuzzle(page);
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await expect(page.getByText('Solved today: 2')).toBeVisible();
-  await expect(reminder(page)).toBeVisible();
-  expect(await asked(page)).toBe(1);
+  expect(await asked(page)).toBe(0);
+  await page.clock.fastForward(8 * DAY);
+  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await solveOwnPuzzle(page);
+  await expect.poll(() => asked(page)).toBe(1);
 });
 
 test('without progress, there is nothing to remind of and nothing to ask for', async ({ page }) => {
   await lastingStorage(page, false);
-  await page.goto('./#progress');
+  // Looking at a puzzle is not a result yet.
+  await page.goto('./#puzzle');
+  await expect(page.getByRole('status')).toContainText('Find the best move');
   await backToStart(page, 0);
   await expect(reminder(page)).toBeHidden();
   await expect(offer(page)).toBeHidden();
@@ -147,14 +160,15 @@ async function lastingStorage(page: Page, answer: boolean): Promise<void> {
     window.asked = 0;
     StorageManager.prototype.persist = async () => {
       window.asked++;
+      if (answer) sessionStorage.setItem('lasting', 'yes');
       return answer;
     };
-    // Without being asked, it promises nothing.
-    StorageManager.prototype.persisted = async () => window.asked > 0 && answer;
+    // Without being asked, it promises nothing. Its promise outlasts the page.
+    StorageManager.prototype.persisted = async () => sessionStorage.getItem('lasting') === 'yes';
   }, answer);
 }
 
-/** How often the page has asked for that. */
+/** How often the page has asked for that since it was loaded. */
 const asked = (page: Page) =>
   page.evaluate(() => (globalThis as unknown as { asked: number }).asked);
 
