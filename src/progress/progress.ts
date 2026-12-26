@@ -13,7 +13,10 @@ export class Progress {
    * one that works could forget what the other could not write.
    */
   private lastWrite: Promise<unknown> = Promise.resolve();
-  /** Everything that was read so far. It never changes, so nobody has to read it again. */
+  /**
+   * Everything that is kept as far as this window knows: what it has read, and what it has written.
+   * It never changes, so nobody has to read it again, and it still counts if nobody can.
+   */
   private readonly entries = new Map<string, Entry>();
 
   constructor(
@@ -101,7 +104,9 @@ export class Progress {
     if (all.length === 0) return;
     try {
       const device = await this.storage.device();
-      await this.storage.add(all.map((result) => ({ ...result, device })));
+      const written = all.map((result) => ({ ...result, device }));
+      await this.storage.add(written);
+      for (const result of written) this.entries.set(result.id, result);
       this.unwritten = [];
     } catch {
       this.unwritten = all;

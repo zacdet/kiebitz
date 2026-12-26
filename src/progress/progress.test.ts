@@ -92,17 +92,20 @@ test('what cannot be kept still counts until the app starts again', async () => 
   expect(times(await progress.results())).toEqual([1, 3]);
 });
 
-test('whatever was read before still counts when nothing can be read any more', async () => {
+test('whatever is known here still counts when nothing can be read any more', async () => {
   const storage = new BrowserStorage('lost its place');
+  const otherWindow = new Progress(storage, noDialogs);
+  await otherWindow.record(solved, 1);
   const progress = new Progress(storage, noDialogs);
-  await progress.record(solved, 1);
   expect(times(await progress.resultsKeptOrNot())).toEqual([1]);
+  // One that is written but never read again, and one that cannot even be written
+  await progress.record(solved, 2);
   const blocked = new Error('The storage is blocked');
   for (const access of ['device', 'read', 'add'] as const) {
     vi.spyOn(storage, access).mockRejectedValue(blocked);
   }
-  await progress.record(solved, 2);
-  expect(times(await progress.resultsKeptOrNot())).toEqual([1, 2]);
+  await progress.record(solved, 3);
+  expect(times(await progress.resultsKeptOrNot())).toEqual([1, 2, 3]);
   await expect(progress.results()).rejects.toThrow(blocked);
 });
 
@@ -168,20 +171,18 @@ test('if the results from a file cannot be written, later ones still are', async
 test('if only a little is new, the rest is not read again', async () => {
   const storage = new BrowserStorage('once');
   const progress = new Progress(storage, noDialogs);
-  const read = vi.spyOn(IDBObjectStore.prototype, 'getAll');
-  const get = vi.spyOn(IDBObjectStore.prototype, 'get');
   await progress.record(solved, 1);
   await progress.record(solved, 2);
   expect(times(await progress.results())).toEqual([1, 2]);
+  const otherWindow = new Progress(storage, noDialogs);
+  await otherWindow.record(solved, 3);
 
-  read.mockClear();
-  get.mockClear();
-  await progress.record(solved, 3);
+  const read = vi.spyOn(IDBObjectStore.prototype, 'getAll');
+  const get = vi.spyOn(IDBObjectStore.prototype, 'get');
   expect(times(await progress.results())).toEqual([1, 2, 3]);
   expect(times(await progress.results())).toEqual([1, 2, 3]);
   expect(read).not.toHaveBeenCalled();
-  // The id of the device, and the one result that is new
-  expect(get).toHaveBeenCalledTimes(2);
+  expect(get).toHaveBeenCalledTimes(1);
 });
 
 test('if a lot is new, everything is read at once', async () => {

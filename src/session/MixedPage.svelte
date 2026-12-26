@@ -14,18 +14,24 @@
   /** What the round has led to, as soon as it is over. */
   let outcome = $state.raw(lastOutcome());
 
+  /** The round that is over, and how many results it had. */
+  type Over = { round: string; count: number };
+
   /**
    * The browser remembers for this page which round is over. So its outcome is still there when the
-   * page is loaded again. Without one, a new round begins, even if another was not finished.
+   * page is loaded again, unless some of its results could not be kept: without them, it would be
+   * wrong. If there is none, a new round begins, even if another was not finished.
    */
   async function lastOutcome() {
-    const id: string | undefined = history.state?.round;
-    return id === undefined ? undefined : outcomeOf(id, await progress.resultsKeptOrNot());
+    const over: Over | null = history.state;
+    if (!over) return undefined;
+    const outcome = outcomeOf(over.round, await progress.resultsKeptOrNot());
+    return outcome?.count === over.count ? outcome : undefined;
   }
 
   /** As soon as the round has an outcome, and not only when the player looks at it. */
-  function remember() {
-    history.replaceState({ round: round.occasion.round }, '');
+  function remember(count: number) {
+    history.replaceState({ round: round.occasion.round, count } satisfies Over, '');
   }
 
   function finish(results: NewResult[]) {

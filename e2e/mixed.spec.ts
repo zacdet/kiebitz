@@ -105,7 +105,7 @@ test('shows a change in strategy, even if nothing else was known before', async 
   await expect(page.getByRole('status')).toHaveText('New results: 2');
   await page.goto('./#mixed');
   // This is how the page remembers which round is over.
-  await page.evaluate(() => history.replaceState({ round: 'second' }, ''));
+  await page.evaluate(() => history.replaceState({ round: 'second', count: 1 }, ''));
   await page.reload();
   await shows(page, {
     title: '1 of 1 solved',
@@ -250,6 +250,32 @@ test('where no room is left, every round still counts until the app starts again
   await expect(warning).toBeHidden();
   await page.reload();
   await shows(page, outcome);
+});
+
+test('a storage that fails halfway through a round never leads to half an outcome', async ({
+  page,
+}) => {
+  await servePuzzles(page, { measured: 2, strategy: 0 });
+  await page.goto('./#mixed');
+  await answer(page, () => true);
+  await expect.poll(() => page.evaluate(countResults)).toBe(1);
+  await page.evaluate(blockStorage);
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Outcome' }).click();
+  await shows(page, {
+    title: '2 of 2 solved',
+    Rating: '1790 ± 627',
+    Tactics: '1712 ± 695',
+    Calculation: '1712 ± 695',
+    Endgame: '–',
+    'Strategy (its own scale)': '–',
+  });
+  await expect(page.getByRole('alert')).toHaveText('Not saved');
+
+  // Now the storage is back, but only the first result is in it.
+  await page.reload();
+  await expect(page.getByRole('banner')).toContainText('1 of 10');
 });
 
 test('an empty board holds the place while the puzzles are loading', async ({ page }) => {
