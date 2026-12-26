@@ -1,12 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
-import { ScreenBoard, START } from './support/board';
-
-async function openBoard(page: Page): Promise<ScreenBoard> {
-  await page.goto('./');
-  const board = new ScreenBoard(page);
-  await board.shows(START);
-  return board;
-}
+import { expect, test } from '@playwright/test';
+import { openBoard, START } from './support/board';
 
 test('opens with a board in the start position', async ({ page }) => {
   await openBoard(page);

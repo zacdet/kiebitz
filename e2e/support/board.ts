@@ -2,6 +2,16 @@ import { expect, type Page } from '@playwright/test';
 
 export const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 
+type Area = { x: number; y: number; width: number; height: number };
+
+/** Opens the board to try things out on. */
+export async function openBoard(page: Page): Promise<ScreenBoard> {
+  await page.goto('./');
+  const board = new ScreenBoard(page);
+  await board.shows(START);
+  return board;
+}
+
 /** The board as a player meets it: squares are places on the screen, pieces are where they are drawn. */
 export class ScreenBoard {
   /** The side the player sits on. The board does not tell; whoever flips it has to say so. */
@@ -19,18 +29,39 @@ export class ScreenBoard {
     for (const move of moves.split(' ')) await this.drag(move.slice(0, 2), move.slice(2));
   }
 
-  /** Moves a piece with the mouse button held down. */
-  async drag(from: string, to: string): Promise<void> {
+  /** Moves the mouse from square to square with a button held down. */
+  async drag(from: string, to: string, button: 'left' | 'right' = 'left'): Promise<void> {
     await this.moveMouseTo(from);
-    await this.page.mouse.down();
+    await this.page.mouse.down({ button });
     await this.moveMouseTo(to);
-    await this.page.mouse.up();
+    await this.page.mouse.up({ button });
     await this.nextFrame();
   }
 
-  /** Presses and releases the mouse button on one square after the other. */
-  async click(...squares: string[]): Promise<void> {
-    for (const square of squares) await this.drag(square, square);
+  async click(square: string, button: 'left' | 'right' = 'left'): Promise<void> {
+    await this.drag(square, square, button);
+  }
+
+  /** What is drawn on the board: a circle as "e4", an arrow as "g1f3". */
+  async drawings(): Promise<string[]> {
+    const shapes = await this.page
+      .locator('.cg-shapes')
+      .locator('circle, line')
+      .evaluateAll((all) =>
+        all.map((shape) => {
+          const toScreen = (shape as SVGGraphicsElement).getScreenCTM()!;
+          const ends = shape.matches('circle') ? [['cx', 'cy']] : [['x1', 'y1'], ['x2', 'y2']]; // prettier-ignore
+          return ends.map(
+            ([x, y]) =>
+            new DOMPoint(
+              Number(shape.getAttribute(x!)),
+              Number(shape.getAttribute(y!)),
+            ).matrixTransform(toScreen).toJSON() as { x: number; y: number }, // prettier-ignore
+          );
+        }),
+      );
+    const area = await this.area();
+    return shapes.map((ends) => ends.map((end) => this.squareAt(end, area)).join('')).sort();
   }
 
   /** The squares marked as possible, as the last move or as the king in check. */
@@ -38,25 +69,17 @@ export class ScreenBoard {
     await this.nextFrame();
     const middles = await this.page.locator(`cg-board square.${kind}:visible`).evaluateAll((all) =>
       all.map((mark) => {
-        const area = mark.parentElement!.getBoundingClientRect();
-        const box = mark.getBoundingClientRect();
-        return {
-          column: Math.round(((box.x - area.x) / area.width) * 8),
-          row: Math.round(((box.y - area.y) / area.height) * 8),
-        };
+        const { x, y, width, height } = mark.getBoundingClientRect();
+        return { x: x + width / 2, y: y + height / 2 };
       }),
     );
-    return middles
-      .map(({ column, row }) => {
-        if (this.bottom === 'black') [column, row] = [7 - column, 7 - row];
-        return String.fromCharCode('a'.charCodeAt(0) + column) + (8 - row);
-      })
-      .sort();
+    const area = await this.area();
+    return middles.map((middle) => this.squareAt(middle, area)).sort();
   }
 
   /** The middle of a square on the screen. */
   async point(square: string): Promise<{ x: number; y: number }> {
-    const area = (await this.page.locator('cg-board').boundingBox())!;
+    const area = await this.area();
     let column = square.charCodeAt(0) - 'a'.charCodeAt(0);
     let row = 8 - Number(square[1]);
     if (this.bottom === 'black') [column, row] = [7 - column, 7 - row];
@@ -64,6 +87,17 @@ export class ScreenBoard {
       x: area.x + ((column + 0.5) * area.width) / 8,
       y: area.y + ((row + 0.5) * area.height) / 8,
     };
+  }
+
+  private squareAt(point: { x: number; y: number }, area: Area): string {
+    let column = Math.floor(((point.x - area.x) / area.width) * 8);
+    let row = Math.floor(((point.y - area.y) / area.height) * 8);
+    if (this.bottom === 'black') [column, row] = [7 - column, 7 - row];
+    return String.fromCharCode('a'.charCodeAt(0) + column) + (8 - row);
+  }
+
+  private async area(): Promise<Area> {
+    return (await this.page.locator('cg-board').boundingBox())!;
   }
 
   private async moveMouseTo(square: string): Promise<void> {
