@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { firstFile } from '../src/progress/storage.checks';
 import { solveOwnPuzzle } from './support/own-puzzles';
-import { readIn, save } from './support/progress';
+import { lastingStorage, readIn, save } from './support/progress';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -142,46 +142,6 @@ test('put into the Dock, the website is an app of its own', async ({ page }) => 
     expect(await page.request.get(new URL(src, address).href)).toBeOK();
   }
 });
-
-for (const [width, height] of [
-  [360, 640],
-  [1280, 720],
-] as const) {
-  test.describe(`${width}×${height}`, () => {
-    test.use({ viewport: { width, height } });
-
-    test('there is room for the reminder', async ({ page }) => {
-      await lastingStorage(page, false);
-      await page.goto('./#progress');
-      await readIn(page, firstFile);
-      // German has the longer words.
-      await page.getByRole('button', { name: 'Deutsch' }).click();
-      await page.getByRole('link', { name: 'Freibauer' }).click();
-      const text = page.getByText('Dein Browser kann deinen Fortschritt löschen.');
-      await expect(text).toBeInViewport({ ratio: 1 });
-      const outside = await page.evaluate(() => {
-        const { scrollHeight, clientHeight } = document.documentElement;
-        return scrollHeight - clientHeight;
-      });
-      expect(outside).toBe(0);
-    });
-  });
-}
-
-/** From the next page on, the browser gives this answer when it is asked to keep things for good. */
-async function lastingStorage(page: Page, answer: boolean): Promise<void> {
-  await page.addInitScript((answer) => {
-    const window = globalThis as unknown as { asked: number };
-    window.asked = 0;
-    StorageManager.prototype.persist = async () => {
-      window.asked++;
-      if (answer) sessionStorage.setItem('lasting', 'yes');
-      return answer;
-    };
-    // Without being asked, it promises nothing. Its promise outlasts the page.
-    StorageManager.prototype.persisted = async () => sessionStorage.getItem('lasting') === 'yes';
-  }, answer);
-}
 
 /** How often the page has asked for that since it was loaded. */
 const asked = (page: Page) =>

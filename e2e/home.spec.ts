@@ -1,0 +1,77 @@
+import { expect, test, type Page } from '@playwright/test';
+import { firstFile } from '../src/progress/storage.checks';
+import { lastingStorage, readIn } from './support/progress';
+import { nothingOutside } from './support/window';
+
+// This is not about how the board looks, and WebKit takes much longer to draw a large one.
+test.use({ deviceScaleFactor: 1 });
+
+const links = (page: Page) => page.getByRole('navigation').getByRole('link');
+
+/** Opens the start page after so many puzzles were solved. */
+async function openHome(page: Page, solved: number, reminder: boolean): Promise<void> {
+  await lastingStorage(page, !reminder);
+  await page.goto('./#progress');
+  const file = JSON.parse(firstFile);
+  const results = Array.from({ length: solved }, (_, i) => ({
+    ...file.results[0],
+    id: `result-${i}`,
+    solved: true,
+  }));
+  await readIn(page, JSON.stringify({ ...file, results }));
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await expect(links(page).filter({ hasText: `In total: ${solved}` })).toBeVisible();
+  const text = page.getByText('Your browser may delete your progress.');
+  await expect(text).toBeVisible({ visible: reminder });
+}
+
+/** Checks that nobody has to scroll on the start page, in all kinds of low and narrow windows. */
+async function everythingFits(page: Page): Promise<void> {
+  for (const [width, height] of [
+    [1280, 720],
+    [1280, 660],
+    [1280, 600],
+    [480, 640],
+    [360, 640],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(() => nothingOutside(page), `${width} x ${height} pixels`).toPass({
+      timeout: 2_000,
+    });
+  }
+}
+
+for (const solved of [4, 1234]) {
+  for (const reminder of [false, true]) {
+    test(`everything fits after ${solved} puzzles, ${reminder ? 'with' : 'without'} a reminder`, async ({
+      page,
+    }) => {
+      await openHome(page, solved, reminder);
+      await everythingFits(page);
+      await page.getByRole('button', { name: 'Deutsch' }).click();
+      await everythingFits(page);
+    });
+  }
+}
+
+test('everything fits with two more links', async ({ page }) => {
+  await openHome(page, 1234, false);
+  await page.evaluate(() => {
+    const links = document.querySelector('nav')!;
+    links.append(...[...links.children].slice(-2).map((link) => link.cloneNode(true)));
+  });
+  await everythingFits(page);
+});
+
+test('the board is as large as with a puzzle where the links fit into one line', async ({
+  page,
+}) => {
+  const board = async () => (await page.locator('cg-board').boundingBox())!;
+  await openHome(page, 4, false);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect.poll(async () => (await board()).width).toBe(544);
+  const before = await board();
+  await links(page).filter({ hasText: 'Solve a puzzle' }).click();
+  await expect(page.getByRole('status')).toContainText('Find the best move');
+  expect(await board()).toEqual(before);
+});

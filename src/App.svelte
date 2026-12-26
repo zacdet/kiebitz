@@ -26,6 +26,23 @@
     document.documentElement.lang = language.current;
   });
 
+  /** How many pixels the start page needs above and below the board */
+  let around = $state(0);
+
+  /**
+   * Keeps an eye on that. Nobody can know it beforehand: how many lines the links and the reminder
+   * take depends on the window, the language and the numbers. The board is a square, so the rest is
+   * what makes the page higher than wide.
+   */
+  function measure(page: HTMLElement) {
+    const observer = new ResizeObserver(([size]) => {
+      const { width, height } = size!.contentRect;
+      around = Math.ceil(height - width);
+    });
+    observer.observe(page);
+    return () => observer.disconnect();
+  }
+
   function changePage() {
     address = location.hash;
     // Every page starts at its top, wherever the last one was.
@@ -35,7 +52,11 @@
 
 <svelte:window onhashchange={changePage} />
 
-<div class="page">
+<div
+  class="page"
+  style:--measured="{Page === Home ? around : 0}px"
+  {@attach Page === Home && measure}
+>
   <header>
     <h1>
       {#if Page === Home}
@@ -60,15 +81,11 @@
      the page scrolls before the board becomes too small to use. The second width leaves eight
      squares of whole pixels; older browsers cannot round and stay with the first. */
   .page {
-    --around: 11rem;
+    /* This is enough for a puzzle. */
+    --around: max(11rem, var(--measured));
     width: min(100% - 1rem, max(20rem, 100dvh - var(--around)), 48rem);
     width: round(down, min(100% - 1rem, max(20rem, 100dvh - var(--around)), 48rem), 8px);
     margin: auto;
-  }
-
-  /* The start page shows a reminder below everything else, in up to two lines. */
-  .page:has(:global(.reminder)) {
-    --around: 14.5rem;
   }
 
   header {

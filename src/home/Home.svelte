@@ -23,7 +23,7 @@
 {#if isWebsite && results}<Reminder hasProgress={results.length > 0} />{/if}
 
 <style>
-  /* One row, or two on a narrow screen */
+  /* One row, or more where they do not fit. App.svelte makes room for them. */
   nav {
     display: flex;
     flex-wrap: wrap;
