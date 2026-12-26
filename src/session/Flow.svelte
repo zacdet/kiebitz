@@ -20,7 +20,7 @@
 
   const recorder = new Recorder();
 
-  /** All results so far. Those of this round are here even if they cannot be kept. */
+  /** All results so far, even those that could not be kept. */
   let results: NewResult[] = [];
   let puzzles: Puzzle[] = [];
 
@@ -30,7 +30,7 @@
   let next = $state.raw<Step>();
 
   async function start() {
-    [results, puzzles] = await Promise.all([progress.results().catch(() => []), load()]);
+    [results, puzzles] = await Promise.all([progress.resultsKeptOrNot(), load()]);
     current = following(round, results, puzzles);
     if (!current) onover(results);
   }
@@ -48,10 +48,8 @@
       return;
     }
     // From now on, the page has to say the same whenever it is loaded again. So this waits until
-    // everything is written, and gets what another window has added meanwhile. Only if something
-    // could not be kept, it is nowhere but here.
-    const kept = await progress.results().catch(() => results);
-    onover(progress.notKept ? results : kept);
+    // everything is written, and gets what another window has added meanwhile.
+    onover(await progress.resultsKeptOrNot());
   }
 
   // The player may leave while the puzzles are still loading, and then this never happens.

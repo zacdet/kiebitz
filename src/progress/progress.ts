@@ -7,7 +7,7 @@ import type { Entry, ProgressStorage } from './storage';
 /** All results of a player. Every number the app shows is calculated from them. */
 export class Progress {
   /** Results that could not be written so far. */
-  private unwritten: Unwritten[] = [];
+  private unwritten: Recorded[] = [];
   /**
    * Everything is written one after the other, so the next one waits for this. If two overlapped,
    * one that works could forget what the other could not write.
@@ -26,10 +26,22 @@ export class Progress {
     return this.unwritten.length > 0;
   }
 
-  /** Every result this version can read, in the order in which they happened. */
+  /** Every result that is kept and that this version can read, in the order in which they happened. */
   async results(): Promise<Result[]> {
-    const results = (await this.read()).filter(isResult);
-    return results.sort((a, b) => a.time - b.time || (a.id < b.id ? -1 : 1));
+    return (await this.read()).filter(isResult).sort(inOrder);
+  }
+
+  /**
+   * The same together with the results that could not be kept, so that these count at least until
+   * the window is closed. Whoever shows what comes from them has to show `notKept` as well. This
+   * never fails: if nothing can be read, there still is what is known here.
+   */
+  async resultsKeptOrNot(): Promise<Recorded[]> {
+    await this.read().catch(() => {});
+    // One may be in both, if it was written and only the answer was lost.
+    const results = new Map(this.unwritten.map((result) => [result.id, result]));
+    for (const entry of this.entries.values()) if (isResult(entry)) results.set(entry.id, entry);
+    return [...results.values()].sort(inOrder);
   }
 
   /**
@@ -38,7 +50,7 @@ export class Progress {
    * is tried again with the next result or when somebody asks for the results.
    */
   async record(newResult: NewResult, time = Date.now()): Promise<void> {
-    const result: Unwritten = { ...newResult, version: formatVersion, id: newId(), time };
+    const result: Recorded = { ...newResult, version: formatVersion, id: newId(), time };
     // It would lie there for good, but never be counted or saved.
     if (!isResult({ ...result, device: 'any' })) {
       throw new Error(`This is not a result: ${JSON.stringify(result)}`);
@@ -84,7 +96,7 @@ export class Progress {
   }
 
   /** Writes results, together with those that could not be written so far. */
-  private async write(...results: Unwritten[]): Promise<void> {
+  private async write(...results: Recorded[]): Promise<void> {
     const all = [...this.unwritten, ...results];
     if (all.length === 0) return;
     try {
@@ -104,5 +116,10 @@ export class Progress {
   }
 }
 
-/** A result before it is written. The device comes last, because reading its id can fail as well. */
-type Unwritten = NewResult & Pick<Result, 'version' | 'id' | 'time'>;
+/**
+ * A result from the moment it is recorded. The device only comes when it is written, because
+ * reading its id can fail as well.
+ */
+export type Recorded = NewResult & Pick<Result, 'version' | 'id' | 'time'>;
+
+const inOrder = (a: Recorded, b: Recorded) => a.time - b.time || (a.id < b.id ? -1 : 1);

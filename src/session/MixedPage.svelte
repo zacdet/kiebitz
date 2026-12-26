@@ -20,7 +20,7 @@
    */
   async function lastOutcome() {
     const id: string | undefined = history.state?.round;
-    return id === undefined ? undefined : outcomeOf(id, await progress.results().catch(() => []));
+    return id === undefined ? undefined : outcomeOf(id, await progress.resultsKeptOrNot());
   }
 
   function finish(results: NewResult[]) {

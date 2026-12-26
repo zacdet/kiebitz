@@ -46,15 +46,18 @@ const positions = new Map(
   }),
 );
 
-/** The app gets to load the puzzles from above, or only the first of them, and a clock of its own. */
+/**
+ * The app gets to load the puzzles from above, or only the first of them, and a clock of its own.
+ * Whoever changes the count decides what it loads from then on.
+ */
 export async function servePuzzles(page: Page, count = { measured: 16, strategy: 4 }) {
   const source = { name: 'Test', url: 'https://example.org', license: 'CC0-1.0', sha256: '' };
-  const packs: Record<string, Pack> = {
-    lichess: { source, puzzles: measured.slice(0, count.measured) },
-    strategy: { source, area: 'strategy', puzzles: strategy.slice(0, count.strategy) },
+  const packs: Record<string, () => Pack> = {
+    lichess: () => ({ source, puzzles: measured.slice(0, count.measured) }),
+    strategy: () => ({ source, area: 'strategy', puzzles: strategy.slice(0, count.strategy) }),
   };
   for (const [name, pack] of Object.entries(packs)) {
-    await page.route(`**/${name}-*.json`, (route) => route.fulfill({ json: pack }));
+    await page.route(`**/${name}-*.json`, (route) => route.fulfill({ json: pack() }));
   }
   await page.clock.install();
 }

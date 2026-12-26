@@ -152,13 +152,40 @@ test('nothing of the round is missing after a restart, even if writing takes a w
 
 test('works without a place to keep results, and says so', async ({ page }) => {
   await page.addInitScript(blockStorage);
-  await servePuzzles(page, { measured: 1, strategy: 0 });
-  await page.goto('./#mixed');
-  await answer(page, () => true);
+  const count = { measured: 1, strategy: 0 };
+  await servePuzzles(page, count);
+  await page.goto('./');
+  await page.getByRole('link', { name: 'Mixed round' }).click();
+  const first = await answer(page, () => true);
   await page.getByRole('button', { name: 'Outcome' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 of 1 solved');
   await expect(page.getByRole('definition').first()).toHaveText('1712 ± 695');
   await expect(page.getByRole('alert')).toHaveText('Not saved');
+
+  // The next round goes on from there: new puzzles come first, and only then the old one again.
+  count.measured = 3;
+  await page.getByRole('button', { name: 'Another round' }).click();
+  const played: string[] = [];
+  for (const solved of [false, true, false]) {
+    played.push(await answer(page, () => solved));
+    await page.getByRole('button', { name: /Next puzzle|Outcome/ }).click();
+  }
+  expect(played.indexOf(first)).toBe(2);
+  const outcome = {
+    title: '1 of 3 solved',
+    Rating: '1522 ± 397 −190',
+    // It was solved the first time, and only that counts.
+    Tactics: '1712 ± 695',
+    Calculation: '1181 ± 642',
+    Endgame: '1712 ± 695',
+    'Strategy (its own scale)': '–',
+  };
+  await shows(page, outcome);
+  await expect(page.getByRole('alert')).toHaveText('Not saved');
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await expect(page.getByRole('link', { name: 'Mixed round' })).toBeVisible();
+  await page.goBack();
+  await shows(page, outcome);
 });
 
 test('where no room is left, the round still counts until the page is closed', async ({ page }) => {
