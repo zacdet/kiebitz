@@ -75,3 +75,13 @@ test('the board is as large as with a puzzle where the links fit into one line',
   await expect(page.getByRole('status')).toContainText('Find the best move');
   expect(await board()).toEqual(before);
 });
+
+test('a puzzle has the whole window, however much the start page needs', async ({ page }) => {
+  const width = async () => (await page.locator('cg-board').boundingBox())!.width;
+  await openHome(page, 1234, true);
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await expect.poll(width).toBeLessThan(400);
+  await links(page).filter({ hasText: 'Solve a puzzle' }).click();
+  await expect(page.getByRole('status')).toContainText('Find the best move');
+  expect(await width()).toBe(424);
+});
