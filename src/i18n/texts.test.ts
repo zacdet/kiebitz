@@ -6,21 +6,29 @@ const files = import.meta.glob<Record<string, string>>('./*/*.ts', {
   import: 'default',
 });
 
-/** Everything there is to read in a language, as "board.ts: flip". */
-function textsIn(language: string): string[] {
+/** Everything there is to read in a language, each under a name like "board.ts: flip". */
+function textsIn(language: string): { name: string; text: string }[] {
   return Object.entries(files)
     .filter(([path]) => path.startsWith(`./${language}/`))
     .flatMap(([path, texts]) =>
-      Object.keys(texts)
-        .filter((key) => texts[key]!.trim())
-        .map((key) => `${path.split('/').pop()}: ${key}`),
-    )
-    .sort();
+      Object.entries(texts).map(([key, text]) => ({
+        name: `${path.split('/').pop()}: ${key}`,
+        text,
+      })),
+    );
 }
 
 test('every text exists in every language', () => {
-  expect(textsIn('en')).toContain('board.ts: flip');
+  const names = (language: string) => textsIn(language).map(({ name }) => name);
+  expect(names('en')).toContain('board.ts: flip');
   for (const language of Object.keys(languages)) {
-    expect(textsIn(language), language).toEqual(textsIn('en'));
+    expect(names(language).sort(), language).toEqual(names('en').sort());
+  }
+});
+
+test('no text is empty', () => {
+  for (const language of Object.keys(languages)) {
+    const empty = textsIn(language).filter(({ text }) => !text.trim());
+    expect(empty, language).toEqual([]);
   }
 });
