@@ -11,12 +11,12 @@
   const load = () => loadPuzzles().then(fromEasyToHard);
 
   let loading = $state.raw(load());
-  let turn = $state(0);
+  let current = $state(0);
 </script>
 
 {#await loading then puzzles}
-  {#key turn}
-    <PuzzleBoard puzzle={puzzles[turn % puzzles.length]!} onnext={() => turn++} />
+  {#key current}
+    <PuzzleBoard puzzle={puzzles[current % puzzles.length]!} onnext={() => current++} />
   {/key}
 {:catch}
   <p role="alert">{t.notLoaded}</p>

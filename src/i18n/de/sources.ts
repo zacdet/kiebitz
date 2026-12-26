@@ -1,7 +1,7 @@
 export default {
   sources: 'Quellen',
   puzzles: 'Aufgaben',
-  chosen: 'Taktik, Rechnen, Endspiel',
+  threeAreas: 'Taktik, Rechnen, Endspiel',
   parts: 'Bausteine',
   board: 'Brett',
   pieces: 'Figuren',

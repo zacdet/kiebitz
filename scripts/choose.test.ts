@@ -11,7 +11,6 @@ const rows = pack.puzzles.map((puzzle) => ({
   deviation: 90,
   popularity: 90,
   plays: 1000,
-  openings: '',
 }));
 
 test('chooses the same puzzles whatever the order of the database', async () => {

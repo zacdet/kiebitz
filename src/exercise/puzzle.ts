@@ -1,9 +1,12 @@
 /** A single position with a known solution. */
 export interface Puzzle {
   id: string;
-  /** The position before the opponent's move. */
+  /** The position before the first of the moves. */
   fen: string;
-  /** The opponent's move, then the solution: the player and the opponent in turn, like "e2e4". */
+  /**
+   * The solution, both sides in turn, like "e2e4". It ends with a move of the player. Puzzles from
+   * Lichess begin with the opponent's move before it.
+   */
   moves: string[];
   rating: number;
   /** How far off the rating may be: its standard deviation, as Glicko-2 calculates it. */
@@ -39,8 +42,11 @@ export function readPack({ source, puzzles }: Pack): Puzzle[] {
   }));
 }
 
-/** The part of the game a puzzle belongs to. */
-export function area({ themes }: Pick<Puzzle, 'themes'>): 'tactics' | 'calculation' | 'endgame' {
+/** The areas that puzzles from Lichess can measure. */
+export const measuredAreas = ['tactics', 'calculation', 'endgame'] as const;
+
+/** The one of these areas that a puzzle belongs to. */
+export function area({ themes }: Pick<Puzzle, 'themes'>): (typeof measuredAreas)[number] {
   if (themes.includes('endgame')) return 'endgame';
   if (themes.includes('long') || themes.includes('veryLong')) return 'calculation';
   return 'tactics';

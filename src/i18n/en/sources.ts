@@ -1,7 +1,7 @@
 export default {
   sources: 'Sources',
   puzzles: 'Puzzles',
-  chosen: 'Tactics, calculation, endgame',
+  threeAreas: 'Tactics, calculation, endgame',
   parts: 'Building blocks',
   board: 'Board',
   pieces: 'Pieces',

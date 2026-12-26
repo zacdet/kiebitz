@@ -4,8 +4,8 @@ import { createHash, hash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
-import { area, type Pack } from '../src/exercise/puzzle.ts';
-import { areas, choose, steps } from './choose.ts';
+import { area, measuredAreas, type Pack } from '../src/exercise/puzzle.ts';
+import { choose, steps } from './choose.ts';
 import { databaseFile, readDatabase } from './lichess.ts';
 
 /** How many puzzles there are for each step of difficulty in each area. */
@@ -38,7 +38,7 @@ await writeFile(new URL('../content/puzzles/lichess.json', import.meta.url), tex
 
 console.table(
   Object.fromEntries(
-    areas.map((name) => {
+    measuredAreas.map((name) => {
       const ratings = puzzles
         .filter(({ themes }) => area({ themes: themes.split(' ') }) === name)
         .map(({ rating }) => rating);

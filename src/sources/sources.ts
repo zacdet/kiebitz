@@ -18,7 +18,7 @@ export const sources: { title: Text; groups: { topic: Text; works: Work[] }[] }[
     title: 'puzzles',
     groups: [
       {
-        topic: 'chosen',
+        topic: 'threeAreas',
         works: [
           {
             name: 'Lichess puzzle database',

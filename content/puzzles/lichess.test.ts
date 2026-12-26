@@ -63,9 +63,9 @@ test('no puzzle comes twice, not even under another id', () => {
 });
 
 test('there are tactics, long lines and endgames, from easy to hard', () => {
-  const hundreds = Array.from({ length: 10 }, (_, step) => 600 + 200 * step);
+  const steps = Array.from({ length: 10 }, (_, i) => 600 + 200 * i);
   for (const wanted of ['tactics', 'calculation', 'endgame']) {
-    for (const from of hundreds) {
+    for (const from of steps) {
       const found = puzzles.filter(
         (puzzle) => area(puzzle) === wanted && puzzle.rating >= from && puzzle.rating < from + 200,
       );
