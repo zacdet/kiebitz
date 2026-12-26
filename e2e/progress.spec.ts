@@ -42,7 +42,11 @@ test('every attempt is recorded once, with its puzzle and the time it took', asy
   await expect(status).toHaveText('Not solved');
   // It is over. What the player does now takes no more of their time.
   await page.clock.fastForward('10:00');
+  // Nor does the opponent, who takes ten minutes for the first move.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await page.getByRole('button', { name: 'Next puzzle' }).click();
+  await page.clock.fastForward('10:00');
+  await page.clock.resume();
   board.bottom = 'white';
   await board.shows('7k/1R6/5N2/p7/1p2P3/2p2K2/3q4/8');
   await page.clock.fastForward('05:00');
@@ -52,6 +56,7 @@ test('every attempt is recorded once, with its puzzle and the time it took', asy
   await page.goto('./#progress');
   await shows(page, { today: 1, total: 1 });
   const results: Result[] = JSON.parse((await save(page)).content).results;
+  for (const { duration } of results) expect(Number.isInteger(duration)).toBe(true);
   const inMinutes = results
     .sort((a, b) => a.time - b.time)
     .map((result) => ({ ...result, duration: Math.floor(result.duration / 60_000) }));
@@ -108,31 +113,96 @@ test('on a page that stays open, a new day begins by itself', async ({ page }) =
 
 test('a file that cannot be read in changes nothing and says why', async ({ page }) => {
   await page.goto('./#progress');
-  for (const [content, message] of [
-    ['{"app": "freibauer", "version": 1, "results": [', 'The file is damaged'],
-    ['{"app": "freibauer", "version": 2}', 'This file needs a newer version'],
+  const status = page.getByRole('status');
+  for (const [content, english, german] of [
+    [
+      '{"app": "freibauer", "version": 1, "results": [',
+      'The file is damaged',
+      'Die Datei ist beschädigt',
+    ],
+    [
+      '{"app": "freibauer", "version": 2}',
+      'This file needs a newer version',
+      'Diese Datei braucht eine neuere Version',
+    ],
   ] as const) {
     await readIn(page, content);
-    await expect(page.getByRole('status')).toContainText(message);
+    await expect(status).toContainText(english);
     await shows(page, { today: 0, total: 0 });
+    await page.getByRole('button', { name: 'Deutsch' }).click();
+    await expect(status).toContainText(german);
+    await page.getByRole('button', { name: 'English' }).click();
   }
 });
+
+test('whoever picks no file after all can go on', async ({ page }) => {
+  await page.goto('./#progress');
+  const dialog = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Read in a file' }).click();
+  await dialog;
+  // Playwright cannot close the dialog, so this says what the browser would say.
+  const input = page.locator('input[type=file]');
+  await input.dispatchEvent('cancel');
+  await expect(input).toHaveCount(0);
+  await expect(page.getByRole('status')).toBeEmpty();
+});
+
+for (const viewport of [
+  { width: 360, height: 640 },
+  { width: 1280, height: 720 },
+]) {
+  test.describe(`on a screen of ${viewport.width} x ${viewport.height} pixels`, () => {
+    test.use({ viewport });
+
+    test('where nothing can be kept, the player sees it beside the result', async ({ page }) => {
+      await page.addInitScript(blockStorage);
+      const board = await openPuzzle(page, 'fork', 'twoMates');
+      await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
+      const places = async () => [
+        await page.locator('cg-board').boundingBox(),
+        await page.getByRole('button', { name: /Flip board|Brett drehen/ }).boundingBox(),
+      ];
+      const before = await places();
+      await board.drag('f4', 'h5');
+
+      const warning = page.getByRole('alert');
+      for (const [text, otherLanguage] of [
+        ['Not saved', 'Deutsch'],
+        ['Nicht gespeichert', 'English'],
+      ] as const) {
+        await expect(warning).toHaveText(text);
+        await expect(warning).toBeInViewport({ ratio: 1 });
+        // Nothing has moved, and nobody had to scroll.
+        expect(await places()).toEqual(before);
+        await page.getByRole('button', { name: otherLanguage }).click();
+      }
+
+      await page.getByRole('button', { name: 'Next puzzle' }).click();
+      await expect(page.getByRole('status')).toHaveText('Find the best move for White');
+      await expect(warning).toBeHidden();
+    });
+  });
+}
 
 test('where nothing can be kept, the player can still solve puzzles', async ({ page }) => {
   const errors: Error[] = [];
   page.on('pageerror', (error) => errors.push(error));
-  await page.addInitScript(() => {
-    IDBFactory.prototype.open = () => {
-      throw new DOMException('The storage is blocked', 'SecurityError');
-    };
-  });
+  await page.addInitScript(blockStorage);
   await solve(page);
-  await expect(page.getByRole('alert')).toHaveText('Your progress cannot be saved here');
   await page.goto('./#progress');
   await shows(page, { today: '–', total: '–' });
   await page.getByRole('button', { name: 'Save as a file' }).click();
   await expect(page.getByRole('status')).toContainText('That did not work');
   expect(errors).toEqual([]);
+});
+
+test('numbers that can no longer be read are not shown any more', async ({ page }) => {
+  await solve(page);
+  await page.goto('./');
+  await shows(page, { today: 1, total: 1 });
+  await page.evaluate(blockStorage);
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await shows(page, { today: '–', total: '–' });
 });
 
 test('what other websites keep under the same address stays as it is', async ({ page }) => {
@@ -163,6 +233,13 @@ test('what other websites keep under the same address stays as it is', async ({ 
   });
   expect(kept).toEqual({ other: 'theirs', theirs: ['theirs'], databases: ['freibauer', 'other'] });
 });
+
+/** Runs in the page: from now on, the browser refuses to keep or to read anything. */
+function blockStorage(): void {
+  IDBFactory.prototype.open = () => {
+    throw new DOMException('The storage is blocked', 'SecurityError');
+  };
+}
 
 /** Opens a puzzle and solves it. */
 async function solve(page: Page): Promise<void> {

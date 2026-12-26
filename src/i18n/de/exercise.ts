@@ -6,5 +6,5 @@ export default {
   next: 'Nächste Aufgabe',
   notLoaded: 'Die Aufgaben lassen sich nicht laden',
   retry: 'Noch einmal versuchen',
-  notKept: 'Dein Fortschritt lässt sich hier nicht speichern',
+  notKept: 'Nicht gespeichert',
 };

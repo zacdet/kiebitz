@@ -14,7 +14,8 @@
   interface Props {
     /** It never changes: another puzzle needs another board. */
     puzzle: Puzzle;
-    onresult: (result: Pick<Result, 'solved' | 'duration'>) => void;
+    /** Keeps the result. If that fails, the player is told. */
+    onresult: (result: Pick<Result, 'solved' | 'duration'>) => Promise<void>;
     onnext: () => void;
   }
 
@@ -50,6 +51,7 @@
 
   /** When it became the player's turn for the first time. */
   let begin: number | undefined;
+  let notKept = $state(false);
 
   $effect(() => {
     if (attempt.phase === 'player') begin ??= performance.now();
@@ -59,7 +61,9 @@
     const { solved } = attempt;
     attempt = attempt.play(move);
     if (solved === undefined && attempt.solved !== undefined) {
-      onresult({ solved: attempt.solved, duration: Math.round(performance.now() - begin!) });
+      const duration = Math.round(performance.now() - begin!);
+      // The player goes on meanwhile.
+      onresult({ solved: attempt.solved, duration }).catch(() => (notKept = true));
     }
   }
 
@@ -82,9 +86,14 @@
   />
 </div>
 <div class="message">
-  <p role="status" class={{ right: attempt.solved === true, wrong: attempt.solved === false }}>
-    {message}
-  </p>
+  <div>
+    <p role="status" class={{ right: attempt.solved === true, wrong: attempt.solved === false }}>
+      {message}
+    </p>
+    {#if notKept}
+      <p role="alert">{t.notKept}</p>
+    {/if}
+  </div>
   {#if attempt.solved !== undefined}
     <button class="primary" onclick={onnext}>{t.next}</button>
   {/if}
@@ -97,7 +106,7 @@
 </div>
 
 <style>
-  /* So high that nothing moves when the button appears. */
+  /* So high that nothing moves when the button and a second line of text appear. */
   .message {
     display: flex;
     align-items: center;
@@ -119,6 +128,10 @@
 
   .wrong::before {
     content: '✗ ';
+    color: var(--wrong);
+  }
+
+  [role='alert'] {
     color: var(--wrong);
   }
 

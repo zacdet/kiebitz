@@ -15,21 +15,14 @@
 
   let loading = $state.raw(load());
   let current = $state(0);
-  let notKept = $state(false);
 
-  /** Nobody waits for this. The player goes on while it is written. */
-  async function record(puzzle: Puzzle, result: Pick<Result, 'solved' | 'duration'>) {
+  function record(puzzle: Puzzle, result: Pick<Result, 'solved' | 'duration'>): Promise<void> {
     const { id, rating, deviation } = puzzle;
-    try {
-      await progress.record({
-        kind: 'free',
-        puzzle: { id, rating, deviation, area: area(puzzle) },
-        ...result,
-      });
-      notKept = false;
-    } catch {
-      notKept = true;
-    }
+    return progress.record({
+      kind: 'free',
+      puzzle: { id, rating, deviation, area: area(puzzle) },
+      ...result,
+    });
   }
 </script>
 
@@ -42,6 +35,3 @@
   <p role="alert">{t.notLoaded}</p>
   <button class="primary" onclick={() => (loading = load())}>{t.retry}</button>
 {/await}
-{#if notKept}
-  <p role="alert">{t.notKept}</p>
-{/if}
