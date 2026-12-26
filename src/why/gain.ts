@@ -1,26 +1,21 @@
 import { SquareSet } from 'chessops/squareSet';
 import type { Color } from 'chessops/types';
 import type { Line } from '../board/line';
-import { balance, enough, exchange } from './material';
+import { balance, ENOUGH, exchange, kept } from './material';
 
 /** What a solution brings. How much material it is, the app does not say. */
 export type Gain = 'mate' | 'newQueen' | 'material' | 'advantage';
 
 /** What the rest of a line brings to a side, from the point on the board to its end. */
 export function gain(line: Line, side: Color): Gain {
-  const { position } = line.last();
+  const { position, lastMove } = line.last();
   if (position.isCheckmate() && position.turn !== side) return 'mate';
   if (hasNewQueen(line, side)) return 'newQueen';
+  if (!lastMove) return 'advantage';
   // Taking back what the opponent has just taken is no gain.
-  const start = line.position.turn === side ? line : line.forward();
-  const before = Math.max(...[start, start.back()].map((at) => balance(at.position, side)));
-  return settled(line.last(), side) - before >= enough ? 'material' : 'advantage';
-}
-
-/** The balance at a point in a line, once both sides have finished taking on the last square. */
-function settled({ position, lastMove }: Line, side: Color): number {
-  const rest = lastMove ? exchange(position, lastMove.to) : 0;
-  return balance(position, side) + (position.turn === side ? rest : -rest);
+  const before = line.position.turn === side ? line.back() : line;
+  const won = kept(position, side, lastMove.to) - balance(before.position, side);
+  return won >= ENOUGH ? 'material' : 'advantage';
 }
 
 /** Whether a pawn of a side becomes a queen and is still on the board at the end. */

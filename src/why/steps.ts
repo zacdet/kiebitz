@@ -38,7 +38,10 @@ function step(before: Chess, move: NormalMove, after: Chess): Step {
   };
 }
 
-/** Every legal move, or only those that take something. A pawn on the last rank becomes a queen. */
+/**
+ * Every legal move, or only those that take something, except en passant. A pawn on the last rank
+ * becomes a queen.
+ */
 export function choices(position: Chess, only: 'all' | 'captures' = 'all'): Step[] {
   const { board, turn } = position;
   const context = position.ctx();

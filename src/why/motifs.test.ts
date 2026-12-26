@@ -2,7 +2,7 @@ import type { Color, SquareName } from 'chessops/types';
 import { makeSquare } from 'chessops/util';
 import { expect, test } from 'vitest';
 import type { Mark } from '../board/marks';
-import { motifs } from './motifs';
+import { motifs, type Kind } from './motifs';
 import { play } from './play.test-support';
 
 interface Case {
@@ -23,18 +23,18 @@ const shown = (mark: Mark): string =>
     : (makeSquare(mark.square) satisfies SquareName);
 
 /** What the app shows for a kind of motif: the point in the line, the arrows and the circles. */
-const found = (kind: string, { fen, moves, side }: Pick<Case, 'fen' | 'moves' | 'side'>) =>
+const found = (kind: Kind, { fen, moves, side }: Pick<Case, 'fen' | 'moves' | 'side'>) =>
   motifs(play(fen, moves).first(), side)
     .filter((motif) => motif.kind === kind)
     .map(({ ply, marks }) => ({ ply, shows: marks.map(shown).sort().join(' ') }));
 
-const marks = (kind: string, cases: Case[]) =>
+const marks = (kind: Kind, cases: Case[]) =>
   test.each(cases)(`${kind} is marked: $name`, (example) => {
     const { ply, shows } = example;
     expect(found(kind, example)).toEqual([{ ply, shows }]);
   });
 
-const noMarks = (kind: string, cases: Pick<Case, 'name' | 'fen' | 'moves' | 'side'>[]) =>
+const noMarks = (kind: Kind, cases: Pick<Case, 'name' | 'fen' | 'moves' | 'side'>[]) =>
   test.each(cases)(`${kind} is not marked: $name`, (example) => {
     expect(found(kind, example)).toEqual([]);
   });
@@ -261,6 +261,14 @@ marks('skewer', [
     shows: 'a1f1 f1',
   },
   {
+    name: 'WHz8z again, the line ends before the rook falls',
+    fen: '8/8/5P2/1p6/1P6/2P1k3/r7/4KR2 w - - 3 43',
+    moves: 'e1d1 a2a1 d1c2',
+    side: 'black',
+    ply: 2,
+    shows: 'a1f1 f1',
+  },
+  {
     name: '44SOn, the rook behind the queen',
     fen: 'r2qk2r/p4p2/2p1p2p/3p2pQ/3P4/2P3B1/P1P2PPP/4RK2 b kq - 0 18',
     moves: 'd8f6 g3e5 f6g6 h5g6 f7g6 e5h8',
@@ -328,6 +336,14 @@ marks('discoveredAttack', [
     name: 'W5U35, the knight opens the way to the queen',
     fen: 'r2qk2r/ppp1ppb1/3p2pp/3Pn2P/2PnP3/5P2/PP2BP2/RNBQK2R w KQkq - 0 12',
     moves: 'd1d4 e5f3 e2f3 g7d4',
+    side: 'black',
+    ply: 2,
+    shows: 'd4 g7d4',
+  },
+  {
+    name: 'W5U35 again, the line ends before the queen falls',
+    fen: 'r2qk2r/ppp1ppb1/3p2pp/3Pn2P/2PnP3/5P2/PP2BP2/RNBQK2R w KQkq - 0 12',
+    moves: 'd1d4 e5f3 e2f3',
     side: 'black',
     ply: 2,
     shows: 'd4 g7d4',
@@ -453,6 +469,14 @@ marks('pin', [
     side: 'black',
     ply: 2,
     shows: 'b4d2 c3',
+  },
+  {
+    name: '1LHzP, the line ends before the queen falls',
+    fen: '6k1/1r3pp1/3Bb2p/p2p1q2/2p5/P1P4P/3RNPP1/3Q2K1 w - - 0 29',
+    moves: 'd1c1 b7b1 d2d1',
+    side: 'black',
+    ply: 2,
+    shows: 'b1g1 c1',
   },
   {
     name: '82D8G, the knight is covered, so a pawn attacks it too',
@@ -601,6 +625,14 @@ marks('fork', [
     shows: 'e2g1 e2g3 g3',
   },
   {
+    name: 'y0Utw again, the line ends before the queen falls',
+    fen: '4r3/2p3k1/p2ppqpp/Np6/2P1pn2/PP4QP/5PP1/3R1RK1 w - - 0 31',
+    moves: 'a5c6 f4e2 g1h2',
+    side: 'black',
+    ply: 2,
+    shows: 'e2g1 e2g3 g3',
+  },
+  {
     name: '0rA7w, the queen can still give check, and falls',
     fen: '3r2k1/p3ppbp/1p4p1/3Nq3/2P1n3/1Q2B2P/PP3PP1/5RK1 b - - 3 21',
     moves: 'e7e6 d5e7 g8f8 e7c6',
@@ -696,3 +728,9 @@ noMarks('fork', [
     side: 'white',
   },
 ]);
+
+test('moves count from the start of the line, wherever one asks', () => {
+  const y0Utw = '4r3/2p3k1/p2ppqpp/Np6/2P1pn2/PP4QP/5PP1/3R1RK1 w - - 0 31';
+  const start = play(y0Utw, 'a5c6 f4e2 g1h2 e2g3').first();
+  expect(motifs(start.forward(), 'black')).toMatchObject([{ kind: 'fork', ply: 2 }]);
+});

@@ -1,14 +1,14 @@
 import type { Chess } from 'chessops/chess';
 import type { SquareSet } from 'chessops/squareSet';
 import type { Color, Square } from 'chessops/types';
-import { balance, enough, exchange, take, value } from './material';
+import { balance, ENOUGH, exchange, exchangeFrom, kept, value } from './material';
 import { choices, reach, type Step } from './steps';
 
 /** An attack on some pieces, of which one has to fall. */
 interface Attack {
   targets: Square[];
-  /** The pieces that attack. Any, if left out. */
-  by?: Square[];
+  /** The pieces that attack. */
+  by: Square[];
   /** Where a target may go without escaping, such as a pinned piece on its line. */
   within?: SquareSet;
 }
@@ -24,20 +24,22 @@ export interface Outcome {
 }
 
 /**
- * What becomes of an attack that a move begins. Nothing, unless one of the targets falls and that
- * pays: in the moves that follow or, where the line ends before, whatever the other side answers.
+ * What becomes of an attack that a move begins. Nothing, unless it wins one of the targets, or
+ * whatever takes the attacker: in the moves that follow or, where the line ends before, no matter
+ * what the other side answers.
  */
-export function outcome(key: Step, rest: Step[], attack: Attack): Outcome | undefined {
+export function outcome(key: Step & { rest: Step[] }, attack: Attack): Outcome | undefined {
+  const { side, before, after, rest } = key;
   // What could be taken before does not fall because of this move.
-  const targets = attack.targets.filter((target) => exchange(key.before, target) < enough);
+  const targets = attack.targets.filter((target) => exchange(before, target) < ENOUGH);
   const aim = { ...attack, targets };
   const played = follow(key, rest, aim);
   if (played !== 'open') return played === 'over' ? undefined : played;
 
   const last = rest.at(-1) ?? key;
   // If the line has won something else by now, this is not what it was about.
-  if (settled(last) - balance(key.after, key.side) >= enough) return undefined;
-  return forced(last.after, key.side, 'captures', (moves) => {
+  if (kept(last.after, side, last.to) - balance(after, side) >= ENOUGH) return undefined;
+  return forced(last.after, side, 'captures', (moves) => {
     const result = follow(key, [...rest, ...moves], aim);
     return typeof result === 'object' ? result : undefined;
   });
@@ -75,65 +77,75 @@ export function forced(
   };
 }
 
-/** Whether a target falls in these moves, or the attack is over, or still open at the end. */
+/** Whether the attack wins something in these moves, or is over, or still open at the end. */
 function follow(key: Step, moves: Step[], attack: Attack): Outcome | 'over' | 'open' {
   const { side } = key;
   /** The attackers that still stand where they did. */
   let by = attack.by;
   /** Where the targets are now, by where they stood. */
   const now = new Map(attack.targets.map((target) => [target, target]));
-  const targetAt = (square?: Square) => [...now].find(([, at]) => at === square)?.[0];
-  const lose = (attacker: Square, { after }: Step) => {
-    by = by?.filter((square) => square !== attacker);
+  const targetOn = (square?: Square) => [...now].find(([, at]) => at === square)?.[0];
+  /** Without an attacker, only what the others attack is still a target. */
+  const drop = (attacker: Square, { after }: Step) => {
+    by = by.filter((square) => square !== attacker);
     for (const [target, at] of now)
-      if (by && !by.some((square) => reach(after, square).has(at))) now.delete(target);
+      if (!by.some((square) => reach(after, square).has(at))) now.delete(target);
   };
-  /** A target that takes something or gives check before it falls, or what takes the attacker. */
-  let greedy: { target?: Square; at: Square; before: number } | undefined;
+  /**
+   * The answer before, if it may only put things off: a target takes something or gives check, or
+   * something takes an attacker. Taking what has moved there wins it all the same.
+   */
+  let delay: { target?: Square; at: Square; balance: number } | undefined;
 
   for (const move of moves) {
+    const { from, to, taken, before, after, promotion } = move;
     if (move.side === side) {
-      const target = targetAt(move.taken);
-      const passing = greedy?.at === move.taken ? greedy : undefined;
-      if (passing || (target !== undefined && takesPart(move, by))) {
-        // What the other side takes in the meantime counts, unless it is taken back later on.
-        const total = Math.max(settled(move), settled(moves.at(-1)!)) - balance(key.before, side);
-        const before = passing?.before ?? balance(move.before, side);
-        const wins = Math.min(settled(move) - before, total);
-        const fallen = passing ? passing.target : target;
-        if (wins >= enough && !move.promotion)
-          return {
-            falls: fallen === undefined ? [] : [fallen],
-            value: value(move.before, move.taken!),
-          };
+      const delayed = delay?.at === taken ? delay : undefined;
+      const target = delayed ? delayed.target : targetOn(taken);
+      if (delayed || (target !== undefined && takesPart(move, by))) {
+        const wins = won(move, moves.at(-1)!, balance(key.before, side), delayed?.balance);
+        // If a pawn becomes a queen with it, that is what wins most.
+        if (wins >= ENOUGH && !promotion)
+          return { falls: target === undefined ? [] : [target], value: value(before, taken!) };
       }
       if (target !== undefined) now.delete(target);
-      if (by?.includes(move.from)) lose(move.from, move);
-      greedy = undefined;
+      if (by.includes(from)) drop(from, move);
+      delay = undefined;
     } else {
-      const { taken, to } = move;
-      const target = targetAt(move.from);
-      const defends = taken !== undefined && by?.includes(taken);
+      const target = targetOn(from);
+      const attacker = by.find((square) => square === taken);
       if (target !== undefined) now.delete(target);
-      if (defends) lose(taken, move);
-      if (defends || (target !== undefined && (taken !== undefined || move.after.isCheck())))
-        greedy = { target, at: to, before: balance(move.before, side) };
+      if (attacker !== undefined) drop(attacker, move);
+      if (
+        attacker !== undefined ||
+        (target !== undefined && (taken !== undefined || after.isCheck()))
+      )
+        delay = { target, at: to, balance: balance(before, side) };
       else if (target !== undefined && attack.within?.has(to)) now.set(target, to);
     }
-    if (!now.size && !greedy) return 'over';
+    if (!now.size && !delay) return 'over';
   }
   return 'open';
 }
 
 /** Whether one of the attackers takes, or at least covers the piece that does. */
-function takesPart({ from, to, before }: Step, by?: Square[]): boolean {
-  return !by || by.includes(from) || by.some((square) => reach(before, square).has(to));
+function takesPart({ from, to, before }: Step, by: Square[]): boolean {
+  return by.includes(from) || by.some((square) => reach(before, square).has(to));
 }
 
-/** The balance after a move, once both sides have finished taking on its square. */
-export function settled({ side, to, after }: Step): number {
-  const rest = exchange(after, to);
-  return balance(after, side) + (after.turn === side ? rest : -rest);
+/**
+ * How much a side wins with a move that takes something, compared with the balance before it. If
+ * less than that remains of an earlier balance, because the other side has taken something in the
+ * meantime and the line does not take it back, only what remains counts.
+ */
+export function won(
+  { side, to, before, after }: Step,
+  last: Step,
+  earlier: number,
+  shortly = balance(before, side),
+): number {
+  const now = kept(after, side, to);
+  return Math.min(now - shortly, Math.max(now, kept(last.after, side, last.to)) - earlier);
 }
 
 /** Whether a piece gives check, or would win enough by taking the other if it were its turn. */
@@ -143,6 +155,5 @@ export function threatens(position: Chess, from: Square, target: Square): boolea
   // Whoever else gives check would keep the other side from taking back, but not for long.
   for (const checker of position.ctx().checkers) if (checker !== from) free.board.take(checker);
   free.turn = position.board.white.has(from) ? 'white' : 'black';
-  free.epSquare = undefined;
-  return free.dests(from).has(target) && take(free, from, target) >= enough;
+  return free.dests(from).has(target) && exchangeFrom(free, from, target) >= ENOUGH;
 }

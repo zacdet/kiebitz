@@ -1,5 +1,5 @@
 /** What strategy puzzles are about. */
-const strategy = [
+const strategyThemes = [
   'gainingSpace',
   'controllingTheCentre',
   'pieceDevelopment',
@@ -20,7 +20,7 @@ const strategy = [
  * say least. Every puzzle has one of the last three. Mates are missing, because every mate can be
  * proven, and so is what says nothing about the idea, such as how long the solution is.
  */
-const tactics = [
+const lichessThemes = [
   'capturingDefender',
   'deflection',
   'attraction',
@@ -60,13 +60,13 @@ const tactics = [
   'opening',
 ] as const;
 
-export type Theme = (typeof strategy)[number] | (typeof tactics)[number];
+export type Theme = (typeof strategyThemes)[number] | (typeof lichessThemes)[number];
 
 /** The theme that says most about a puzzle. */
 export function mainTheme(themes: string[]): Theme | undefined {
-  return [...strategy, ...tactics].find((theme) => themes.includes(theme));
+  return [...strategyThemes, ...lichessThemes].find((theme) => themes.includes(theme));
 }
 
 export function isStrategy(themes: string[]): boolean {
-  return strategy.some((theme) => themes.includes(theme));
+  return strategyThemes.some((theme) => themes.includes(theme));
 }

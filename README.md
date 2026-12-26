@@ -23,11 +23,11 @@ After every puzzle the app says what the solution brings and marks on the board 
 
 ## Checks
 
-| Command      | What it checks                                                       |
-| ------------ | -------------------------------------------------------------------- |
-| `pnpm check` | types and style (`pnpm format` corrects the style)                   |
-| `pnpm test`  | the rules a puzzle follows, all puzzles, their sources and all texts |
-| `pnpm e2e`   | the whole app in Chromium and WebKit                                 |
-| `pnpm size`  | the start page loads at most 150 kB of JavaScript, packed with gzip  |
+| Command      | What it checks                                                                               |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| `pnpm check` | types and style (`pnpm format` corrects the style)                                           |
+| `pnpm test`  | the rules a puzzle follows, why its solution works, all puzzles, their sources and all texts |
+| `pnpm e2e`   | the whole app in Chromium and WebKit                                                         |
+| `pnpm size`  | the start page loads at most 150 kB of JavaScript, packed with gzip                          |
 
 The last two need browsers, once per machine: `pnpm exec playwright install chromium webkit`.

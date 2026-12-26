@@ -1,6 +1,7 @@
 import type { Chess } from 'chessops/chess';
 import { ROLES, type Color, type Role, type Square } from 'chessops/types';
-import { opposite, squareRank } from 'chessops/util';
+import { opposite } from 'chessops/util';
+import { play } from './steps';
 
 /** What the pieces are worth, in pawns. A king never falls. */
 export const worth: Record<Role, number> = {
@@ -13,7 +14,7 @@ export const worth: Record<Role, number> = {
 };
 
 /** From here on material counts, in pawns: the app does not call a single pawn a gain. */
-export const enough = 2;
+export const ENOUGH = 2;
 
 /** What the piece on a square is worth. */
 export function value({ board }: Chess, square: Square): number {
@@ -28,6 +29,12 @@ export function balance({ board }: Chess, side: Color): number {
   }, 0);
 }
 
+/** The balance that a side keeps, whatever the other one can still win on a square. */
+export function kept(position: Chess, side: Color, square: Square): number {
+  const lost = position.turn === side ? 0 : exchange(position, square);
+  return balance(position, side) - lost;
+}
+
 /**
  * How much the side to move wins, in pawns, if it takes the piece on a square and both sides go on
  * taking there as long as it pays. Only legal moves count, so a pinned piece does not take back.
@@ -35,16 +42,13 @@ export function balance({ board }: Chess, side: Color): number {
 export function exchange(position: Chess, square: Square): number {
   if (!position.board[opposite(position.turn)].has(square)) return 0;
   const from = cheapestTaker(position, square);
-  return from === undefined ? 0 : Math.max(0, take(position, from, square));
+  return from === undefined ? 0 : Math.max(0, exchangeFrom(position, from, square));
 }
 
 /** The same if a certain piece takes first, which may also lose something. */
-export function take(position: Chess, from: Square, to: Square): number {
-  const side = position.turn;
-  const next = position.clone();
-  const promotes = position.board.pawn.has(from) && [0, 7].includes(squareRank(to));
-  next.play({ from, to, promotion: promotes ? 'queen' : undefined });
-  return balance(next, side) - balance(position, side) - exchange(next, to);
+export function exchangeFrom(position: Chess, from: Square, square: Square): number {
+  const { side, after } = play(position, from, square);
+  return kept(after, side, square) - balance(position, side);
 }
 
 /** Where the cheapest piece stands that can take on a square. */
