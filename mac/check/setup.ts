@@ -75,11 +75,12 @@ async function buildPages(pages: string): Promise<void> {
       },
     },
   });
-  // The chess engine will be a worker as well, and WebAssembly. The first bytes are always the same,
-  // and this one has nothing else.
+  // The chess engine will be a worker as well, and WebAssembly. It gets to know in its own address
+  // where that is. The first bytes are always the same, and this one has nothing else.
   writeFileSync(join(pages, 'nothing.wasm'), Uint8Array.of(0, 0x61, 0x73, 0x6d, 1, 0, 0, 0));
+  const program = 'WebAssembly.compileStreaming(fetch(location.hash.slice(1)))';
   writeFileSync(
     join(pages, 'worker.js'),
-    `WebAssembly.compileStreaming(fetch('nothing.wasm')).then(() => 'ready', String).then(postMessage);`,
+    `${program}.then(() => 'ready', String).then(postMessage);`,
   );
 }

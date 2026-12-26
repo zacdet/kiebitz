@@ -92,7 +92,7 @@ test('a worker starts from a file of its own and gets WebAssembly', async ({ mac
   const answer = await app.evaluate(
     () =>
       new Promise((resolve) => {
-        const worker = new Worker('check/worker.js');
+        const worker = new Worker('check/worker.js#nothing.wasm');
         worker.onmessage = ({ data }) => resolve(data);
         worker.onerror = ({ message }) => resolve(`failed: ${message}`);
       }),
