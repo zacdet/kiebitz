@@ -3,7 +3,7 @@ export default {
   today: 'Solved today',
   total: 'In total',
   explanation:
-    'Your progress stays here, other browsers and devices do not see it. Reading in adds to it and replaces nothing.',
+    'Your progress stays here, other browsers do not see it. Reading in adds to it and replaces nothing.',
   save: 'Save as a file',
   readIn: 'Read in a file',
   added: 'New results',

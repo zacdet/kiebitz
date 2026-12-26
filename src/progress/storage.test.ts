@@ -1,7 +1,9 @@
 import 'fake-indexeddb/auto';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { BrowserStorage } from './browser-storage';
 import { checks, firstFile } from './storage.checks';
+
+afterEach(() => vi.restoreAllMocks());
 
 // In real browsers, e2e/storage.spec.ts runs them.
 for (const [name, check] of Object.entries(checks)) {
@@ -35,8 +37,8 @@ test('only a result that is there already may be left out, not one that cannot b
   const [result] = JSON.parse(firstFile).results;
   await storage.add([result]);
   await storage.add([result]);
+  // This time, the browser says that something else went wrong.
   const full = new DOMException('The disk is full', 'UnknownError');
-  const reason = vi.spyOn(IDBRequest.prototype, 'error', 'get').mockReturnValue(full);
+  vi.spyOn(IDBRequest.prototype, 'error', 'get').mockReturnValue(full);
   await expect(storage.add([result])).rejects.toThrow();
-  reason.mockRestore();
 });

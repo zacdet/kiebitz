@@ -12,6 +12,7 @@ for (const zone of ['UTC', 'America/Los_Angeles', 'Asia/Tokyo']) {
     vi.stubEnv('TZ', zone);
     expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(zone);
     const results = [
+      // The same day, but a month before
       { solved: true, time: new Date(2026, 10, 26, 12).getTime() },
       { solved: true, time: at(24, 12).getTime() },
       { solved: true, time: at(25, 23, 59).getTime() },
