@@ -3,17 +3,23 @@
   import de from '../i18n/de/home';
   import en from '../i18n/en/home';
   import { texts } from '../i18n/language.svelte';
+  import { isWebsite } from '../platform';
+  import Hint from '../progress/Hint.svelte';
+  import type { Result } from '../progress/result';
   import Solved from '../progress/Solved.svelte';
 
   const t = $derived(texts({ de, en }));
+
+  let results = $state.raw<Result[]>();
 </script>
 
 <TryOutBoard />
 <nav>
   <a class="primary" href="#puzzle">{t.solve}</a>
-  <a class="quiet" href="#progress"><Solved /></a>
+  <a class="quiet" href="#progress"><Solved bind:results /></a>
   <a class="quiet" href="#sources">{t.sources}</a>
 </nav>
+{#if isWebsite && results}<Hint hasProgress={results.length > 0} />{/if}
 
 <style>
   nav {

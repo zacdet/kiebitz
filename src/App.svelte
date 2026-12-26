@@ -56,9 +56,15 @@
      the page scrolls before the board becomes too small to use. The second width leaves eight
      squares of whole pixels; older browsers cannot round and stay with the first. */
   .page {
-    width: min(100% - 1rem, max(20rem, 100dvh - 11rem), 48rem);
-    width: round(down, min(100% - 1rem, max(20rem, 100dvh - 11rem), 48rem), 8px);
+    --around: 11rem;
+    width: min(100% - 1rem, max(20rem, 100dvh - var(--around)), 48rem);
+    width: round(down, min(100% - 1rem, max(20rem, 100dvh - var(--around)), 48rem), 8px);
     margin: auto;
+  }
+
+  /* Two more lines */
+  .page:has(:global(.hint)) {
+    --around: 14.5rem;
   }
 
   header {
