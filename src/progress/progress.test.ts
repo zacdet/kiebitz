@@ -184,6 +184,22 @@ test('what was read once is not read again', async () => {
   expect(get).toHaveBeenCalledTimes(2);
 });
 
+test('if a lot is new, everything is read at once', async () => {
+  const progress = new Progress(new BrowserStorage('a lot'), {
+    ...noDialogs,
+    choose: async () => firstFile,
+  });
+  await progress.record(solved, 1);
+  expect(await progress.results()).toHaveLength(1);
+  expect(await progress.readIn()).toEqual({ added: 5 });
+
+  const read = vi.spyOn(IDBObjectStore.prototype, 'getAll');
+  const get = vi.spyOn(IDBObjectStore.prototype, 'get');
+  expect(await progress.results()).toHaveLength(6);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(get).not.toHaveBeenCalled();
+});
+
 test('a storage may ignore what is known already', async () => {
   const storage = new BrowserStorage('simple');
   const read = storage.read.bind(storage);
