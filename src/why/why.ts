@@ -23,10 +23,11 @@ export function why(solution: Line, side: Color, themes: string[]): Why {
 
 /**
  * Of several motifs, the one that wins most: mate, and then what is worth more. If it is the same,
- * the one with the piece that the first move takes, and after that the one that explains more.
+ * the one that pays off first, as with a piece that the first move takes, and after that the one
+ * that explains more.
  */
 function best(found: Motif[]): Motif | undefined {
-  const later = ({ fallsAtOnce }: Motif) => (fallsAtOnce ? 0 : 1);
+  const paid = ({ paysOff = Infinity }: Motif) => paysOff;
   const rank = ({ kind }: Motif) => kinds.indexOf(kind);
-  return found.toSorted((a, b) => b.value - a.value || later(a) - later(b) || rank(a) - rank(b))[0];
+  return found.toSorted((a, b) => b.value - a.value || paid(a) - paid(b) || rank(a) - rank(b))[0];
 }

@@ -18,12 +18,16 @@ export interface Step {
   taken?: Square;
   before: Chess;
   after: Chess;
+  /** How many moves are on the board after it, if it belongs to the line. */
+  ply?: number;
 }
 
 /** The moves that follow the point on the board. */
 export function steps(line: Line): Step[] {
   const next = line.forward();
-  return next === line ? [] : [step(line.position, next.lastMove!, next.position), ...steps(next)];
+  if (next === line) return [];
+  const { position, lastMove, ply } = next;
+  return [{ ...step(line.position, lastMove!, position), ply }, ...steps(next)];
 }
 
 function step(before: Chess, move: NormalMove, after: Chess): Step {

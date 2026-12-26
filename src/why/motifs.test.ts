@@ -13,6 +13,8 @@ interface Case {
   side: Color;
   /** How many moves are on the board when the motif can be seen. */
   ply: number;
+  /** And how many when it has won something, unless the line ends before. */
+  paysOff?: number;
   /** Arrows like "e2g1" and circles like "g3". */
   shows: string;
 }
@@ -22,16 +24,16 @@ const shown = (mark: Mark): string =>
     ? makeSquare(mark.from) + makeSquare(mark.to)
     : (makeSquare(mark.square) satisfies SquareName);
 
-/** What the app shows for a kind of motif: the point in the line, the arrows and the circles. */
+/** What a kind of motif shows: when it can be seen and pays off, the arrows and the circles. */
 const found = (kind: Kind, { fen, moves, side }: Pick<Case, 'fen' | 'moves' | 'side'>) =>
   motifs(play(fen, moves).first(), side)
     .filter((motif) => motif.kind === kind)
-    .map(({ ply, marks }) => ({ ply, shows: marks.map(shown).sort().join(' ') }));
+    .map(({ ply, paysOff, marks }) => ({ ply, paysOff, shows: marks.map(shown).sort().join(' ') }));
 
 const marks = (kind: Kind, cases: Case[]) =>
   test.each(cases)(`${kind} is marked: $name`, (example) => {
-    const { ply, shows } = example;
-    expect(found(kind, example)).toEqual([{ ply, shows }]);
+    const { ply, paysOff, shows } = example;
+    expect(found(kind, example)).toEqual([{ ply, paysOff, shows }]);
   });
 
 const noMarks = (kind: Kind, cases: Pick<Case, 'name' | 'fen' | 'moves' | 'side'>[]) =>
@@ -50,6 +52,7 @@ marks('mate', [
     moves: 'a5a2 d1d8',
     side: 'white',
     ply: 2,
+    paysOff: 2,
     shows: 'd8e8 e8',
   },
   {
@@ -58,6 +61,7 @@ marks('mate', [
     moves: 'c3d2 e8c8',
     side: 'black',
     ply: 2,
+    paysOff: 2,
     shows: 'd2 d8d2',
   },
   {
@@ -66,6 +70,7 @@ marks('mate', [
     moves: 'a2a1q d1c2 f5e5 c6e6 e5d4 e6e4',
     side: 'white',
     ply: 6,
+    paysOff: 6,
     shows: 'd4 e4d4',
   },
   {
@@ -74,6 +79,7 @@ marks('mate', [
     moves: 'g2g3 f5f8',
     side: 'white',
     ply: 2,
+    paysOff: 2,
     shows: 'c8 f8c8 g4c8',
   },
 ]);
@@ -106,7 +112,26 @@ marks('passedPawn', [
     moves: 'e1e2 g2g1q',
     side: 'black',
     ply: 1,
+    paysOff: 2,
     shows: 'g1 g2g1',
+  },
+  {
+    name: 'xOwRF, two steps away',
+    fen: '8/8/4P3/p2k4/1p1pn3/1P3KB1/P7/8 b - - 0 45',
+    moves: 'e4g3 e6e7 g3e4 e7e8q',
+    side: 'white',
+    ply: 1,
+    paysOff: 4,
+    shows: 'e6e8 e8',
+  },
+  {
+    name: 't6QEG, the pawn takes a knight on the last rank',
+    fen: '5k2/p3b2P/2q1pn2/6Q1/3Pp3/2N5/Pr6/K5R1 b - - 1 35',
+    moves: 'b2h2 g5g8 f6g8 h7g8q',
+    side: 'white',
+    ply: 3,
+    paysOff: 4,
+    shows: 'g8 h7g8',
   },
   {
     name: 'LiQ8j, the solution ends one step before',
@@ -162,6 +187,7 @@ marks('passedPawn', [
     moves: 'e3g1 c3c2 c5c2 d3c2 d1e2 c2c1q',
     side: 'black',
     ply: 5,
+    paysOff: 6,
     shows: 'c1 c2c1',
   },
   {
@@ -226,6 +252,7 @@ marks('hangingPiece', [
     moves: 'c5d6 a5f5',
     side: 'white',
     ply: 1,
+    paysOff: 2,
     shows: 'a5f5 f5',
   },
   {
@@ -234,6 +261,7 @@ marks('hangingPiece', [
     moves: 'd7f8 f4e6 f8e6 d3g6',
     side: 'white',
     ply: 1,
+    paysOff: 2,
     shows: 'e6 f4e6',
   },
   {
@@ -242,6 +270,7 @@ marks('hangingPiece', [
     moves: 'd2g2 f3g2 h1g2 f7e6',
     side: 'black',
     ply: 1,
+    paysOff: 2,
     shows: 'f3g2 g2',
   },
   {
@@ -250,6 +279,7 @@ marks('hangingPiece', [
     moves: 'd7d2 e4f6 g8f7 e3d2',
     side: 'white',
     ply: 1,
+    paysOff: 2,
     shows: 'e4f6 f6',
   },
 ]);
@@ -306,6 +336,7 @@ marks('skewer', [
     moves: 'e1d1 a2a1 d1c2 a1f1',
     side: 'black',
     ply: 2,
+    paysOff: 4,
     shows: 'a1f1 f1',
   },
   {
@@ -322,6 +353,7 @@ marks('skewer', [
     moves: 'd8f6 g3e5 f6g6 h5g6 f7g6 e5h8',
     side: 'white',
     ply: 2,
+    paysOff: 6,
     shows: 'e5h8 h8',
   },
   {
@@ -372,6 +404,12 @@ noMarks('skewer', [
     side: 'black',
   },
   {
+    name: '998HM, the rook in front has cover too, and only leaves to stop a check',
+    fen: '1k3r1r/pp4p1/8/4P2p/2Qp2q1/N4n2/PPP1R1PP/3R3K w - - 2 23',
+    moves: 'g2f3 g4f3 e2g2 f3d1',
+    side: 'black',
+  },
+  {
     name: '2R8NJ, the rook stood on the file before',
     fen: '1r3k2/3b4/p3p3/5pq1/3b4/6PQ/PP2RP1P/3R2K1 b - - 1 30',
     moves: 'b8b2 e2b2 d4b2 d1d7 g5c1 h3f1',
@@ -392,6 +430,7 @@ marks('discoveredAttack', [
     moves: 'd1d4 e5f3 e2f3 g7d4',
     side: 'black',
     ply: 2,
+    paysOff: 4,
     shows: 'd4 g7d4',
   },
   {
@@ -408,6 +447,7 @@ marks('discoveredAttack', [
     moves: 'b6b7 d3c5 c3c5 e3c5',
     side: 'white',
     ply: 2,
+    paysOff: 4,
     shows: 'c3 e3c3',
   },
   {
@@ -416,6 +456,7 @@ marks('discoveredAttack', [
     moves: 'c6d4 c3d4 b6c7 c2f5',
     side: 'white',
     ply: 2,
+    paysOff: 2,
     shows: 'c2c8 d4',
   },
   {
@@ -424,6 +465,7 @@ marks('discoveredAttack', [
     moves: 'd1d2 g3f1 h2h1 f1d2',
     side: 'black',
     ply: 2,
+    paysOff: 4,
     shows: 'd2 f1d2 f4h2',
   },
   {
@@ -524,6 +566,7 @@ marks('pin', [
     moves: 'g5f6 e5f4 e3f4 c7f4',
     side: 'black',
     ply: 2,
+    paysOff: 4,
     shows: 'e3 f4c1',
   },
   {
@@ -556,6 +599,7 @@ marks('pin', [
     moves: 'd1d6 c2c1 a7g1 e8e1 d6d8 g8h7 g1e1 c1e1',
     side: 'black',
     ply: 4,
+    paysOff: 8,
     shows: 'e1h1 g1',
   },
   {
@@ -564,6 +608,7 @@ marks('pin', [
     moves: 'e3c4 d4f5 g6f5 d3g3 g7f8 b2f6',
     side: 'white',
     ply: 2,
+    paysOff: 6,
     shows: 'b2g7 f6',
   },
   {
@@ -572,6 +617,7 @@ marks('pin', [
     moves: 'f7e6 e5e6 f6e6 h4h5 g7h7 g4g6 e6e5 g3g4',
     side: 'white',
     ply: 4,
+    paysOff: 6,
     shows: 'g4g7 g6',
   },
   {
@@ -580,6 +626,7 @@ marks('pin', [
     moves: 'd1d4 c8c4 d4b6 a7b6',
     side: 'black',
     ply: 2,
+    paysOff: 2,
     shows: 'b6g1 d4',
   },
   {
@@ -588,6 +635,7 @@ marks('pin', [
     moves: 'b3b2 a8a3 b2a3 a1a3',
     side: 'black',
     ply: 2,
+    paysOff: 2,
     shows: 'a1g1 b1',
   },
   {
@@ -604,6 +652,7 @@ marks('pin', [
     moves: 'e4b4 c6d6 d8d6 b2b4',
     side: 'white',
     ply: 2,
+    paysOff: 4,
     shows: 'b2b8 b4',
   },
   {
@@ -668,6 +717,7 @@ marks('fork', [
     moves: 'b2b4 d4c2 e3f3 c2b4',
     side: 'black',
     ply: 2,
+    paysOff: 4,
     shows: 'b4 c2b4 c2e3',
   },
   {
@@ -676,6 +726,7 @@ marks('fork', [
     moves: 'f2e1 f3e3 e1d1 e3g1',
     side: 'black',
     ply: 2,
+    paysOff: 4,
     shows: 'e3e1 e3g1 g1',
   },
   {
@@ -684,6 +735,7 @@ marks('fork', [
     moves: 'e2f1 c4e3 f1g1 a2g2',
     side: 'black',
     ply: 2,
+    paysOff: 4,
     shows: 'e3f1 e3g2 g2',
   },
   {
@@ -692,6 +744,7 @@ marks('fork', [
     moves: 'a5c6 f4e2 g1h2 e2g3',
     side: 'black',
     ply: 2,
+    paysOff: 4,
     shows: 'e2g1 e2g3 g3',
   },
   {
@@ -724,6 +777,7 @@ marks('fork', [
     moves: 'd8d6 g3g7 d6b4 b1d2 h8g8 g7f6',
     side: 'white',
     ply: 2,
+    paysOff: 6,
     shows: 'f6 g7f6 g7h8',
   },
   {
@@ -732,6 +786,7 @@ marks('fork', [
     moves: 'g8f8 f4f5 e6f5 f1f5',
     side: 'white',
     ply: 2,
+    paysOff: 4,
     shows: 'e6 f5e6 f5g6',
   },
   {
@@ -740,6 +795,7 @@ marks('fork', [
     moves: 'g6e4 f6f5 b5f5 e6f5',
     side: 'black',
     ply: 2,
+    paysOff: 4,
     shows: 'f5e4 f5g4',
   },
   {
@@ -748,6 +804,7 @@ marks('fork', [
     moves: 'a5c7 e4c3 c7b8 c3e2 g1f1 e8b8',
     side: 'black',
     ply: 2,
+    paysOff: 4,
     shows: 'c3a4 c3e2 e2',
   },
 ]);

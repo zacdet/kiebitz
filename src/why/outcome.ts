@@ -19,6 +19,8 @@ export interface Outcome {
   falls: Square[];
   /** What the piece that falls is worth at least, in pawns. */
   value: number;
+  /** How many moves are on the board when it has fallen, unless the line ends before. */
+  ply?: number;
 }
 
 /**
@@ -112,6 +114,7 @@ function follow(key: Step, moves: Step[], attack: Attack): Outcome | 'over' | 'o
           return {
             falls: target.from === undefined ? [] : [target.from],
             value: value(before, target.at),
+            ply: move.ply,
           };
       }
       targets = targets.filter((other) => other !== target);
