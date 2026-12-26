@@ -1,7 +1,7 @@
 /**
  * In the sentences {1} stands for the name of the first piece, {2} for that of the second. The
  * queen is the only feminine one and takes the second of two endings: "Dein{1:|e} {1}" becomes
- * "Dein Turm" or "Deine Dame".
+ * "Dein Turm" or "Deine Dame". Every sentence says whose piece it is about.
  */
 export default {
   theme: 'Thema',
@@ -12,11 +12,11 @@ export default {
   clearsTheWay: 'Abzug: Dein{1:|e} {1} macht dein{2:em|er} {2} den Weg frei.',
   nobodyCanTakeBack: 'Abzug: Dein{1:|e} {1} gibt Schach, niemand kann zurückschlagen.',
   gainsTime: 'Abzug: Dein{1:|e} {1} gibt Schach, so fällt d{2:er|ie} gegnerische {2}.',
-  hasToMove: 'Spieß: Weicht d{1:er|ie} gegnerische {1}, fällt d{2:er|ie} {2} dahinter.',
+  hasToMove: 'Spieß: Weicht d{1:er|ie} {1} des Gegners, fällt sein{2:|e} {2} dahinter.',
   cannotTakeBack: 'Fesselung: D{1:er|ie} gegnerische {1} darf nicht zurückschlagen.',
-  cannotLeave: 'Fesselung: D{1:er|ie} gegnerische {1} muss vor dem König bleiben.',
-  attacksBoth: 'Gabel: Dein{1:|e} {1} greift {2} und {3} zugleich an.',
-  attacksTwo: 'Gabel: Dein{1:|e} {1} greift zwei Figuren zugleich an.',
+  cannotLeave: 'Fesselung: D{1:er|ie} gegnerische {1} muss vor {1:seinem|ihrem} König bleiben.',
+  attacksBoth: 'Gabel: Dein{1:|e} {1} greift {2} und {3} des Gegners an.',
+  attacksTwo: 'Gabel: Dein{1:|e} {1} greift zwei Figuren des Gegners an.',
   hasNoCover: 'Hängende Figur: D{1:er|ie} gegnerische {1} steht ungedeckt.',
   isWorthMore: 'Hängende Figur: D{1:er|ie} gegnerische {1} zählt mehr als dein{2:|e} {2}.',
   hasTooLittleCover: 'Hängende Figur: D{1:er|ie} gegnerische {1} ist zu wenig gedeckt.',

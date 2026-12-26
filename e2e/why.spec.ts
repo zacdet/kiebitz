@@ -10,7 +10,7 @@ import { openPuzzle } from './support/puzzle';
 test('the solution stops where the board shows why it works', async ({ page }) => {
   const board = await openPuzzle(page, 'fork');
   const status = page.getByRole('status');
-  const reason = page.getByText('Fork: Your knight attacks king and queen at once.');
+  const reason = page.getByText('Fork: Your knight attacks the enemy king and queen.');
   await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
   await board.drag('f4', 'h5');
   await expect(status).toHaveText('Not solved');
@@ -75,7 +75,7 @@ for (const viewport of [
       expect([await board.box(), await flip.boundingBox()]).toEqual(before);
 
       await expect(page.getByRole('status')).toHaveText('Lösung: Das gewinnt Material');
-      const reason = page.getByText('Gabel: Dein Springer greift König und Dame zugleich an.');
+      const reason = page.getByText('Gabel: Dein Springer greift König und Dame des Gegners an.');
       await expect(reason).toBeInViewport({ ratio: 1 });
       expect(await next.boundingBox()).toEqual(button);
       expect([await board.box(), await flip.boundingBox()]).toEqual(before);

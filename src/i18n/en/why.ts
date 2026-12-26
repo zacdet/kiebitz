@@ -1,4 +1,7 @@
-/** In the sentences {1} stands for the name of the first piece, {2} for that of the second. */
+/**
+ * In the sentences {1} stands for the name of the first piece, {2} for that of the second. Every
+ * sentence says whose piece it is about.
+ */
 export default {
   theme: 'Theme',
 
@@ -8,11 +11,11 @@ export default {
   clearsTheWay: 'Discovered attack: Your {1} clears the way for your {2}.',
   nobodyCanTakeBack: 'Discovered check: Your {1} gives check, so nobody can take back.',
   gainsTime: 'Discovered check: Your {1} gives check, so the enemy {2} falls.',
-  hasToMove: 'Skewer: The enemy {1} must move, and the {2} behind it falls.',
-  cannotTakeBack: 'Pin: The enemy {1} cannot take back, the king stands behind it.',
-  cannotLeave: 'Pin: The enemy {1} cannot leave, the king stands behind it.',
-  attacksBoth: 'Fork: Your {1} attacks {2} and {3} at once.',
-  attacksTwo: 'Fork: Your {1} attacks two pieces at once.',
+  hasToMove: 'Skewer: The enemy {1} must move, losing the {2} behind it.',
+  cannotTakeBack: 'Pin: The enemy {1} cannot take back, its king stands behind it.',
+  cannotLeave: 'Pin: The enemy {1} cannot leave, its king stands behind it.',
+  attacksBoth: 'Fork: Your {1} attacks the enemy {2} and {3}.',
+  attacksTwo: 'Fork: Your {1} attacks two enemy pieces at once.',
   hasNoCover: 'Hanging piece: The enemy {1} has no cover.',
   isWorthMore: 'Hanging piece: The enemy {1} is worth more than your {2}.',
   hasTooLittleCover: 'Hanging piece: The enemy {1} has too little cover.',
