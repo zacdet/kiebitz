@@ -26,11 +26,6 @@
 {/each}
 
 <style>
-  h2 {
-    margin: 0.5rem 0 0;
-    font-size: 1.5rem;
-  }
-
   h3 {
     margin: 2rem 0 0;
     font-size: 1.125rem;

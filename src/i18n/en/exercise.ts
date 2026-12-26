@@ -6,4 +6,5 @@ export default {
   next: 'Next puzzle',
   notLoaded: 'The puzzles could not be loaded',
   retry: 'Try again',
+  notKept: 'Not saved',
 };

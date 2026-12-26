@@ -1,0 +1,36 @@
+import { readFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+
+/** Saves the progress from its page, as the player does. Returns the name of the file and what is in it. */
+export async function save(page: Page): Promise<{ name: string; content: string }> {
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save as a file' }).click();
+  const file = await download;
+  return { name: file.suggestedFilename(), content: readFileSync(await file.path(), 'utf8') };
+}
+
+/** Reads a file in on the page for progress, as the player does. */
+export async function readIn(page: Page, content: string): Promise<void> {
+  const pick = await openDialog(page);
+  await pick(content);
+}
+
+/** Opens the dialog for reading a file in. What it returns picks a file with this content. */
+export async function openDialog(page: Page): Promise<(content: string) => Promise<void>> {
+  const dialog = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Read in a file' }).click();
+  const chooser = await dialog;
+  return (content) =>
+    chooser.setFiles({
+      name: 'progress.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(content),
+    });
+}
+
+/** Runs in the page: from now on, the browser refuses to keep or to read anything. */
+export function blockStorage(): void {
+  IDBFactory.prototype.open = () => {
+    throw new DOMException('The storage is blocked', 'SecurityError');
+  };
+}
