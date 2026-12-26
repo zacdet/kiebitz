@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openBoard, START } from './support/board';
+import { contrast } from './support/colours';
 
 test('opens with a board in the start position', async ({ page }) => {
   await openBoard(page);
@@ -90,6 +91,21 @@ test('goes through the line with buttons that rest where there is nothing more',
   await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
 });
 
+test('a step through the line puts back the piece in hand', async ({ page }) => {
+  const board = await openBoard(page);
+  await board.play('e2e4');
+  await board.click('e7');
+  expect(await board.highlights('selected')).toEqual(['e7']);
+  await page.keyboard.press('ArrowLeft');
+  await board.shows(START);
+  expect(await board.highlights('selected')).toEqual([]);
+
+  await board.grab('d2', 'd4');
+  await page.keyboard.press('ArrowRight');
+  await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
+  expect(await board.highlights('selected')).toEqual([]);
+});
+
 test('another move from an earlier position replaces the rest of the line', async ({ page }) => {
   const board = await openBoard(page);
   await board.drag('e2', 'e4');
@@ -149,7 +165,7 @@ test.describe('a pawn on the last rank', () => {
   test('offers the pieces where the pawn stands, whichever way round the board is', async ({
     page,
   }) => {
-    // Leaves 524 pixels for the board, which cannot be divided into eight equal squares.
+    // Leaves room for the board that cannot be divided into eight equal squares.
     await page.setViewportSize({ width: 1000, height: 700 });
     const board = await openBoard(page);
     await board.play(pawnOnA7);
@@ -174,9 +190,33 @@ test.describe('a pawn on the last rank', () => {
     await board.flip();
     expect(await offered()).toEqual(await squares());
   });
+
+  test('shows where the focus is, in the light and in the dark', async ({ page }) => {
+    const board = await openBoard(page);
+    await board.play(pawnOnA7);
+    await board.drag('a7', 'b8');
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      // The left edge of a button, in the middle of these squares. To cancel, the player presses
+      // the rest of the board, light squares and dark ones.
+      for (const [name, square] of [
+        ['Queen', 'b8'],
+        ['Bishop', 'b5'],
+        ['Cancel', 'a8'],
+        ['Cancel', 'a7'],
+      ] as const) {
+        const button = page.getByRole('button', { name });
+        await button.focus();
+        const { x } = (await button.boundingBox())!;
+        const { y } = await board.point(square);
+        const ring = await contrast(page, { x, y, width: 6, height: 6 });
+        expect.soft(ring, `${name} on ${square}, ${colorScheme}`).toBeGreaterThan(3);
+      }
+    }
+  });
 });
 
-test('says whose turn it is and how the game ended', async ({ page }) => {
+test('says whose turn it is and when it is checkmate', async ({ page }) => {
   const board = await openBoard(page);
   const status = page.getByRole('status');
   await expect(status).toHaveText('White to move');
@@ -184,11 +224,20 @@ test('says whose turn it is and how the game ended', async ({ page }) => {
   await expect(status).toHaveText('Black to move');
   await board.play('e7e5 g2g4 d8h4');
   await expect(status).toHaveText('Checkmate');
+  await page.keyboard.press('ArrowLeft');
+  await expect(status).toHaveText('Black to move');
+});
 
-  // Sam Loyd's shortest stalemate
-  await page.keyboard.press('ArrowUp');
-  await board.shows(START);
-  await board.play('e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6');
-  await board.play('c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6 c8e6');
-  await expect(status).toHaveText('Stalemate');
+test.describe('on a small screen', () => {
+  // Nineteen moves take a while. In the CI, WebKit needs more than a tenth of a second to paint a
+  // large board at double resolution, which brought this test close to the time limit.
+  test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
+
+  test('says when it is stalemate', async ({ page }) => {
+    const board = await openBoard(page);
+    // Sam Loyd's shortest stalemate
+    await board.play('e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6');
+    await board.play('c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6 c8e6');
+    await expect(page.getByRole('status')).toHaveText('Stalemate');
+  });
 });

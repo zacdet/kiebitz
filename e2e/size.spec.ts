@@ -14,13 +14,22 @@ test('the start page stays within its limit of JavaScript', async ({ page }) => 
   expect(sum(scripts)).toBeLessThanOrEqual(LIMIT);
 });
 
-test('scripts that are loaded later count as well', async ({ page }) => {
+test('scripts that are loaded much later count as well', async ({ page }) => {
   const files: Record<string, { contentType: string; body: string }> = {
     'page.html': {
       contentType: 'text/html',
-      body: `<script type="module">setTimeout(() => import('./later.js'), 100)</script>`,
+      // Two pauses in a row
+      body: `<script type="module">
+        setTimeout(() => setTimeout(() => import('./later.js'), 60_000), 60_000);
+      </script>`,
     },
     'later.js': {
+      contentType: 'text/javascript',
+      // Something that happens again and again, but loads nothing at first
+      body: `let round = 0;
+        setInterval(() => ++round === 3 && import('./much-later.js'), 60_000);`,
+    },
+    'much-later.js': {
       contentType: 'text/javascript',
       // Random bytes cannot be packed, only the base64 around them.
       body: `// ${randomBytes(LIMIT).toString('base64')}`,
@@ -34,7 +43,7 @@ test('scripts that are loaded later count as well', async ({ page }) => {
 
 type Script = { name: string; size: number };
 
-/** Opens a page and waits until it loads nothing more. */
+/** Opens a page and waits until it loads nothing more, even if it takes its time with that. */
 async function scriptsLoadedBy(page: Page, address: string): Promise<Script[]> {
   const scripts: Promise<Script>[] = [];
   page.on('response', (response) => {
@@ -42,7 +51,15 @@ async function scriptsLoadedBy(page: Page, address: string): Promise<Script[]> {
     const name = basename(new URL(response.url()).pathname);
     scripts.push(response.body().then((body) => ({ name, size: gzipSync(body).length })));
   });
+  await page.clock.install();
   await page.goto(address, { waitUntil: 'networkidle' });
+  let known: number;
+  do {
+    known = scripts.length;
+    // For the page ten minutes go by, with everything it does in them. Loading takes real time.
+    await page.clock.runFor('10:00');
+    await page.waitForTimeout(1_000);
+  } while (scripts.length > known);
   return Promise.all(scripts);
 }
 
