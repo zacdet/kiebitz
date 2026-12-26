@@ -15,7 +15,7 @@ test.each<{ name: string; fen: string; moves: string; side: Color; de: string; e
     fen: '4kb1r/1Q4pp/pB3p2/q3n3/1p6/2P4P/PP3P1P/2KR4 b k - 0 17',
     moves: 'a5a2 d1d8',
     side: 'white',
-    de: 'Dein Turm gibt Schach, und nichts hilft dagegen.',
+    de: 'Dein Turm gibt Schach, nichts hilft dagegen.',
     en: 'Your rook gives check, and there is no defence.',
   },
   {
@@ -23,7 +23,7 @@ test.each<{ name: string; fen: string; moves: string; side: Color; de: string; e
     fen: '2k4r/1pp1b3/p1n5/5Rp1/4p1B1/2P1B1P1/PKP3r1/4R3 b - - 3 27',
     moves: 'g2g3 f5f8',
     side: 'white',
-    de: 'Dein Turm und dein Läufer geben Schach, und nichts hilft dagegen.',
+    de: 'Dein Turm und dein Läufer geben Schach, nichts hilft dagegen.',
     en: 'Your rook and your bishop give check, and there is no defence.',
   },
   {
@@ -39,23 +39,23 @@ test.each<{ name: string; fen: string; moves: string; side: Color; de: string; e
     fen: 'r2qk2r/ppp1ppb1/3p2pp/3Pn2P/2PnP3/5P2/PP2BP2/RNBQK2R w KQkq - 0 12',
     moves: 'd1d4 e5f3 e2f3 g7d4',
     side: 'black',
-    de: 'Abzug: Dein Springer gibt deinem Läufer den Weg zur gegnerischen Dame frei.',
-    en: 'Discovered attack: Your knight clears your bishop’s way to the enemy queen.',
+    de: 'Abzug: Dein Springer macht deinem Läufer den Weg frei.',
+    en: 'Discovered attack: Your knight clears the way for your bishop.',
   },
   {
     name: 'HzsBt, the pawn that clears the way becomes a queen',
     fen: '8/3k4/3P4/1p2P3/3B4/2P3p1/5p2/5Kb1 w - - 4 45',
     moves: 'd4e3 g3g2 f1g2 f2f1q g2f1 g1e3',
     side: 'black',
-    de: 'Abzug: Dein Bauer gibt deinem Läufer den Weg zum gegnerischen Läufer frei.',
-    en: 'Discovered attack: Your pawn clears your bishop’s way to the enemy bishop.',
+    de: 'Abzug: Dein Bauer macht deinem Läufer den Weg frei.',
+    en: 'Discovered attack: Your pawn clears the way for your bishop.',
   },
   {
     name: 'rN8MA, a check keeps both rooks from taking back',
     fen: '8/5R2/1kp5/p6r/P1R2p2/1P1Nb1r1/2P1K3/8 w - - 1 42',
     moves: 'd3f4 h5h2 e2d3 e3f4',
     side: 'black',
-    de: 'Abzugsschach: Dein Turm gibt Schach, niemand kann zurückschlagen.',
+    de: 'Abzug: Dein Turm gibt Schach, niemand kann zurückschlagen.',
     en: 'Discovered check: Your rook gives check, so nobody can take back.',
   },
   {
@@ -63,7 +63,7 @@ test.each<{ name: string; fen: string; moves: string; side: Color; de: string; e
     fen: '8/pB6/1p6/3P1Kb1/P7/2P5/3r2k1/8 b - - 1 57',
     moves: 'g5e7 d5d6 g2f2 d6e7',
     side: 'white',
-    de: 'Abzugsschach: Dein Läufer gibt Schach, deshalb fällt der gegnerische Läufer.',
+    de: 'Abzug: Dein Läufer gibt Schach, so fällt der gegnerische Läufer.',
     en: 'Discovered check: Your bishop gives check, so the enemy bishop falls.',
   },
   {
@@ -71,7 +71,7 @@ test.each<{ name: string; fen: string; moves: string; side: Color; de: string; e
     fen: '8/8/5P2/1p6/1P6/2P1k3/r7/4KR2 w - - 3 43',
     moves: 'e1d1 a2a1 d1c2 a1f1',
     side: 'black',
-    de: 'Spieß: Der gegnerische König muss weichen, dahinter fällt der Turm.',
+    de: 'Spieß: Weicht der gegnerische König, fällt der Turm dahinter.',
     en: 'Skewer: The enemy king must move, and the rook behind it falls.',
   },
   {
@@ -79,7 +79,7 @@ test.each<{ name: string; fen: string; moves: string; side: Color; de: string; e
     fen: '3r2k1/1rp2p2/2p3p1/q6p/7P/R3QP2/2P3P1/2K1R3 b - - 2 26',
     moves: 'a5b4 a3b3 b4h4 b3b7',
     side: 'white',
-    de: 'Spieß: Die gegnerische Dame muss weichen, dahinter fällt der Turm.',
+    de: 'Spieß: Weicht die gegnerische Dame, fällt der Turm dahinter.',
     en: 'Skewer: The enemy queen must move, and the rook behind it falls.',
   },
   {
@@ -87,7 +87,7 @@ test.each<{ name: string; fen: string; moves: string; side: Color; de: string; e
     fen: '1r3k1r/2qb1pp1/p4n1p/1p1pb1P1/3N3P/2N1QP2/PPP1B3/2KR3R w - - 1 18',
     moves: 'g5f6 e5f4 e3f4 c7f4',
     side: 'black',
-    de: 'Fesselung: Die gegnerische Dame kann nicht weg, dahinter steht der König.',
+    de: 'Fesselung: Die gegnerische Dame muss vor dem König bleiben.',
     en: 'Pin: The enemy queen cannot leave, the king stands behind it.',
   },
   {
@@ -95,7 +95,7 @@ test.each<{ name: string; fen: string; moves: string; side: Color; de: string; e
     fen: '6k1/Q4pp1/6qp/3b4/8/P4P2/2r3PN/4R1K1 w - - 1 37',
     moves: 'h2g4 c2g2 g1g2 g6g4',
     side: 'black',
-    de: 'Fesselung: Der gegnerische Bauer kann nicht zurückschlagen, dahinter steht der König.',
+    de: 'Fesselung: Der gegnerische Bauer darf nicht zurückschlagen.',
     en: 'Pin: The enemy pawn cannot take back, the king stands behind it.',
   },
   {
@@ -127,7 +127,7 @@ test.each<{ name: string; fen: string; moves: string; side: Color; de: string; e
     fen: 'r2qk1n1/pp1np1b1/2p1r1p1/3p2Pp/3P1N2/2NQ4/PPP2PP1/R4RK1 b q - 5 13',
     moves: 'd7f8 f4e6 f8e6 d3g6',
     side: 'white',
-    de: 'Hängende Figur: Der gegnerische Turm ist mehr wert als dein Springer.',
+    de: 'Hängende Figur: Der gegnerische Turm zählt mehr als dein Springer.',
     en: 'Hanging piece: The enemy rook is worth more than your knight.',
   },
   {

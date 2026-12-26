@@ -55,7 +55,7 @@ test('a puzzle solved wrong: the solution is played from the motif on', async ({
   expect(await board.drawings()).toEqual(['e2g3']);
   await board.shows(fork[3]);
   expect(await board.drawings()).toEqual([]);
-  await expect(page.getByRole('status')).toHaveText('Not solved');
+  await expect(page.getByRole('status')).toHaveText('Solution: This wins material');
 });
 
 test('a mate that is not in the solution counts as well, and then comes the next puzzle', async ({
@@ -182,11 +182,6 @@ for (const viewport of [
 
       await board.drag('f4', 'h5');
       await expect(status).toHaveText('Nicht gelöst');
-      await fits(page, ['Freibauer', 'Nächste Aufgabe', 'Zum Anfang', 'Brett drehen']);
-      expect(await flip.boundingBox()).toEqual(before);
-
-      const reason = page.getByText('Gabel: Dein Springer greift König und Dame zugleich an.');
-      await expect(reason).toBeInViewport({ ratio: 1 });
       await fits(page, ['Freibauer', 'Nächste Aufgabe', 'Zum Anfang', 'Brett drehen']);
       expect(await flip.boundingBox()).toEqual(before);
     });

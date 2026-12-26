@@ -1,17 +1,11 @@
 /** In the sentences {1} stands for the name of the first piece, {2} for that of the second. */
 export default {
-  solution: 'Solution',
   theme: 'Theme',
-
-  mate: 'Mate',
-  newQueen: 'The pawn becomes a queen',
-  material: 'This wins material',
-  advantage: 'Clear advantage',
 
   givesMate: 'Your {1} gives check, and there is no defence.',
   giveMate: 'Your {1} and your {2} give check, and there is no defence.',
   getsThrough: 'Passed pawn: Nothing stops your pawn any more.',
-  clearsTheWay: 'Discovered attack: Your {1} clears your {2}’s way to the enemy {3}.',
+  clearsTheWay: 'Discovered attack: Your {1} clears the way for your {2}.',
   nobodyCanTakeBack: 'Discovered check: Your {1} gives check, so nobody can take back.',
   gainsTime: 'Discovered check: Your {1} gives check, so the enemy {2} falls.',
   hasToMove: 'Skewer: The enemy {1} must move, and the {2} behind it falls.',

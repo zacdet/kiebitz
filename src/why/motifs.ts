@@ -45,7 +45,7 @@ export interface Motif {
   /** What shows it on the board: arrows for attacks, a circle for what falls. */
   marks: Mark[];
   says: Sentence;
-  /** The pieces in the sentence, in the order in which it names them. */
+  /** The pieces that take part, first those in the sentence, in the order in which it names them. */
   pieces: Role[];
   /**
    * What the piece that falls is worth, in pawns, or how much a pawn gains by its promotion. It is

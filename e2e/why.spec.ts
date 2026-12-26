@@ -1,20 +1,26 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
+import deExercise from '../src/i18n/de/exercise';
+import deWhy from '../src/i18n/de/why';
+import enExercise from '../src/i18n/en/exercise';
+import enWhy from '../src/i18n/en/why';
+import type { Sentence } from '../src/why/motifs';
+import { sentence } from '../src/why/sentence';
 import { openPuzzle } from './support/puzzle';
 
 test('the solution stops where the board shows why it works', async ({ page }) => {
   const board = await openPuzzle(page, 'fork');
-  const gain = page.getByText('Solution: This wins material');
+  const status = page.getByRole('status');
   const reason = page.getByText('Fork: Your knight attacks king and queen at once.');
   await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
   await board.drag('f4', 'h5');
-  await expect(page.getByRole('status')).toHaveText('Not solved');
-  await expect(gain).toBeHidden();
+  await expect(status).toHaveText('Not solved');
+  await expect(status).toHaveText('Solution: This wins material');
+  await expect(reason).toBeHidden();
 
   await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPP1/3R1RK1');
   // By now it would have gone on from any other position.
   await page.clock.runFor(1300);
   expect(await board.drawings()).toEqual(['e2g1', 'e2g3', 'g3']);
-  await expect(gain).toBeVisible();
   await expect(reason).toBeVisible();
 
   await page.clock.runFor('01:00');
@@ -28,11 +34,12 @@ test('the solution stops where the board shows why it works', async ({ page }) =
 
 test('what the board cannot prove only has a name', async ({ page }) => {
   const board = await openPuzzle(page, 'deflection');
+  const status = page.getByRole('status');
   await board.shows('8/5ppk/5n1p/3P4/4P3/3q1PP1/2R2QKP/r4B2');
   await board.drag('a1', 'f1');
   await board.shows('8/5ppk/5n1p/3P4/4P3/3q1PP1/2R3KP/5Q2');
   await board.drag('d3', 'c2');
-  await expect(page.getByRole('status')).toHaveText('Solved');
+  await expect(status).toHaveText('Solved');
 
   for (const [pieces, arrow] of [
     ['8/5ppk/5n1p/3P4/4P3/3q1PP1/2R2QKP/r4B2', 'a1f1'],
@@ -42,6 +49,101 @@ test('what the board cannot prove only has a name', async ({ page }) => {
     await board.shows(pieces);
     expect(await board.drawings()).toEqual([arrow]);
   }
-  await expect(page.getByText('Solution: This wins material')).toBeVisible();
+  await expect(status).toHaveText('This wins material');
   await expect(page.getByText('Theme: Deflection')).toBeVisible();
 });
+
+for (const viewport of [
+  { width: 360, height: 640 },
+  { width: 1280, height: 720 },
+  // So low that the page is as narrow as on a phone.
+  { width: 1280, height: 500 },
+]) {
+  test.describe(`on a screen of ${viewport.width} x ${viewport.height} pixels`, () => {
+    test.use({ viewport, locale: 'de-DE' });
+
+    test('nothing moves when there is something to say', async ({ page }) => {
+      const board = await openPuzzle(page, 'fork');
+      await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
+      const flip = page.getByRole('button', { name: 'Brett drehen' });
+      const next = page.getByRole('button', { name: 'Nächste Aufgabe' });
+      const before = [await board.box(), await flip.boundingBox()];
+
+      await board.drag('f4', 'h5');
+      await expect(page.getByRole('status')).toHaveText('Nicht gelöst');
+      const button = await next.boundingBox();
+      expect([await board.box(), await flip.boundingBox()]).toEqual(before);
+
+      await expect(page.getByRole('status')).toHaveText('Lösung: Das gewinnt Material');
+      const reason = page.getByText('Gabel: Dein Springer greift König und Dame zugleich an.');
+      await expect(reason).toBeInViewport({ ratio: 1 });
+      expect(await next.boundingBox()).toEqual(button);
+      expect([await board.box(), await flip.boundingBox()]).toEqual(before);
+    });
+  });
+}
+
+for (const { locale, failed, exercise, why } of [
+  { locale: 'de-DE', failed: 'Nicht gelöst', exercise: deExercise, why: deWhy },
+  { locale: 'en-GB', failed: 'Not solved', exercise: enExercise, why: enWhy },
+]) {
+  test.describe(`in a browser that speaks ${locale}`, () => {
+    test.use({ locale });
+
+    test('nothing the app says about a solution needs more than two lines', async ({ page }) => {
+      const board = await openPuzzle(page, 'fork');
+      await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
+      await board.drag('f4', 'h5');
+      const { solution, mate, newQueen, material, advantage } = exercise;
+      const status = page.getByRole('status');
+      await expect(status).toHaveText(failed);
+      await expect(status).toHaveText(`${solution}: ${material}`);
+      // Of the fonts that are common, these two need the most room.
+      const style = ":root { font-family: 'DejaVu Sans', Verdana, sans-serif }";
+      await page.addStyleTag({ content: style });
+
+      await page.setViewportSize({ width: 360, height: 1000 });
+      const gains = [mate, newQueen, material, advantage].map((gain) => `${solution}: ${gain}`);
+      expect(await tooLong(status, gains)).toEqual([]);
+
+      // The narrower the page, the less room is next to the arrows. Then it stands above them.
+      const reason = page.locator('p[aria-live]');
+      const reasons = allReasons(why);
+      const room = async () => (await reason.boundingBox())!.width;
+      let width = 560;
+      let before = Infinity;
+      await page.setViewportSize({ width, height: 1000 });
+      while ((await room()) < before) {
+        before = await room();
+        expect(await tooLong(reason, reasons), `next to the arrows, ${before} pixels`).toEqual([]);
+        width -= 8;
+        await page.setViewportSize({ width, height: 1000 });
+      }
+      expect(await tooLong(reason, reasons), 'above the arrows').toEqual([]);
+    });
+  });
+}
+
+/** Every sentence with every piece in it, and the name of every theme. */
+function allReasons(t: typeof enWhy): string[] {
+  const pieces = ['queen', 'rook', 'bishop', 'knight', 'pawn'] as const;
+  const texts = Object.entries(t).flatMap(([key, text]) => {
+    if (!text.includes('{')) return `${t.theme}: ${text}`;
+    const says = key as Sentence;
+    return pieces.flatMap((a) =>
+      pieces.flatMap((b) => pieces.map((c) => sentence({ says, pieces: [a, b, c] }, t))),
+    );
+  });
+  return [...new Set(texts)];
+}
+
+/** Those of the texts that need more than two lines where an element stands. */
+function tooLong(element: Locator, texts: string[]): Promise<string[]> {
+  return element.evaluate((element, texts) => {
+    const twoLines = 2 * parseFloat(getComputedStyle(element).lineHeight);
+    return texts.filter((text) => {
+      element.textContent = text;
+      return element.scrollHeight > twoLines + 1;
+    });
+  }, texts);
+}

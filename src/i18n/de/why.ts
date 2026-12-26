@@ -4,29 +4,21 @@
  * "Dein Turm" or "Deine Dame".
  */
 export default {
-  solution: 'Lösung',
   theme: 'Thema',
 
-  mate: 'Matt',
-  newQueen: 'Der Bauer wird zur Dame',
-  material: 'Das gewinnt Material',
-  advantage: 'Klarer Vorteil',
-
-  givesMate: 'Dein{1:|e} {1} gibt Schach, und nichts hilft dagegen.',
-  giveMate: 'Dein{1:|e} {1} und dein{2:|e} {2} geben Schach, und nichts hilft dagegen.',
+  givesMate: 'Dein{1:|e} {1} gibt Schach, nichts hilft dagegen.',
+  giveMate: 'Dein{1:|e} {1} und dein{2:|e} {2} geben Schach, nichts hilft dagegen.',
   getsThrough: 'Freibauer: Nichts hält deinen Bauern mehr auf.',
-  clearsTheWay:
-    'Abzug: Dein{1:|e} {1} gibt dein{2:em|er} {2} den Weg zu{3:m|r} gegnerischen {3} frei.',
-  nobodyCanTakeBack: 'Abzugsschach: Dein{1:|e} {1} gibt Schach, niemand kann zurückschlagen.',
-  gainsTime: 'Abzugsschach: Dein{1:|e} {1} gibt Schach, deshalb fällt d{2:er|ie} gegnerische {2}.',
-  hasToMove: 'Spieß: D{1:er|ie} gegnerische {1} muss weichen, dahinter fällt d{2:er|ie} {2}.',
-  cannotTakeBack:
-    'Fesselung: D{1:er|ie} gegnerische {1} kann nicht zurückschlagen, dahinter steht der König.',
-  cannotLeave: 'Fesselung: D{1:er|ie} gegnerische {1} kann nicht weg, dahinter steht der König.',
+  clearsTheWay: 'Abzug: Dein{1:|e} {1} macht dein{2:em|er} {2} den Weg frei.',
+  nobodyCanTakeBack: 'Abzug: Dein{1:|e} {1} gibt Schach, niemand kann zurückschlagen.',
+  gainsTime: 'Abzug: Dein{1:|e} {1} gibt Schach, so fällt d{2:er|ie} gegnerische {2}.',
+  hasToMove: 'Spieß: Weicht d{1:er|ie} gegnerische {1}, fällt d{2:er|ie} {2} dahinter.',
+  cannotTakeBack: 'Fesselung: D{1:er|ie} gegnerische {1} darf nicht zurückschlagen.',
+  cannotLeave: 'Fesselung: D{1:er|ie} gegnerische {1} muss vor dem König bleiben.',
   attacksBoth: 'Gabel: Dein{1:|e} {1} greift {2} und {3} zugleich an.',
   attacksTwo: 'Gabel: Dein{1:|e} {1} greift zwei Figuren zugleich an.',
   hasNoCover: 'Hängende Figur: D{1:er|ie} gegnerische {1} steht ungedeckt.',
-  isWorthMore: 'Hängende Figur: D{1:er|ie} gegnerische {1} ist mehr wert als dein{2:|e} {2}.',
+  isWorthMore: 'Hängende Figur: D{1:er|ie} gegnerische {1} zählt mehr als dein{2:|e} {2}.',
   hasTooLittleCover: 'Hängende Figur: D{1:er|ie} gegnerische {1} ist zu wenig gedeckt.',
 
   king: 'König',

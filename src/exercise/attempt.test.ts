@@ -223,12 +223,17 @@ test('the solution shows why it works, at the point where one can see it', () =>
   expect(steps.map(({ motif }) => motif?.kind)).toEqual([undefined, 'fork', undefined, undefined]);
 });
 
-test('what there is to say comes with the solution and stays', () => {
+test('what it brings is said from the start of the solution, the motif from where one can see it', () => {
   const solved = ready(fork).play(move('f4e2')).proceed().play(move('e2g3'));
   for (const attempt of [Attempt.at(fork), ready(fork), solved]) {
     expect(attempt.why).toBeUndefined();
   }
-  for (const attempt of [...watch(solved), solved.browse(solved.line.back())]) {
+  const steps = watch(solved);
+  const [start, forks] = steps;
+  for (const attempt of [start!, forks!.browse(forks!.line.back())]) {
+    expect(attempt.why).toEqual({ gain: 'material' });
+  }
+  for (const attempt of [...steps.slice(1), start!.browse(start!.line.last())]) {
     expect(attempt.why).toMatchObject({ gain: 'material', motif: { kind: 'fork' } });
   }
 });
@@ -245,10 +250,9 @@ test('a strategy puzzle shows the better move and its theme, but no reason', () 
     moves: ['f4e2'],
     themes: ['kingSafety'],
   });
-  const [shows, last] = watch(start.play(move('f4h5')));
-  expect(shows!.marks).toEqual([arrow('f4', 'e2')]);
-  expect(last!.marks).toEqual([]);
-  expect(last!.why).toEqual({ theme: 'kingSafety' });
+  const steps = watch(start.play(move('f4h5')));
+  expect(steps.map(({ marks }) => marks)).toEqual([[arrow('f4', 'e2')], []]);
+  expect(steps.map(({ why }) => why)).toEqual([{ theme: 'kingSafety' }, { theme: 'kingSafety' }]);
 });
 
 test('the arrow for castling ends where the king ends up', () => {

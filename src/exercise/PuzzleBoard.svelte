@@ -36,10 +36,14 @@
   const position = $derived(attempt.line.position);
   const lastMove = $derived(attempt.line.lastMove);
 
+  /** What the solution brings, as soon as it is on the board. */
+  const gain = $derived(attempt.why?.gain);
+
   const message = $derived.by(() => {
     if (attempt.solved === undefined) {
       return attempt.player === 'white' ? t.findForWhite : t.findForBlack;
     }
+    if (gain) return attempt.solved ? t[gain] : `${t.solution}: ${t[gain]}`;
     return attempt.solved ? t.solved : t.failed;
   });
 
@@ -71,14 +75,17 @@
   />
 </div>
 <div class="message">
-  <p role="status" class={{ right: attempt.solved === true, wrong: attempt.solved === false }}>
+  <p
+    role="status"
+    class={{ right: attempt.solved === true, wrong: attempt.solved === false && !gain }}
+  >
     {message}
   </p>
   {#if attempt.solved !== undefined}
     <button class="primary" onclick={onnext}>{t.next}</button>
   {/if}
 </div>
-<div class="solution">
+<div class="bottom">
   <div class="why"><Why why={attempt.why} /></div>
   <Controls
     bind:line={() => attempt.line, (line) => (attempt = attempt.browse(line))}
@@ -92,7 +99,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.5rem;
     min-height: 3rem;
     margin-top: 0.5rem;
   }
@@ -112,16 +119,17 @@
     color: var(--wrong);
   }
 
-  /* Where there is no room next to the buttons, the text goes below them. So they never move. */
-  .solution {
+  /* The reason stands next to the arrows, or above them where the longest one would need more than
+     two lines there. */
+  .bottom {
     display: flex;
-    flex-wrap: wrap-reverse;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
-    column-gap: 1rem;
+    column-gap: 0.5rem;
   }
 
   .why {
-    flex: 1 1 18rem;
-    align-self: flex-end;
+    flex: 1 1 16.75rem;
   }
 </style>

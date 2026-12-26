@@ -77,9 +77,14 @@ export class Attempt {
     return this.phase === 'player' && this.isLatest;
   }
 
-  /** What there is to say about the solution, as soon as it is on the board. */
+  /**
+   * What there is to say about the solution that is on the board: from its start what it brings, but
+   * the motif only from where one can see it.
+   */
   get why(): Why | undefined {
-    return this.phase === 'solution' ? this.state.why : undefined;
+    const { why } = this.state;
+    if (this.phase !== 'solution' || !why) return undefined;
+    return why.motif && why.motif.ply > this.line.ply ? { gain: why.gain } : why;
   }
 
   /** Why the solution works, at the point in it where the board shows that. */
