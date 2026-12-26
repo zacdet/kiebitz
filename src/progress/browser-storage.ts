@@ -38,7 +38,7 @@ export class BrowserStorage implements ProgressStorage {
         };
       }
     });
-    void askToKeep();
+    if (results.length > 0) void askToKeep();
   }
 
   /** Does something in one go. Nothing counts before all of it is written. */

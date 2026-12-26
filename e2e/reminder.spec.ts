@@ -39,6 +39,18 @@ test('without lasting storage, the start page reminds of saving now and then', a
   await expect(reminder(page)).toBeVisible();
 });
 
+test('a clock that was wrong once does not silence it', async ({ page }) => {
+  await lastingStorage(page, false);
+  await page.clock.install({ time: '2036-01-01' });
+  await page.goto('./#progress');
+  await readIn(page, firstFile);
+  await backToStart(page, 4);
+  await expect(reminder(page)).toBeVisible();
+  await page.clock.setSystemTime('2026-01-01');
+  await page.reload();
+  await expect(reminder(page)).toBeVisible();
+});
+
 test('the reminder stays while somebody solves puzzles in another window', async ({ page }) => {
   await lastingStorage(page, false);
   await page.goto('./#progress');
@@ -90,9 +102,12 @@ test('the browser is asked for it with the first result, and once a week at most
 
 test('without progress, there is nothing to remind of and nothing to ask for', async ({ page }) => {
   await lastingStorage(page, false);
-  // Looking at a puzzle is not a result yet.
+  // Looking at a puzzle is not a result yet, and in this file there is none.
   await page.goto('./#puzzle');
   await expect(page.getByRole('status')).toContainText('Find the best move');
+  await page.goto('./#progress');
+  await readIn(page, JSON.stringify({ ...JSON.parse(firstFile), results: [] }));
+  await expect(page.getByRole('status')).toHaveText('Nothing new in this file');
   await backToStart(page, 0);
   await expect(reminder(page)).toBeHidden();
   await expect(offer(page)).toBeHidden();
