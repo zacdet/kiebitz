@@ -18,7 +18,7 @@ const fork = [
 test('a puzzle solved right: the opponent moves and answers, then the solution is played', async ({
   page,
 }) => {
-  const board = await openPuzzle(page, 'fork', 'twoMates');
+  const board = await openPuzzle(page, 'fork');
   await board.shows(fork[0]);
   expect(await board.highlights('last-move')).toEqual(['a5', 'c6']);
   const status = page.getByRole('status');
@@ -38,11 +38,6 @@ test('a puzzle solved right: the opponent moves and answers, then the solution i
   expect(await board.drawings()).toEqual(['e2g3']);
   await board.shows(fork[3]);
   expect(await board.drawings()).toEqual([]);
-
-  await page.getByRole('button', { name: 'Next puzzle' }).click();
-  await expect(status).toHaveText('Find the best move for White');
-  board.bottom = 'white';
-  await board.shows('7r/1pR2pb1/pP1k4/P2Pp1p1/4P1q1/4Q3/6Br/R5K1');
 });
 
 test('a puzzle solved wrong: the solution is played from the mistake on', async ({ page }) => {
@@ -59,12 +54,21 @@ test('a puzzle solved wrong: the solution is played from the mistake on', async 
   await expect(page.getByRole('status')).toHaveText('Not solved');
 });
 
-test('a mate that is not in the solution counts as well', async ({ page }) => {
-  const board = await openPuzzle(page, 'twoMates');
+test('a mate that is not in the solution counts as well, and then comes the next puzzle', async ({
+  page,
+}) => {
+  const board = await openPuzzle(page, 'twoMates', 'fork');
+  const status = page.getByRole('status');
+  await expect(status).toHaveText('Find the best move for White');
   await board.shows('7r/1pR2pb1/pP1k4/P2Pp1p1/4P1q1/4Q3/6Br/R5K1');
   await board.drag('e3', 'a3');
   expect(await board.drawings()).toEqual(['a3✓']);
-  await expect(page.getByRole('status')).toHaveText('Solved');
+  await expect(status).toHaveText('Solved');
+
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  await expect(status).toHaveText('Find the best move for Black');
+  board.bottom = 'black';
+  await board.shows(fork[0]);
 });
 
 test('afterwards the player can browse and draw', async ({ page }) => {
