@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -22,6 +22,7 @@ test('downloads the database only if it is not there yet', async () => {
   });
   const folder = join(await emptyFolder(), 'not', 'there', 'yet');
   const file = await sourceFile(url, folder);
+  expect(file).toBe(join(folder, 'database.csv.zst'));
   expect(await sourceFile(url, folder)).toBe(file);
   expect(downloads).toBe(1);
   expect(await rowsOf(file)).toEqual([
@@ -36,6 +37,15 @@ test('downloads the database only if it is not there yet', async () => {
       themes: 'advantage endgame short',
     },
   ]);
+});
+
+test('does not take another version of a file for the one that is asked for', async () => {
+  const url = await serve((request, response) => void response.end(request.url));
+  const folder = await emptyFolder();
+  for (const version of ['/first/puzzles.csv', '/second/puzzles.csv']) {
+    const file = await sourceFile(new URL(version, url).href, folder);
+    expect(await readFile(file, 'utf8')).toBe(version);
+  }
 });
 
 test('does not take a broken download for the database', async () => {
