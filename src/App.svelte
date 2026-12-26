@@ -3,6 +3,7 @@
   import PuzzlePage from './exercise/PuzzlePage.svelte';
   import Home from './home/Home.svelte';
   import { language, languages } from './i18n/language.svelte';
+  import OfflineReady from './offline/OfflineReady.svelte';
   import ProgressPage from './progress/ProgressPage.svelte';
   import Sources from './sources/Sources.svelte';
 
@@ -42,6 +43,7 @@
         </a>
       {/if}
     </h1>
+    {#if Page === Home}<OfflineReady />{/if}
     <button lang={other} onclick={() => (language.current = other)}>{languages[other]}</button>
   </header>
   <main>

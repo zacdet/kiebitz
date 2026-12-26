@@ -11,4 +11,5 @@ export default {
   tactics: 'Tactics',
   strategy: 'Strategy',
   endgame: 'Endgame',
+  version: 'This version and its source code',
 };

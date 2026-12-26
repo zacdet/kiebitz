@@ -11,10 +11,16 @@ export default defineConfig({
   timeout: 15_000,
   reporter: 'list',
   // Apart from dist/, because this build also holds pages for tests.
-  webServer: buildAndServe('dist-e2e', 'e2e'),
+  webServer: buildAndServe('dist-e2e', 'e2e', [
+    // For the arrival of a new version: the same once more, as if it came from a later commit.
+    `FREIBAUER_COMMIT=next ${build('dist-e2e-next', 'e2e')}`,
+  ]),
   use: {
     baseURL: process.env.FREIBAUER_URL,
     actionTimeout: 5_000,
+    // What a browser has kept would come before what a test has prepared. e2e/support/website.ts
+    // allows it where that is what a test is about.
+    serviceWorkers: 'block',
     trace: 'retain-on-failure',
   },
   projects: [
@@ -28,12 +34,15 @@ export default defineConfig({
  * so that runs in different checkouts never meet. Playwright reads the address from Vite's output,
  * which must be free of colour codes, into FREIBAUER_URL, where the test processes find it.
  */
-export function buildAndServe(folder: string, mode: string) {
+export function buildAndServe(folder: string, mode: string, before: string[] = []) {
+  const serve = `pnpm exec vite preview --outDir ${folder} --host 127.0.0.1 --port 0`;
   return {
-    command:
-      `pnpm exec vite build --mode ${mode} --outDir ${folder} && ` +
-      `pnpm exec vite preview --outDir ${folder} --host 127.0.0.1 --port 0`,
+    command: [...before, build(folder, mode), serve].join(' && '),
     env: { FORCE_COLOR: '0', NO_COLOR: '1' },
     wait: { stdout: /Local:\s+(?<freibauer_url>http:\/\/\S+)/ },
   };
+}
+
+function build(folder: string, mode: string): string {
+  return `pnpm exec vite build --mode ${mode} --outDir ${folder}`;
 }

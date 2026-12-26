@@ -11,4 +11,5 @@ export default {
   tactics: 'Taktik',
   strategy: 'Strategie',
   endgame: 'Endspiel',
+  version: 'Diese Fassung und ihr Quelltext',
 };
