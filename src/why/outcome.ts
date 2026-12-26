@@ -1,7 +1,7 @@
 import type { Chess } from 'chessops/chess';
 import type { SquareSet } from 'chessops/squareSet';
 import type { Color, Square } from 'chessops/types';
-import { balance, enough, exchange, take } from './material';
+import { balance, enough, exchange, take, value } from './material';
 import { choices, reach, type Step } from './steps';
 
 /** An attack on some pieces, of which one has to fall. */
@@ -19,8 +19,8 @@ export interface Outcome {
    * none if it takes the attacker instead, at a higher price.
    */
   falls: Square[];
-  /** With how much profit at least, in pawns. */
-  wins: number;
+  /** What the piece that falls is worth at least, in pawns. */
+  value: number;
 }
 
 /**
@@ -62,14 +62,16 @@ export function forced(
       results = moves
         .filter(({ taken }) => taken === answer.to)
         .map((move) => forced(move.after, side, only, (later) => judge([answer, move, ...later])));
-    const [best] = results.filter((result) => result !== undefined).sort((a, b) => b.wins - a.wins);
+    const [best] = results
+      .filter((result) => result !== undefined)
+      .sort((a, b) => b.value - a.value);
     if (!best) return undefined;
     outcomes.push(best);
   }
   if (!outcomes.length) return undefined;
   return {
     falls: [...new Set(outcomes.flatMap(({ falls }) => falls))],
-    wins: Math.min(...outcomes.map(({ wins }) => wins)),
+    value: Math.min(...outcomes.map(({ value }) => value)),
   };
 }
 
@@ -100,7 +102,10 @@ function follow(key: Step, moves: Step[], attack: Attack): Outcome | 'over' | 'o
         const wins = Math.min(settled(move) - before, total);
         const fallen = passing ? passing.target : target;
         if (wins >= enough && !move.promotion)
-          return { falls: fallen === undefined ? [] : [fallen], wins };
+          return {
+            falls: fallen === undefined ? [] : [fallen],
+            value: value(move.before, move.taken!),
+          };
       }
       if (target !== undefined) now.delete(target);
       if (by?.includes(move.from)) lose(move.from, move);

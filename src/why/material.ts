@@ -15,6 +15,11 @@ export const worth: Record<Role, number> = {
 /** From here on material counts, in pawns: the app does not call a single pawn a gain. */
 export const enough = 2;
 
+/** What the piece on a square is worth. */
+export function value({ board }: Chess, square: Square): number {
+  return worth[board.getRole(square)!];
+}
+
 /** How much more a side has on the board than the other, in pawns. */
 export function balance({ board }: Chess, side: Color): number {
   return ROLES.reduce((sum, role) => {
