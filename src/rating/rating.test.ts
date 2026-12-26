@@ -1,0 +1,202 @@
+import { describe, expect, test } from 'vitest';
+import type { Area, NewResult, Occasion } from '../progress/result';
+import { assess, estimate, range } from './rating';
+
+/** Attempts at puzzles with these ratings. A minus says that the puzzle was not solved. */
+const attempts = (ratings: number[], deviation = 80): NewResult[] =>
+  ratings.map((rating, i) => ({
+    kind: 'mixed',
+    round: 'a round',
+    puzzle: { id: `${i}`, rating: Math.abs(rating), deviation, area: 'tactics' },
+    solved: rating > 0,
+    duration: 1000,
+  }));
+
+const upTo = (count: number, rating: (i: number) => number) =>
+  Array.from({ length: count }, (_, i) => rating(i));
+
+/**
+ * The same by brute force, with nothing from the code under test: how likely the results are for
+ * every strength from 0 to 3000. The true ratings of the puzzles are not known, so that is averaged
+ * over all of them in small steps. Before the first result, a strength of 1500 is the most likely,
+ * with a standard deviation of 500.
+ */
+function search(results: NewResult[]): { rating: number; error: number } {
+  const steps = upTo(101, (i) => (i - 50) / 10);
+  const weights = steps.map((step) => Math.exp((-step * step) / 2));
+  const total = weights.reduce((sum, weight) => sum + weight);
+  const likelihood = (strength: number) => {
+    let sum = -(((strength - 1500) / 500) ** 2) / 2;
+    for (const { puzzle, solved } of results) {
+      const chance = steps.reduce((chance, step, i) => {
+        const rating = puzzle.rating + step * puzzle.deviation;
+        return chance + weights[i]! / (1 + 10 ** ((rating - strength) / 400));
+      }, 0);
+      sum += Math.log(solved ? chance / total : 1 - chance / total);
+    }
+    return sum;
+  };
+  const all = upTo(3001, likelihood);
+  const rating = all.indexOf(Math.max(...all));
+  // How sharp the peak is tells how well the strength is known.
+  const bend = all[rating - 1]! - 2 * all[rating]! + all[rating + 1]!;
+  return { rating, error: 1 / Math.sqrt(-bend) };
+}
+
+describe('the most likely strength and its standard error are those a search finds', () => {
+  test.each([
+    ['one solved puzzle', attempts([1500])],
+    ['one that was not solved', attempts([-1500])],
+    ['everything solved', attempts(upTo(20, (i) => 1430 + 60 * i))],
+    ['nothing solved', attempts(upTo(20, (i) => -1430 + 40 * i))],
+    ['a mixed list', attempts([1430, -1620, 1500, 1580, -1690, -1600, 1490, 1530, -1610, 1520])],
+    ['puzzles that are far too easy', attempts([-900, ...upTo(19, () => 900)])],
+    ['ratings that are less certain', attempts([1350, -1350, 1350, 1650, -1650, 1650, 1900], 150)],
+    ['as many as count', attempts(upTo(200, (i) => (i % 5 < 3 ? 1 : -1) * (1700 + (i % 7) * 20)))],
+  ])('%s', (_, results) => {
+    const expected = search(results);
+    const { rating, error, count } = estimate(results);
+    // The search only looks at whole numbers.
+    expect(Math.abs(rating - expected.rating), `${rating}, not ${expected.rating}`).toBeLessThan(1);
+    expect(Math.abs(error / expected.error - 1), `${error}, not ${expected.error}`).toBeLessThan(
+      0.005,
+    );
+    expect(count).toBe(results.length);
+  });
+});
+
+test('before the first result, nothing is known', () => {
+  expect(estimate([])).toEqual({ rating: 1500, error: 500, count: 0 });
+});
+
+test('what else is known about a player can come in as the start', () => {
+  const start = { rating: 1900, error: 65 };
+  expect(estimate([], start)).toEqual({ ...start, count: 0 });
+  // One result hardly changes what is known that well.
+  const { rating, error } = estimate(attempts([-1900]), start);
+  expect(rating).toBeGreaterThan(1880);
+  expect(rating).toBeLessThan(1900);
+  expect(error).toBeLessThan(65);
+});
+
+test('absurd numbers in a file do not break the rating', () => {
+  const absurd = [1500, 1e4, -1e4, 1e300, -1e300].flatMap((rating) =>
+    [0, 1000, 5000, 1e300].flatMap((deviation) =>
+      attempts([1, -1], deviation).map((one) => ({ ...one, puzzle: { ...one.puzzle, rating } })),
+    ),
+  );
+  const many = attempts(
+    upTo(40, (i) => (i % 2 ? 1500 : -1500)),
+    2000,
+  );
+  for (const results of [...absurd.map((one) => [one]), absurd, many]) {
+    const { rating, error } = estimate(results);
+    expect(Math.abs(rating), JSON.stringify(results)).toBeLessThan(10000);
+    expect(error, JSON.stringify(results)).toBeGreaterThan(0);
+    expect(error, JSON.stringify(results)).toBeLessThanOrEqual(500);
+  }
+});
+
+describe('only the first attempt counts, and only in the test and in mixed rounds', () => {
+  const counting = attempts([1430, -1620, 1500, 1580, -1690]);
+  const expected = assess(counting);
+
+  /** The same results for another occasion. They are all solved, so that they would raise a rating. */
+  const inside = (occasion: Occasion, name = '') =>
+    counting.map(({ puzzle, duration }): NewResult => ({
+      ...occasion,
+      puzzle: { ...puzzle, id: name + puzzle.id },
+      solved: true,
+      duration,
+    }));
+  const free = inside({ kind: 'free' }, 'free ');
+  const exercise = inside({ kind: 'exercise', round: 'x', exercise: 'fork' }, 'exercise ');
+
+  test.each([
+    ['free practice', [...free, ...counting, ...free]],
+    ['an exercise', [...exercise, ...counting, ...exercise]],
+    ['a second attempt', [...counting, ...inside({ kind: 'mixed', round: 'later' })]],
+  ])('%s changes nothing', (_, results) => {
+    expect(assess(results)).toEqual(expected);
+  });
+
+  test('after free practice, the same puzzle in a mixed round is a second attempt', () => {
+    expect(assess([...inside({ kind: 'free' }), ...counting])).toEqual(assess([]));
+  });
+
+  test('the test counts like a mixed round', () => {
+    const test = counting.map((result): NewResult => ({ ...result, kind: 'test', round: 'test' }));
+    expect(assess(test)).toEqual(expected);
+  });
+});
+
+const of = (area: Area, results: NewResult[]) =>
+  results.map((result) => ({
+    ...result,
+    puzzle: { ...result.puzzle, id: `${area} ${result.puzzle.id}`, area },
+  }));
+
+test('every area has its own estimate, and three of them make up the rating', () => {
+  const tactics = of('tactics', attempts([1430, -1620, 1500]));
+  const calculation = of('calculation', attempts([-1300, -1250]));
+  const endgame = of('endgame', attempts([1700, 1800, 1900, -2000]));
+  const strategy = of('strategy', attempts([1650, 1650, 1900, 2100, 2100], 150));
+  const opening = of('opening', attempts([-800]));
+  const measured = [...tactics, ...calculation, ...endgame];
+  expect(assess([...measured, ...strategy, ...opening])).toEqual({
+    overall: estimate(measured),
+    tactics: estimate(tactics),
+    calculation: estimate(calculation),
+    endgame: estimate(endgame),
+    strategy: estimate(strategy),
+  });
+});
+
+test('only the latest 200 results count, in each area as well as altogether', () => {
+  const old = attempts(upTo(50, (i) => -900 - i)).map((result) => ({
+    ...result,
+    puzzle: { ...result.puzzle, id: `old ${result.puzzle.id}` },
+  }));
+  const latest = attempts(upTo(200, (i) => (i % 5 < 3 ? 1 : -1) * (1700 + (i % 7) * 20)));
+  const { overall, tactics } = assess([...old, ...latest]);
+  expect(overall).toEqual(estimate(latest));
+  expect(tactics).toEqual(estimate(latest));
+
+  const { overall: rating, tactics: former } = assess([...latest, ...of('endgame', old)]);
+  expect(rating).toEqual(estimate([...latest.slice(50), ...of('endgame', old)]));
+  expect(former).toEqual(estimate(latest));
+});
+
+test('the range contains the true strength in 19 of 20 cases', () => {
+  const random = randomNumbers(7);
+  const players = 2000;
+  let contained = 0;
+  for (let player = 0; player < players; player++) {
+    const strength = 1100 + 800 * random();
+    const results = attempts(
+      upTo(30, () => {
+        const rating = strength + 500 * (random() - 0.5);
+        const trueRating = rating + 80 * normal(random);
+        return random() < 1 / (1 + 10 ** ((trueRating - strength) / 400)) ? rating : -rating;
+      }),
+    );
+    const { overall } = assess(results);
+    if (Math.abs(strength - overall.rating) <= range(overall)) contained++;
+  }
+  expect(contained / players).toBeGreaterThan(0.935);
+  expect(contained / players).toBeLessThan(0.965);
+});
+
+/** Numbers from 0 to 1 that look random, but are the same every time (mulberry32). */
+function randomNumbers(seed: number): () => number {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
+  };
+}
+
+/** A random number from the normal distribution. */
+const normal = (random: () => number) =>
+  Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
