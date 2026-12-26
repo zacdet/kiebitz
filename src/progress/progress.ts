@@ -26,7 +26,7 @@ export class Progress {
     return this.unwritten.length > 0;
   }
 
-  /** Every result that is kept and that this version can read, in the order in which they happened. */
+  /** Every kept result this version can read, in the order in which they happened. */
   async results(): Promise<Result[]> {
     return (await this.read()).filter(isResult).sort(inOrder);
   }
