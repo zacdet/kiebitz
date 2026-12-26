@@ -27,10 +27,6 @@ jobs:
       - run: pnpm exec playwright install --with-deps --only-shell chromium webkit
       - run: pnpm size
       - run: pnpm e2e
-      # Nur eine Messung, kommt wieder heraus.
-      - run: |
-          git fetch --depth=1 origin main:refs/remotes/origin/main
-          bash e2e/zz-vergleich.sh "$PWD" "$RUNNER_TEMP/vergleich" HEAD 2
       # Traces of the tests that failed
       - uses: actions/upload-artifact@v7
         if: failure()
