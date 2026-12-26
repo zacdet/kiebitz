@@ -169,7 +169,7 @@ for (const viewport of [
 
     test('everything fits, and nothing moves when the puzzle is over', async ({ page }) => {
       await page.goto('./');
-      await fits(page, ['Aufgabe lösen', 'Quellen', 'Brett drehen']);
+      await fits(page, ['Aufgabe lösen', 'Heute gelöst', 'Quellen', 'Brett drehen']);
 
       const board = await openPuzzle(page, 'fork');
       await board.shows(fork[0]);

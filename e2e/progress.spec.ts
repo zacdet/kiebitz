@@ -88,6 +88,8 @@ test('a file that cannot be read in changes nothing and says why', async ({ page
 });
 
 test('where nothing can be kept, the player can still solve puzzles', async ({ page }) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
   await page.addInitScript(() => {
     IDBFactory.prototype.open = () => {
       throw new DOMException('The storage is blocked', 'SecurityError');
@@ -99,6 +101,7 @@ test('where nothing can be kept, the player can still solve puzzles', async ({ p
   await shows(page, { today: '–', total: '–' });
   await page.getByRole('button', { name: 'Save as a file' }).click();
   await expect(page.getByRole('status')).toContainText('That did not work');
+  expect(errors).toEqual([]);
 });
 
 test('what other websites keep under the same address stays as it is', async ({ page }) => {
