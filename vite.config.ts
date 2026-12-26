@@ -22,7 +22,12 @@ export default defineConfig(({ mode }) => ({
       // The browser tests also need pages of their own, for what the app does not show.
       input:
         mode === 'e2e'
-          ? ['index.html', 'e2e/pages/board.html', 'e2e/pages/storage.html']
+          ? [
+              'index.html',
+              'e2e/pages/board.html',
+              'e2e/pages/storage.html',
+              'e2e/pages/worker.html',
+            ]
           : 'index.html',
     },
   },

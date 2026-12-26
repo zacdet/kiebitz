@@ -24,6 +24,8 @@ export class Website {
   cacheControl = 'max-age=600';
   /** Files it answers for only when these are over. If one fails, the file is not found. */
   readonly delays = new Map<string, Promise<void>>();
+  /** Files it answers for with something else than the build has. */
+  readonly contents = new Map<string, string>();
   /** What it has been asked for so far. */
   readonly asked = new Set<string>();
   readonly address: string;
@@ -41,7 +43,7 @@ export class Website {
         if (!file || isHidden(file)) throw new Error('There is nothing here');
         this.asked.add(file);
         await this.delays.get(file);
-        const content = await readFile(join(this.folder, file));
+        const content = this.contents.get(file) ?? (await readFile(join(this.folder, file)));
         response.writeHead(200, {
           'content-type': types[extname(file)] ?? 'application/octet-stream',
           'cache-control': this.cacheControl,

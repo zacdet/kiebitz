@@ -8,8 +8,10 @@
  *   alone and still finds the files of its own version, because their names change with what is in
  *   them. Only the few whose names never change, such as `licenses.json`, are always those of the
  *   version that counts.
- * - On every visit the browser asks the server for this script, whatever the script does, and starts
- *   a changed one at once. So once a mistake is corrected, it lasts for one more visit at most.
+ * - Every request gets an answer. On every visit the browser asks the server for this script and
+ *   starts a changed one at once, so once a mistake is corrected, it lasts for one more visit at
+ *   most. But the browser does that only after it has got the page. A script that keeps it waiting
+ *   keeps its own correction out as well. That is the one mistake that must never get in here.
  */
 declare const self: ServiceWorkerGlobalScope;
 
@@ -27,8 +29,14 @@ const CACHE = OURS + COMMIT;
 /** Where the website lies. Next to it there may be others. */
 const HERE = new URL('./', self.location.href);
 
+/**
+ * How long a file may take. While WebKit waits for one, it does not turn to any newer version.
+ * Chromium stops everything after five minutes, and this has to clear up before that.
+ */
+const PATIENCE = 4 * 60 * 1000;
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(saveAll().then(() => self.skipWaiting()));
+  event.waitUntil(install());
 });
 
 self.addEventListener('fetch', (event) => {
@@ -39,8 +47,21 @@ self.addEventListener('fetch', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  event.waitUntil(welcome(event.data).then((ready) => event.ports[0]!.postMessage(ready)));
+  const page = event.source as Client;
+  event.waitUntil(welcome(page, event.data).then((ready) => event.ports[0]!.postMessage(ready)));
 });
+
+/** A new version takes over at once, but only with all of its files. */
+async function install(): Promise<void> {
+  try {
+    await saveAll();
+  } catch (error) {
+    // Half a version is of no use and takes up room. The next visit starts afresh.
+    await remove(CACHE);
+    throw error;
+  }
+  await self.skipWaiting();
+}
 
 async function answer(request: Request, path: string): Promise<Response> {
   const saved = files[path]
@@ -48,11 +69,14 @@ async function answer(request: Request, path: string): Promise<Response> {
     : // Maybe it belongs to the version that a page is still running.
       find(new URL(path, HERE).href, { ignoreSearch: true });
   // If the browser cannot get at it, the website still works, only not without the internet.
-  return (await saved.catch(() => undefined)) ?? fetch(request);
+  const file = (await saved.catch(() => undefined)) ?? (await fetch(request));
+  // A worker sees the address of its answer as its own, and that one lacks what followed a `#`. A
+  // new answer has no address, and then the one that was asked for counts.
+  return request.destination === 'worker' ? new Response(file.body, file) : file;
 }
 
 /** A page has started. Says whether everything it may ever need is here. */
-async function welcome(commit: string): Promise<boolean> {
+async function welcome(page: Client, commit: string): Promise<boolean> {
   try {
     // On the very first visit and after a hard reload, the page has come straight from the server.
     // From now on it asks here first as well, and is among those that are open.
@@ -63,23 +87,37 @@ async function welcome(commit: string): Promise<boolean> {
   } catch {
     return false;
   }
-  // With no other page open, nobody needs the files of older versions any more.
-  if ((await self.clients.matchAll()).length === 1) await tidyUp();
+  // With no other page open, nobody needs the files of older versions any more. By now, the page
+  // itself may be gone, and the only one left may be such an older one.
+  const [first, ...others] = await self.clients.matchAll();
+  if (first?.id === page.id && others.length === 0) await tidyUp();
   return true;
 }
 
-/** Saves every file that is not here yet. Fails if it does not get one of them. */
+/** Saves every file that is not here yet. Fails if one of them is not here in the end. */
 async function saveAll(): Promise<void> {
   const cache = await caches.open(CACHE);
-  const saved = new Set((await cache.keys()).map(({ url }) => url));
-  const missing = Object.keys(files).filter((path) => !saved.has(keyOf(path)));
-  await Promise.all(
-    missing.map(async (path) => {
+  await Promise.allSettled(
+    (await missing()).map(async (path) => {
+      const key = keyOf(path);
       // An older version may have had the very same file.
-      const file = (await find(keyOf(path))) ?? (await download(path));
-      await cache.put(keyOf(path), file);
+      const file = (await find(key)) ?? (await download(path));
+      // WebKit may have lost a file but not its name, as in private windows once it has stopped this
+      // script. It then drops the new one without saying so, unless the name goes first.
+      await cache.delete(key);
+      await cache.put(key, file);
     }),
   );
+  // Browsers may say that they have saved something when they have not. So this looks again.
+  const failed = await missing();
+  if (failed.length > 0) throw new Error(`Could not save ${failed.join(', ')}`);
+}
+
+/** The files of this version that are not here, or that the browser cannot get at any more. */
+async function missing(): Promise<string[]> {
+  const cache = await caches.open(CACHE);
+  const saved = new Set((await cache.keys()).map(({ url }) => url));
+  return Object.keys(files).filter((path) => !saved.has(keyOf(path)));
 }
 
 function download(path: string): Promise<Response> {
@@ -90,14 +128,23 @@ function download(path: string): Promise<Response> {
     integrity: files[path]!,
     // Browsers refuse to open a page if its answer came from another address than they asked for.
     redirect: 'error',
+    signal: AbortSignal.timeout(PATIENCE),
   });
 }
 
 /** Removes all older versions. A newer one, which may just be arriving, comes after this one. */
 async function tidyUp(): Promise<void> {
   const versions = await ourCaches();
-  const older = versions.slice(0, versions.indexOf(CACHE));
-  await Promise.all(older.map((name) => caches.delete(name)));
+  await Promise.all(versions.slice(0, versions.indexOf(CACHE)).map(remove));
+}
+
+/** Removes a version. */
+async function remove(name: string): Promise<void> {
+  // If WebKit only gets to know that the whole is to go, it removes the files some time later. If
+  // the browser is closed before that, they stay on the disk for good.
+  const cache = await caches.open(name);
+  await Promise.all((await cache.keys()).map((request) => cache.delete(request)));
+  await caches.delete(name);
 }
 
 /** Looks for something in every version that is here. */
