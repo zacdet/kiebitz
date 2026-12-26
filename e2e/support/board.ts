@@ -45,6 +45,7 @@ export class ScreenBoard {
     await this.moveMouseTo(from);
     await this.page.mouse.down({ button });
     await this.moveMouseTo(to);
+    await this.nextFrame();
   }
 
   async click(square: string, button: 'left' | 'right' = 'left'): Promise<void> {
@@ -128,7 +129,6 @@ export class ScreenBoard {
   private async moveMouseTo(square: string): Promise<void> {
     const { x, y } = await this.point(square);
     await this.page.mouse.move(x, y);
-    await this.nextFrame();
   }
 
   /** The board draws once per frame and looks at the mouse no more often. No hand is faster than that. */
