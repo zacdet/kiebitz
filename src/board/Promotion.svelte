@@ -49,13 +49,9 @@
 </div>
 
 <style>
-  /* The board is up to 7 pixels smaller than its frame, so that all squares have the same size. */
   .promotion {
     position: absolute;
-    top: 0;
-    left: 0;
-    width: var(---cg-width);
-    height: var(---cg-height);
+    inset: 0;
     z-index: 12;
     display: grid;
     grid-template: repeat(8, 1fr) / repeat(8, 1fr);

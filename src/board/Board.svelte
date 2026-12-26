@@ -72,7 +72,6 @@
         orientation,
         movable: { free: false, events: { after: moved } },
         premovable: { enabled: false },
-        addDimensionsCssVarsTo: element.parentElement!,
       }),
     );
     // It remembers where it is on the screen and does not notice when something pushes it away.
@@ -145,6 +144,13 @@
   .board {
     aspect-ratio: 1;
     container-type: inline-size;
+  }
+
+  /* Left to itself, the board stays up to 7 pixels short of its frame to get squares of whole
+     pixels. Here the page takes care of that, and nothing sticks out beside the board. */
+  .board :global(cg-container) {
+    width: 100% !important;
+    height: 100% !important;
   }
 
   /* The brown of Lichess. The board package comes with a greyer one. */

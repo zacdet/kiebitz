@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openBoard, START } from './support/board';
 
 const languages = [
@@ -43,6 +43,41 @@ test('changes the language without touching the board', async ({ page }) => {
   await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByText('Black to move')).toBeVisible();
 });
+
+for (const [screen, deviceScaleFactor] of [
+  ['an ordinary screen', 1],
+  ['a screen that shows everything a quarter larger', 1.25],
+] as const) {
+  test.describe(`on ${screen}`, () => {
+    test.use({ deviceScaleFactor });
+
+    test('board, header and buttons end on the same line in every window', async ({ page }) => {
+      await openBoard(page);
+      const sides = async (element: Locator) => {
+        const { x, width } = (await element.boundingBox())!;
+        return { left: x, right: x + width };
+      };
+      // None of these leaves room for eight squares of whole pixels without a rest.
+      for (const [width, height] of [
+        [375, 667],
+        [390, 844],
+        [1000, 703],
+        [1440, 791],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await expect(async () => {
+          const board = await sides(page.locator('cg-board'));
+          const header = await sides(page.getByRole('banner'));
+          const icon = await sides(page.getByRole('button', { name: 'Flip board' }).locator('svg'));
+          expect(Math.abs(header.left - board.left)).toBeLessThanOrEqual(1);
+          expect(Math.abs(header.right - board.right)).toBeLessThanOrEqual(1);
+          expect(Math.abs(icon.right - board.right)).toBeLessThanOrEqual(1);
+          expect((board.right - board.left) % 8).toBe(0);
+        }, `${width} pixels wide`).toPass({ timeout: 2_000 });
+      }
+    });
+  });
+}
 
 test.describe('on a screen 360 pixels wide', () => {
   test.use({ viewport: { width: 360, height: 640 }, hasTouch: true });
