@@ -1,6 +1,6 @@
 import { newId } from './id';
 import type { Result } from './result';
-import type { ProgressStorage } from './storage';
+import type { Entry, Ids, ProgressStorage } from './storage';
 import { isWithinWeek, startWeek } from './week';
 
 /** When the browser was last asked to keep everything. */
@@ -21,11 +21,23 @@ export class BrowserStorage implements ProgressStorage {
     return request.result;
   }
 
-  async read(): Promise<unknown[]> {
-    const request = await this.run('readonly', (transaction) =>
-      transaction.objectStore('results').getAll(),
-    );
-    return request.result;
+  async read(known: Ids = new Set()): Promise<Entry[]> {
+    const requests = await this.run('readonly', (transaction) => {
+      const store = transaction.objectStore('results');
+      if (known.size === 0) return [store.getAll()];
+      // The ids alone take a fraction of the time.
+      const ids = store.getAllKeys();
+      const requests: IDBRequest[] = [];
+      ids.onsuccess = () => {
+        const missing = (ids.result as string[]).filter((id) => !known.has(id));
+        // One by one is only faster up to a point: half of all in Chromium, a fifteenth in WebKit.
+        // A third is slow in neither of them.
+        if (missing.length > ids.result.length / 3) requests.push(store.getAll());
+        else for (const id of missing) requests.push(store.get(id));
+      };
+      return requests;
+    });
+    return requests.flatMap(({ result }) => result);
   }
 
   async add(results: readonly Result[]): Promise<void> {

@@ -30,6 +30,10 @@ _Avoid_: Random puzzles, set
 What a player does in one go: the placement test, a mixed round or an exercise.
 _Avoid_: Session, lesson
 
+**Outcome** (Auswertung):
+What the app shows when a round is over: how many of its puzzles were solved, and what that has changed in the profile.
+_Avoid_: Result, score
+
 **Suggestion** (Vorschlag):
 The single next round the start page offers, and why.
 _Avoid_: Recommendation, plan
@@ -51,6 +55,10 @@ _Avoid_: Loss, penalty
 **Missed chance** (verpasste Chance):
 The cost of a wrong move that leaves the player about as well off as before the opponent's last move.
 _Avoid_: Inaccuracy
+
+**Gain** (was sie bringt):
+What the solution of a puzzle leads to: mate, a new queen, won material or a clear advantage. Never an amount.
+_Avoid_: Profit, reward
 
 **Reason** (Grund):
 What makes a move wrong or a solution work, named only when it can be proven on the board.

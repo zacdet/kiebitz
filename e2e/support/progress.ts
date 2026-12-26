@@ -28,6 +28,47 @@ export async function openDialog(page: Page): Promise<(content: string) => Promi
     });
 }
 
+/** Runs in the page: the storage is there, but nobody else gets to write until it is released. */
+export function keepStorageBusy(): Promise<{ release: () => void }> {
+  return new Promise((done, fail) => {
+    const request = indexedDB.open('freibauer');
+    request.onerror = fail;
+    request.onsuccess = () => {
+      const results = request.result.transaction('results', 'readwrite').objectStore('results');
+      let busy = true;
+      const goOn = () => {
+        done({ release: () => (busy = false) });
+        if (busy) results.count().onsuccess = goOn;
+      };
+      results.count().onsuccess = goOn;
+    };
+  });
+}
+
+/** Runs in the page: how many results are kept. */
+export function countResults(): Promise<number> {
+  return new Promise((done, fail) => {
+    const request = indexedDB.open('freibauer');
+    request.onerror = fail;
+    request.onsuccess = () => {
+      const count = request.result.transaction('results').objectStore('results').count();
+      count.onsuccess = () => done(count.result);
+    };
+  });
+}
+
+/**
+ * Runs in the page: there is no room for anything new until somebody makes some. The rest can still
+ * be read.
+ */
+export function fillStorage(): { makeRoom: () => void } {
+  const { add } = IDBObjectStore.prototype;
+  IDBObjectStore.prototype.add = () => {
+    throw new DOMException('The storage is full', 'QuotaExceededError');
+  };
+  return { makeRoom: () => (IDBObjectStore.prototype.add = add) };
+}
+
 /** Runs in the page: from now on, the browser refuses to keep or to read anything. */
 export function blockStorage(): void {
   IDBFactory.prototype.open = () => {

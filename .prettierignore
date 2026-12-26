@@ -3,4 +3,4 @@ pnpm-lock.yaml
 GLOSSARY.md
 docs/
 # Written by scripts, one puzzle per line
-content/puzzles/*.json
+content/**/*.json

@@ -20,6 +20,14 @@ const known = {
     deviation: 84,
     themes: 'mate mateIn1 middlegame oneMove triangleMate',
   },
+  /** Black gives up a rook, and the queen that takes it no longer covers the rook on c2. */
+  deflection: {
+    id: '18yBn',
+    fen: '8/5ppk/5n1p/3P4/4P3/3q1PP1/2R2Q1P/r4BK1 w - - 9 37',
+    moves: 'g1g2 a1f1 f2f1 d3c2',
+    deviation: 76,
+    themes: 'advantage deflection endgame short',
+  },
   /** White mates at once, with the rook on h7. */
   endgame: {
     id: '5SYDu',

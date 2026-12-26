@@ -130,15 +130,16 @@ export class ScreenBoard {
     return Math.hypot(box.x + box.width / 2 - x, box.y + box.height / 2 - y);
   }
 
+  /** Where the board is on the screen, and how big. */
+  async box(): Promise<Box> {
+    return (await this.page.locator('cg-board').boundingBox())!;
+  }
+
   private squareAt(point: Point, box: Box): string {
     let column = Math.floor(((point.x - box.x) / box.width) * 8);
     let row = Math.floor(((point.y - box.y) / box.height) * 8);
     if (this.bottom === 'black') [column, row] = [7 - column, 7 - row];
     return String.fromCharCode('a'.charCodeAt(0) + column) + (8 - row);
-  }
-
-  private async box(): Promise<Box> {
-    return (await this.page.locator('cg-board').boundingBox())!;
   }
 
   private async moveMouseTo(square: string): Promise<void> {

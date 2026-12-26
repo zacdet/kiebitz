@@ -33,6 +33,10 @@ button {
   color: var(--quiet);
   background: none;
   cursor: pointer;
+  /* The second click of a double click may already meet the next page. There it marks the text that
+     is closest, and that can be a button. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 button:hover:enabled {
@@ -64,4 +68,9 @@ button:disabled {
 
 .primary:hover {
   opacity: 0.85;
+}
+
+/* On the button itself, the ring could hardly be seen. */
+.primary:focus-visible {
+  outline-offset: 2px;
 }

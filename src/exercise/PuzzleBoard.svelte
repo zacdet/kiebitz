@@ -7,7 +7,8 @@
   import de from '../i18n/de/exercise';
   import en from '../i18n/en/exercise';
   import { texts } from '../i18n/language.svelte';
-  import type { Result } from '../progress/result';
+  import type { AttemptMade } from '../progress/result';
+  import Why from '../why/Why.svelte';
   import { Attempt } from './attempt';
   import type { Puzzle } from './puzzle';
 
@@ -16,11 +17,13 @@
     puzzle: Puzzle;
     /** Whether there are results that could not be kept so far, from this puzzle or another. */
     notKept: boolean;
-    onresult: (result: Pick<Result, 'solved' | 'duration'>) => void;
+    /** Whether the outcome of the round comes next, and not another puzzle. */
+    last?: boolean;
+    onresult: (attempt: AttemptMade) => void;
     onnext: () => void;
   }
 
-  let { puzzle, notKept, onresult, onnext }: Props = $props();
+  let { puzzle, notKept, last = false, onresult, onnext }: Props = $props();
 
   /** How long the board waits before it goes on by itself, in milliseconds. */
   const pauses: Partial<Record<Attempt['phase'], number>> = {
@@ -28,21 +31,27 @@
     over: 1000,
     solution: 1200,
   };
+  /** The same where it shows why the solution works: there is more to look at, and to read. */
+  const pauseForMotif = 3000;
 
   const t = $derived(texts({ de, en }));
 
   let attempt = $state.raw(untrack(() => Attempt.at(puzzle)));
   let orientation = $state(untrack(() => attempt.player));
 
+  /** What the solution brings, as soon as it is on the board. */
+  const gain = $derived(attempt.why?.gain);
+
   const message = $derived.by(() => {
     if (attempt.solved === undefined) {
       return attempt.player === 'white' ? t.findForWhite : t.findForBlack;
     }
+    if (gain) return attempt.solved ? t[gain] : `${t.solution}: ${t[gain]}`;
     return attempt.solved ? t.solved : t.failed;
   });
 
-  // Only a new phase starts it again, so the opponent does not wait for a player who browses.
-  const pause = $derived(pauses[attempt.phase]);
+  // Only another pause starts it again, so the opponent does not wait for a player who browses.
+  const pause = $derived(attempt.motif ? pauseForMotif : pauses[attempt.phase]);
 
   $effect(() => {
     if (pause === undefined) return;
@@ -61,7 +70,12 @@
     const { solved } = attempt;
     attempt = attempt.play(move);
     if (solved === undefined && attempt.solved !== undefined) {
-      onresult({ solved: attempt.solved, duration: Math.round(performance.now() - begin!) });
+      const { id, rating, deviation, area } = puzzle;
+      onresult({
+        puzzle: { id, rating, deviation, area },
+        solved: attempt.solved,
+        duration: Math.round(performance.now() - begin!),
+      });
     }
   }
 
@@ -84,8 +98,11 @@
   />
 </div>
 <div class="message">
-  <div>
-    <p role="status" class={{ right: attempt.solved === true, wrong: attempt.solved === false }}>
+  <div class={{ tight: notKept }}>
+    <p
+      role="status"
+      class={{ right: attempt.solved === true, wrong: attempt.solved === false && !gain }}
+    >
       {message}
     </p>
     {#if notKept}
@@ -93,10 +110,11 @@
     {/if}
   </div>
   {#if attempt.solved !== undefined}
-    <button class="primary" onclick={onnext}>{t.next}</button>
+    <button class="primary" onclick={onnext}>{last ? t.outcome : t.next}</button>
   {/if}
 </div>
-<div class="controls">
+<div class="bottom">
+  <div class="why"><Why why={attempt.why} /></div>
   <Controls
     bind:line={() => attempt.line, (line) => (attempt = attempt.browse(line))}
     bind:orientation
@@ -109,13 +127,22 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.5rem;
     min-height: 3rem;
     margin-top: 0.5rem;
+    /* The second click of a double click would mark a word of the next puzzle. */
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   p {
     margin: 0;
+  }
+
+  /* So that the warning has room below two lines of text */
+  .tight {
+    font-size: 0.875rem;
+    line-height: 1rem;
   }
 
   /* The signs that the board shows as well, but only for a moment */
@@ -133,8 +160,17 @@
     color: var(--wrong);
   }
 
-  .controls {
+  /* The reason stands next to the arrows, or above them where the longest one would need more than
+     two lines there. */
+  .bottom {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
+    column-gap: 0.5rem;
+  }
+
+  .why {
+    flex: 1 1 16.75rem;
   }
 </style>

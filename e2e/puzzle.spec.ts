@@ -5,8 +5,10 @@ import { makeBoardFen, parseFen } from 'chessops/fen';
 import { parseUci } from 'chessops/util';
 import type { Pack } from '../src/exercise/puzzle';
 import { openBoard } from './support/board';
+import { contrast } from './support/colours';
 import { blockStorage } from './support/progress';
 import { openPuzzle } from './support/puzzle';
+import { nothingOutside } from './support/window';
 
 /** The fork, move by move. The opponent has already made the first move. */
 const fork = [
@@ -39,7 +41,7 @@ test('a puzzle solved right: the opponent moves and answers, then the solution i
   expect(await board.drawings()).toEqual([]);
 });
 
-test('a puzzle solved wrong: the solution is played from the wrong move on', async ({ page }) => {
+test('a puzzle solved wrong: the solution is played from the motif on', async ({ page }) => {
   const board = await openPuzzle(page, 'fork');
   await board.shows(fork[0]);
   await board.drag('f4', 'e2');
@@ -50,11 +52,13 @@ test('a puzzle solved wrong: the solution is played from the wrong move on', asy
   expect(await board.drawings()).toEqual(['d4✗']);
   await expect(page.getByRole('status')).toHaveText('Not solved');
 
+  await board.shows(fork[1]);
+  await page.clock.runFor(3000);
   await board.shows(fork[2]);
   expect(await board.drawings()).toEqual(['e2g3']);
   await board.shows(fork[3]);
   expect(await board.drawings()).toEqual([]);
-  await expect(page.getByRole('status')).toHaveText('Not solved');
+  await expect(page.getByRole('status')).toHaveText('Solution: This wins material');
 });
 
 test('a mate that is not in the solution counts as well, and then comes the next puzzle', async ({
@@ -102,12 +106,12 @@ test('afterwards the player can browse and draw', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Forward' }).click();
   await board.shows('7r/1pR2pb1/pP1k4/P1QPp1p1/4P1q1/8/6Br/R5K1');
-  expect(await board.drawings()).toEqual([]);
+  expect(await board.drawings()).toEqual(['c5d6', 'd6']);
 
   // There is nothing to go forward to, so nothing may happen to the drawing either.
-  await board.click('d6', 'right');
+  await board.click('b5', 'right');
   await page.keyboard.press('ArrowRight');
-  expect(await board.drawings()).toEqual(['d6']);
+  expect(await board.drawings()).toEqual(['b5', 'c5d6', 'd6']);
 });
 
 test('a drawing on the last move stays, and the solution waits', async ({ page }) => {
@@ -142,6 +146,32 @@ test('puzzles that did not arrive can be fetched again', async ({ page }) => {
   await expect(page.getByRole('alert')).toBeHidden();
 });
 
+test('the button for the next puzzle shows the focus, in the light and in the dark', async ({
+  page,
+}) => {
+  const board = await openPuzzle(page, 'fork');
+  await board.shows(fork[0]);
+  await board.drag('f4', 'h5');
+  const button = page.getByRole('button', { name: 'Next puzzle' });
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await button.focus();
+    // What lies to the left of the button
+    const { x, y } = (await button.boundingBox())!;
+    const ring = await contrast(page, { x: x - 6, y: y + 20, width: 6, height: 6 });
+    expect.soft(ring, colorScheme).toBeGreaterThan(3);
+  }
+});
+
+test('a double click on that button marks nothing in the next puzzle', async ({ page }) => {
+  const board = await openPuzzle(page, 'fork', 'twoMates');
+  await board.shows(fork[0]);
+  await board.drag('f4', 'h5');
+  await page.getByRole('button', { name: 'Next puzzle' }).dblclick();
+  await expect(page.getByRole('status')).toHaveText('Find the best move for White');
+  expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
+});
+
 test('the start page leads to the puzzles that come with the app', async ({ page }) => {
   // Without chance they come as they are listed.
   await page.addInitScript(() => (Math.random = () => 0));
@@ -170,7 +200,8 @@ for (const viewport of [
 
     test('everything fits, and nothing moves when the puzzle is over', async ({ page }) => {
       await page.goto('./');
-      await fits(page, ['Aufgabe lösen', 'Heute gelöst', 'Quellen', 'Brett drehen']);
+      const links = ['Gemischte Runde', 'Aufgabe lösen', 'Heute gelöst', 'Quellen'];
+      await fits(page, [...links, 'Brett drehen']);
 
       const board = await openPuzzle(page, 'fork');
       await board.shows(fork[0]);
@@ -204,6 +235,9 @@ for (const viewport of [
 
       await board.drag('f4', 'h5');
       await warns('Nicht gespeichert');
+      // Now there is more to say.
+      await expect(page.getByRole('status')).toHaveText('Lösung: Das gewinnt Material');
+      await warns('Nicht gespeichert');
       await page.getByRole('button', { name: 'English' }).click();
       await warns('Not saved');
       await page.getByRole('button', { name: 'Next puzzle' }).click();
@@ -221,9 +255,5 @@ async function fits(page: Page, names: string[]): Promise<void> {
   for (const element of [page.locator('cg-board'), ...controls]) {
     await expect(element).toBeInViewport({ ratio: 1 });
   }
-  const outside = await page.evaluate(() => {
-    const { scrollWidth, clientWidth, scrollHeight, clientHeight } = document.documentElement;
-    return [scrollWidth - clientWidth, scrollHeight - clientHeight];
-  });
-  expect(outside).toEqual([0, 0]);
+  await nothingOutside(page);
 }

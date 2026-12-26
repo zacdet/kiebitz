@@ -8,7 +8,7 @@ export class Line {
     private readonly positions: readonly Chess[],
     private readonly moves: readonly NormalMove[],
     /** How many of the moves are on the board. */
-    private readonly ply: number,
+    readonly ply: number,
   ) {}
 
   static fromStart(): Line {
