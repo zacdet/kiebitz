@@ -14,12 +14,26 @@ export interface Shell extends Dialogs {
   append(file: string, text: string): Promise<void>;
 }
 
-/** What the page asks the Mac app for. */
+/** What the page asks the Mac app for. mac/Freibauer/App.swift answers. */
 export type Request =
   | { do: 'read'; file: string; from: number }
   | { do: 'append'; file: string; text: string }
   | { do: 'save'; name: string; content: string }
   | { do: 'choose' };
+
+declare global {
+  interface Window {
+    /** Comes from WebKit and is only there in the Mac app. */
+    webkit: { messageHandlers: { freibauer: { postMessage(request: Request): Promise<unknown> } } };
+    /** The Mac app calls this before it quits, and waits up to three seconds. */
+    beforeQuit?: () => Promise<void>;
+  }
+}
+
+/** The Mac app this page is in. */
+export const macApp: Shell = shellBehind((request) =>
+  window.webkit.messageHandlers.freibauer.postMessage(request),
+);
 
 /** How long the page waits for the disk, in milliseconds. */
 const PATIENCE = 10_000;

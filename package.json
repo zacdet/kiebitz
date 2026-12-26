@@ -18,6 +18,7 @@
     "e2e": "playwright test",
     "size": "playwright test -c playwright.size.config.ts",
     "puzzles": "node scripts/puzzles.ts",
+    "mac:check": "playwright test -c playwright.mac.config.ts",
     "mac:install": "node mac/install.ts"
   },
   "dependencies": {

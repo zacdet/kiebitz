@@ -1,0 +1,189 @@
+// The app for `pnpm mac:check`. It has the same parts as the real one, but nobody gets to see it. It
+// does what mac/check/app.ts writes to its standard input, one JSON object per line, and answers on
+// its standard output.
+import AppKit
+import Network
+import WebKit
+
+/// The page in it behaves as if somebody looked at it.
+final class UnseenWindow: NSWindow {
+  // Without this, WebKit would stop drawing.
+  override var occlusionState: NSWindow.OcclusionState { .visible }
+  // Like the screens of most Macs. It takes more memory than 1.
+  override var backingScaleFactor: CGFloat { 2 }
+  // The settings of an app do not lie in its home, and several of them may run at the same time.
+  override func setFrameAutosaveName(_ name: NSWindow.FrameAutosaveName) -> Bool {
+    super.setFrameAutosaveName(name + home)
+  }
+}
+
+final class CheckedApp: App {
+  /// What the player picks in the next dialog. Without it, they close the dialog again.
+  private var nextFile: URL?
+
+  init(proxy: NWEndpoint.Port) {
+    let configuration = WKWebViewConfiguration()
+    // Whatever wants to leave this Mac ends up at the check.
+    configuration.websiteDataStore.proxyConfigurations = [
+      ProxyConfiguration(httpCONNECTProxy: .hostPort(host: "127.0.0.1", port: proxy))
+    ]
+    let observer = """
+      const report = (event) => webkit.messageHandlers.check.postMessage(event);
+      addEventListener('securitypolicyviolation', (e) => report({ request: e.blockedURI }));
+      addEventListener('error', (e) => report({ error: e.message }));
+      addEventListener('unhandledrejection', (e) => report({ error: String(e.reason) }));
+      """
+    configuration.userContentController.addUserScript(
+      WKUserScript(source: observer, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+    super.init(window: UnseenWindow(), configuration: configuration)
+    configuration.userContentController.add(self, name: "check")
+  }
+
+  override func show() {
+    window.alphaValue = 0
+    window.ignoresMouseEvents = true
+    window.orderBack(nil)
+    write(["started": true])
+    Task {
+      try? await listen()
+      // The check is gone, whatever has happened to it.
+      exit(1)
+    }
+  }
+
+  private func listen() async throws {
+    for try await line in FileHandle.standardInput.bytes.lines {
+      let command = try JSONSerialization.jsonObject(with: Data(line.utf8)) as! [String: Any]
+      Task { await obey(command) }
+    }
+  }
+
+  override func openInBrowser(_ url: URL) {
+    write(["link": url.absoluteString])
+  }
+
+  override func webView(
+    _ webView: WKWebView, decidePolicyFor action: WKNavigationAction
+  ) async -> WKNavigationActionPolicy {
+    let policy = await super.webView(webView, decidePolicyFor: action)
+    if policy == .cancel && action.navigationType != .linkActivated {
+      write(["request": action.request.url!.absoluteString])
+    }
+    return policy
+  }
+
+  override func pick(in panel: NSSavePanel) async -> URL? {
+    write(["dialog": panel is NSOpenPanel ? "open" : "save as \(panel.nameFieldStringValue)"])
+    defer { nextFile = nil }
+    return nextFile
+  }
+
+  private func obey(_ command: [String: Any]) async {
+    var answer: [String: Any] = ["id": command["id"]!]
+    do {
+      answer["value"] = try await result(of: command) ?? NSNull()
+    } catch {
+      answer["failed"] = "\(error)"
+    }
+    write(answer)
+  }
+
+  private func result(of command: [String: Any]) async throws -> Any? {
+    switch command["do"] as! String {
+    case "evaluate":
+      return try await page.callAsyncJavaScript(
+        command["script"] as! String,
+        contentWorld: command["apart"] == nil ? .page : .defaultClient)
+    case "click":
+      click(NSPoint(x: command["x"] as! Double, y: command["y"] as! Double))
+    case "pick":
+      nextFile = URL(filePath: command["file"] as! String)
+    case "move":
+      window.setFrame(NSRectFromString(command["frame"] as! String), display: true)
+    case "look":
+      let entries = entries(of: NSApp.mainMenu!)
+      return [
+        "active": NSApp.isActive, "alpha": window.alphaValue,
+        "frame": NSStringFromRect(window.frame),
+        "menu": entries.map(title), "dead": entries.filter { !works($0) }.map(title),
+      ] as [String: Any]
+    case "photograph":
+      let picture = try await page.takeSnapshot(configuration: nil)
+      let bitmap = NSBitmapImageRep(data: picture.tiffRepresentation!)!
+      let file = URL(filePath: command["file"] as! String)
+      try bitmap.representation(using: .png, properties: [:])!.write(to: file)
+    case "quit":
+      let entry = entries(of: NSApp.mainMenu!).first { $0.keyEquivalent == "q" }!
+      // Not from in here: it waits for other tasks, and those would wait for this one.
+      NSApp.perform(entry.action!, with: nil, afterDelay: 0)
+    case "close":
+      window.perform(#selector(NSWindow.performClose), with: nil, afterDelay: 0)
+    default:
+      throw CocoaError(.featureUnsupported)
+    }
+    return nil
+  }
+
+  /// A click as it comes from a mouse. The page cannot tell the difference, and it needs no focus.
+  private func click(_ point: NSPoint) {
+    let place = page.convert(point, to: nil)
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+      let event = NSEvent.mouseEvent(
+        with: type, location: place, modifierFlags: [],
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+        context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0)!
+      if type == .leftMouseDown { page.mouseDown(with: event) } else { page.mouseUp(with: event) }
+    }
+  }
+
+  /// Everything a player can choose from the menu, including what the system has added.
+  private func entries(of menu: NSMenu) -> [NSMenuItem] {
+    menu.items.flatMap { entry in
+      if let submenu = entry.submenu { return entries(of: submenu) }
+      return entry.isSeparatorItem || entry.isHidden ? [] : [entry]
+    }
+  }
+
+  private func title(of entry: NSMenuItem) -> String {
+    let withCommand = entry.keyEquivalentModifierMask == .command
+    return withCommand && !entry.keyEquivalent.isEmpty
+      ? "\(entry.title) ⌘\(entry.keyEquivalent)" : entry.title
+  }
+
+  /// Whether somebody does what the entry asks for: the page, the window or the app.
+  private func works(_ entry: NSMenuItem) -> Bool {
+    // Nobody can try this one here, but the window knows whether it is allowed.
+    if entry.action == #selector(NSWindow.toggleFullScreen) {
+      return window.validateMenuItem(entry)
+    }
+    let takers: [NSObject] = [page, window, NSApplication.shared]
+    return entry.target != nil || takers.contains { $0.responds(to: entry.action) }
+  }
+
+  private func write(_ report: [String: Any]) {
+    let line = try! JSONSerialization.data(withJSONObject: report)
+    FileHandle.standardOutput.write(line + Data("\n".utf8))
+  }
+}
+
+extension CheckedApp: WKScriptMessageHandler {
+  func userContentController(
+    _ controller: WKUserContentController, didReceive message: WKScriptMessage
+  ) {
+    write(message.body as! [String: Any])
+  }
+}
+
+// The player's own progress is never to be touched, so the check gives the app a home of its own.
+let home = URL(filePath: ProcessInfo.processInfo.environment["CFFIXED_USER_HOME"] ?? "/none")
+  .standardizedFileURL.path
+let dataFolder = URL.applicationSupportDirectory.path
+guard dataFolder.hasPrefix(home + "/") else {
+  // Not a crash, because the system would tell the user about it.
+  print(#"{"error": "\#(dataFolder) is not in \#(home)"}"#)
+  exit(1)
+}
+
+let checked = CheckedApp(proxy: NWEndpoint.Port(CommandLine.arguments[1])!)
+NSApplication.shared.delegate = checked
+NSApplication.shared.run()

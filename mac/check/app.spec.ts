@@ -1,0 +1,120 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { expect, folder, shipped, test } from './app';
+
+test('nobody at this Mac notices the check', async ({ mac }) => {
+  const app = await mac.start();
+  await app.shows('Solve a puzzle');
+  const { active, alpha } = await app.look();
+  expect({ active, alpha }).toEqual({ active: false, alpha: 0 });
+});
+
+test('everything is inside the app, and nothing of the Mac it was built on', () => {
+  const about = execFileSync(
+    'plutil',
+    ['-convert', 'json', '-o', '-', join(shipped, 'Contents/Info.plist')],
+    { encoding: 'utf8' },
+  );
+  expect(JSON.parse(about)).toMatchObject({
+    CFBundleName: 'Freibauer',
+    CFBundleIdentifier: 'io.github.zacdet.freibauer',
+    CFBundleLocalizations: ['en', 'de'],
+    LSMinimumSystemVersion: '14.0',
+  });
+  execFileSync('codesign', ['--verify', '--strict', shipped]);
+
+  const icons = join(mkdtempSync(join(folder, 'icon-')), 'Freibauer.iconset');
+  const icon = join(shipped, 'Contents/Resources/Freibauer.icns');
+  execFileSync('iconutil', ['--convert', 'iconset', icon, '--output', icons]);
+  expect(readdirSync(icons)).toHaveLength(10);
+
+  const files = readdirSync(shipped, { recursive: true, withFileTypes: true })
+    .filter((file) => file.isFile())
+    .map((file) => join(file.parentPath, file.name));
+  expect(files).toContain(join(shipped, 'Contents/Resources/web/index.html'));
+  const traces = files.filter((file) => {
+    const content = readFileSync(file, 'latin1');
+    return content.includes(homedir()) || content.includes(process.cwd());
+  });
+  expect(traces).toEqual([]);
+});
+
+for (const [language, sayings, entries] of [
+  [
+    'en-GB',
+    'Solve a puzzle',
+    ['About Freibauer', 'Quit Freibauer ⌘q', 'Close ⌘w', 'Copy ⌘c', 'Enter Full Screen'],
+  ],
+  [
+    'de-DE',
+    'Aufgabe lösen',
+    ['Über Freibauer', 'Freibauer beenden ⌘q', 'Schließen ⌘w', 'Kopieren ⌘c', 'Vollbildmodus'],
+  ],
+] as const) {
+  test(`on a Mac that speaks ${language}, so do the page and the menu`, async ({ mac }) => {
+    const app = await mac.start({ language });
+    await app.shows(sayings);
+    const { menu, dead } = await app.look();
+    expect(menu).toEqual(expect.arrayContaining([...entries]));
+    expect(dead).toEqual([]);
+  });
+}
+
+test('the window opens where it was, and small markers of the page last as well', async ({
+  mac,
+}) => {
+  const before = await mac.start();
+  const { frame } = await before.look();
+  const other = '{{120, 140}, {640, 720}}';
+  expect(frame).not.toBe(other);
+  await before.move(other);
+  await before.evaluate(() => localStorage.setItem('freibauer.marker', 'still there'));
+  await before.quit();
+
+  const after = await mac.start();
+  expect((await after.look()).frame).toBe(other);
+  expect(await after.evaluate(() => localStorage.getItem('freibauer.marker'))).toBe('still there');
+});
+
+test('a worker starts from a file of its own and gets WebAssembly', async ({ mac }) => {
+  const app = await mac.start();
+  const answer = await app.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const worker = new Worker('check/worker.js');
+        worker.onmessage = ({ data }) => resolve(data);
+        worker.onerror = ({ message }) => resolve(`failed: ${message}`);
+      }),
+  );
+  expect(answer).toBe('ready');
+});
+
+test('links to websites open in the browser', async ({ mac }) => {
+  const app = await mac.start();
+  await app.click('Sources');
+  await app.click('Lichess puzzle database');
+  await expect.poll(() => app.links).toEqual(['https://database.lichess.org/#puzzles']);
+  await app.shows('Lichess puzzle database');
+});
+
+test('whatever wants to leave this Mac is noticed', async ({ mac }) => {
+  const app = await mac.start();
+  const address = 'https://example.org/';
+  const ways: Record<string, (address: string) => unknown> = {
+    fetch: (address) => fetch(address).catch(() => {}),
+    picture: (address) => void (new Image().src = address),
+    page: (address) => void (location.href = address),
+  };
+  for (const [way, leave] of Object.entries(ways)) {
+    await app.evaluate(leave, address);
+    await expect.poll(() => mac.requests, way).toEqual([address]);
+    mac.requests.length = 0;
+  }
+  // Nothing holds this one back but the line to the outside.
+  await app.evaluateApart((address) => fetch(address).catch(() => {}), address);
+  await expect.poll(() => mac.requests).toEqual(['CONNECT example.org:443 HTTP/1.1']);
+  mac.requests.length = 0;
+  await app.shows('Solve a puzzle');
+});
