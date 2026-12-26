@@ -6,6 +6,7 @@
   import de from '../i18n/de/exercise';
   import en from '../i18n/en/exercise';
   import { texts } from '../i18n/language.svelte';
+  import Why from '../why/Why.svelte';
   import { Attempt } from './attempt';
   import type { Puzzle } from './puzzle';
 
@@ -23,6 +24,8 @@
     over: 1000,
     solution: 1200,
   };
+  /** The same where it shows why the solution works: there is more to look at, and to read. */
+  const pauseForMotif = 3000;
 
   const t = $derived(texts({ de, en }));
 
@@ -40,8 +43,8 @@
     return attempt.solved ? t.solved : t.failed;
   });
 
-  // Only a new phase starts it again, so the opponent does not wait for a player who browses.
-  const pause = $derived(pauses[attempt.phase]);
+  // Only another pause starts it again, so the opponent does not wait for a player who browses.
+  const pause = $derived(attempt.motif ? pauseForMotif : pauses[attempt.phase]);
 
   $effect(() => {
     if (pause === undefined) return;
@@ -75,7 +78,8 @@
     <button class="primary" onclick={onnext}>{t.next}</button>
   {/if}
 </div>
-<div class="controls">
+<div class="solution">
+  <div class="why"><Why why={attempt.why} /></div>
   <Controls
     bind:line={() => attempt.line, (line) => (attempt = attempt.browse(line))}
     bind:orientation
@@ -108,8 +112,16 @@
     color: var(--wrong);
   }
 
-  .controls {
+  /* Where there is no room next to the buttons, the text goes below them. So they never move. */
+  .solution {
     display: flex;
+    flex-wrap: wrap-reverse;
     justify-content: flex-end;
+    column-gap: 1rem;
+  }
+
+  .why {
+    flex: 1 1 18rem;
+    align-self: flex-end;
   }
 </style>

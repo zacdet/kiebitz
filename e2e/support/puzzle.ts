@@ -9,12 +9,24 @@ const known = {
     id: 'y0Utw',
     fen: '4r3/2p3k1/p2ppqpp/Np6/2P1pn2/PP4QP/5PP1/3R1RK1 w - - 0 31',
     moves: 'a5c6 f4e2 g1h2 e2g3',
+    deviation: 86,
+    themes: 'advantage fork middlegame short',
   },
   /** White mates at once: with the queen on c5, or on a3. */
   twoMates: {
     id: 'Xkq44',
     fen: '7r/1pRk1pb1/pP1P4/P2Pp1p1/4P1q1/4Q3/6Br/R5K1 b - - 2 32',
     moves: 'd7d6 e3c5',
+    deviation: 84,
+    themes: 'mate mateIn1 middlegame oneMove triangleMate',
+  },
+  /** Black gives up a rook, and the queen that takes it no longer covers the rook on c2. */
+  deflection: {
+    id: '18yBn',
+    fen: '8/5ppk/5n1p/3P4/4P3/3q1PP1/2R2Q1P/r4BK1 w - - 9 37',
+    moves: 'g1g2 a1f1 f2f1 d3c2',
+    deviation: 76,
+    themes: 'advantage deflection endgame short',
   },
 };
 
@@ -30,8 +42,6 @@ export async function openPuzzle(
     ...known[name],
     // From easy to hard is the order in which the app shows them.
     rating: 700 + 200 * i,
-    deviation: 80,
-    themes: 'short',
   }));
   const source = { name: 'Test', url: 'https://example.org', license: 'CC0-1.0', sha256: '' };
   await page.route('**/lichess-*.json', (route) =>

@@ -1,0 +1,65 @@
+import { attacks } from 'chessops/attacks';
+import { castlingSide, type Chess } from 'chessops/chess';
+import { SquareSet } from 'chessops/squareSet';
+import type { Color, NormalMove, Role, Square } from 'chessops/types';
+import { opposite, squareRank } from 'chessops/util';
+import type { Line } from '../board/line';
+
+/** One move, with the positions around it. */
+export interface Step {
+  /** Who moves. */
+  side: Color;
+  from: Square;
+  /** In castling, where the rook stood. */
+  to: Square;
+  promotion?: Role;
+  castles: boolean;
+  /** Where the piece stood that this move takes. */
+  taken?: Square;
+  before: Chess;
+  after: Chess;
+}
+
+/** The moves that follow the point on the board. */
+export function steps(line: Line): Step[] {
+  const next = line.forward();
+  return next === line ? [] : [step(line.position, next.lastMove!, next.position), ...steps(next)];
+}
+
+function step(before: Chess, move: NormalMove, after: Chess): Step {
+  const other = opposite(before.turn);
+  return {
+    side: before.turn,
+    ...move,
+    castles: castlingSide(before, move) !== undefined,
+    taken: before.board[other].diff(after.board[other]).first(),
+    before,
+    after,
+  };
+}
+
+/** Every legal move, or only those that take something. A pawn on the last rank becomes a queen. */
+export function choices(position: Chess, only: 'all' | 'captures' = 'all'): Step[] {
+  const { board, turn } = position;
+  const context = position.ctx();
+  return [...board[turn]].flatMap((from) => {
+    const dests = position.dests(from, context);
+    const wanted = only === 'all' ? dests : dests.intersect(board[opposite(turn)]);
+    return [...wanted].map((to) => play(position, from, to));
+  });
+}
+
+/** A move, whether it is legal or not. */
+export function play(position: Chess, from: Square, to: Square): Step {
+  const promotes = position.board.pawn.has(from) && [0, 7].includes(squareRank(to));
+  const move: NormalMove = { from, to, promotion: promotes ? 'queen' : undefined };
+  const after = position.clone();
+  after.play(move);
+  return step(position, move, after);
+}
+
+/** The squares that a piece attacks. */
+export function reach({ board }: Chess, from: Square, occupied = board.occupied): SquareSet {
+  const piece = board.get(from);
+  return piece ? attacks(piece, from, occupied) : SquareSet.empty();
+}

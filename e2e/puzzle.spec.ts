@@ -38,7 +38,7 @@ test('a puzzle solved right: the opponent moves and answers, then the solution i
   expect(await board.drawings()).toEqual([]);
 });
 
-test('a puzzle solved wrong: the solution is played from the wrong move on', async ({ page }) => {
+test('a puzzle solved wrong: the solution is played from the motif on', async ({ page }) => {
   const board = await openPuzzle(page, 'fork');
   await board.shows(fork[0]);
   await board.drag('f4', 'e2');
@@ -49,6 +49,8 @@ test('a puzzle solved wrong: the solution is played from the wrong move on', asy
   expect(await board.drawings()).toEqual(['d4✗']);
   await expect(page.getByRole('status')).toHaveText('Not solved');
 
+  await board.shows(fork[1]);
+  await page.clock.runFor(3000);
   await board.shows(fork[2]);
   expect(await board.drawings()).toEqual(['e2g3']);
   await board.shows(fork[3]);
@@ -101,12 +103,12 @@ test('afterwards the player can browse and draw', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Forward' }).click();
   await board.shows('7r/1pR2pb1/pP1k4/P1QPp1p1/4P1q1/8/6Br/R5K1');
-  expect(await board.drawings()).toEqual([]);
+  expect(await board.drawings()).toEqual(['c5d6', 'd6']);
 
   // There is nothing to go forward to, so nothing may happen to the drawing either.
-  await board.click('d6', 'right');
+  await board.click('b5', 'right');
   await page.keyboard.press('ArrowRight');
-  expect(await board.drawings()).toEqual(['d6']);
+  expect(await board.drawings()).toEqual(['b5', 'c5d6', 'd6']);
 });
 
 test('a drawing on the last move stays, and the solution waits', async ({ page }) => {
@@ -180,6 +182,11 @@ for (const viewport of [
 
       await board.drag('f4', 'h5');
       await expect(status).toHaveText('Nicht gelöst');
+      await fits(page, ['Freibauer', 'Nächste Aufgabe', 'Zum Anfang', 'Brett drehen']);
+      expect(await flip.boundingBox()).toEqual(before);
+
+      const reason = page.getByText('Gabel: Dein Springer greift König und Dame zugleich an.');
+      await expect(reason).toBeInViewport({ ratio: 1 });
       await fits(page, ['Freibauer', 'Nächste Aufgabe', 'Zum Anfang', 'Brett drehen']);
       expect(await flip.boundingBox()).toEqual(before);
     });

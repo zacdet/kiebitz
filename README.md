@@ -1,6 +1,6 @@
 # Freibauer
 
-A chess trainer. So far it gives you puzzles to solve, from easy to hard, and a board to try things out on.
+A chess trainer. So far it gives you puzzles to solve, from easy to hard, shows why their solutions work, and has a board to try things out on.
 
 ## Start
 
@@ -16,6 +16,10 @@ This opens the app in your browser. `BROWSER=none pnpm dev` only starts the serv
 ## Puzzles
 
 They come from the [puzzle database of Lichess](https://database.lichess.org/#puzzles), which is in the public domain (CC0). `pnpm puzzles` chooses them and writes them to `content/puzzles/lichess.json`. For that it needs the whole database, 311 MB, which it downloads to `~/.cache/freibauer/` unless it is there already. The same database always gives the same choice.
+
+## Why a solution works
+
+After every puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves alone. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md).
 
 ## Checks
 
