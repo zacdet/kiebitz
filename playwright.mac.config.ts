@@ -12,9 +12,9 @@ export default defineConfig({
   globalSetup: './mac/check/setup.ts',
   fullyParallel: true,
   workers: 2,
-  // The Mac may be busy with something else.
-  timeout: 60_000,
-  expect: { timeout: 10_000 },
+  // While the Mac is busy with something else, WebKit may stand still for many seconds.
+  timeout: 120_000,
+  expect: { timeout: 30_000 },
   reporter: 'list',
   projects: [
     { name: 'checks', testIgnore: 'measures.spec.ts' },

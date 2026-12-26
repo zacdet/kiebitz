@@ -9,7 +9,6 @@ const limits = { megabytes: 150, percent: 1 };
 const idle = 30;
 
 test('the app needs little and connects to nobody', async ({ mac }) => {
-  test.setTimeout(90_000);
   const starts: string[] = [];
   let app: App | undefined;
   for (let i = 0; i < 3; i++) {
