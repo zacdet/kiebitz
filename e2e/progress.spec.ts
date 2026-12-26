@@ -225,6 +225,11 @@ test('whoever has left before a result turns out not to be kept sees it on comin
     await page.clock.fastForward('01:00');
     await expect(warning).toHaveText('Not saved', { timeout: 100 });
   }).toPass();
+
+  // Once it is known, nobody has to wait for the next refusal to see it.
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await expect(warning).toHaveText('Not saved');
 });
 
 test('numbers that can no longer be read are not shown any more', async ({ page }) => {

@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, expect, test, vi } from 'vitest';
 import { BrowserStorage } from './browser-storage';
+import type { Result } from './result';
 import { checks, firstFile } from './storage.checks';
 
 afterEach(() => vi.restoreAllMocks());
@@ -13,6 +14,16 @@ for (const [name, check] of Object.entries(checks)) {
 
 test('there is something to check', () => {
   expect(Object.keys(checks)).not.toEqual([]);
+});
+
+test('the file from the first version has every occasion and every area', () => {
+  const { results }: { results: Result[] } = JSON.parse(firstFile);
+  expect(new Set(results.map(({ kind }) => kind))).toEqual(
+    new Set(['free', 'test', 'mixed', 'exercise']),
+  );
+  expect(new Set(results.map(({ puzzle }) => puzzle.area))).toEqual(
+    new Set(['tactics', 'calculation', 'strategy', 'endgame', 'opening']),
+  );
 });
 
 test('the database that the first version has left can still be read', async () => {
