@@ -116,6 +116,26 @@ test('what the browser has cleared away is fetched again before it says so', asy
   expect(await gets(page, website.files)).toEqual(website.files);
 });
 
+test('if the browser cannot get at what it has saved, the website still comes from the server', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Playwright gets into service workers only there');
+  await page.goto('./');
+  await expect(ready(page)).toBeVisible();
+  const [worker] = page.context().serviceWorkers();
+  await worker!.evaluate(() => {
+    const broken = () => Promise.reject(new Error('Broken'));
+    Object.assign(caches, { open: broken, keys: broken, match: broken });
+  });
+  await page.reload();
+  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await solveOwnPuzzle(page);
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await expect(page.getByText('Solved today: 1')).toBeVisible();
+  await expect(ready(page)).toBeHidden();
+});
+
 test('a new version comes with the next visit and leaves a puzzle alone that has begun', async ({
   page,
   website,

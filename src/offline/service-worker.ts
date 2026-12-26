@@ -46,10 +46,11 @@ self.addEventListener('message', (event) => {
 
 async function answer(request: Request, path: string): Promise<Response> {
   const saved = files[path]
-    ? await find(keyOf(path))
+    ? find(keyOf(path))
     : // Maybe it belongs to the version that a page is still running.
-      await find(new URL(path, HERE).href, { ignoreSearch: true });
-  return saved ?? fetch(request);
+      find(new URL(path, HERE).href, { ignoreSearch: true });
+  // If the browser cannot get at it, the website still works, only not without the internet.
+  return (await saved.catch(() => undefined)) ?? fetch(request);
 }
 
 /** A page of this version has started. Says whether everything it may ever need is here. */

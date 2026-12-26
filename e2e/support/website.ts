@@ -42,8 +42,11 @@ export class Website {
         this.asked.add(file);
         await this.delays.get(file);
         const content = await readFile(join(this.folder, file));
-        const type = types[extname(file)] ?? 'application/octet-stream';
-        response.writeHead(200, { 'content-type': type, 'cache-control': this.cacheControl });
+        response.writeHead(200, {
+          'content-type': types[extname(file)] ?? 'application/octet-stream',
+          'cache-control': this.cacheControl,
+          vary: 'Accept-Encoding',
+        });
         response.end(content);
       } catch {
         response.writeHead(404, { 'content-type': 'text/html' }).end('<h1>404</h1>');
