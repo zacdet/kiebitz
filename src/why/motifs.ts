@@ -264,7 +264,6 @@ const discoveredAttack: Rule = (key) => {
     const result = outcome(key, {
       by: [by, to],
       targets: [...reach(after, to).intersect(opponents)],
-      within: between(by, target),
     });
     const falls = result && only(result.falls);
     if (result && falls !== undefined)
@@ -325,8 +324,7 @@ const pin: Rule = (key) => {
         });
     }
     if (presses(key, front)) {
-      const within = between(by, king);
-      const result = outcome(key, { by: [by], targets: [front], within });
+      const result = outcome(key, { by: [by], targets: [front] });
       if (result?.falls.includes(front))
         found.push({ marks, says: 'cannotLeave', pieces, value: result.value });
     }

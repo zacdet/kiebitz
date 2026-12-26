@@ -342,6 +342,12 @@ noMarks('skewer', [
     side: 'white',
   },
   {
+    name: 'Z5Bj1, the king covers the rook, which falls only two checks later',
+    fen: '1rb2kr1/pp3p2/4pb2/8/1Q3P1q/P4R1P/1PB3PK/3R4 b - - 8 27',
+    moves: 'f6e7 d1d8 f8g7 b4c3 e7f6 f3g3',
+    side: 'white',
+  },
+  {
     name: '0eW3p, the king takes the rook first',
     fen: '8/6p1/5p2/7k/5R1P/4PK2/3r1P2/8 w - - 0 44',
     moves: 'f4g4 d2f2 f3g3 f2g2 g3g2 h5g4',
@@ -403,14 +409,6 @@ marks('discoveredAttack', [
     side: 'white',
     ply: 2,
     shows: 'c3 e3c3',
-  },
-  {
-    name: 'mH5ae, the bishop takes something on its way',
-    fen: 'r2q1rk1/pp2bpp1/3p3p/2pP1b2/2P2B2/3P3P/PP1Q2PN/R4RK1 b - - 2 15',
-    moves: 'e7g5 f4g5 d8g5 d2g5 h6g5 f1f5',
-    side: 'white',
-    ply: 2,
-    shows: 'f1f5 f5',
   },
   {
     name: '22VFG, the check keeps the queen from taking back',
@@ -476,6 +474,12 @@ noMarks('discoveredAttack', [
     side: 'white',
   },
   {
+    name: 'mH5ae, the queen covers the bishop, until it is traded',
+    fen: 'r2q1rk1/pp2bpp1/3p3p/2pP1b2/2P2B2/3P3P/PP1Q2PN/R4RK1 b - - 2 15',
+    moves: 'e7g5 f4g5 d8g5 d2g5 h6g5 f1f5',
+    side: 'white',
+  },
+  {
     name: '1fiLB, the check covers the bishop, but only a pawn falls',
     fen: '8/p7/3k4/3p4/2pP4/PK3p2/1B3b1r/1R3R2 w - - 0 40',
     moves: 'b3c2 f2d4 c2c1 d4e3 c1d1 h2d2',
@@ -498,6 +502,12 @@ noMarks('discoveredAttack', [
     fen: '8/1p2r1k1/3p3p/PR2Pqp1/1Pn5/2b4P/4Q1P1/3R3K b - - 0 41',
     moves: 'c4a3 e5d6 e7e2 b5f5',
     side: 'white',
+  },
+  {
+    name: '0zTcC, the queen gives herself up to stop a mate',
+    fen: '2kr4/Q1p1n3/2p3q1/3p3p/6pP/2P1Pb2/PP3P2/RN2K1R1 w Q - 0 21',
+    moves: 'b1d2 g6d3 a7a8 c8d7 a8a6 d3a6',
+    side: 'black',
   },
 ]);
 
@@ -637,6 +647,12 @@ noMarks('pin', [
     moves: 'h2g1 h3g2 h1h2 f1g1 h2g1 g2e4',
     side: 'black',
   },
+  {
+    name: '6j9CY, the pinned rook takes back, and all are traded on that square',
+    fen: '3rr3/ppq2pk1/6B1/n2R2Pp/7Q/2P5/PP4PP/2KR4 b - - 0 27',
+    moves: 'f7g6 h4d4 g7g8 d5d8 e8d8 d4d8 c7d8 d1d8',
+    side: 'white',
+  },
 ]);
 
 marks('fork', [
@@ -687,6 +703,22 @@ marks('fork', [
     side: 'white',
     ply: 4,
     shows: 'c6d8 c6e5',
+  },
+  {
+    name: '0IACB, the rook can step in between, and falls there',
+    fen: 'r2R2k1/1pQ3bp/p5p1/8/4rp2/P4q2/1P3P1P/4R1K1 b - - 1 25',
+    moves: 'a8d8 c7d8 g7f8 d8d5',
+    side: 'white',
+    ply: 4,
+    shows: 'd5e4 d5g8 e4',
+  },
+  {
+    name: '4UEzl, a check in between helps neither the rook nor the knight',
+    fen: 'rnbqk2r/ppp2ppp/3Bpn2/3p4/3P4/6Q1/PPP1PPPP/RN2KBNR b KQkq - 0 5',
+    moves: 'd8d6 g3g7 d6b4 b1d2 h8g8 g7f6',
+    side: 'white',
+    ply: 2,
+    shows: 'f6 g7f6 g7h8',
   },
   {
     name: 'okq8N, the bishop takes the pawn that attacks it, and falls',
@@ -780,6 +812,12 @@ noMarks('fork', [
     fen: 'r2q1rk1/ppp1bpp1/2np1B1p/4p3/4P1b1/2NP1NP1/PPP2PBP/R2Q1RK1 b - - 0 9',
     moves: 'g4f3 f6e7 f3d1 e7d8',
     side: 'white',
+  },
+  {
+    name: 'v6Ixz, takes a knight and trades everything behind it',
+    fen: '6k1/4r2p/6pb/p5q1/3P1NP1/1PP1pQK1/P7/4R3 w - - 2 33',
+    moves: 'e1e3 g5f4 f3f4 e7e3 f4e3 h6e3',
+    side: 'black',
   },
 ]);
 
