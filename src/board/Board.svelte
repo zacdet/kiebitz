@@ -114,6 +114,8 @@
   }
 
   function moved(from: string, to: string) {
+    // The board reports a move with a little delay and may be gone by then.
+    if (ground.state.dom.destroyed) return;
     const move = { from: parseSquare(from as SquareName), to: parseSquare(to as SquareName) };
     if (position.board.pawn.has(move.from) && SquareSet.backranks().has(move.to)) promoting = move;
     else void report(move);

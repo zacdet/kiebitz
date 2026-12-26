@@ -111,9 +111,7 @@ for (const [when, answer] of [
   ['a moment later', 'leave later'],
 ] as const) {
   test(`the program may answer a move by taking the board away ${when}`, async ({ page }) => {
-    const complaints: string[] = [];
-    page.on('pageerror', (error) => complaints.push(error.message));
-    page.on('console', (message) => complaints.push(message.text()));
+    const complaints = listenForComplaints(page);
     const board = await openSteeredBoard(page);
     await steer(page, { answer });
     await board.drag('e2', 'e4');
@@ -121,6 +119,20 @@ for (const [when, answer] of [
     expect(complaints).toEqual([]);
   });
 }
+
+test('the board may disappear as the player lets go of a piece', async ({ page }) => {
+  const complaints = listenForComplaints(page);
+  const board = await openSteeredBoard(page);
+  await board.grab('e2', 'e4');
+  await page.evaluate(() => {
+    const { leave } = window as unknown as { leave: () => void };
+    window.addEventListener('mouseup', leave);
+  });
+  await page.mouse.up();
+  await expect(page.locator('cg-board')).toBeHidden();
+  await expect.poll(() => framesRequested(page)).toBe(0);
+  expect(complaints).toEqual([]);
+});
 
 test('a move that the program refuses goes back, and so does a promotion', async ({ page }) => {
   const pieces = '7k/P7/8/8/8/8/8/7K';
@@ -162,6 +174,14 @@ async function steer(page: Page, changes: Partial<Program>): Promise<void> {
 /** Goes on without the board. */
 async function leave(page: Page): Promise<void> {
   await page.evaluate(() => (window as unknown as { leave: () => void }).leave());
+}
+
+/** Collects what shows up in the console from now on. */
+function listenForComplaints(page: Page): string[] {
+  const complaints: string[] = [];
+  page.on('pageerror', (error) => complaints.push(error.message));
+  page.on('console', (message) => complaints.push(message.text()));
+  return complaints;
 }
 
 /** How many frames the page asks for in a fifth of a second. */
