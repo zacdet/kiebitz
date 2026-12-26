@@ -233,7 +233,9 @@ function* brokenFiles(): Generator<string> {
     null,
     [],
     'a4',
-    ...Object.keys(good).map((field) => ({ ...good, [field]: undefined })),
+    ...file.results.flatMap((result: object) =>
+      Object.keys(result).map((field) => ({ ...result, [field]: undefined })),
+    ),
     ...Object.keys(good).map((field) => ({ ...good, [field]: null })),
     ...Object.keys(good.puzzle).map((field) => ({
       ...good,
