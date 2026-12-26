@@ -37,6 +37,8 @@ This builds the app and puts it into the folder “Applications”, or into anot
 
 Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the file with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
 
+If something goes wrong in the window, Safari shows its console in the menu “Develop”.
+
 ## Checks
 
 | Command          | What it checks                                                                           |
@@ -49,4 +51,4 @@ Everything is inside the app, so it needs neither a server nor the internet. Its
 
 The last three need browsers, once per machine: `pnpm exec playwright install chromium webkit`.
 
-`pnpm mac:check` takes about a minute and a half. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. The checks on GitHub do without a Mac, so the output of this one belongs into every pull request that changes `mac/` or `src/progress/`.
+`pnpm mac:check` takes about two minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. The checks on GitHub do without a Mac, so the output of this one belongs into every pull request that changes `mac/` or `src/progress/`.

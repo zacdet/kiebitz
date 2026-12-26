@@ -18,6 +18,8 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     let webFiles = WebFiles(Bundle.main.resourceURL!.appending(path: "web"))
     configuration.setURLSchemeHandler(webFiles, forURLScheme: WebFiles.scheme)
     page = WKWebView(frame: .zero, configuration: configuration)
+    // Safari shows its console in the menu “Develop”. Errors in the page are nowhere else.
+    page.isInspectable = true
     super.init()
     let messages = configuration.userContentController
     messages.addScriptMessageHandler(self, contentWorld: .page, name: "freibauer")

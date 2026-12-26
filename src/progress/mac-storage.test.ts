@@ -37,18 +37,20 @@ test('a crash while something is written harms nothing else, wherever it happens
   }
 });
 
-test('if the disk is full, a result waits until there is room again', async () => {
+test('if one result cannot be written, the later ones wait with it', async () => {
   const mac = new Mac();
   const progress = new Progress(mac.storage(), mac.dialogs);
+  const times = async () => (await progress.results()).map(({ time }) => time);
   await progress.record(solved, 1);
   mac.room = 100;
   await progress.record(solved, 2);
-  expect(progress.notKept).toBe(true);
-  expect((await progress.results()).map(({ time }) => time)).toEqual([1]);
-  mac.room = Infinity;
   await progress.record(solved, 3);
+  expect(progress.notKept).toBe(true);
+  expect(await times()).toEqual([1]);
+  mac.room = Infinity;
+  await progress.record(solved, 4);
   expect(progress.notKept).toBe(false);
-  expect((await progress.results()).map(({ time }) => time)).toEqual([1, 2, 3]);
+  expect(await times()).toEqual([1, 2, 3, 4]);
 });
 
 test('the file that the first version has left can still be read', async () => {
