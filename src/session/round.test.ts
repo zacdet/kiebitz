@@ -222,7 +222,9 @@ const some = (count: number, ...from: Area[]) =>
   from.flatMap((area) => stock.filter((puzzle) => puzzle.area === area).slice(0, count));
 
 test('no puzzle comes twice as long as there are new ones, whatever they were given for', () => {
-  const practice = stock.slice(0, 300).map(({ id, rating, deviation, area }, i): NewResult => ({
+  // Every fourth puzzle. The first few hundred would all be too easy to ever come for this player.
+  const practised = stock.filter((_, i) => i % 4 === 0);
+  const practice = practised.map(({ id, rating, deviation, area }, i): NewResult => ({
     ...(i % 2 ? { kind: 'free' } : { kind: 'exercise', round: 'x', exercise: 'fork' }),
     puzzle: { id, rating, deviation, area },
     solved: true,
@@ -232,7 +234,7 @@ test('no puzzle comes twice as long as there are new ones, whatever they were gi
   for (let i = 0; i < 20; i++) {
     results = [...results, ...play(mixedRound(`${i}`), upTo(1500), results)];
   }
-  expect(results).toHaveLength(300 + 200);
+  expect(results).toHaveLength(practice.length + 200);
   expect(new Set(ids(results)).size).toBe(results.length);
 });
 
