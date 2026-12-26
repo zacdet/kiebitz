@@ -15,7 +15,9 @@ This opens the app in your browser. `BROWSER=none pnpm dev` only starts the serv
 
 ## Puzzles
 
-They come from the [puzzle database of Lichess](https://database.lichess.org/#puzzles), which is in the public domain (CC0). `pnpm puzzles` chooses them and writes them to `content/puzzles/lichess.json`. For that it needs the whole database, 311 MB, which it downloads to `~/.cache/freibauer/` unless it is there already. The same database always gives the same choice.
+Most come from the [puzzle database of Lichess](https://database.lichess.org/#puzzles), which is in the public domain (CC0). `pnpm puzzles` chooses them and writes them to `content/puzzles/lichess.json`. For that it needs the whole database, 311 MB, which it downloads to `~/.cache/freibauer/` unless it is there already. The same database always gives the same choice.
+
+The puzzles on strategy come from [a collection by neilgd](https://github.com/neilgd/chess-position-analysis-results) (MIT). Strong players have chosen them, named their themes and graded them in four steps. `pnpm strategy` downloads the collection and writes `content/strategy/strategy.json`.
 
 ## Progress
 

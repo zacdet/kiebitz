@@ -25,8 +25,8 @@ export interface Row {
 }
 
 /**
- * Where the database lies on this computer: outside the repository, 311 MB. It is downloaded only
- * if it is not there yet.
+ * Where a file that puzzles are chosen from lies on this computer, outside the repository. It is
+ * downloaded only if it is not there yet. The database of Lichess has 311 MB.
  */
 export async function databaseFile(
   url = DATABASE,

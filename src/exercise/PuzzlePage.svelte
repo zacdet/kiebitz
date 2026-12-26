@@ -6,7 +6,7 @@
   import type { Result } from '../progress/result';
   import { loadPuzzles } from './load';
   import { fromEasyToHard } from './order';
-  import { area, type Puzzle } from './puzzle';
+  import type { Puzzle } from './puzzle';
   import PuzzleBoard from './PuzzleBoard.svelte';
 
   const t = $derived(texts({ de, en }));
@@ -22,10 +22,10 @@
 
   /** Nobody waits for this. The player goes on while it is written. */
   async function record(puzzle: Puzzle, result: Pick<Result, 'solved' | 'duration'>) {
-    const { id, rating, deviation } = puzzle;
+    const { id, rating, deviation, area } = puzzle;
     await progress.record({
       kind: 'free',
-      puzzle: { id, rating, deviation, area: area(puzzle) },
+      puzzle: { id, rating, deviation, area },
       ...result,
     });
     notKept = progress.notKept;

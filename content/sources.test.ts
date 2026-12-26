@@ -10,12 +10,13 @@ const works = sources.flatMap(({ groups }) => groups.flatMap(({ works }) => work
 const readJson = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 
 test('the page of sources names where all puzzles come from, with their licence', () => {
-  const folder = join(import.meta.dirname, 'puzzles');
-  const packs = readdirSync(folder).filter((name) => name.endsWith('.json'));
-  expect(packs).not.toEqual([]);
-  for (const name of packs) {
-    const { name: source, url, license } = (readJson(join(folder, name)) as Pack).source;
-    expect(works, name).toContainEqual(expect.objectContaining({ name: source, url, license }));
+  const packs = readdirSync(import.meta.dirname, { recursive: true, encoding: 'utf8' }).filter(
+    (name) => name.endsWith('.json'),
+  );
+  expect(packs).toEqual(expect.arrayContaining(['puzzles/lichess.json', 'strategy/strategy.json']));
+  for (const pack of packs) {
+    const { name, url, license } = (readJson(join(import.meta.dirname, pack)) as Pack).source;
+    expect(works, pack).toContainEqual(expect.objectContaining({ name, url, license }));
   }
 });
 

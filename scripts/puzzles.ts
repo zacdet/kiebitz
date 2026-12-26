@@ -1,12 +1,12 @@
 // Chooses the puzzles that come with the app from the open database of Lichess: `pnpm puzzles`.
 // The same database always gives the same file.
-import { createHash, hash } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { writeFile } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
-import { area, measuredAreas, type Pack } from '../src/exercise/puzzle.ts';
+import { areaByThemes, measuredAreas, type Pack } from '../src/exercise/puzzle.ts';
 import { choose, steps } from './choose.ts';
 import { databaseFile, readDatabase } from './lichess.ts';
+import { writePack } from './pack.ts';
 
 /** How many puzzles there are for each step of difficulty in each area. */
 const EACH = 30;
@@ -31,16 +31,11 @@ const puzzles: Pack['puzzles'] = rows.map(({ id, fen, moves, rating, deviation, 
   themes,
 }));
 
-// One puzzle per line, so that changes can be read.
-const lines = puzzles.map((puzzle) => JSON.stringify(puzzle)).join(',\n');
-const text = `{\n"source": ${JSON.stringify(source)},\n"puzzles": [\n${lines}\n]\n}\n`;
-await writeFile(new URL('../content/puzzles/lichess.json', import.meta.url), text);
-
 console.table(
   Object.fromEntries(
     measuredAreas.map((name) => {
       const ratings = puzzles
-        .filter(({ themes }) => area({ themes: themes.split(' ') }) === name)
+        .filter(({ themes }) => areaByThemes(themes.split(' ')) === name)
         .map(({ rating }) => rating);
       const count = (from: number, to = Infinity) =>
         ratings.filter((rating) => rating >= from && rating < to).length;
@@ -49,5 +44,4 @@ console.table(
   ),
 );
 console.log(`${source.sha256}  ${file.split('/').pop()}`);
-console.log(`${hash('sha256', text)}  content/puzzles/lichess.json`);
-console.log(`${puzzles.length} puzzles, ${(text.length / 1000).toFixed(0)} kB`);
+await writePack({ source, puzzles }, 'puzzles/lichess.json');

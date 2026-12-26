@@ -27,6 +27,18 @@ export const sources: { title: Text; groups: { topic: Text; works: Work[] }[] }[
           },
         ],
       },
+      {
+        topic: 'strategy',
+        works: [
+          {
+            name: 'chess-position-analysis-results',
+            // Whom the collection asks to credit
+            by: 'neilgd, Liwia Jarocka, Michalina Rudzińska, Margarita Voyska, Vlad Ghita, Fiddler',
+            url: 'https://github.com/neilgd/chess-position-analysis-results',
+            license: 'MIT',
+          },
+        ],
+      },
     ],
   },
   {
