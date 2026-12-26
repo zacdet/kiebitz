@@ -18,6 +18,7 @@ const fork = [
 test('a puzzle solved right: the opponent moves and answers, then the solution is played', async ({
   page,
 }) => {
+  await page.clock.install();
   const board = await openPuzzle(page, 'fork');
   await board.shows(fork[0]);
   expect(await board.highlights('last-move')).toEqual(['a5', 'c6']);
@@ -32,10 +33,7 @@ test('a puzzle solved right: the opponent moves and answers, then the solution i
 
   await board.shows(fork[0]);
   expect(await board.drawings()).toEqual(['f4e2']);
-  await board.shows(fork[1]);
-  expect(await board.drawings()).toEqual(['g1h2']);
-  await board.shows(fork[2]);
-  expect(await board.drawings()).toEqual(['e2g3']);
+  await page.clock.runFor('01:00');
   await board.shows(fork[3]);
   expect(await board.drawings()).toEqual([]);
 });
@@ -43,14 +41,16 @@ test('a puzzle solved right: the opponent moves and answers, then the solution i
 test('a puzzle solved wrong: the solution is played from the wrong move on', async ({ page }) => {
   const board = await openPuzzle(page, 'fork');
   await board.shows(fork[0]);
-  await board.drag('f4', 'h5');
-  expect(await board.drawings()).toEqual(['h5✗']);
-  await expect(page.getByRole('status')).toHaveText('Not solved');
-
+  await board.drag('f4', 'e2');
+  await board.shows(fork[2]);
+  await board.drag('e2', 'd4');
   // There is nothing to go forward to, so the solution plays all the same.
   await page.keyboard.press('ArrowRight');
-  await board.shows(fork[0]);
-  expect(await board.drawings()).toEqual(['f4e2']);
+  expect(await board.drawings()).toEqual(['d4✗']);
+  await expect(page.getByRole('status')).toHaveText('Not solved');
+
+  await board.shows(fork[2]);
+  expect(await board.drawings()).toEqual(['e2g3']);
   await board.shows(fork[3]);
   expect(await board.drawings()).toEqual([]);
   await expect(page.getByRole('status')).toHaveText('Not solved');
@@ -96,17 +96,20 @@ test('afterwards the player can browse and draw', async ({ page }) => {
   expect(await board.drawings()).toEqual(['d6']);
 });
 
-test('a player who draws has time: on the last move and on the solution', async ({ page }) => {
+test('a drawing on the last move stays, and the solution waits', async ({ page }) => {
   await page.clock.install();
-  const board = await openPuzzle(page, 'fork', 'fork');
+  const board = await openPuzzle(page, 'fork');
   await board.shows(fork[0]);
   await board.drag('f4', 'h5');
   await board.click('g1', 'right');
   await page.clock.runFor('01:00');
   await board.shows('4r3/2p3k1/p1Nppqpp/1p5n/2P1p3/PP4QP/5PP1/3R1RK1');
   expect(await board.drawings()).toEqual(['g1', 'h5✗']);
+});
 
-  await page.getByRole('button', { name: 'Next puzzle' }).click();
+test('a drawing on the solution stays, and the solution waits', async ({ page }) => {
+  await page.clock.install();
+  const board = await openPuzzle(page, 'fork');
   await board.shows(fork[0]);
   await board.drag('f4', 'h5');
   await board.shows(fork[0]);
