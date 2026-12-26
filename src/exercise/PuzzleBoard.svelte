@@ -56,7 +56,7 @@
   let begin: number | undefined;
 
   $effect(() => {
-    if (attempt.canMove) begin ??= performance.now();
+    if (attempt.phase === 'player') begin ??= performance.now();
   });
 
   function play(move: NormalMove) {

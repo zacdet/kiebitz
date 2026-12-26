@@ -1,7 +1,7 @@
-import type { Files } from './files';
+import type { Dialogs } from './dialogs';
 
-/** Saves files as downloads and picks them in the dialog of the browser. */
-export class BrowserFiles implements Files {
+/** Files are saved as downloads and picked in the dialog of the browser. */
+export class BrowserDialogs implements Dialogs {
   async save(name: string, content: string): Promise<void> {
     const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
     const link = document.createElement('a');

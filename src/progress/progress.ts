@@ -1,5 +1,5 @@
-import { nameOfDay, parse, write } from './file';
-import type { Files } from './files';
+import type { Dialogs } from './dialogs';
+import { fileName, fromFile, toFile } from './file';
 import { newId } from './id';
 import { flawOf, isResult, type Flaw, type Outcome, type Result } from './result';
 import type { ProgressStorage } from './storage';
@@ -8,7 +8,7 @@ import type { ProgressStorage } from './storage';
 export class Progress {
   constructor(
     private readonly storage: ProgressStorage,
-    private readonly files: Files,
+    private readonly dialogs: Dialogs,
   ) {}
 
   /** Every result, in the order in which they happened. */
@@ -29,7 +29,7 @@ export class Progress {
   /** Lets the player put all results away in a file, also those only a newer version can read. */
   async save(now = new Date()): Promise<void> {
     const results = (await this.storage.read()).filter((value) => flawOf(value) !== 'broken');
-    await this.files.save(nameOfDay(now), write(results));
+    await this.dialogs.save(fileName(now), toFile(results));
   }
 
   /**
@@ -38,9 +38,9 @@ export class Progress {
    */
   async readIn(): Promise<{ added: number } | { failed: Flaw } | undefined> {
     // This has to come first. Browsers only open the dialog right after a click.
-    const content = await this.files.choose();
+    const content = await this.dialogs.choose();
     if (content === undefined) return undefined;
-    const file = parse(content);
+    const file = fromFile(content);
     if ('failed' in file) return file;
     const added = new Map(file.results.map((result) => [result.id, result]));
     for (const { id } of await this.results()) added.delete(id);

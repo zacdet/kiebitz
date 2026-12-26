@@ -1,17 +1,17 @@
 import { flawOf, flawOfVersion, isRecord, type Flaw, type Result } from './result';
 
-/** What a file with progress is called that was saved on this day. */
-export function nameOfDay(date: Date): string {
+/** What a file with progress is called if it is saved on this day. */
+export function fileName(date: Date): string {
   const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()];
   return `freibauer-${day.map((part) => String(part).padStart(2, '0')).join('-')}.json`;
 }
 
-export function write(results: readonly unknown[]): string {
+export function toFile(results: readonly unknown[]): string {
   return JSON.stringify({ app: 'freibauer', version: 1, results });
 }
 
-/** Reads a file with progress. It counts as a whole or, if anything is wrong with it, not at all. */
-export function parse(content: string): { results: Result[] } | { failed: Flaw } {
+/** The results in a file: all of them or, if there is anything wrong with it, none. */
+export function fromFile(content: string): { results: Result[] } | { failed: Flaw } {
   let file: unknown;
   try {
     file = JSON.parse(content);

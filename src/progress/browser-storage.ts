@@ -2,7 +2,10 @@ import { newId } from './id';
 import type { Result } from './result';
 import type { ProgressStorage } from './storage';
 
-/** Keeps progress in a database of the browser, with an entry of its own for every result. */
+/**
+ * Keeps progress in a database of the browser. Every result is an entry of its own, so that two
+ * windows never overwrite what the other one has added.
+ */
 export class BrowserStorage implements ProgressStorage {
   /** All websites under one address share their databases. Only the name tells them apart. */
   constructor(private readonly name = 'freibauer') {}
