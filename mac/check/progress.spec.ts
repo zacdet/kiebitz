@@ -123,12 +123,16 @@ for (const end of ['quit', 'close'] as const) {
   });
 }
 
-test('a page that hangs does not keep the player from quitting', async ({ mac }) => {
-  const app = await mac.start();
-  void app.evaluate(() => {
-    for (;;);
+for (const way of ['quit', '⌘Q', 'close'] as const) {
+  test(`a page that hangs does not keep the player from quitting with “${way}”`, async ({
+    mac,
+  }) => {
+    const app = await mac.start();
+    void app.evaluate(() => {
+      for (;;);
+    });
+    const asked = Date.now();
+    await app.quit(way);
+    expect(Date.now() - asked).toBeLessThan(5_000);
   });
-  const asked = Date.now();
-  await app.quit();
-  expect(Date.now() - asked).toBeLessThan(5_000);
-});
+}

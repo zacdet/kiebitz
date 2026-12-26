@@ -231,10 +231,21 @@ export class App {
     await this.ask({ do: 'photograph', file });
   }
 
-  /** Quits the app with its menu or by closing its window, and waits until it is gone. */
-  async quit(how: 'quit' | 'close' = 'quit'): Promise<void> {
+  /** Chooses “quit” in the menu. If something is not written yet, the app asks first. */
+  async tryToQuit(): Promise<void> {
+    await this.ask({ do: 'quit' });
+  }
+
+  /** Quits the app with its menu, its key or by closing its window, and waits until it is gone. */
+  async quit(how: 'quit' | '⌘Q' | 'close' = 'quit'): Promise<void> {
     void this.ask({ do: how });
     expect(await this.exit).toBe(0);
+  }
+
+  /** The same, and if the app asks, the player still wants to. */
+  async quitAnyway(): Promise<void> {
+    await this.ask({ do: 'answer', button: 'Quit Anyway' });
+    await this.quit();
   }
 
   /** Ends the app from one moment to the next. */
@@ -319,7 +330,8 @@ type Command =
   | { do: 'click'; x: number; y: number }
   | { do: 'pick' | 'photograph'; file: string }
   | { do: 'move'; frame: string }
-  | { do: 'look' | 'quit' | 'close' };
+  | { do: 'answer'; button: string }
+  | { do: 'look' | 'quit' | '⌘Q' | 'close' };
 
 type Work<T, V extends unknown[]> = (...values: V) => T | Promise<T>;
 

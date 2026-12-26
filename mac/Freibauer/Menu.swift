@@ -1,10 +1,13 @@
 import AppKit
 
-/// The menu that every Mac app has, in the language of the system.
-@MainActor
-func mainMenu(inGerman: Bool) -> NSMenu {
-  func text(_ english: String, _ german: String) -> String { inGerman ? german : english }
+/// What the app itself says, in the language of the system. The page has texts of its own.
+func text(_ english: String, _ german: String) -> String {
+  Bundle.main.preferredLocalizations.first == "de" ? german : english
+}
 
+/// The menu that every Mac app has.
+@MainActor
+func mainMenu() -> NSMenu {
   func item(_ title: String, _ action: Selector, _ key: String = "") -> NSMenuItem {
     NSMenuItem(title: title, action: action, keyEquivalent: key)
   }

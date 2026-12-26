@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { chmodSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type {} from '../../src/progress/mac-shell';
 import type { Progress } from '../../src/progress/progress';
@@ -59,6 +59,28 @@ test('a result that only partly fits on the disk harms no other', async ({ mac }
   expect(await times(after)).toEqual([1, 2, 4]);
   await after.quit();
   expect(await times(await openProgress(mac))).toEqual([1, 2, 4]);
+});
+
+test('the app does not quit without a question while something is not written', async ({ mac }) => {
+  const file = join(mac.dataFolder, 'progress.jsonl');
+  const before = await openProgress(mac);
+  await before.evaluate(() => record(1));
+  chmodSync(file, 0o400);
+  await before.evaluate(() => record(2));
+  await before.tryToQuit();
+  await expect.poll(() => before.dialogs).toEqual(['Not everything is saved']);
+  // The player has said no, and does something about it.
+  expect(await before.evaluate(() => progress.notKept)).toBe(true);
+  chmodSync(file, 0o600);
+  await before.quit();
+  expect(before.dialogs).toHaveLength(1);
+
+  const after = await openProgress(mac);
+  expect(await times(after)).toEqual([1, 2]);
+  chmodSync(file, 0o400);
+  await after.evaluate(() => record(3));
+  await after.quitAnyway();
+  expect(after.dialogs).toEqual(['Not everything is saved']);
 });
 
 test('if the page crashes, it comes back and nothing is missing', async ({ mac }) => {

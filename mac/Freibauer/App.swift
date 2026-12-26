@@ -6,13 +6,13 @@ import WebKit
 /// The Mac app: one window with the page in it, and what the page cannot do by itself.
 @MainActor
 class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate {
-  let window: NSWindow
+  let window: Window
   let page: WKWebView
   private let dataFolder = DataFolder(.applicationSupportDirectory.appending(path: "Freibauer"))
   private var isShown = false
 
   init(
-    window: NSWindow = NSWindow(), configuration: WKWebViewConfiguration = WKWebViewConfiguration()
+    window: Window = Window(), configuration: WKWebViewConfiguration = WKWebViewConfiguration()
   ) {
     self.window = window
     let webFiles = WebFiles(Bundle.main.resourceURL!.appending(path: "web"))
@@ -29,7 +29,7 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
-    NSApp.mainMenu = mainMenu(inGerman: Bundle.main.preferredLocalizations.first == "de")
+    NSApp.mainMenu = mainMenu()
     window.title = "Freibauer"
     window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
     window.collectionBehavior = .fullScreenPrimary
@@ -69,20 +69,45 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
 
   /// Gives the page time to write what it has. If it no longer answers, this ends anyway.
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-    // The player does not have to wait for it.
-    sender.hide(nil)
+    let limit = Task {
+      try await Task.sleep(for: .seconds(3))
+      sender.reply(toApplicationShouldTerminate: true)
+    }
     Task {
-      _ = try? await page.callAsyncJavaScript(
-        "await window.beforeQuit?.()", contentWorld: .page)
-      // WebKit takes half a second before it writes what is new in `localStorage`.
+      let isAllKept = try? await page.callAsyncJavaScript(
+        "return await window.beforeQuit?.()", contentWorld: .page)
+      limit.cancel()
+      if isAllKept as? Bool == false, await !quitsAnyway() {
+        return sender.reply(toApplicationShouldTerminate: false)
+      }
+      // WebKit takes half a second before it writes what is new in `localStorage`. The player does
+      // not have to wait for that.
+      sender.hide(nil)
       try? await Task.sleep(for: .seconds(1))
       sender.reply(toApplicationShouldTerminate: true)
     }
-    Task {
-      try? await Task.sleep(for: .seconds(3))
-      sender.reply(toApplicationShouldTerminate: true)
-    }
     return .terminateLater
+  }
+
+  /// Whether the player wants to quit although some results could not be written.
+  private func quitsAnyway() async -> Bool {
+    let question = NSAlert()
+    question.messageText = text("Not everything is saved", "Nicht alles ist gespeichert")
+    question.informativeText = text(
+      "If you quit now, your last results are lost. Your Mac may be out of space.",
+      "Wenn du jetzt beendest, gehen deine letzten Ergebnisse verloren. "
+        + "Vielleicht hat dein Mac keinen Platz mehr.")
+    // Escape is the way back. AppKit only knows that of a button called “Cancel”.
+    question.addButton(withTitle: text("Cancel", "Abbrechen")).keyEquivalent = "\u{1b}"
+    question.addButton(withTitle: text("Quit Anyway", "Trotzdem beenden"))
+    // They may have put the window away.
+    NSApp.unhide(nil)
+    show()
+    return await answer(to: question) == .alertSecondButtonReturn
+  }
+
+  func answer(to question: NSAlert) async -> NSApplication.ModalResponse {
+    await question.beginSheetModal(for: window)
   }
 
   /// The page runs in a process of its own. If that one crashes, a new one starts.

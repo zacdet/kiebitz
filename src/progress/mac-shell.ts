@@ -28,8 +28,11 @@ declare global {
   interface Window {
     /** Comes from WebKit and is only there in the Mac app. */
     webkit: { messageHandlers: { freibauer: { postMessage(request: Request): Promise<unknown> } } };
-    /** The Mac app calls this before it quits, and waits up to three seconds. */
-    beforeQuit?: () => Promise<void>;
+    /**
+     * The Mac app calls this before it quits, and waits up to three seconds. The answer is whether
+     * everything is written. If it is not, the app asks the player before it quits.
+     */
+    beforeQuit?: () => Promise<boolean>;
   }
 }
 

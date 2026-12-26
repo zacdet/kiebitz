@@ -10,4 +10,9 @@ export const progress = isWebsite
   ? new Progress(new BrowserStorage(), new BrowserDialogs())
   : new Progress(new MacStorage(macApp), macApp);
 
-if (!isWebsite) window.beforeQuit = () => progress.catchUp();
+if (!isWebsite) {
+  window.beforeQuit = async () => {
+    await progress.catchUp();
+    return !progress.notKept;
+  };
+}

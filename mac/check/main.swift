@@ -6,7 +6,7 @@ import Network
 import WebKit
 
 /// The page in it behaves as if somebody looked at it.
-final class UnseenWindow: NSWindow {
+final class UnseenWindow: Window {
   // Without this, WebKit would stop drawing.
   override var occlusionState: NSWindow.OcclusionState { .visible }
   // Like the screens of most Macs. It takes more memory than 1.
@@ -20,6 +20,8 @@ final class UnseenWindow: NSWindow {
 final class CheckedApp: App {
   /// What the player picks in the next dialog. Without it, they close the dialog again.
   private var nextFile: URL?
+  /// The button they pick when the app asks something. Without it, they pick the first one.
+  private var nextButton: String?
 
   init(proxy: NWEndpoint.Port) {
     let configuration = WKWebViewConfiguration()
@@ -86,6 +88,16 @@ final class CheckedApp: App {
     return nextFile
   }
 
+  override func answer(to question: NSAlert) async -> NSApplication.ModalResponse {
+    write(["dialog": question.messageText])
+    question.window.alphaValue = 0
+    question.window.ignoresMouseEvents = true
+    let button = question.buttons.first { $0.title == nextButton } ?? question.buttons[0]
+    // By then, the question is there.
+    button.perform(#selector(NSButton.performClick), with: nil, afterDelay: 1, inModes: [.common])
+    return await super.answer(to: question)
+  }
+
   private func obey(_ command: [String: Any]) async {
     var answer: [String: Any] = ["id": command["id"]!]
     do {
@@ -108,6 +120,8 @@ final class CheckedApp: App {
       click(NSPoint(x: command["x"] as! Double, y: command["y"] as! Double))
     case "pick":
       nextFile = URL(filePath: command["file"] as! String)
+    case "answer":
+      nextButton = command["button"] as? String
     case "move":
       window.setFrame(NSRectFromString(command["frame"] as! String), display: true)
     case "look":
@@ -128,6 +142,8 @@ final class CheckedApp: App {
       NSApp.perform(entry.action!, with: nil, afterDelay: 0)
     case "close":
       window.perform(#selector(NSWindow.performClose), with: nil, afterDelay: 0)
+    case "⌘Q":
+      perform(#selector(pressQuit), with: nil, afterDelay: 0)
     default:
       throw CocoaError(.featureUnsupported)
     }
@@ -143,6 +159,20 @@ final class CheckedApp: App {
         timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
         context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0)!
       if type == .leftMouseDown { page.mouseDown(with: event) } else { page.mouseUp(with: event) }
+    }
+  }
+
+  /// ⌘Q as AppKit hands it on after a click into the page: first to the window in front, and to the
+  /// menu only if the window does nothing with it.
+  @objc private func pressQuit() {
+    window.makeFirstResponder(page)
+    let event = NSEvent.keyEvent(
+      with: .keyDown, location: .zero, modifierFlags: .command,
+      timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+      context: nil, characters: "q", charactersIgnoringModifiers: "q", isARepeat: false,
+      keyCode: 12)!
+    if !window.performKeyEquivalent(with: event) {
+      NSApp.mainMenu!.performKeyEquivalent(with: event)
     }
   }
 
