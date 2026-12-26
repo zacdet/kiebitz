@@ -27,7 +27,11 @@ What you solve stays in your browser, in a database called `freibauer`. The page
 
 The website works without the internet. On the first visit the browser saves everything that belongs to the app, and as soon as all of it is there, the start page says “Ready offline”. Nobody has to keep a list for that: `scripts/service-worker.ts` takes every file the build has. A new version is loaded in the background and is there on the next visit. A page that is open stays as it is, so nobody is thrown out of a puzzle.
 
-This is the work of `sw.js`, which stays with everyone who has been on the website. Browsers look for a newer one at the same address. So that address must never change, and a mistake in there is repaired by publishing a correct one. `pnpm dev` does without it. To try it out, run `pnpm build` and `pnpm exec vite preview --port 4180`. The browser then keeps the app at that address too, so choose a port no other project needs.
+This is the work of `sw.js`, which stays with everyone who has been on the website. Browsers look for a newer one at the same address. So that address must never change, and a mistake in there is repaired by publishing a correct one. Only one kind of mistake keeps the correction out: a script that leaves requests without any answer.
+
+If the website is ever to do without `sw.js`, the file still has to stay online for good, as a script that takes itself away: it calls `skipWaiting()` when it is installed, and then deletes what was saved and calls `registration.unregister()`. Without the first, an open window goes on showing the old version. And if the file were gone, everyone who has not been back in time would keep the old version for good.
+
+`pnpm dev` does without it. To try it out, run `pnpm build` and `pnpm exec vite preview --port 4180`. The browser then keeps the app at that address too, so choose a port no other project needs.
 
 ### Deployment
 
