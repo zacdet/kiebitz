@@ -18,7 +18,6 @@ const fork = [
 test('a puzzle solved right: the opponent moves and answers, then the solution is played', async ({
   page,
 }) => {
-  await page.clock.install();
   const board = await openPuzzle(page, 'fork');
   await board.shows(fork[0]);
   expect(await board.highlights('last-move')).toEqual(['a5', 'c6']);
@@ -33,6 +32,7 @@ test('a puzzle solved right: the opponent moves and answers, then the solution i
 
   await board.shows(fork[0]);
   expect(await board.drawings()).toEqual(['f4e2']);
+  await board.shows(fork[1]);
   await page.clock.runFor('01:00');
   await board.shows(fork[3]);
   expect(await board.drawings()).toEqual([]);
@@ -73,6 +73,19 @@ test('a mate that is not in the solution counts as well, and then comes the next
   await board.shows(fork[0]);
 });
 
+test('the opponent does not wait for a player who browses', async ({ page }) => {
+  const board = await openPuzzle(page, 'fork');
+  await board.shows(fork[0]);
+  await board.drag('f4', 'e2');
+  expect(await board.drawings()).toEqual(['e2✓']);
+  for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight']) {
+    await page.keyboard.press(key);
+    await page.clock.runFor(300);
+  }
+  expect(await board.drawings()).toEqual([]);
+  await board.shows(fork[2]);
+});
+
 test('afterwards the player can browse and draw', async ({ page }) => {
   const board = await openPuzzle(page, 'twoMates');
   await board.shows('7r/1pR2pb1/pP1k4/P2Pp1p1/4P1q1/4Q3/6Br/R5K1');
@@ -97,7 +110,6 @@ test('afterwards the player can browse and draw', async ({ page }) => {
 });
 
 test('a drawing on the last move stays, and the solution waits', async ({ page }) => {
-  await page.clock.install();
   const board = await openPuzzle(page, 'fork');
   await board.shows(fork[0]);
   await board.drag('f4', 'h5');
@@ -108,7 +120,6 @@ test('a drawing on the last move stays, and the solution waits', async ({ page }
 });
 
 test('a drawing on the solution stays, and the solution waits', async ({ page }) => {
-  await page.clock.install();
   const board = await openPuzzle(page, 'fork');
   await board.shows(fork[0]);
   await board.drag('f4', 'h5');

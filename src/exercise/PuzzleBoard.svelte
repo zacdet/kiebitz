@@ -40,11 +40,13 @@
     return attempt.solved ? t.solved : t.failed;
   });
 
+  // Only a new phase starts it again, so the opponent does not wait for a player who browses.
+  const pause = $derived(pauses[attempt.phase]);
+
   $effect(() => {
-    const pause = pauses[attempt.phase];
     if (pause === undefined) return;
-    const timer = setTimeout(() => (attempt = attempt.proceed()), pause);
-    return () => clearTimeout(timer);
+    const timer = setInterval(() => (attempt = attempt.proceed()), pause);
+    return () => clearInterval(timer);
   });
 
   /** The solution waits for a player who draws, with the right button or with shift. */

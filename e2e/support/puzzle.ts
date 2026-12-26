@@ -18,7 +18,10 @@ const known = {
   },
 };
 
-/** Opens the page for puzzles with only these, at the first of them. */
+/**
+ * Opens the page for puzzles with only these, at the first of them. Tests can turn its clock
+ * forward. With that clock WebKit also draws twice as often, so that slow computers keep up.
+ */
 export async function openPuzzle(
   page: Page,
   ...names: [keyof typeof known, ...(keyof typeof known)[]]
@@ -34,6 +37,7 @@ export async function openPuzzle(
   await page.route('**/lichess-*.json', (route) =>
     route.fulfill({ json: { source, puzzles } satisfies Pack }),
   );
+  await page.clock.install();
   await page.goto('./#puzzle');
   const board = new ScreenBoard(page);
   board.bottom = known[names[0]].fen.includes(' w ') ? 'black' : 'white';

@@ -23,8 +23,8 @@ interface State {
   /** Whether the player solved the puzzle. Open as long as the attempt is running. */
   solved?: boolean;
   /**
-   * The whole solution, at the position the attempt has reached. When it is over: at the one before
-   * its last move.
+   * The moves of the puzzle, at the position the attempt has reached. When it is over: at the one
+   * before its last move.
    */
   solution: Line;
   /** The side of the player. */
