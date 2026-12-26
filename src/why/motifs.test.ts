@@ -279,6 +279,24 @@ noMarks('hangingPiece', [
     moves: 'd4g4 g3g4 e5e6 h3h2 e6e7 h2h1q',
     side: 'black',
   },
+  {
+    name: 'WoBNN, the knight costs a rook on another square',
+    fen: '2brr1k1/pp3pbp/1qp2np1/8/2P1p2B/2N1P2P/PPQ1BPP1/R4RK1 w - - 4 16',
+    moves: 'c3e4 f6e4 h4d8 b6d8',
+    side: 'black',
+  },
+  {
+    name: 'GQfi6, queen for queen, on another square',
+    fen: 'r1b1kb1r/p2p1pp1/1p2p2p/4P3/3QB3/8/PPP2PqP/RN2K2R b KQkq - 1 12',
+    moves: 'f8c5 e4g2 c5d4 c2c3',
+    side: 'white',
+  },
+  {
+    name: '45LUV, the rook costs the queen',
+    fen: '2b2rk1/p1p1qppp/2B5/2nQP3/8/2N5/P1r2PPP/2R2RK1 b - - 1 15',
+    moves: 'c8e6 c1c2 e6d5 c3d5 e7e5 c2c5',
+    side: 'white',
+  },
 ]);
 
 marks('skewer', [
@@ -702,6 +720,12 @@ noMarks('fork', [
     fen: '8/4k1QK/8/2p3P1/8/8/8/5q2 b - - 1 52',
     moves: 'e7d6 g7f6 f1f6 g5f6',
     side: 'white',
+  },
+  {
+    name: 'tFp5K, queen for queen, on another square',
+    fen: 'r1q5/1b1pbpk1/pBn1pNp1/4P1P1/4BP1r/1N3Q1p/PPP4P/3R3K w - - 2 25',
+    moves: 'd1d7 c6e5 e4b7 e5f3 b7c8 a8c8',
+    side: 'black',
   },
   {
     name: '0OzKj, the king covers the bishop',

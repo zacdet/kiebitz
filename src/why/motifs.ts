@@ -120,11 +120,11 @@ const mate: Rule = ({ after, side }) => {
 const hangingPiece: Rule = (key) => {
   const { side, from, to, taken, opens, before, after, earlier, rest, ply } = key;
   if (!opens || taken === undefined) return [];
-  // Taking back what the opponent has just taken is no gain. If the first move takes something
-  // else, there may be time to take back later on.
+  // What counts is what is left at the end of the line. But taking back what the opponent has just
+  // taken is no gain, whatever follows.
+  const wins = (last: Step) => won(key, last, balance(earlier, side)) >= ENOUGH;
   const hasJustMoved = !earlier.board[opposite(side)].has(taken);
-  const last = hasJustMoved ? key : (rest.at(-1) ?? key);
-  if (won(key, last, balance(earlier, side)) < ENOUGH) return [];
+  if (!wins(rest.at(-1) ?? key) || (hasJustMoved && !wins(key))) return [];
 
   const isWorthMore = value(before, taken) - value(before, from) >= ENOUGH;
   const cover = after.kingAttackers(to, opposite(side), after.board.occupied);

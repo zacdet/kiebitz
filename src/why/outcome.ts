@@ -134,9 +134,8 @@ function takesPart({ from, to, before }: Step, by: Square[]): boolean {
 }
 
 /**
- * How much a side wins with a move that takes something, compared with the balance before it. If
- * less than that remains of an earlier balance, because the other side has taken something in the
- * meantime and the line does not take it back, only what remains counts.
+ * How much a side wins with a move that takes something: right away, and still at the end of the
+ * line, compared with an earlier balance. Whatever the other side takes in return counts there.
  */
 export function won(
   { side, to, before, after }: Step,
@@ -144,8 +143,7 @@ export function won(
   earlier: number,
   shortly = balance(before, side),
 ): number {
-  const now = kept(after, side, to);
-  return Math.min(now - shortly, Math.max(now, kept(last.after, side, last.to)) - earlier);
+  return Math.min(kept(after, side, to) - shortly, kept(last.after, side, last.to) - earlier);
 }
 
 /** Whether a piece gives check, or would win enough by taking the other if it were its turn. */
