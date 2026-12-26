@@ -2,7 +2,7 @@ import { hash } from 'node:crypto';
 import { Chess } from 'chessops/chess';
 import { makeFen, parseFen } from 'chessops/fen';
 import { parseUci } from 'chessops/util';
-import { area, measuredAreas } from '../src/exercise/puzzle.ts';
+import { areaByThemes, measuredAreas } from '../src/exercise/puzzle.ts';
 import type { Row } from './lichess.ts';
 
 /** Where each step of difficulty begins. All are equally wide. */
@@ -26,7 +26,7 @@ export async function choose(rows: AsyncIterable<Row> | Iterable<Row>, each: num
 
   for await (const row of rows) {
     const step = Math.floor(row.rating / WIDTH) * WIDTH;
-    const group = isGood(row) && groups.get(`${area({ themes: row.themes.split(' ') })} ${step}`);
+    const group = isGood(row) && groups.get(`${areaByThemes(row.themes.split(' '))} ${step}`);
     if (!group) continue;
     const lot = hash('sha256', row.id);
     if (group.length === enough && lot > group.at(-1)!.lot) continue;

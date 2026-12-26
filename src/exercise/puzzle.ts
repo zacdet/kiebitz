@@ -1,3 +1,5 @@
+import type { Area } from '../progress/result';
+
 /** A single position with a known solution. */
 export interface Puzzle {
   id: string;
@@ -9,9 +11,11 @@ export interface Puzzle {
    */
   moves: string[];
   rating: number;
-  /** How far off the rating may be: its standard deviation, as Glicko-2 calculates it. */
+  /** How far off the rating may be: its standard deviation. */
   deviation: number;
-  /** As the source names them. */
+  /** What it measures. */
+  area: Area;
+  /** Named after those of the source. A name means the same in every pack. */
   themes: string[];
   source: Source;
 }
@@ -30,23 +34,32 @@ export interface Pack {
     /** The checksum of the file the puzzles were chosen from. */
     sha256: string;
   };
-  puzzles: (Omit<Puzzle, 'moves' | 'themes' | 'source'> & { moves: string; themes: string })[];
+  /** The area of all its puzzles. Without it, the themes of a puzzle tell its area. */
+  area?: Area;
+  puzzles: (Omit<Puzzle, 'moves' | 'area' | 'themes' | 'source'> & {
+    moves: string;
+    themes: string;
+  })[];
 }
 
-export function readPack({ source, puzzles }: Pack): Puzzle[] {
-  return puzzles.map((puzzle) => ({
-    ...puzzle,
-    moves: puzzle.moves.split(' '),
-    themes: puzzle.themes.split(' '),
-    source,
-  }));
+export function readPack({ source, area, puzzles }: Pack): Puzzle[] {
+  return puzzles.map((puzzle) => {
+    const themes = puzzle.themes.split(' ');
+    return {
+      ...puzzle,
+      moves: puzzle.moves.split(' '),
+      area: area ?? areaByThemes(themes),
+      themes,
+      source,
+    };
+  });
 }
 
 /** The areas that puzzles from Lichess can measure. */
 export const measuredAreas = ['tactics', 'calculation', 'endgame'] as const;
 
-/** The one of these areas that a puzzle belongs to. */
-export function area({ themes }: Pick<Puzzle, 'themes'>): (typeof measuredAreas)[number] {
+/** The one of these areas that a puzzle with these themes from Lichess belongs to. */
+export function areaByThemes(themes: readonly string[]): (typeof measuredAreas)[number] {
   if (themes.includes('endgame')) return 'endgame';
   if (themes.includes('long') || themes.includes('veryLong')) return 'calculation';
   return 'tactics';

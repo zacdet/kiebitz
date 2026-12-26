@@ -17,7 +17,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "size": "playwright test -c playwright.size.config.ts",
-    "puzzles": "node scripts/puzzles.ts"
+    "puzzles": "node scripts/puzzles.ts",
+    "strategy": "node scripts/strategy.ts"
   },
   "dependencies": {
     "@lichess-org/chessground": "^10.5.0",

@@ -9,6 +9,7 @@ export default {
   material: 'This wins material',
   advantage: 'Clear advantage',
   next: 'Next puzzle',
+  outcome: 'Outcome',
   notLoaded: 'The puzzles could not be loaded',
   retry: 'Try again',
   notKept: 'Not saved',

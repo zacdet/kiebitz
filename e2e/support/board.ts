@@ -28,6 +28,14 @@ export class ScreenBoard {
     await expect.poll(() => this.pieces(), { intervals: [50] }).toBe(pieces);
   }
 
+  /** Waits until the pieces have come to rest in one of these positions, and says which. */
+  async showsOneOf(positions: string[]): Promise<string> {
+    let pieces = '';
+    const look = async () => (pieces = await this.pieces());
+    await expect.poll(look, { intervals: [50] }).toMatch(new RegExp(`^(${positions.join('|')})$`));
+    return pieces;
+  }
+
   /** Plays moves like "e2e4 e7e5". */
   async play(moves: string): Promise<void> {
     for (const move of moves.split(' ')) await this.drag(move.slice(0, 2), move.slice(2));

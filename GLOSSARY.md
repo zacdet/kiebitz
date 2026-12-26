@@ -30,6 +30,10 @@ _Avoid_: Random puzzles, set
 What a player does in one go: the placement test, a mixed round or an exercise.
 _Avoid_: Session, lesson
 
+**Outcome** (Auswertung):
+What the app shows when a round is over: how many of its puzzles were solved, and what that has changed in the profile.
+_Avoid_: Result, score
+
 **Suggestion** (Vorschlag):
 The single next round the start page offers, and why.
 _Avoid_: Recommendation, plan

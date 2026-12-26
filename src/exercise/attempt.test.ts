@@ -12,6 +12,7 @@ const board = (attempt: Attempt) => makeBoardFen(attempt.line.position.board);
 const winsRook = {
   fen: '5rk1/1p3ppp/pq3b2/8/8/1P1Q1N2/P4PPP/3R2K1 w - - 2 27',
   moves: ['d3d6', 'f8d8', 'd6d8', 'f6d8'],
+  area: 'tactics' as const,
   themes: [],
 };
 const before = '5rk1/1p3ppp/pq3b2/8/8/1P1Q1N2/P4PPP/3R2K1';
@@ -66,6 +67,7 @@ test('a puzzle can also begin with the player’s move', () => {
   const start = Attempt.at({
     fen: '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1',
     moves: ['a1a8'],
+    area: 'tactics',
     themes: [],
   });
   expect(start.player).toBe('white');
@@ -98,6 +100,7 @@ test('a move against the rules, or out of turn, does not count', () => {
 const twoMates = {
   fen: '6k1/3n1ppp/8/8/8/8/5PPP/RR4K1 b - - 0 1',
   moves: ['d7c5', 'a1a8'],
+  area: 'tactics' as const,
   themes: [],
 };
 
@@ -117,6 +120,7 @@ test('a mate also counts where the solution takes longer', () => {
 const castles = {
   fen: 'r1bkr3/p4ppp/2p5/8/8/2P5/P3BPPP/R3K2R b KQ - 2 15',
   moves: ['c8a6', 'e1c1', 'd8c7', 'e2a6'],
+  area: 'tactics' as const,
   themes: [],
 };
 
@@ -137,6 +141,7 @@ test('the opponent can castle as well', () => {
   const answered = ready({
     fen: 'r3k2r/pppppp1p/6p1/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1',
     moves: ['a7a6', 'a2a3', 'e8g8', 'b2b3'],
+    area: 'tactics',
     themes: [],
   });
   expect(board(answered.play(move('a2a3')).proceed())).toBe(
@@ -148,6 +153,7 @@ test('a pawn has to become the piece from the solution', () => {
   const promotes = {
     fen: '8/P6k/8/8/8/8/1r5P/7K b - - 0 1',
     moves: ['b2h2', 'h1h2', 'h7g7', 'a7a8q'],
+    area: 'tactics' as const,
     themes: [],
   };
   const last = ready(promotes).play(move('h1h2')).proceed();
@@ -207,6 +213,7 @@ test('after another mate the board plays the mate from the solution', () => {
 const fork = {
   fen: '4r3/2p3k1/p2ppqpp/Np6/2P1pn2/PP4QP/5PP1/3R1RK1 w - - 0 31',
   moves: ['a5c6', 'f4e2', 'g1h2', 'e2g3'],
+  area: 'tactics' as const,
   themes: ['fork', 'short'],
 };
 const forked = [arrow('e2', 'g1'), arrow('e2', 'g3'), circle('g3')];
@@ -248,6 +255,7 @@ test('a strategy puzzle shows the better move and its theme, but no reason', () 
   const start = Attempt.at({
     fen: '4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1 b - - 1 31',
     moves: ['f4e2'],
+    area: 'strategy',
     themes: ['kingSafety'],
   });
   const steps = watch(start.play(move('f4h5')));

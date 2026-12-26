@@ -3,7 +3,7 @@ import { Chess } from 'chessops/chess';
 import { makeFen, parseFen } from 'chessops/fen';
 import { makeUci, parseUci } from 'chessops/util';
 import { expect, test } from 'vitest';
-import { area, readPack, type Puzzle } from '../../src/exercise/puzzle';
+import { readPack, type Puzzle } from '../../src/exercise/puzzle';
 
 const file = readFileSync(new URL('./lichess.json', import.meta.url), 'utf8');
 const puzzles = readPack(JSON.parse(file));
@@ -67,7 +67,7 @@ test('there are tactics, long lines and endgames, from easy to hard', () => {
   for (const wanted of ['tactics', 'calculation', 'endgame']) {
     for (const from of steps) {
       const found = puzzles.filter(
-        (puzzle) => area(puzzle) === wanted && puzzle.rating >= from && puzzle.rating < from + 200,
+        ({ area, rating }) => area === wanted && rating >= from && rating < from + 200,
       );
       expect(found.length, `${wanted} from ${from}`).toBeGreaterThanOrEqual(20);
     }
