@@ -20,9 +20,10 @@
 </div>
 
 <style>
-  /* As wide as the board, which leaves room for what stands above and below it. */
+  /* As wide as the board, which leaves room for what stands above and below it. In a low window
+     the page scrolls before the board becomes too small to use. */
   .page {
-    width: min(100% - 1rem, 100dvh - 7.5rem, 48rem);
+    width: min(100% - 1rem, max(20rem, 100dvh - 7.5rem), 48rem);
     margin: auto;
   }
 
