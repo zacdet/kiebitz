@@ -1,4 +1,5 @@
-import { makeFen } from 'chessops/fen';
+import { Chess } from 'chessops/chess';
+import { makeFen, parseFen } from 'chessops/fen';
 import type { NormalMove } from 'chessops/types';
 import { parseUci } from 'chessops/util';
 import { expect, test } from 'vitest';
@@ -15,6 +16,17 @@ const fen = (line: Line) => makeFen(line.position.toSetup());
 
 test('a move leads to the next position', () => {
   expect(fen(lineOf('e2e4'))).toBe('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1');
+});
+
+test('a line can start from any position', () => {
+  const fenOfPuzzle = '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1';
+  const position = Chess.fromSetup(parseFen(fenOfPuzzle).unwrap()).unwrap();
+  const line = Line.from(position).play(move('d1d8'));
+  expect(line.position.isCheckmate()).toBe(true);
+  expect(fen(line.first())).toBe(fenOfPuzzle);
+
+  position.play(move('g1f1'));
+  expect(fen(line.first()), 'the line keeps its own copy').toBe(fenOfPuzzle);
 });
 
 test('a move against the rules changes nothing', () => {

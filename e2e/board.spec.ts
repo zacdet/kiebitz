@@ -176,3 +176,20 @@ test.describe('a pawn on the last rank', () => {
     expect(await offered()).toEqual(await squares());
   });
 });
+
+test('says whose turn it is and how the game ended', async ({ page }) => {
+  const board = await openBoard(page);
+  const status = page.getByRole('status');
+  await expect(status).toHaveText('White to move');
+  await board.play('f2f3');
+  await expect(status).toHaveText('Black to move');
+  await board.play('e7e5 g2g4 d8h4');
+  await expect(status).toHaveText('Checkmate');
+
+  // Sam Loyd's shortest stalemate
+  await page.keyboard.press('ArrowUp');
+  await board.shows(START);
+  await board.play('e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6');
+  await board.play('c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6 c8e6');
+  await expect(status).toHaveText('Stalemate');
+});

@@ -1,26 +1,47 @@
 <script lang="ts">
-  import type { Color } from 'chessops/types';
-  import Board from './board/Board.svelte';
-  import Controls from './board/Controls.svelte';
-  import { Line } from './board/line';
+  import TryOutBoard from './board/TryOutBoard.svelte';
+  import { language, languages } from './i18n/language.svelte';
 
-  let line = $state.raw(Line.fromStart());
-  let orientation = $state<Color>('white');
+  const other = $derived(language.current === 'de' ? 'en' : 'de');
+
+  $effect(() => {
+    document.documentElement.lang = language.current;
+  });
 </script>
 
-<h1>Freibauer</h1>
-<main>
-  <Board
-    position={line.position}
-    lastMove={line.lastMove}
-    {orientation}
-    onmove={(move) => (line = line.play(move))}
-  />
-  <Controls bind:line bind:orientation />
-</main>
+<div class="page">
+  <header>
+    <h1>Freibauer</h1>
+    <button lang={other} onclick={() => (language.current = other)}>{languages[other]}</button>
+  </header>
+  <main>
+    <TryOutBoard />
+  </main>
+</div>
 
 <style>
-  main {
-    max-width: 40rem;
+  /* As wide as the board, which leaves room for what stands above and below it. */
+  .page {
+    width: min(100% - 1rem, 100dvh - 7.5rem, 48rem);
+    margin: auto;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 3.5rem;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  button {
+    height: 2.75rem;
+    padding: 0 0.5rem;
+    margin-right: -0.5rem;
   }
 </style>

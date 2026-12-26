@@ -12,7 +12,11 @@ export class Line {
   ) {}
 
   static fromStart(): Line {
-    return new Line([Chess.default()], [], 0);
+    return Line.from(Chess.default());
+  }
+
+  static from(position: Chess): Line {
+    return new Line([position.clone()], [], 0);
   }
 
   get position(): Chess {

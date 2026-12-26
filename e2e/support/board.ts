@@ -2,7 +2,8 @@ import { expect, type Page } from '@playwright/test';
 
 export const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 
-type Area = { x: number; y: number; width: number; height: number };
+type Point = { x: number; y: number };
+type Area = Point & { width: number; height: number };
 
 /** Opens the board to try things out on. */
 export async function openBoard(page: Page): Promise<ScreenBoard> {
@@ -42,26 +43,36 @@ export class ScreenBoard {
     await this.drag(square, square, button);
   }
 
-  /** What is drawn on the board: a circle as "e4", an arrow as "g1f3". */
+  /** Touches a square with a finger. */
+  async tap(square: string): Promise<void> {
+    const { x, y } = await this.point(square);
+    await this.page.touchscreen.tap(x, y);
+    await this.nextFrame();
+  }
+
+  /** What is drawn on the board: a circle as "e4", an arrow as "g1f3", a sign as "e4✓". */
   async drawings(): Promise<string[]> {
-    const shapes = await this.page
-      .locator('.cg-shapes')
-      .locator('circle, line')
+    await this.nextFrame();
+    const drawn = await this.page
+      .locator('.cg-shapes :is(circle, line), .cg-custom-svgs text')
       .evaluateAll((all) =>
         all.map((shape) => {
           const toScreen = (shape as SVGGraphicsElement).getScreenCTM()!;
-          const ends = shape.matches('circle') ? [['cx', 'cy']] : [['x1', 'y1'], ['x2', 'y2']]; // prettier-ignore
-          return ends.map(
-            ([x, y]) =>
-            new DOMPoint(
-              Number(shape.getAttribute(x!)),
-              Number(shape.getAttribute(y!)),
-            ).matrixTransform(toScreen).toJSON() as { x: number; y: number }, // prettier-ignore
-          );
+          const point = (x: string, y: string) => {
+            const inside = [x, y].map((name) => Number(shape.getAttribute(name)));
+            return new DOMPoint(...inside).matrixTransform(toScreen).toJSON() as Point;
+          };
+          if (shape.matches('circle')) return { points: [point('cx', 'cy')], sign: '' };
+          if (shape.matches('line')) {
+            return { points: [point('x1', 'y1'), point('x2', 'y2')], sign: '' };
+          }
+          return { points: [point('x', 'y')], sign: shape.textContent };
         }),
       );
     const area = await this.area();
-    return shapes.map((ends) => ends.map((end) => this.squareAt(end, area)).join('')).sort();
+    return drawn
+      .map(({ points, sign }) => points.map((at) => this.squareAt(at, area)).join('') + sign)
+      .sort();
   }
 
   /** The squares marked as possible, as the last move or as the king in check. */
@@ -78,7 +89,7 @@ export class ScreenBoard {
   }
 
   /** The middle of a square on the screen. */
-  async point(square: string): Promise<{ x: number; y: number }> {
+  async point(square: string): Promise<Point> {
     const area = await this.area();
     let column = square.charCodeAt(0) - 'a'.charCodeAt(0);
     let row = 8 - Number(square[1]);
@@ -89,7 +100,7 @@ export class ScreenBoard {
     };
   }
 
-  private squareAt(point: { x: number; y: number }, area: Area): string {
+  private squareAt(point: Point, area: Area): string {
     let column = Math.floor(((point.x - area.x) / area.width) * 8);
     let row = Math.floor(((point.y - area.y) / area.height) * 8);
     if (this.bottom === 'black') [column, row] = [7 - column, 7 - row];

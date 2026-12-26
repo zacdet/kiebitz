@@ -11,6 +11,7 @@
   import '@lichess-org/chessground/assets/chessground.base.css';
   import '@lichess-org/chessground/assets/chessground.brown.css';
   import '@lichess-org/chessground/assets/chessground.cburnett.css';
+  import { toShape, type Mark } from './marks';
   import Promotion from './Promotion.svelte';
 
   interface Props {
@@ -19,11 +20,22 @@
     lastMove?: NormalMove | undefined;
     /** The side at the bottom. */
     orientation?: Color;
+    /** Whether the player may move the pieces. Drawing is always possible. */
+    canMove?: boolean;
+    /** What the program shows. The player's own drawings are separate. */
+    marks?: Mark[];
     /** The player made a move. It stays on the board only if `position` follows. */
     onmove: (move: NormalMove) => void;
   }
 
-  let { position, lastMove, orientation = 'white', onmove }: Props = $props();
+  let {
+    position,
+    lastMove,
+    orientation = 'white',
+    canMove = true,
+    marks = [],
+    onmove,
+  }: Props = $props();
 
   let ground: Api;
 
@@ -32,8 +44,13 @@
 
   $effect(showPosition);
 
+  // Apart from the position, because setting that clears what the player has drawn.
   $effect(() => {
-    ground.set({ orientation });
+    ground.set({ orientation, movable: { color: canMove ? position.turn : undefined } });
+  });
+
+  $effect(() => {
+    ground.setAutoShapes(marks.map(toShape));
   });
 
   function mount(element: HTMLElement) {
@@ -51,7 +68,7 @@
       turnColor: position.turn,
       check: position.isCheck(),
       lastMove: lastMove && chessgroundMove(lastMove),
-      movable: { color: position.turn, dests: chessgroundDests(position) },
+      movable: { dests: chessgroundDests(position) },
     });
   }
 
@@ -93,5 +110,40 @@
 
   .board {
     aspect-ratio: 1;
+    container-type: inline-size;
+  }
+
+  /* The brown of Lichess. The board package comes with a greyer one. */
+  .board :global(cg-board) {
+    background: url('./squares.svg') 0 0 / 25% 25%;
+  }
+
+  /* The coordinates go into the corners of the squares along the right and the lower edge. */
+  .board :global(coords) {
+    font:
+      600 clamp(0.5625rem, 2cqw, 0.8125rem) / 1.4 system-ui,
+      sans-serif;
+    opacity: 1;
+  }
+
+  .board :global(coords.ranks) {
+    inset: 0 0.2em auto auto;
+    width: auto;
+  }
+
+  .board :global(coords.files) {
+    inset: auto auto 0 0;
+    height: auto;
+    text-align: left;
+    text-transform: none;
+  }
+
+  .board :global(coords coord) {
+    flex: 1 1 0;
+    transform: none;
+  }
+
+  .board :global(coords.files coord) {
+    padding-left: 0.3em;
   }
 </style>

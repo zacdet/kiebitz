@@ -3,5 +3,6 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["*.config.ts", "e2e"]
+  "include": ["*.config.ts", "e2e"],
+  "exclude": ["e2e/pages"]
 }

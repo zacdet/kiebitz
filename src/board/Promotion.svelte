@@ -1,6 +1,9 @@
 <script lang="ts">
   import type { Color, Role, Square } from 'chessops/types';
   import { squareFile, squareRank } from 'chessops/util';
+  import de from '../i18n/de/board';
+  import en from '../i18n/en/board';
+  import { texts } from '../i18n/language.svelte';
 
   interface Props {
     /** Where the pawn stands. */
@@ -13,12 +16,9 @@
 
   let { square, color, orientation, onchoose, oncancel }: Props = $props();
 
-  const choices = [
-    { role: 'queen', label: 'Queen' },
-    { role: 'knight', label: 'Knight' },
-    { role: 'rook', label: 'Rook' },
-    { role: 'bishop', label: 'Bishop' },
-  ] as const;
+  const t = $derived(texts({ de, en }));
+
+  const roles = ['queen', 'knight', 'rook', 'bishop'] as const;
 
   // The choices start on the pawn's square and run towards the middle of the board.
   const column = $derived(orientation === 'white' ? squareFile(square) : 7 - squareFile(square));
@@ -32,13 +32,13 @@
 <svelte:window {onkeydown} />
 
 <!-- The class cg-wrap brings the pictures of the pieces. -->
-<div class="promotion cg-wrap" role="dialog" aria-label="Promote to">
-  <button class="cancel" aria-label="Cancel" onclick={oncancel}></button>
-  {#each choices as { role, label }, i (role)}
+<div class="promotion cg-wrap" role="dialog" aria-label={t.promote}>
+  <button class="cancel" aria-label={t.cancel} onclick={oncancel}></button>
+  {#each roles as role, i (role)}
     <button
       class="choice"
-      aria-label={label}
-      title={label}
+      aria-label={t[role]}
+      title={t[role]}
       style:grid-column={column + 1}
       style:grid-row={atTop ? i + 1 : 8 - i}
       onclick={() => onchoose(role)}
@@ -57,19 +57,22 @@
     grid-template: repeat(8, 1fr) / repeat(8, 1fr);
   }
 
-  button {
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  .cancel {
+  .cancel,
+  .cancel:hover {
     grid-area: 1 / 1 / -1 / -1;
+    border-radius: 0;
     background: rgb(0 0 0 / 50%);
   }
 
   .choice {
     position: relative;
+    margin: 0;
+    background: #e9e9e8;
+  }
+
+  .choice:hover,
+  .choice:focus-visible {
+    background: #a9cf8f;
   }
 
   .choice piece {

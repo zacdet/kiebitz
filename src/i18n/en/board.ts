@@ -1,0 +1,17 @@
+export default {
+  first: 'To the start',
+  back: 'Back',
+  forward: 'Forward',
+  last: 'To the end',
+  flip: 'Flip board',
+  promote: 'Choose a piece',
+  queen: 'Queen',
+  knight: 'Knight',
+  rook: 'Rook',
+  bishop: 'Bishop',
+  cancel: 'Cancel',
+  whiteToMove: 'White to move',
+  blackToMove: 'Black to move',
+  checkmate: 'Checkmate',
+  stalemate: 'Stalemate',
+};
