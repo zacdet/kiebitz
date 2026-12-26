@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 
@@ -113,6 +113,13 @@ export class ScreenBoard {
       x: box.x + ((column + 0.5) * box.width) / 8,
       y: box.y + ((row + 0.5) * box.height) / 8,
     };
+  }
+
+  /** How many pixels lie between the middle of a square and the middle of something on the page. */
+  async distance(square: string, element: Locator): Promise<number> {
+    const { x, y } = await this.point(square);
+    const box = (await element.boundingBox())!;
+    return Math.hypot(box.x + box.width / 2 - x, box.y + box.height / 2 - y);
   }
 
   private squareAt(point: Point, box: Box): string {

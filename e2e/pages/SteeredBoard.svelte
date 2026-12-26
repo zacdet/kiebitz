@@ -13,6 +13,8 @@
 
   let page = $state.raw<(Program & { line: Line }) | undefined>({
     line: Line.from(Chess.fromSetup(parseFen(fen).unwrap()).unwrap()),
+    width: 400,
+    orientation: 'white',
     canMove: true,
     marks: [],
     notice: false,
@@ -44,13 +46,16 @@
 
 {#if page}
   {#if page.notice}<p>Something pushes the board down.</p>{/if}
-  <Board
-    position={page.line.position}
-    lastMove={page.line.lastMove}
-    canMove={page.canMove}
-    marks={page.marks}
-    {onmove}
-  />
+  <div style:width="{page.width}px">
+    <Board
+      position={page.line.position}
+      lastMove={page.line.lastMove}
+      orientation={page.orientation}
+      canMove={page.canMove}
+      marks={page.marks}
+      {onmove}
+    />
+  </div>
 {/if}
 
 <style>

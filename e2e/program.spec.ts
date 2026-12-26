@@ -73,6 +73,31 @@ test('marks of the program leave the player time to choose a piece', async ({ pa
   await board.shows('Q6k/8/8/8/8/8/8/7K');
 });
 
+test('the pieces to choose from lie on the squares, however wide the board is', async ({
+  page,
+}) => {
+  const pieces = 'k7/7P/8/8/8/8/8/K7';
+  const board = await openSteeredBoard(page, pieces);
+  // Eight equal squares of whole pixels do not fit into this.
+  await steer(page, { width: 395.5 });
+  for (const orientation of ['white', 'black'] as const) {
+    await steer(page, { orientation });
+    board.bottom = orientation;
+    await board.shows(pieces);
+    await board.drag('h7', 'h8');
+    for (const [name, square] of [
+      ['Queen', 'h8'],
+      ['Knight', 'h7'],
+      ['Rook', 'h6'],
+      ['Bishop', 'h5'],
+    ] as const) {
+      const choice = page.getByRole('button', { name });
+      expect(await board.distance(square, choice), `${name}, ${orientation}`).toBeLessThan(0.5);
+    }
+    await page.keyboard.press('Escape');
+  }
+});
+
 for (const hasTouch of [false, true]) {
   test.describe(hasTouch ? 'with a finger' : 'with a mouse', () => {
     test.use({ hasTouch });
