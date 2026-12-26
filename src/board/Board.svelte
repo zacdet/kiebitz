@@ -54,7 +54,15 @@
   // anything changes in the state they come from; a derived value only when it is another one.
   const shownPosition = $derived(position);
   const shownMove = $derived(lastMove);
-  $effect(showPosition);
+
+  /** Goes up with every move of the player. */
+  let moves = $state(0);
+
+  $effect(() => {
+    // A piece that the player has moved goes back, unless the position has followed.
+    void moves;
+    showPosition();
+  });
 
   $effect(() => {
     ground.set({ orientation, movable: { color: canMove ? shownPosition.turn : undefined } });
@@ -118,9 +126,9 @@
   async function report(move: NormalMove) {
     onmove(move);
     await tick();
-    // If the position did not follow, the piece goes back. The page may also have answered by
-    // taking the board away.
-    if (!ground.state.dom.destroyed) showPosition();
+    // The page may have answered by taking the board away. Only an effect knows that for sure:
+    // it no longer runs then, and there is no position left to show.
+    moves++;
   }
 </script>
 

@@ -4,6 +4,7 @@
   import { Chess } from 'chessops/chess';
   import { parseFen } from 'chessops/fen';
   import type { NormalMove } from 'chessops/types';
+  import { tick } from 'svelte';
   import Board from '../../src/board/Board.svelte';
   import { Line } from '../../src/board/line';
   import type { Program } from './program';
@@ -25,10 +26,19 @@
   Object.assign(window, { steer, leave });
 
   function onmove(move: NormalMove) {
-    if (!page) return;
-    if (page.answer === 'play') page = { ...page, line: page.line.play(move) };
-    if (page.answer === 'refuse') steer({ marks: [{ kind: 'wrong', square: move.to }] });
-    if (page.answer === 'leave') leave();
+    switch (page?.answer) {
+      case 'play':
+        page = { ...page, line: page.line.play(move) };
+        break;
+      case 'refuse':
+        steer({ marks: [{ kind: 'wrong', square: move.to }] });
+        break;
+      case 'leave':
+        leave();
+        break;
+      case 'leave later':
+        void tick().then(leave);
+    }
   }
 </script>
 

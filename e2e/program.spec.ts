@@ -106,16 +106,21 @@ for (const [button, gesture] of [
   });
 }
 
-test('the program may answer a move by taking the board away', async ({ page }) => {
-  const complaints: string[] = [];
-  page.on('pageerror', (error) => complaints.push(error.message));
-  page.on('console', (message) => complaints.push(message.text()));
-  const board = await openSteeredBoard(page);
-  await steer(page, { answer: 'leave' });
-  await board.drag('e2', 'e4');
-  await expect(page.locator('cg-board')).toBeHidden();
-  expect(complaints).toEqual([]);
-});
+for (const [when, answer] of [
+  ['at once', 'leave'],
+  ['a moment later', 'leave later'],
+] as const) {
+  test(`the program may answer a move by taking the board away ${when}`, async ({ page }) => {
+    const complaints: string[] = [];
+    page.on('pageerror', (error) => complaints.push(error.message));
+    page.on('console', (message) => complaints.push(message.text()));
+    const board = await openSteeredBoard(page);
+    await steer(page, { answer });
+    await board.drag('e2', 'e4');
+    await expect(page.locator('cg-board')).toBeHidden();
+    expect(complaints).toEqual([]);
+  });
+}
 
 test('a move that the program refuses goes back, and so does a promotion', async ({ page }) => {
   const pieces = '7k/P7/8/8/8/8/8/7K';
