@@ -313,6 +313,20 @@ test('whoever does not wait for the outcome does not get it on another page', as
   await expect(header).toContainText('1 of 10');
 });
 
+test('a double click on the button for the outcome marks nothing there', async ({ page }) => {
+  await servePuzzles(page, { measured: 1, strategy: 0 });
+  await page.goto('./#mixed');
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Outcome' }).click();
+  const title = page.getByRole('heading', { level: 2 });
+  await expect(title).toHaveText('1 of 1 solved');
+  // The mouse is still where the button was.
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
+  await expect(title).toHaveText('1 of 1 solved');
+});
+
 test('the outcome starts at its top, however far down the button was', async ({ page }) => {
   // A phone held sideways, where the button is below the edge of the screen
   await page.setViewportSize({ width: 640, height: 360 });
