@@ -72,7 +72,7 @@ test.each<{ name: string; fen: string; moves: string; side: Color; de: string; e
     moves: 'e1d1 a2a1 d1c2 a1f1',
     side: 'black',
     de: 'Spieß: Weicht der König des Gegners, fällt sein Turm dahinter.',
-    en: 'Skewer: The enemy king must move, losing the rook behind it.',
+    en: 'Skewer: If the enemy king moves, the rook behind it falls.',
   },
   {
     name: 'pJjNJ, the queen has to move',
@@ -80,7 +80,7 @@ test.each<{ name: string; fen: string; moves: string; side: Color; de: string; e
     moves: 'a5b4 a3b3 b4h4 b3b7',
     side: 'white',
     de: 'Spieß: Weicht die Dame des Gegners, fällt sein Turm dahinter.',
-    en: 'Skewer: The enemy queen must move, losing the rook behind it.',
+    en: 'Skewer: If the enemy queen moves, the rook behind it falls.',
   },
   {
     name: '7QC3z, a queen that stands in front of its king',

@@ -11,7 +11,7 @@ export default {
   clearsTheWay: 'Discovered attack: Your {1} clears the way for your {2}.',
   nobodyCanTakeBack: 'Discovered check: Your {1} gives check, so nobody can take back.',
   gainsTime: 'Discovered check: Your {1} gives check, so the enemy {2} falls.',
-  hasToMove: 'Skewer: The enemy {1} must move, losing the {2} behind it.',
+  hasToMove: 'Skewer: If the enemy {1} moves, the {2} behind it falls.',
   cannotTakeBack: 'Pin: The enemy {1} cannot take back, its king stands behind it.',
   cannotLeave: 'Pin: The enemy {1} cannot leave, its king stands behind it.',
   attacksBoth: 'Fork: Your {1} attacks the enemy {2} and {3}.',
