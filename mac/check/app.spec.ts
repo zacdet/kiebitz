@@ -87,17 +87,21 @@ test('a small marker of the page lasts, even if the player quits at once', async
   expect(await after.evaluate(() => localStorage.getItem('freibauer.marker'))).toBe('still there');
 });
 
-test('a worker starts from a file of its own and gets WebAssembly', async ({ mac }) => {
+test('a worker gets WebAssembly from the app, but nothing from outside', async ({ mac }) => {
   const app = await mac.start();
-  const answer = await app.evaluate(
-    () =>
-      new Promise((resolve) => {
-        const worker = new Worker('check/worker.js#nothing.wasm');
-        worker.onmessage = ({ data }) => resolve(data);
-        worker.onerror = ({ message }) => resolve(`failed: ${message}`);
-      }),
-  );
-  expect(answer).toBe('ready');
+  const load = (address: string) =>
+    app.evaluate(
+      (address) =>
+        new Promise((resolve) => {
+          const worker = new Worker(`check/worker.js#${address}`);
+          worker.onmessage = ({ data }) => resolve(data);
+          worker.onerror = ({ message }) => resolve(`failed: ${message}`);
+        }),
+      address,
+    );
+  expect(await load('nothing.wasm')).toBe('ready');
+  // The page does not get to know what its workers try. But nothing arrives at the check.
+  expect(await load('https://example.org/')).toContain('TypeError');
 });
 
 test('links to websites open in the browser', async ({ mac }) => {

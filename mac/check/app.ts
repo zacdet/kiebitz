@@ -261,23 +261,18 @@ export class App {
     await back;
   }
 
-  /** The app and the processes WebKit has started for it, by what they do. */
-  processes(): Record<'App' | Service, number> {
-    return {
-      App: this.program.pid!,
-      GPU: this.process('GPU'),
-      Networking: this.process('Networking'),
-      WebContent: this.process('WebContent'),
-    };
+  /** The app and every process WebKit has started for it, with what they are there for. */
+  processes(): { name: string; id: number }[] {
+    const id = this.program.pid!;
+    const services = execFileSync('launchctl', ['print', `pid/${id}`], { encoding: 'utf8' });
+    // Others are listed as well, without a process.
+    const lines = services.matchAll(/^\s+([1-9]\d*) .*com\.apple\.WebKit\.(\w+)/gm);
+    return [{ name: 'App', id }, ...[...lines].map(([, id, name]) => ({ name: name!, id: +id! }))];
   }
 
-  /** The process WebKit has started for a part of its work. Without one, this fails. */
-  process(service: Service): number {
-    const domain = `pid/${this.program.pid}`;
-    const services = execFileSync('launchctl', ['print', domain], { encoding: 'utf8' });
-    // Others are listed as well, without a process.
-    const line = new RegExp(`^\\s+([1-9]\\d*) .*com\\.apple\\.WebKit\\.${service}`, 'm');
-    return Number(services.match(line)![1]);
+  /** The process that does a part of WebKit's work. Without one, this fails. */
+  process(name: 'GPU' | 'Networking' | 'WebContent'): number {
+    return this.processes().find((process) => process.name === name)!.id;
   }
 
   /** Waits until the window has loaded a page and its scripts have run. */
@@ -320,8 +315,6 @@ export class App {
 
 /** How often to look whether something has happened, in milliseconds. */
 const often = { intervals: [50] };
-
-type Service = 'GPU' | 'Networking' | 'WebContent';
 
 /** What the app does for the check. main.swift obeys. */
 type Command =
