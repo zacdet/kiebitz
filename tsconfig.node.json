@@ -1,8 +1,10 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // Node runs the scripts as they are, so they name the files they import in full.
+    "allowImportingTsExtensions": true
   },
-  "include": ["*.config.ts", "e2e"],
+  "include": ["*.config.ts", "content", "e2e", "scripts"],
   "exclude": ["e2e/pages"]
 }

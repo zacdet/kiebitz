@@ -2,3 +2,5 @@ pnpm-lock.yaml
 # Prose, wrapped by hand
 GLOSSARY.md
 docs/
+# Written by scripts, one puzzle per line
+content/puzzles/*.json
