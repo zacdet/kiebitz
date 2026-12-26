@@ -206,6 +206,9 @@ for (const viewport of [
 
       await board.drag('f4', 'h5');
       await warns('Nicht gespeichert');
+      // Now there is more to say.
+      await expect(page.getByRole('status')).toHaveText('Lösung: Das gewinnt Material');
+      await warns('Nicht gespeichert');
       await page.getByRole('button', { name: 'English' }).click();
       await warns('Not saved');
       await page.getByRole('button', { name: 'Next puzzle' }).click();

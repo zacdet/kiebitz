@@ -91,7 +91,7 @@
   />
 </div>
 <div class="message">
-  <div>
+  <div class={{ tight: notKept }}>
     <p
       role="status"
       class={{ right: attempt.solved === true, wrong: attempt.solved === false && !gain }}
@@ -127,6 +127,12 @@
 
   p {
     margin: 0;
+  }
+
+  /* So that the warning has room below two lines of text */
+  .tight {
+    font-size: 0.875rem;
+    line-height: 1rem;
   }
 
   /* The signs that the board shows as well, but only for a moment */
