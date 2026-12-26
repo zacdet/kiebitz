@@ -125,6 +125,30 @@ marks('passedPawn', [
     shows: 'd1 d4d1',
   },
   {
+    name: 'uOG3c, after the pawn in its way has taken another one',
+    fen: '8/3k1p2/2p4p/2P1PP2/ppPK1P1P/8/P7/8 w - - 0 34',
+    moves: 'h4h5 a4a3 d4d3 b4b3 a2b3 a3a2',
+    side: 'black',
+    ply: 5,
+    shows: 'a1 a3a1',
+  },
+  {
+    name: 'RMrYc, after its king has cleared the way',
+    fen: '8/7p/6p1/6KP/6P1/5k2/8/8 b - - 0 47',
+    moves: 'f3g3 h5h6 g3h3 g5f6 h3g4 f6g7 g4f5 g7h7 f5f6 h7g8 g6g5 h6h7',
+    side: 'white',
+    ply: 11,
+    shows: 'h6h8 h8',
+  },
+  {
+    name: 'BHzv3, after it has passed the last pawn that could take it',
+    fen: '8/5p2/8/3PP3/1pK1k3/3N4/4n3/8 b - - 0 45',
+    moves: 'b4b3 e5e6 e2f4 e6e7',
+    side: 'white',
+    ply: 3,
+    shows: 'e6e8 e8',
+  },
+  {
     name: 'Z8TEn, after the pawn has taken the rook',
     fen: '2r5/R2k2pp/4p2b/1P1pP3/8/3K2P1/2p4P/2N5 b - - 2 35',
     moves: 'c8c7 b5b6 c7a7 b6a7',
@@ -186,6 +210,12 @@ noMarks('passedPawn', [
     fen: 'r7/8/1RP5/p7/1p4P1/8/k4K2/8 w - - 0 43',
     moves: 'g4g5 b4b3 c6c7 b3b2',
     side: 'black',
+  },
+  {
+    name: '3fwuV, the king stands in front of the pawn',
+    fen: '1k6/1p1r2p1/P4bp1/1R6/1B1pp2r/2p4P/2P2PP1/R5K1 b - - 2 31',
+    moves: 'd4d3 b4d6 d7d6 a6b7 h4h8 a1a8 b8c7 a8h8 d6d8 h8d8',
+    side: 'white',
   },
 ]);
 

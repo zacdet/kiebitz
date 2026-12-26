@@ -1,7 +1,7 @@
-import { between } from 'chessops/attacks';
+import { between, pawnAttacks } from 'chessops/attacks';
 import type { Chess } from 'chessops/chess';
 import { ROLES, type Color, type Role, type Square } from 'chessops/types';
-import { opposite, squareFile } from 'chessops/util';
+import { opposite, squareFile, squareFromCoords } from 'chessops/util';
 import type { Line } from '../board/line';
 import type { Mark } from '../board/marks';
 import { balance, ENOUGH, exchange, kept, value } from './material';
@@ -146,10 +146,13 @@ const hangingPiece: Rule = (key) => {
  * line ends one step before, nothing may stop it any more.
  */
 const passedPawn: Rule = (key) => {
-  const { side, before, rest, previous, ply } = key;
-  // It is shown where the pawn starts to run straight on.
+  const { side, before, after, rest, previous, ply } = key;
   if (!before.board.pawn.has(key.from)) return [];
-  if (previous && isStraight(previous) && isStraight(key)) return [];
+  // It is shown from where the pawn runs straight on and nothing is in its way.
+  const runs = (step: Step) => isStraight(step) && hasFreeWay(step.before, side, step.from);
+  if (isStraight(key)) {
+    if (!runs(key) || (previous && runs(previous))) return [];
+  } else if (!key.promotion && !hasFreeWay(after, side, key.to)) return [];
   let last: Step = key;
   for (const step of rest) {
     if (last.promotion) break;
@@ -165,7 +168,7 @@ const passedPawn: Rule = (key) => {
       : [{ ply, marks: [arrow(from, to), circle(to)], says: 'getsThrough', pieces: [], value }];
 
   if (last.promotion) return proof(key.from, last.to, ply, pays(last));
-  const goal = last.to + (side === 'white' ? 8 : -8);
+  const goal = lastSquare(side, last.to);
   const result = forced((rest.at(-1) ?? key).after, side, 'all', (moves) => {
     const step = moves.at(-1)!;
     const wins = step.from === last.to && step.to === goal ? pays(step) : 0;
@@ -178,6 +181,19 @@ const passedPawn: Rule = (key) => {
 };
 
 const isStraight = ({ from, to }: Step) => squareFile(from) === squareFile(to);
+
+/** Where a pawn becomes a queen if it runs straight on. */
+const lastSquare = (side: Color, from: Square): Square =>
+  squareFromCoords(squareFile(from), side === 'white' ? 7 : 0)!;
+
+/** Whether nothing stands between a pawn and a new queen, and no other pawn can take it there. */
+function hasFreeWay({ board }: Chess, side: Color, from: Square): boolean {
+  const last = lastSquare(side, from);
+  const others = board.pieces(opposite(side), 'pawn');
+  return [...between(from, last).with(last)].every(
+    (square) => !board.occupied.has(square) && pawnAttacks(side, square).isDisjoint(others),
+  );
+}
 
 /** The piece that has just moved attacks two others at once, and one of them falls. */
 const fork: Rule = (key) => {
