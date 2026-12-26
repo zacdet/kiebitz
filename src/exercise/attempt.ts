@@ -4,6 +4,8 @@ import type { Color, NormalMove, Square } from 'chessops/types';
 import { kingCastlesTo, moveEquals, opposite, parseUci } from 'chessops/util';
 import { Line } from '../board/line';
 import type { Mark } from '../board/marks';
+import type { Motif } from '../why/motifs';
+import { why, type Why } from '../why/why';
 import type { Puzzle } from './puzzle';
 
 type Phase =
@@ -29,6 +31,9 @@ interface State {
   solution: Line;
   /** The side of the player. */
   player: Color;
+  themes: string[];
+  /** What the solution brings, and why it works. Known when the attempt is over. */
+  why?: Why;
   /** The player has a closer look: nothing goes on by itself any more. */
   stopped?: boolean;
 }
@@ -37,7 +42,7 @@ interface State {
 export class Attempt {
   private constructor(private readonly state: State) {}
 
-  static at({ fen, moves }: Pick<Puzzle, 'fen' | 'moves'>): Attempt {
+  static at({ fen, moves, themes }: Pick<Puzzle, 'fen' | 'moves' | 'themes'>): Attempt {
     const position = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
     const line = Line.from(position);
     const solution = moves.reduce((line, uci) => line.play(parseUci(uci) as NormalMove), line);
@@ -48,6 +53,7 @@ export class Attempt {
       phase: position.turn === player ? 'player' : 'opponent',
       solution: solution.first(),
       player,
+      themes,
     });
   }
 
@@ -71,6 +77,22 @@ export class Attempt {
     return this.phase === 'player' && this.isLatest;
   }
 
+  /**
+   * What there is to say about the solution that is on the board: from its start what it brings, but
+   * the motif only from where one can see it.
+   */
+  get why(): Why | undefined {
+    const { why } = this.state;
+    if (this.phase !== 'solution' || !why) return undefined;
+    return why.motif && why.motif.ply > this.line.ply ? { gain: why.gain } : why;
+  }
+
+  /** Why the solution works, at the point in it where the board shows that. */
+  get motif(): Motif | undefined {
+    const motif = this.why?.motif;
+    return motif?.ply === this.line.ply ? motif : undefined;
+  }
+
   /** What the program shows on the board. */
   get marks(): Mark[] {
     switch (this.phase) {
@@ -81,7 +103,7 @@ export class Attempt {
       case 'over':
         return this.badge(this.solved ? 'right' : 'wrong');
       case 'solution':
-        return this.nextMove();
+        return this.motif?.marks ?? this.nextMove();
     }
   }
 
@@ -94,8 +116,14 @@ export class Attempt {
     const right = moveEquals(line.lastMove!, solution.lastMove!);
     // A solution holds only one of several mates.
     const solved = line.position.isCheckmate() || (right && solution === solution.last());
-    if (solved || !right) return this.with({ line, phase: 'over', solved });
-    return this.with({ line, solution, phase: 'opponent' });
+    if (!solved && right) return this.with({ line, solution, phase: 'opponent' });
+    const { player, themes } = this.state;
+    return this.with({
+      line,
+      phase: 'over',
+      solved,
+      why: why(solution.first(), player, themes),
+    });
   }
 
   /** What happens next without the player. Nothing changes if it is up to them. */
@@ -109,10 +137,14 @@ export class Attempt {
         return this.with({ line, solution: next, phase: 'player' });
       }
       case 'over': {
-        // Whoever solved the puzzle sees the whole solution, the others the rest of it.
+        // Whoever solved the puzzle sees the whole solution. The others see the rest of it, but
+        // from no later than where the board shows why it works.
         const first = solution.first();
-        const start = first.position.turn === player ? first : first.forward();
-        return this.with({ line: solved ? start : solution, phase: 'solution' });
+        const motif = this.state.why?.motif;
+        let line = solution;
+        if (solved) line = first.position.turn === player ? first : first.forward();
+        while (motif && motif.ply < line.ply) line = line.back();
+        return this.with({ line, phase: 'solution' });
       }
       case 'solution': {
         const line = this.line.forward();

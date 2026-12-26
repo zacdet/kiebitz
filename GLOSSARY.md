@@ -52,6 +52,10 @@ _Avoid_: Loss, penalty
 The cost of a wrong move that leaves the player about as well off as before the opponent's last move.
 _Avoid_: Inaccuracy
 
+**Gain** (was sie bringt):
+What the solution of a puzzle leads to: mate, a new queen, won material or a clear advantage. Never an amount.
+_Avoid_: Profit, reward
+
 **Reason** (Grund):
 What makes a move wrong or a solution work, named only when it can be proven on the board.
 _Avoid_: Explanation, comment

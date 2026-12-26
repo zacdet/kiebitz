@@ -12,6 +12,7 @@ const board = (attempt: Attempt) => makeBoardFen(attempt.line.position.board);
 const winsRook = {
   fen: '5rk1/1p3ppp/pq3b2/8/8/1P1Q1N2/P4PPP/3R2K1 w - - 2 27',
   moves: ['d3d6', 'f8d8', 'd6d8', 'f6d8'],
+  themes: [],
 };
 const before = '5rk1/1p3ppp/pq3b2/8/8/1P1Q1N2/P4PPP/3R2K1';
 const afterOpponent = '5rk1/1p3ppp/pq1Q1b2/8/8/1P3N2/P4PPP/3R2K1';
@@ -30,7 +31,7 @@ test('the opponent moves first, then it is the player’s turn', () => {
   expect(ready.proceed(), 'nothing happens until the player moves').toBe(ready);
 });
 
-const ready = (puzzle: { fen: string; moves: string[] }) => Attempt.at(puzzle).proceed();
+const ready = (puzzle: Parameters<typeof Attempt.at>[0]) => Attempt.at(puzzle).proceed();
 const square = (name: SquareName) => parseSquare(name);
 
 test('a right move is ticked and answered, until the puzzle is solved', () => {
@@ -62,7 +63,11 @@ test('a wrong move is crossed out, and the puzzle is not solved', () => {
 
 test('a puzzle can also begin with the player’s move', () => {
   // The move that gives mate, without the one before it
-  const start = Attempt.at({ fen: '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1', moves: ['a1a8'] });
+  const start = Attempt.at({
+    fen: '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1',
+    moves: ['a1a8'],
+    themes: [],
+  });
   expect(start.player).toBe('white');
   expect(start.canMove).toBe(true);
   expect(start.proceed(), 'the player begins').toBe(start);
@@ -72,7 +77,10 @@ test('a puzzle can also begin with the player’s move', () => {
   for (const over of [failed, start.play(move('a1a8'))]) {
     expect(watch(over).map(shown)).toEqual([
       { board: '6k1/5ppp/8/8/8/8/5PPP/R5K1', marks: [arrow('a1', 'a8')] },
-      { board: 'R5k1/5ppp/8/8/8/8/5PPP/6K1', marks: [] },
+      {
+        board: 'R5k1/5ppp/8/8/8/8/5PPP/6K1',
+        marks: [arrow('a8', 'g8'), circle('g8')],
+      },
     ]);
   }
 });
@@ -87,7 +95,11 @@ test('a move against the rules, or out of turn, does not count', () => {
 });
 
 /** Both rooks can give mate on the last rank. The solution names only one of them. */
-const twoMates = { fen: '6k1/3n1ppp/8/8/8/8/5PPP/RR4K1 b - - 0 1', moves: ['d7c5', 'a1a8'] };
+const twoMates = {
+  fen: '6k1/3n1ppp/8/8/8/8/5PPP/RR4K1 b - - 0 1',
+  moves: ['d7c5', 'a1a8'],
+  themes: [],
+};
 
 test('any mate solves the puzzle, not only the one in the solution', () => {
   const other = ready(twoMates).play(move('b1b8'));
@@ -105,6 +117,7 @@ test('a mate also counts where the solution takes longer', () => {
 const castles = {
   fen: 'r1bkr3/p4ppp/2p5/8/8/2P5/P3BPPP/R3K2R b KQ - 2 15',
   moves: ['c8a6', 'e1c1', 'd8c7', 'e2a6'],
+  themes: [],
 };
 
 test.each([
@@ -124,6 +137,7 @@ test('the opponent can castle as well', () => {
   const answered = ready({
     fen: 'r3k2r/pppppp1p/6p1/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1',
     moves: ['a7a6', 'a2a3', 'e8g8', 'b2b3'],
+    themes: [],
   });
   expect(board(answered.play(move('a2a3')).proceed())).toBe(
     'r4rk1/1ppppp1p/p5p1/8/8/P7/1PPPPPPP/RNBQKBNR',
@@ -134,6 +148,7 @@ test('a pawn has to become the piece from the solution', () => {
   const promotes = {
     fen: '8/P6k/8/8/8/8/1r5P/7K b - - 0 1',
     moves: ['b2h2', 'h1h2', 'h7g7', 'a7a8q'],
+    themes: [],
   };
   const last = ready(promotes).play(move('h1h2')).proceed();
   expect(last.play(move('a7a8r')).solved).toBe(false);
@@ -153,6 +168,7 @@ const arrow = (from: SquareName, to: SquareName) => ({
   from: square(from),
   to: square(to),
 });
+const circle = (name: SquareName) => ({ kind: 'circle', square: square(name) });
 
 test('after a solved puzzle the board plays the whole solution, with an arrow for every move', () => {
   const solved = ready(winsRook).play(move('f8d8')).proceed().play(move('f6d8'));
@@ -180,8 +196,63 @@ test('after a wrong move the solution goes on from the position before it', () =
 test('after another mate the board plays the mate from the solution', () => {
   expect(watch(ready(twoMates).play(move('b1b8'))).map(shown)).toEqual([
     { board: '6k1/5ppp/8/2n5/8/8/5PPP/RR4K1', marks: [arrow('a1', 'a8')] },
-    { board: 'R5k1/5ppp/8/2n5/8/8/5PPP/1R4K1', marks: [] },
+    {
+      board: 'R5k1/5ppp/8/2n5/8/8/5PPP/1R4K1',
+      marks: [arrow('a8', 'g8'), circle('g8')],
+    },
   ]);
+});
+
+/** https://lichess.org/training/y0Utw: Black wins the queen with a fork. */
+const fork = {
+  fen: '4r3/2p3k1/p2ppqpp/Np6/2P1pn2/PP4QP/5PP1/3R1RK1 w - - 0 31',
+  moves: ['a5c6', 'f4e2', 'g1h2', 'e2g3'],
+  themes: ['fork', 'short'],
+};
+const forked = [arrow('e2', 'g1'), arrow('e2', 'g3'), circle('g3')];
+
+test('the solution shows why it works, at the point where one can see it', () => {
+  const solved = ready(fork).play(move('f4e2')).proceed().play(move('e2g3'));
+  const steps = watch(solved);
+  expect(steps.map(({ marks }) => marks)).toEqual([
+    [arrow('f4', 'e2')],
+    forked,
+    [arrow('e2', 'g3')],
+    [],
+  ]);
+  expect(steps.map(({ motif }) => motif?.kind)).toEqual([undefined, 'fork', undefined, undefined]);
+});
+
+test('what it brings is said from the start of the solution, the motif from where one can see it', () => {
+  const solved = ready(fork).play(move('f4e2')).proceed().play(move('e2g3'));
+  for (const attempt of [Attempt.at(fork), ready(fork), solved]) {
+    expect(attempt.why).toBeUndefined();
+  }
+  const steps = watch(solved);
+  const [start, forks] = steps;
+  for (const attempt of [start!, forks!.browse(forks!.line.back())]) {
+    expect(attempt.why).toEqual({ gain: 'material' });
+  }
+  for (const attempt of [...steps.slice(1), start!.browse(start!.line.last())]) {
+    expect(attempt.why).toMatchObject({ gain: 'material', motif: { kind: 'fork' } });
+  }
+});
+
+test('after a wrong move the solution begins no later than where one can see why it works', () => {
+  const failed = ready(fork).play(move('f4e2')).proceed().play(move('e2d4'));
+  expect(watch(failed).map(({ marks }) => marks)).toEqual([forked, [arrow('e2', 'g3')], []]);
+});
+
+test('a strategy puzzle shows the better move and its theme, but no reason', () => {
+  // The fork is there, but the collection only says what the puzzle is about.
+  const start = Attempt.at({
+    fen: '4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1 b - - 1 31',
+    moves: ['f4e2'],
+    themes: ['kingSafety'],
+  });
+  const steps = watch(start.play(move('f4h5')));
+  expect(steps.map(({ marks }) => marks)).toEqual([[arrow('f4', 'e2')], []]);
+  expect(steps.map(({ why }) => why)).toEqual([{ theme: 'kingSafety' }, { theme: 'kingSafety' }]);
 });
 
 test('the arrow for castling ends where the king ends up', () => {
