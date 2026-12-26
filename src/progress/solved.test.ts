@@ -12,13 +12,14 @@ for (const zone of ['UTC', 'America/Los_Angeles', 'Asia/Tokyo']) {
     vi.stubEnv('TZ', zone);
     expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(zone);
     const results = [
+      { solved: true, time: new Date(2026, 10, 26, 12).getTime() },
       { solved: true, time: at(24, 12).getTime() },
       { solved: true, time: at(25, 23, 59).getTime() },
       { solved: true, time: at(26, 0).getTime() },
       { solved: false, time: at(26, 9).getTime() },
       { solved: true, time: at(26, 23, 59).getTime() },
     ];
-    expect(countSolved(results, at(26, 20))).toEqual({ today: 2, total: 4 });
-    expect(countSolved(results, at(27, 0))).toEqual({ today: 0, total: 4 });
+    expect(countSolved(results, at(26, 20))).toEqual({ today: 2, total: 5 });
+    expect(countSolved(results, at(27, 0))).toEqual({ today: 0, total: 5 });
   });
 }

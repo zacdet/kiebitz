@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { BrowserStorage } from './browser-storage';
-import { checks } from './storage.checks';
+import { checks, firstFile } from './storage.checks';
 
 // In real browsers, e2e/storage.spec.ts runs them.
 for (const [name, check] of Object.entries(checks)) {
@@ -11,4 +11,32 @@ for (const [name, check] of Object.entries(checks)) {
 
 test('there is something to check', () => {
   expect(Object.keys(checks)).not.toEqual([]);
+});
+
+test('the database that the first version has left can still be read', async () => {
+  const { results } = JSON.parse(firstFile);
+  // Like the file, this is never to be changed.
+  await new Promise((resolve) => {
+    const request = indexedDB.open('first version', 1);
+    request.onupgradeneeded = () => {
+      const store = request.result.createObjectStore('results', { keyPath: 'id' });
+      for (const result of results) store.add(result);
+      request.result.createObjectStore('device').add('d1', 'id');
+    };
+    request.onsuccess = () => resolve(request.result.close());
+  });
+  const storage = new BrowserStorage('first version');
+  expect(await storage.device()).toBe('d1');
+  expect(new Set(await storage.read())).toEqual(new Set(results));
+});
+
+test('only a result that is there already may be left out, not one that cannot be written', async () => {
+  const storage = new BrowserStorage('full');
+  const [result] = JSON.parse(firstFile).results;
+  await storage.add([result]);
+  await storage.add([result]);
+  const full = new DOMException('The disk is full', 'UnknownError');
+  const reason = vi.spyOn(IDBRequest.prototype, 'error', 'get').mockReturnValue(full);
+  await expect(storage.add([result])).rejects.toThrow();
+  reason.mockRestore();
 });

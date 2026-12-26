@@ -2,7 +2,8 @@ export default {
   progress: 'Progress',
   today: 'Solved today',
   total: 'In total',
-  explanation: 'Your progress is only on this device. Reading in adds to it and replaces nothing.',
+  explanation:
+    'Your progress stays here, other browsers and devices do not see it. Reading in adds to it and replaces nothing.',
   save: 'Save as a file',
   readIn: 'Read in a file',
   added: 'New results',

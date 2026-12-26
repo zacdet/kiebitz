@@ -1,8 +1,10 @@
 import 'fake-indexeddb/auto';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { BrowserStorage } from './browser-storage';
 import { Progress } from './progress';
 import type { NewResult } from './result';
+
+afterEach(() => vi.unstubAllEnvs());
 
 const solved: NewResult = {
   kind: 'free',
@@ -31,12 +33,24 @@ test('whoever asks waits for everything that is being recorded, not only for the
   expect((await progress.results()).map(({ time }) => time)).toEqual([1, 2]);
 });
 
+test('a result that cannot be kept does not get in the way of the others', async () => {
+  const storage = new BrowserStorage('full');
+  const progress = new Progress(storage, noDialogs);
+  await progress.record(solved, 1);
+  vi.spyOn(storage, 'add').mockRejectedValue(new Error('The disk is full'));
+  const refused = expect(progress.record(solved, 2)).rejects.toThrow('The disk is full');
+  expect(await progress.results()).toHaveLength(1);
+  await refused;
+});
+
 test('a saved file has the day in its name', async () => {
+  // Where it is still the day before in UTC
+  vi.stubEnv('TZ', 'Asia/Tokyo');
   const saved: [string, string][] = [];
   const save = async (name: string, content: string) => void saved.push([name, content]);
   const progress = new Progress(new BrowserStorage('name'), { ...noDialogs, save });
   await progress.record(solved);
-  await progress.save(new Date(2027, 0, 5, 23, 59));
+  await progress.save(new Date(2027, 0, 5, 0, 30));
   expect(saved.map(([name]) => name)).toEqual(['freibauer-2027-01-05.json']);
 });
 

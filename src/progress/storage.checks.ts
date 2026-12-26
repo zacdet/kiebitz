@@ -121,7 +121,7 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     const file = JSON.parse(firstFile);
     const twice = { ...file, results: [...file.results, ...file.results] };
     const here = start(open('here'), new Drawer(JSON.stringify(twice)));
-    equal(await here.readIn(), { added: 4 });
+    equal(await here.readIn(), { added: file.results.length });
     equal(await here.results(), file.results);
   },
 
@@ -129,7 +129,7 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     const drawer = new Drawer(firstFile);
     const [one, other] = [start(open('here'), drawer), start(open('here'), drawer)];
     await Promise.all([one.readIn(), other.readIn(), one.record(attempt('meanwhile'), 1)]);
-    equal((await one.results()).length, 5);
+    equal((await one.results()).length, JSON.parse(firstFile).results.length + 1);
     equal(await other.results(), await one.results());
   },
 
@@ -153,9 +153,10 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     cannotBeReadIn(open, newerFiles(), 'newer'),
 
   'a file from the first version can still be read in': async (open) => {
+    const { results } = JSON.parse(firstFile);
     const here = start(open('here'), new Drawer(firstFile));
-    equal(await here.readIn(), { added: 4 });
-    equal(await here.results(), JSON.parse(firstFile).results);
+    equal(await here.readIn(), { added: results.length });
+    equal(await here.results(), results);
   },
 
   'what a newer version has added to a result is kept': async (open) => {
@@ -200,27 +201,30 @@ async function cannotBeReadIn(open: Open, files: Iterable<string>, failed: Flaw)
 }
 
 /**
- * A file as the first version saves it, with one result of each kind. It is never to be changed:
- * whoever has such a file wants to read it in, however old it is.
+ * A file as the first version saves it, with every kind of result and every area. It is never to
+ * be changed: whoever has such a file wants to read it in, however old it is.
  */
-const firstFile = `{"app":"freibauer","version":1,"results":[
+export const firstFile = `{"app":"freibauer","version":1,"results":[
 {"version":1,"id":"a1","device":"d1","time":1798282800000,"kind":"free","puzzle":{"id":"00sHx","rating":1760,"deviation":80,"area":"tactics"},"solved":true,"duration":8123},
 {"version":1,"id":"a2","device":"d1","time":1798282860000,"kind":"test","round":"r1","puzzle":{"id":"01tg7","rating":1002,"deviation":75,"area":"endgame"},"solved":false,"duration":2310},
 {"version":1,"id":"a3","device":"d1","time":1798282920000,"kind":"mixed","round":"r2","puzzle":{"id":"strategy-17","rating":1500,"deviation":150,"area":"strategy"},"solved":true,"duration":41000},
-{"version":1,"id":"a4","device":"d2","time":1798282980000,"kind":"exercise","round":"r3","exercise":"fork","puzzle":{"id":"02Bnm","rating":1410.5,"deviation":77,"area":"calculation"},"solved":true,"duration":15250}
+{"version":1,"id":"a4","device":"d2","time":1798282980000,"kind":"exercise","round":"r3","exercise":"fork","puzzle":{"id":"02Bnm","rating":1410.5,"deviation":77,"area":"calculation"},"solved":true,"duration":15250},
+{"version":1,"id":"a5","device":"d2","time":1798283040000,"kind":"free","puzzle":{"id":"03xPd","rating":1290,"deviation":82,"area":"opening"},"solved":true,"duration":6400}
 ]}`;
 
 function* newerFiles(): Generator<string> {
   const file = JSON.parse(firstFile);
   yield JSON.stringify({ ...file, version: 2 });
   yield JSON.stringify({ app: 'freibauer', version: 2, progress: 'in another form' });
-  yield JSON.stringify({ ...file, results: [...file.results, { version: 2, id: 'a5' }] });
+  yield JSON.stringify({ ...file, results: [...file.results, { version: 2, id: 'a6' }] });
 }
 
 function* brokenFiles(): Generator<string> {
   yield '';
   yield 'Freibauer';
   yield firstFile.slice(0, -10);
+  // More than a number can hold
+  yield firstFile.replace('"duration":8123', '"duration":1e999');
   for (const other of [null, 42, 'freibauer', [], {}]) yield JSON.stringify(other);
 
   const file = JSON.parse(firstFile);
