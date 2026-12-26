@@ -154,8 +154,8 @@ const hangingPiece: Rule = (key) => {
 };
 
 /**
- * A pawn runs through and becomes a queen that nobody can win. If the line ends one step before,
- * nothing may stop it any more.
+ * A pawn runs through and becomes a queen that nobody can win right there. If the line ends one step
+ * before, nothing may stop it any more.
  */
 const passedPawn: Rule = (key) => {
   const { side, before, after, rest, previous, ply } = key;
@@ -195,7 +195,7 @@ const passedPawn: Rule = (key) => {
   ];
 };
 
-/** Whether a pawn becomes a queen that nobody can win. */
+/** Whether a pawn becomes a queen that nobody can win by taking it where it appears. */
 const makesQueen = ({ to, promotion, after }: Step) =>
   promotion === 'queen' && exchange(after, to) === 0;
 
