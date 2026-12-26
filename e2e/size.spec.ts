@@ -14,13 +14,15 @@ test('the start page stays within its limit of JavaScript', async ({ page }) => 
   expect(sum(scripts)).toBeLessThanOrEqual(LIMIT);
 });
 
-test('scripts that are loaded later count as well', async ({ page }) => {
+test('scripts that are loaded much later count as well', async ({ page }) => {
+  const inAMinute = (script: string) => `setTimeout(() => import('./${script}'), 60_000)`;
   const files: Record<string, { contentType: string; body: string }> = {
     'page.html': {
       contentType: 'text/html',
-      body: `<script type="module">setTimeout(() => import('./later.js'), 100)</script>`,
+      body: `<script type="module">${inAMinute('later.js')}</script>`,
     },
-    'later.js': {
+    'later.js': { contentType: 'text/javascript', body: inAMinute('much-later.js') },
+    'much-later.js': {
       contentType: 'text/javascript',
       // Random bytes cannot be packed, only the base64 around them.
       body: `// ${randomBytes(LIMIT).toString('base64')}`,
@@ -34,7 +36,7 @@ test('scripts that are loaded later count as well', async ({ page }) => {
 
 type Script = { name: string; size: number };
 
-/** Opens a page and waits until it loads nothing more. */
+/** Opens a page and waits until it loads nothing more, even if it takes its time with that. */
 async function scriptsLoadedBy(page: Page, address: string): Promise<Script[]> {
   const scripts: Promise<Script>[] = [];
   page.on('response', (response) => {
@@ -42,7 +44,15 @@ async function scriptsLoadedBy(page: Page, address: string): Promise<Script[]> {
     const name = basename(new URL(response.url()).pathname);
     scripts.push(response.body().then((body) => ({ name, size: gzipSync(body).length })));
   });
+  await page.clock.install();
   await page.goto(address, { waitUntil: 'networkidle' });
+  let known: number;
+  do {
+    known = scripts.length;
+    // For the page an hour goes by, and whatever it has put off is due. Loading takes real time.
+    await page.clock.fastForward('01:00:00');
+    await page.waitForTimeout(1_000);
+  } while (scripts.length > known);
   return Promise.all(scripts);
 }
 
