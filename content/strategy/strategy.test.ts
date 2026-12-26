@@ -14,9 +14,10 @@ const puzzles = read('./strategy.json');
 const position = ({ fen }: Puzzle) => Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
 
 test('every puzzle is one move that follows the rules, and whoever finds it has solved it', () => {
-  for (const { id, fen, moves } of puzzles) {
+  for (const puzzle of puzzles) {
+    const { id, moves } = puzzle;
     expect(moves, id).toHaveLength(1);
-    const attempt = Attempt.at({ fen, moves });
+    const attempt = Attempt.at(puzzle);
     expect(attempt.canMove, id).toBe(true);
     expect(attempt.play(parseUci(moves[0]!) as NormalMove).solved, id).toBe(true);
   }
