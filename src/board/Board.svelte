@@ -59,7 +59,7 @@
   let moves = $state(0);
 
   $effect(() => {
-    // A piece that the player has moved goes back, unless the position has followed.
+    // After every move as well: the piece goes back unless the position has followed.
     void moves;
     showPosition();
   });
@@ -127,9 +127,10 @@
 
   async function report(move: NormalMove) {
     onmove(move);
+    // The answer may take a moment. Without this, the piece would go back first.
     await tick();
-    // The page may have answered by taking the board away. Only an effect knows that for sure:
-    // it no longer runs then, and there is no position left to show.
+    // The answer may also be to take the board away, and with it the position. So nothing reads it
+    // here, only the effect above, which no longer runs then.
     moves++;
   }
 </script>
