@@ -8,9 +8,11 @@
   interface Props {
     /** Empty as long as there is no solution to explain. */
     why: Why | undefined;
+    /** What stands there until then. */
+    before?: string;
   }
 
-  let { why }: Props = $props();
+  let { why, before }: Props = $props();
 
   const t = $derived(texts({ de, en }));
 </script>
@@ -21,6 +23,8 @@
     {sentence(why.motif, t)}
   {:else if why?.theme}
     {t.theme}: {t[why.theme]}
+  {:else if !why}
+    {before}
   {/if}
 </p>
 

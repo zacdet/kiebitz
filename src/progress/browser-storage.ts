@@ -1,6 +1,10 @@
 import { newId } from './id';
 import type { Result } from './result';
-import type { ProgressStorage } from './storage';
+import type { Entry, Ids, ProgressStorage } from './storage';
+import { isWithinWeek, startWeek } from './week';
+
+/** When the browser was last asked to keep everything. */
+const ASKED = 'freibauer.asked';
 
 /**
  * Keeps progress in a database of the browser. Every result is an entry of its own, so that two
@@ -17,11 +21,23 @@ export class BrowserStorage implements ProgressStorage {
     return request.result;
   }
 
-  async read(): Promise<unknown[]> {
-    const request = await this.run('readonly', (transaction) =>
-      transaction.objectStore('results').getAll(),
-    );
-    return request.result;
+  async read(known: Ids = new Set()): Promise<Entry[]> {
+    const requests = await this.run('readonly', (transaction) => {
+      const store = transaction.objectStore('results');
+      if (known.size === 0) return [store.getAll()];
+      // The ids alone take a fraction of the time.
+      const ids = store.getAllKeys();
+      const requests: IDBRequest[] = [];
+      ids.onsuccess = () => {
+        const missing = (ids.result as string[]).filter((id) => !known.has(id));
+        // One by one is only faster up to a point: half of all in Chromium, a fifteenth in WebKit.
+        // A third is slow in neither of them.
+        if (missing.length > ids.result.length / 3) requests.push(store.getAll());
+        else for (const id of missing) requests.push(store.get(id));
+      };
+      return requests;
+    });
+    return requests.flatMap(({ result }) => result);
   }
 
   async add(results: readonly Result[]): Promise<void> {
@@ -34,6 +50,7 @@ export class BrowserStorage implements ProgressStorage {
         };
       }
     });
+    if (results.length > 0) void askToKeep();
   }
 
   /** Does something in one go. Nothing counts before all of it is written. */
@@ -69,5 +86,20 @@ export class BrowserStorage implements ProgressStorage {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
+  }
+}
+
+/**
+ * Asks the browser not to delete anything unless the player does. Some browsers pass the question on
+ * to the player. So it comes only when there is something to keep, and once a week at most.
+ */
+async function askToKeep(): Promise<void> {
+  try {
+    // Without HTTPS there is nobody to ask.
+    if (!navigator.storage || isWithinWeek(ASKED)) return;
+    startWeek(ASKED);
+    await navigator.storage.persist();
+  } catch {
+    // The results are written, whatever becomes of the question.
   }
 }

@@ -29,10 +29,13 @@ export class ScreenBoard {
   }
 
   /** Waits until the pieces have come to rest in one of these positions, and says which. */
-  async showsOneOf(positions: string[]): Promise<string> {
+  async showsOneOf(positions: Pick<ReadonlySet<string>, 'has'>): Promise<string> {
     let pieces = '';
-    const look = async () => (pieces = await this.pieces());
-    await expect.poll(look, { intervals: [50] }).toMatch(new RegExp(`^(${positions.join('|')})$`));
+    const look = async () => {
+      pieces = await this.pieces();
+      return positions.has(pieces) ? 'one of them' : pieces;
+    };
+    await expect.poll(look, { intervals: [50] }).toBe('one of them');
     return pieces;
   }
 

@@ -12,12 +12,13 @@
   "scripts": {
     "dev": "vite --open",
     "build": "vite build",
-    "check": "svelte-check --fail-on-warnings && tsc -p tsconfig.node.json && prettier --check .",
+    "check": "svelte-check --fail-on-warnings && tsc -p tsconfig.node.json && tsc -p tsconfig.worker.json && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
     "e2e": "playwright test",
     "size": "playwright test -c playwright.size.config.ts",
     "puzzles": "node scripts/puzzles.ts",
+    "strategy": "node scripts/strategy.ts",
     "mac:check": "playwright test -c playwright.mac.config.ts",
     "mac:install": "node mac/install.ts"
   },

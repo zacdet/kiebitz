@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { Chess } from 'chessops/chess';
@@ -7,28 +7,30 @@ import { parseUci } from 'chessops/util';
 import type { Pack } from '../../src/exercise/puzzle';
 import { ScreenBoard } from './board';
 
-const pack = join(import.meta.dirname, '../../content/puzzles/lichess.json');
-const { puzzles } = JSON.parse(readFileSync(pack, 'utf8')) as Pack;
+type Puzzle = Pack['puzzles'][number];
+
+const puzzles = ['puzzles', 'strategy'].flatMap((name): Puzzle[] => {
+  const folder = join(import.meta.dirname, '../../content', name);
+  const files = readdirSync(folder).filter((file) => file.endsWith('.json'));
+  return files.flatMap((file) => JSON.parse(readFileSync(join(folder, file), 'utf8')).puzzles);
+});
 
 /** The buttons that ask what a pawn becomes, by the letter at the end of the move. */
-export const promotions: Record<string, string> = {
-  q: 'Queen',
-  r: 'Rook',
-  b: 'Bishop',
-  n: 'Knight',
-};
+const promotions: Record<string, string> = { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' };
 
-/** All positions of a puzzle after each of its moves. */
-export function positionsOf({ fen, moves }: (typeof puzzles)[number]): string[] {
-  const position = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
-  return moves.split(' ').map((move) => {
-    position.play(parseUci(move)!);
-    return makeBoardFen(position.board);
-  });
+const startOf = ({ fen }: Puzzle) => Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
+
+/** Whether the player makes this move. Both sides move in turn, and the player makes the last one. */
+const isPlayers = (moves: string[], i: number) => (moves.length - i) % 2 === 1;
+
+/** The app's own puzzles by the side of the player, and by the position in which their turn begins. */
+export const ownPuzzles = { white: new Map<string, Puzzle>(), black: new Map<string, Puzzle>() };
+for (const puzzle of puzzles) {
+  const position = startOf(puzzle);
+  const moves = puzzle.moves.split(' ');
+  if (!isPlayers(moves, 0)) position.play(parseUci(moves[0]!)!);
+  ownPuzzles[position.turn].set(makeBoardFen(position.board), puzzle);
 }
-
-/** The app's own puzzles by the position in which the player's turn begins. */
-export const ownPuzzles = new Map(puzzles.map((puzzle) => [positionsOf(puzzle)[0]!, puzzle]));
 
 /** Solves the puzzle on the board, whichever of the app's own it is. */
 export async function solveOwnPuzzle(page: Page): Promise<void> {
@@ -37,16 +39,33 @@ export async function solveOwnPuzzle(page: Page): Promise<void> {
   await expect(status).toHaveText(/^Find the best move for (White|Black)$/);
   board.bottom = (await status.textContent())!.endsWith('White') ? 'white' : 'black';
 
-  const puzzle = ownPuzzles.get(await board.showsOneOf([...ownPuzzles.keys()]))!;
-  const positions = positionsOf(puzzle);
-  // The first move is the opponent's, and then both sides move in turn.
-  for (const [i, move] of puzzle.moves.split(' ').entries()) {
-    if (i % 2 === 1) {
-      await board.drag(move.slice(0, 2), move.slice(2, 4));
-      const piece = promotions[move[4] ?? ''];
+  const known = ownPuzzles[board.bottom];
+  const puzzle = known.get(await board.showsOneOf(known))!;
+  await playSolution(puzzle, {
+    sees: (position) => board.shows(position),
+    async move(from, to, piece) {
+      await board.drag(from, to);
       if (piece) await page.getByRole('button', { name: piece }).click();
-    }
-    await board.shows(positions[i]!);
-  }
+    },
+  });
   await expect(status).toHaveText('Solved');
+}
+
+/** Whoever solves a puzzle, in a browser or in the Mac app. */
+interface Player {
+  /** Waits until the board shows this position. */
+  sees(position: string): Promise<void>;
+  /** If a pawn becomes another piece, the app asks which one. */
+  move(from: string, to: string, piece?: string): Promise<void>;
+}
+
+export async function playSolution(puzzle: Puzzle, player: Player): Promise<void> {
+  const position = startOf(puzzle);
+  const moves = puzzle.moves.split(' ');
+  for (const [i, move] of moves.entries()) {
+    const [from, to, letter = ''] = [move.slice(0, 2), move.slice(2, 4), move[4]];
+    if (isPlayers(moves, i)) await player.move(from, to, promotions[letter]);
+    position.play(parseUci(move)!);
+    await player.sees(makeBoardFen(position.board));
+  }
 }

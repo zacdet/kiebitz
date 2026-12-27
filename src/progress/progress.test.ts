@@ -5,7 +5,10 @@ import { Progress } from './progress';
 import type { NewResult, Result } from './result';
 import { firstFile } from './storage.checks';
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 const solved: NewResult = {
   kind: 'free',
@@ -77,15 +80,80 @@ test('what still cannot be written does not get in the way of the rest', async (
   expect(progress.notKept).toBe(true);
 });
 
+test('what cannot be kept still counts until the app starts again', async () => {
+  const storage = new BrowserStorage('no room');
+  const progress = new Progress(storage, noDialogs);
+  await progress.record(solved, 1);
+  await progress.record(solved, 3);
+  vi.spyOn(storage, 'add').mockRejectedValue(new Error('The disk is full'));
+  await progress.record(solved, 4);
+  await progress.record(solved, 2);
+  expect(times(await progress.resultsKeptOrNot())).toEqual([1, 2, 3, 4]);
+  expect(times(await progress.results())).toEqual([1, 3]);
+});
+
+test('whatever is known here still counts when nothing can be read any more', async () => {
+  const storage = new BrowserStorage('lost its place');
+  const otherWindow = new Progress(storage, noDialogs);
+  await otherWindow.record(solved, 1);
+  const progress = new Progress(storage, noDialogs);
+  expect(times(await progress.resultsKeptOrNot())).toEqual([1]);
+  // One that is written but never read again, and one that cannot even be written
+  await progress.record(solved, 2);
+  const blocked = new Error('The storage is blocked');
+  for (const access of ['device', 'read', 'add'] as const) {
+    vi.spyOn(storage, access).mockRejectedValue(blocked);
+  }
+  await progress.record(solved, 3);
+  expect(times(await progress.resultsKeptOrNot())).toEqual([1, 2, 3]);
+  await expect(progress.results()).rejects.toThrow(blocked);
+});
+
+test('what is recorded here counts, whatever the storage refuses, and whenever', async () => {
+  const troubles = [[], ['read'], ['add'], ['read', 'add']] as const;
+  const courses = troubles.flatMap((a) =>
+    troubles.flatMap((b) => troubles.map((c) => [a, b, c] as const)),
+  );
+  for (const [first, second, asked] of courses) {
+    const course = JSON.stringify([first, second, asked]);
+    const storage = new BrowserStorage(course);
+    const progress = new Progress(storage, noDialogs);
+    const during = async <T>(trouble: (typeof troubles)[number], work: () => Promise<T>) => {
+      const refusals = trouble.map((access) =>
+        vi.spyOn(storage, access).mockRejectedValue(new Error(`No ${access}`)),
+      );
+      const done = await work();
+      for (const refusal of refusals) refusal.mockRestore();
+      return done;
+    };
+    await during(first, () => progress.record(solved, 1));
+    await during(second, () => progress.record(solved, 2));
+    const results = await during(asked, () => progress.resultsKeptOrNot());
+    expect(times(results), course).toEqual([1, 2]);
+  }
+});
+
+test('what only a newer version can read does not count, whether the rest can be kept or not', async () => {
+  const storage = new BrowserStorage('newer');
+  await storage.add([{ id: 'b1', version: 2, solved: 'twice' }] as unknown as Result[]);
+  const progress = new Progress(storage, noDialogs);
+  vi.spyOn(storage, 'add').mockRejectedValue(new Error('The disk is full'));
+  await progress.record(solved, 1);
+  expect(times(await progress.resultsKeptOrNot())).toEqual([1]);
+});
+
 test('a result counts once, even if it was written and only the answer was lost', async () => {
   const storage = new BrowserStorage('no answer');
   const progress = new Progress(storage, noDialogs);
-  vi.spyOn(storage, 'add').mockImplementationOnce(async (results) => {
+  const add = vi.spyOn(storage, 'add').mockImplementation(async (results) => {
     await BrowserStorage.prototype.add.call(storage, results);
     throw new Error('No answer');
   });
   await progress.record(solved, 1);
   expect(progress.notKept).toBe(true);
+  expect(times(await progress.resultsKeptOrNot())).toEqual([1]);
+  expect(progress.notKept).toBe(true);
+  add.mockRestore();
   expect(times(await progress.results())).toEqual([1]);
 });
 
@@ -124,6 +192,61 @@ test('if the results from a file cannot be written, later ones still are', async
   expect(times(await progress.results())).toEqual([1]);
 });
 
+test('if only a little is new, the rest is not read again', async () => {
+  const storage = new BrowserStorage('once');
+  const progress = new Progress(storage, noDialogs);
+  await progress.record(solved, 1);
+  await progress.record(solved, 2);
+  expect(times(await progress.results())).toEqual([1, 2]);
+  const otherWindow = new Progress(storage, noDialogs);
+  await otherWindow.record(solved, 3);
+
+  const read = vi.spyOn(IDBObjectStore.prototype, 'getAll');
+  const get = vi.spyOn(IDBObjectStore.prototype, 'get');
+  expect(times(await progress.results())).toEqual([1, 2, 3]);
+  expect(times(await progress.results())).toEqual([1, 2, 3]);
+  expect(read).not.toHaveBeenCalled();
+  expect(get).toHaveBeenCalledTimes(1);
+});
+
+test('if a lot is new, everything is read at once', async () => {
+  const progress = new Progress(new BrowserStorage('a lot'), {
+    ...noDialogs,
+    choose: async () => firstFile,
+  });
+  await progress.record(solved, 1);
+  expect(await progress.results()).toHaveLength(1);
+  expect(await progress.readIn()).toEqual({ added: 5 });
+
+  const read = vi.spyOn(IDBObjectStore.prototype, 'getAll');
+  const get = vi.spyOn(IDBObjectStore.prototype, 'get');
+  expect(await progress.results()).toHaveLength(6);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(get).not.toHaveBeenCalled();
+});
+
+test('a storage may ignore what is known already', async () => {
+  const storage = new BrowserStorage('simple');
+  const read = storage.read.bind(storage);
+  storage.read = () => read();
+  const progress = new Progress(storage, noDialogs);
+  await progress.record(solved, 1);
+  expect(times(await progress.results())).toEqual([1]);
+  await progress.record(solved, 2);
+  expect(times(await progress.results())).toEqual([1, 2]);
+});
+
+test('what the storage has lost can be read in again', async () => {
+  const storage = new BrowserStorage('lost');
+  const progress = new Progress(storage, { ...noDialogs, choose: async () => firstFile });
+  await progress.readIn();
+  const { results } = JSON.parse(firstFile);
+  expect(await progress.results()).toEqual(results);
+  await new Promise((resolve) => (indexedDB.deleteDatabase('lost').onsuccess = resolve));
+  expect(await progress.readIn()).toEqual({ added: results.length });
+  expect(await storage.read()).toHaveLength(results.length);
+});
+
 test('a saved file has the day in its name', async () => {
   vi.stubEnv('TZ', 'Asia/Tokyo');
   const halfPastMidnight = new Date(2027, 0, 5, 0, 30);
@@ -136,6 +259,6 @@ test('a saved file has the day in its name', async () => {
   expect(saved.map(([name]) => name)).toEqual(['freibauer-2027-01-05.json']);
 });
 
-const times = (results: Result[]) => results.map(({ time }) => time);
+const times = (results: Pick<Result, 'time'>[]) => results.map(({ time }) => time);
 
 const noDialogs = { save: async () => {}, choose: async () => undefined };

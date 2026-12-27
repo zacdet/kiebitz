@@ -31,7 +31,9 @@ interface State {
   solution: Line;
   /** The side of the player. */
   player: Color;
-  themes: string[];
+  puzzle: Pick<Puzzle, 'area' | 'themes'>;
+  /** The themes that the player practises. */
+  practised?: readonly string[];
   /** What the solution brings, and why it works. Known when the attempt is over. */
   why?: Why;
   /** The player has a closer look: nothing goes on by itself any more. */
@@ -42,7 +44,11 @@ interface State {
 export class Attempt {
   private constructor(private readonly state: State) {}
 
-  static at({ fen, moves, themes }: Pick<Puzzle, 'fen' | 'moves' | 'themes'>): Attempt {
+  static at(
+    puzzle: Pick<Puzzle, 'fen' | 'moves' | 'area' | 'themes'>,
+    practised?: readonly string[],
+  ): Attempt {
+    const { fen, moves } = puzzle;
     const position = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
     const line = Line.from(position);
     const solution = moves.reduce((line, uci) => line.play(parseUci(uci) as NormalMove), line);
@@ -53,7 +59,8 @@ export class Attempt {
       phase: position.turn === player ? 'player' : 'opponent',
       solution: solution.first(),
       player,
-      themes,
+      puzzle,
+      practised,
     });
   }
 
@@ -117,13 +124,9 @@ export class Attempt {
     // A solution holds only one of several mates.
     const solved = line.position.isCheckmate() || (right && solution === solution.last());
     if (!solved && right) return this.with({ line, solution, phase: 'opponent' });
-    const { player, themes } = this.state;
-    return this.with({
-      line,
-      phase: 'over',
-      solved,
-      why: why(solution.first(), player, themes),
-    });
+    const { player, puzzle, practised } = this.state;
+    const reason = why(solution.first(), player, puzzle, practised);
+    return this.with({ line, phase: 'over', solved, why: reason });
   }
 
   /** What happens next without the player. Nothing changes if it is up to them. */

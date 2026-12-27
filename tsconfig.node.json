@@ -1,7 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "types": ["node"],
+    "types": ["node", "vite/client"],
     // Node runs the scripts as they are, so they name the files they import in full.
     "allowImportingTsExtensions": true
   },

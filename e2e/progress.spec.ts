@@ -268,7 +268,13 @@ test('what other websites keep under the same address stays as it is', async ({ 
     const databases = await indexedDB.databases();
     return { ...localStorage, theirs, databases: databases.map(({ name }) => name).sort() };
   });
-  expect(kept).toEqual({ other: 'theirs', theirs: ['theirs'], databases: ['freibauer', 'other'] });
+  expect(kept).toEqual({
+    other: 'theirs',
+    'freibauer.asked': expect.any(String),
+    'freibauer.saving': expect.any(String),
+    theirs: ['theirs'],
+    databases: ['freibauer', 'other'],
+  });
 });
 
 /** Opens a puzzle and solves it. */

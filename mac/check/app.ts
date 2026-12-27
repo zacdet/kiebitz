@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline';
 import { setTimeout as wait } from 'node:timers/promises';
 import { test as base, expect } from '@playwright/test';
 import { middleOf, piecesOnBoard, type Box } from '../../e2e/support/board';
-import { ownPuzzles, positionsOf, promotions } from '../../e2e/support/own-puzzles';
+import { ownPuzzles, playSolution } from '../../e2e/support/own-puzzles';
 
 export { expect };
 
@@ -190,20 +190,16 @@ export class App {
       await this.clickAt(middleOf(square, box, bottom));
     };
 
-    const find = async () => ownPuzzles.get(await look());
+    const find = async () => ownPuzzles[bottom].get(await look());
     await expect.poll(find, often).toBeDefined();
-    const puzzle = (await find())!;
-    const positions = positionsOf(puzzle);
-    // The first move is the opponent's, and then both sides move in turn.
-    for (const [i, move] of puzzle.moves.split(' ').entries()) {
-      if (i % 2 === 1) {
-        await click(move.slice(0, 2));
-        await click(move.slice(2, 4));
-        const piece = promotions[move[4] ?? ''];
+    await playSolution((await find())!, {
+      sees: (position) => expect.poll(look, often).toBe(position),
+      move: async (from, to, piece) => {
+        await click(from);
+        await click(to);
         if (piece) await this.click(piece);
-      }
-      await expect.poll(look, often).toBe(positions[i]);
-    }
+      },
+    });
     await this.shows('Solved');
   }
 

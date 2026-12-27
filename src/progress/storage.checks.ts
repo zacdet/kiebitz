@@ -41,6 +41,30 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     for (const window of windows) equal(names(await window.results()), puzzles);
   },
 
+  'what somebody knows already can be left out, but never anything else': async (open) => {
+    const { results } = JSON.parse(firstFile);
+    await open('here').add(results.slice(1));
+    const [, second, ...others] = results;
+    const known = new Set([second.id, 'an id from somewhere else']);
+    const ids = (await open('here').read(known)).map(({ id }) => id);
+    equal(
+      ids.filter((id) => id !== second.id).sort(),
+      others.map(({ id }: Result) => id),
+    );
+  },
+
+  'a window that stays open gets to know what another one adds': async (open) => {
+    const [one, other] = [start(open('here'), new Drawer(firstFile)), start(open('here'))];
+    const { results } = JSON.parse(firstFile);
+    await other.record(attempt('before'), 1);
+    equal(names(await other.results()), ['before']);
+    await one.readIn();
+    equal((await other.results()).slice(1), results);
+    await one.record(attempt('after'), results.at(-1).time + 1);
+    equal(names((await other.results()).slice(-1)), ['after']);
+    equal(await other.results(), await one.results());
+  },
+
   'every place has an id of its own that stays the same': async (open) => {
     const [here, again, there] = await Promise.all(
       ['here', 'here', 'there'].map((device) => open(device).device()),
@@ -245,6 +269,9 @@ function* brokenFiles(): Generator<string> {
     { ...good, id: '' },
     { ...good, id: 4 },
     { ...good, time: '2026-12-26' },
+    // No date is that late, and the other one is on a day that not every time zone has.
+    { ...good, time: 9e15 },
+    { ...good, time: -8.64e15 },
     { ...good, kind: 'other' },
     { ...good, puzzle: { ...good.puzzle, rating: '1410' } },
     { ...good, puzzle: { ...good.puzzle, area: 'other' } },

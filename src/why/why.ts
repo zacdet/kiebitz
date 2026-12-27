@@ -1,8 +1,9 @@
 import type { Color } from 'chessops/types';
 import type { Line } from '../board/line';
+import type { Puzzle } from '../exercise/puzzle';
 import { gain, type Gain } from './gain';
 import { kinds, motifs, type Motif } from './motifs';
-import { isStrategy, mainTheme, type Theme } from './themes';
+import { mainTheme, type Theme } from './themes';
 
 /** What the app shows about the solution of a puzzle. */
 export interface Why {
@@ -14,11 +15,25 @@ export interface Why {
   theme?: Theme;
 }
 
-/** Explains the rest of a line to a side. Strategy puzzles have nothing to count or to prove. */
-export function why(solution: Line, side: Color, themes: string[]): Why {
-  const theme = mainTheme(themes);
-  if (isStrategy(themes)) return { theme };
-  return { gain: gain(solution, side), motif: best(motifs(solution, side)), theme };
+/**
+ * Explains the rest of the solution of a puzzle to a side. Strategy puzzles have nothing to count
+ * or to prove. Of several themes, it names one that the player practises, if there is any.
+ */
+export function why(
+  solution: Line,
+  side: Color,
+  { area, themes }: Pick<Puzzle, 'area' | 'themes'>,
+  practised?: readonly string[],
+): Why {
+  const theme = mainTheme(themes, practised);
+  if (area === 'strategy') return { theme };
+  return { gain: gainOf(solution, side, themes), motif: best(motifs(solution, side)), theme };
+}
+
+/** Without mate and material, only the database can tell a clear advantage from an equal position. */
+function gainOf(solution: Line, side: Color, themes: string[]): Gain {
+  const counted = gain(solution, side);
+  return counted === 'advantage' && themes.includes('equality') ? 'equality' : counted;
 }
 
 /**

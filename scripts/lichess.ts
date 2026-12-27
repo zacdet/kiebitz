@@ -1,12 +1,9 @@
 // The open puzzle database of Lichess, https://database.lichess.org/#puzzles
-import { createReadStream, createWriteStream, existsSync } from 'node:fs';
-import { mkdir, rename } from 'node:fs/promises';
-import { homedir } from 'node:os';
-import { basename, join } from 'node:path';
-import { pipeline } from 'node:stream/promises';
+import { createReadStream } from 'node:fs';
 import { createZstdDecompress } from 'node:zlib';
 
-const DATABASE = 'https://database.lichess.org/lichess_db_puzzle.csv.zst';
+/** All of it, 311 MB. */
+export const DATABASE = 'https://database.lichess.org/lichess_db_puzzle.csv.zst';
 
 /** One puzzle as the database has it. Lists are one text, separated by blanks. */
 export interface Row {
@@ -22,25 +19,8 @@ export interface Row {
   /** How often it was played. */
   plays: number;
   themes: string;
-}
-
-/**
- * Where the database lies on this computer: outside the repository, 311 MB. It is downloaded only
- * if it is not there yet.
- */
-export async function databaseFile(
-  url = DATABASE,
-  folder = join(homedir(), '.cache', 'freibauer'),
-): Promise<string> {
-  const file = join(folder, basename(new URL(url).pathname));
-  if (existsSync(file)) return file;
-  await mkdir(folder, { recursive: true });
-  const response = await fetch(url);
-  if (!response.ok || !response.body) throw new Error(`${url} answered ${response.status}`);
-  // It gets its name once it is complete, so that half a file is never taken for the whole.
-  await pipeline(response.body, createWriteStream(`${file}.part`));
-  await rename(`${file}.part`, file);
-  return file;
+  /** The opening it comes from. Only there if the position is from one of the first 20 moves. */
+  openings: string;
 }
 
 /** Reads the database row by row. Unpacked it would take more than a gigabyte. */
@@ -55,7 +35,7 @@ export async function* readDatabase(file: string): AsyncGenerator<Row> {
   const [id, fen, moves] = [column('PuzzleId'), column('FEN'), column('Moves')];
   const [rating, deviation] = [column('Rating'), column('RatingDeviation')];
   const [popularity, plays] = [column('Popularity'), column('NbPlays')];
-  const themes = column('Themes');
+  const [themes, openings] = [column('Themes'), column('OpeningTags')];
 
   for await (const line of lines) {
     // No field contains a comma, so there are no quotes to deal with.
@@ -75,6 +55,7 @@ export async function* readDatabase(file: string): AsyncGenerator<Row> {
       popularity: number(popularity),
       plays: number(plays),
       themes: fields[themes]!,
+      openings: fields[openings]!,
     };
   }
 }

@@ -139,7 +139,7 @@ test.each<{ name: string; fen: string; moves: string; side: Color; de: string; e
     en: 'Hanging piece: The enemy knight has too little cover.',
   },
 ])('$name', ({ fen, moves, side, de: german, en: english }) => {
-  const motif = why(play(fen, moves).first(), side, []).motif!;
+  const motif = why(play(fen, moves).first(), side, { area: 'tactics', themes: [] }).motif!;
   expect(sentence(motif, de)).toBe(german);
   expect(sentence(motif, en)).toBe(english);
 });

@@ -1,39 +1,43 @@
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
-import type { Pack } from '../src/exercise/puzzle';
 import { sources } from '../src/sources/sources';
+import { packs } from './packs.test-support';
 
 const works = sources.flatMap(({ groups }) => groups.flatMap(({ works }) => works));
 
 const readJson = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 
 test('the page of sources names where all puzzles come from, with their licence', () => {
-  const folder = join(import.meta.dirname, 'puzzles');
-  const packs = readdirSync(folder).filter((name) => name.endsWith('.json'));
-  expect(packs).not.toEqual([]);
-  for (const name of packs) {
-    const { name: source, url, license } = (readJson(join(folder, name)) as Pack).source;
-    expect(works, name).toContainEqual(expect.objectContaining({ name: source, url, license }));
+  const files = readdirSync(import.meta.dirname, { recursive: true, encoding: 'utf8' });
+  expect([...packs.keys()].sort()).toEqual(files.filter((name) => name.endsWith('.json')).sort());
+  for (const [path, { source }] of packs) {
+    const { name, url, license } = source;
+    expect(works, path).toContainEqual(expect.objectContaining({ name, url, license }));
   }
 });
 
-test('the page of sources names every package in the app, with its licence', () => {
+test('the page of sources names every package in the app, who made it and its licence', () => {
   const root = join(import.meta.dirname, '../package.json');
   const shipped = Object.keys(readJson(root).dependencies).flatMap((name) => {
     const file = findPackage(name, root);
-    const { license, dependencies = {} } = readJson(file);
     // Svelte needs its own packages only for building.
-    const brought = name === 'svelte' ? [] : Object.keys(dependencies);
-    return [
-      { name, license },
-      ...brought.map((name) => ({ name, license: readJson(findPackage(name, file)).license })),
-    ];
+    const brought = name === 'svelte' ? [] : Object.keys(readJson(file).dependencies ?? {});
+    return [file, ...brought.map((name) => findPackage(name, file))];
   });
-  expect(shipped).toContainEqual({ name: 'chessops', license: 'GPL-3.0-or-later' });
-  for (const { name, license } of shipped) {
-    expect(works, name).toContainEqual(expect.objectContaining({ name, license }));
+  expect(shipped.map((file) => readJson(file).name)).toContain('@badrap/result');
+  for (const file of shipped) {
+    const { name, license, author } = readJson(file);
+    const work = works.find((work) => work.name === name);
+    expect(work, name).toMatchObject({ license, by: expect.any(String) });
+    // Some packages name their maker only in the licence.
+    const texts = readdirSync(dirname(file)).filter((name) => /^licen[cs]e/i.test(name));
+    const makers = [
+      author,
+      ...texts.map((name) => readFileSync(join(dirname(file), name), 'utf8')),
+    ];
+    expect(makers.join(), name).toContain(work!.by);
   }
 });
 

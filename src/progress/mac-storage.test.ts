@@ -3,6 +3,7 @@ import { shellBehind, type Request } from './mac-shell';
 import { MacStorage } from './mac-storage';
 import { Progress } from './progress';
 import type { NewResult } from './result';
+import type { Entry } from './storage';
 import { checks, firstFile } from './storage.checks';
 
 // In the window of the Mac app, `pnpm mac:check` runs them.
@@ -85,6 +86,16 @@ test('an id that another window makes up a little later does not count', async (
   expect(await mac.storage().device()).toBe(device);
 });
 
+test('whoever reads everything meanwhile does not bring in a second id', async () => {
+  const mac = new Mac();
+  const storage = mac.storage();
+  await storage.device();
+  const file = mac.files.get('progress.jsonl');
+  mac.isSlow = true;
+  await Promise.all([storage.device(), storage.read()]);
+  expect(mac.files.get('progress.jsonl')).toBe(file);
+});
+
 test('letters and signs of every kind stay what they are', async () => {
   const [first, second] = JSON.parse(firstFile).results;
   const storage = new Mac().storage();
@@ -104,10 +115,21 @@ test('what was read once is not read again, but for its end', async () => {
   await storage.read();
   await storage.add([third]);
   mac.handedOut = '';
-  expect(await storage.read()).toEqual([first, second, third]);
-  expect(await storage.read()).toEqual([first, second, third]);
+  expect(await storage.read(ids(first, second))).toEqual([third]);
   expect(mac.handedOut).toContain(third.id);
   expect(mac.handedOut).not.toContain(first.id);
+});
+
+test('whoever knows nothing gets what is in the file now, whatever has happened to it', async () => {
+  const [first, second] = JSON.parse(firstFile).results;
+  const mac = new Mac();
+  const storage = mac.storage();
+  await storage.add([first]);
+  await storage.read();
+  // It is just as long and ends the same way.
+  const changed = mac.files.get('progress.jsonl')!.replace(first.id, second.id);
+  mac.files.set('progress.jsonl', changed);
+  expect(await storage.read()).toEqual([{ ...first, id: second.id }]);
 });
 
 for (const [size, count] of [
@@ -126,7 +148,7 @@ for (const [size, count] of [
     for (const result of after) await other.add([result]);
     mac.files.set('progress.jsonl', mac.files.get('other.jsonl')!);
 
-    expect(await storage.read()).toEqual(after);
+    expect(await storage.read(ids(...before))).toEqual(after);
     expect(await storage.device()).not.toBe(device);
     await storage.add([next]);
     expect(await storage.read()).toEqual([...after, next]);
@@ -140,10 +162,12 @@ test('if somebody deletes the file while the app is open, it starts anew', async
   await storage.add([first]);
   expect(await storage.read()).toEqual([first]);
   mac.files.delete('progress.jsonl');
-  expect(await storage.read()).toEqual([]);
+  expect(await storage.read(ids(first))).toEqual([]);
   await storage.add([second]);
   expect(await storage.read()).toEqual([second]);
 });
+
+const ids = (...results: Entry[]) => new Set(results.map(({ id }) => id));
 
 const solved: NewResult = {
   kind: 'free',
@@ -159,6 +183,8 @@ class Mac {
   room = Infinity;
   /** Everything the page got to read. */
   handedOut = '';
+  /** Between two answers, there is time for the page to go on. */
+  isSlow = false;
   readonly dialogs = { save: async () => {}, choose: async () => undefined };
 
   /** What the page of a window uses. Every window has one of its own. */
@@ -171,6 +197,7 @@ class Mac {
 
   private async answer(request: Request): Promise<unknown> {
     if (request.do !== 'read' && request.do !== 'append') throw new Error('There is no dialog');
+    if (this.isSlow) await new Promise((resolve) => setTimeout(resolve));
     const content = this.files.get(request.file) ?? '';
     if (request.do === 'read') {
       if (request.from > content.length) return undefined;

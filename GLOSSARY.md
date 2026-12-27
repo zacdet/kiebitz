@@ -10,9 +10,21 @@ A chess trainer that works offline, finds out where you stand, hands you the one
 A single position with a known solution.
 _Avoid_: Problem, task
 
+**Supply** (Vorrat):
+All puzzles that come with the app. Once a puzzle is in it, it stays.
+_Avoid_: Database, collection
+
+**Pack** (Paket):
+A part of the supply that is fetched in one go: puzzles of one area whose ratings lie close together.
+_Avoid_: Bundle, set
+
 **Exercise** (Übung):
 One of the 23 themes a player can practise on purpose. Belongs to exactly one area.
 _Avoid_: Lesson, course
+
+**Standing** (Stand):
+How a player is doing in an exercise: how many attempts at its puzzles were successful, how many of the latest 20, and when the last one was. A puzzle that came twice counts twice.
+_Avoid_: Score, level
 
 **Demo** (Vormachen):
 The short example the board plays before an exercise.
@@ -27,8 +39,12 @@ Ten puzzles given without naming their theme.
 _Avoid_: Random puzzles, set
 
 **Round** (Runde):
-What a player does in one go: the placement test, a mixed round or an exercise.
+What a player does in one go: the placement test, a mixed round, an exercise or a repetition of their mistakes.
 _Avoid_: Session, lesson
+
+**Outcome** (Auswertung):
+What the app shows when a round is over: how many of its puzzles were solved, and what that has changed: the profile, the standing in an exercise or the mistakes that are due.
+_Avoid_: Result, score
 
 **Suggestion** (Vorschlag):
 The single next round the start page offers, and why.
@@ -53,7 +69,7 @@ The cost of a wrong move that leaves the player about as well off as before the 
 _Avoid_: Inaccuracy
 
 **Gain** (was sie bringt):
-What the solution of a puzzle leads to: mate, a new queen, won material or a clear advantage. Never an amount.
+What the solution of a puzzle leads to: mate, a new queen, won material, a clear advantage or equality. Never an amount.
 _Avoid_: Profit, reward
 
 **Reason** (Grund):
@@ -65,7 +81,7 @@ A pattern a fixed rule can prove in a position, such as a fork or a pin.
 _Avoid_: Tactic, theme
 
 **Your mistakes** (Deine Fehler):
-The list of puzzles a player has missed and not solved since. It is not an exercise.
+The list of puzzles a player has missed in a round and not solved since, the latest 50 at most. A puzzle is due three days after it was missed. The list is not an exercise.
 _Avoid_: Review queue, history
 
 **Blunder** (Blunder):

@@ -63,11 +63,8 @@ const lichessThemes = [
 
 export type Theme = (typeof strategyThemes)[number] | (typeof lichessThemes)[number];
 
-/** The theme that says most about a puzzle. */
-export function mainTheme(themes: string[]): Theme | undefined {
-  return [...strategyThemes, ...lichessThemes].find((theme) => themes.includes(theme));
-}
-
-export function isStrategy(themes: string[]): boolean {
-  return strategyThemes.some((theme) => themes.includes(theme));
+/** The theme that says most about a puzzle. Those that the player practises come first. */
+export function mainTheme(themes: string[], practised: readonly string[] = []): Theme | undefined {
+  const named = [...strategyThemes, ...lichessThemes].filter((theme) => themes.includes(theme));
+  return named.find((theme) => practised.includes(theme)) ?? named[0];
 }

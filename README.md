@@ -1,6 +1,6 @@
 # Freibauer
 
-A chess trainer. So far it gives you puzzles to solve, from easy to hard, shows why their solutions work, counts what you have solved, and has a board to try things out on.
+A chess trainer. So far it plays mixed rounds with you and tells you your rating, lets you practise one theme at a time, and brings back what you have missed. It also gives you puzzles to solve, from easy to hard, shows why their solutions work, counts what you have solved, and has a board to try things out on.
 
 ## Start
 
@@ -15,17 +15,51 @@ This opens the app in your browser. `BROWSER=none pnpm dev` only starts the serv
 
 ## Puzzles
 
-They come from the [puzzle database of Lichess](https://database.lichess.org/#puzzles), which is in the public domain (CC0). `pnpm puzzles` chooses them and writes them to `content/puzzles/lichess.json`. For that it needs the whole database, 311 MB, which it downloads to `~/.cache/freibauer/` unless it is there already. The same database always gives the same choice.
+Most come from the [puzzle database of Lichess](https://database.lichess.org/#puzzles), which is in the public domain (CC0). `pnpm puzzles` chooses about 30,000 of them and writes them to `content/puzzles/`. For that it needs the whole database, 311 MB, which it downloads to `~/.cache/freibauer/` unless it is there already. The same database always gives the same choice.
+
+They lie in [small packs by area and rating](docs/adr/0007-puzzles-come-in-small-packs-and-stay.md), and the app fetches only those in which the next puzzle may be. Progress names puzzles by their ids, so a puzzle that was in the app once stays there. `shipped.txt` lists them all, and `pnpm test` fails if one is missing.
+
+The puzzles on strategy come from [a collection by neilgd](https://github.com/neilgd/chess-position-analysis-results) (MIT). Strong players have chosen them, named their themes and graded them in four steps. `pnpm strategy` downloads the collection and writes `content/strategy/strategy.json`.
+
+## Rounds and rating
+
+A mixed round has ten puzzles and does not name their themes beforehand. Eight come from tactics, calculation and endgame in turn, two are on strategy. Below a rating of 1200 and above 1800, too few puzzles on strategy would suit you, so all ten come from the other three. The puzzles are chosen so that you solve about six of ten.
+
+Your rating is the strength that makes your last 200 results the most likely. It comes with a range that holds in 19 of 20 cases. Only the first attempt at a puzzle counts, and only in mixed rounds. Strategy has a scale of its own and does not change the rating.
+
+Nothing of this is stored. `src/rating/rating.ts` calculates it from the list of results, and the same list always leads to the same numbers. `src/session/round.ts` says which puzzle comes next. That depends only on the results so far, the puzzles there are and the id of the round. `src/session/Flow.svelte` plays any round that is described this way.
+
+## Practice
+
+There are 23 exercises in five areas. `src/practice/exercises.ts` says which puzzles belong to each. A round has ten of them, and you can stop at any time. They get as hard as suits you at this very exercise. The puzzles on strategy hardly go below 1200 or above 1800, so the list says if they are hard or easy for you. Practice never changes your rating, because the name of an exercise gives half of the solution away.
+
+Whatever you miss in a round comes again after three days under “Your mistakes”, until you solve it. That list keeps the latest 50 and begins with the easiest. What you miss outside of rounds does not count, because those puzzles are for everybody and many may be far too hard for you.
 
 ## Why a solution works
 
-After every puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves alone. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md).
+After a puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves; only whether a puzzle ends in a clear advantage or in equality comes from its themes. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md). On strategy there is nothing to prove, so there it only ever names the theme. An exercise names one of its own themes before any other, unless that is only the material, as in pawn endgames.
 
 ## Progress
 
 What you solve stays on your device: on the website in the browser, in a database called `freibauer`, and in the Mac app in `~/Library/Application Support/Freibauer/progress.jsonl`, [a file that only grows](docs/adr/0006-on-the-mac-progress-is-a-file-that-only-grows.md). The two do not see each other. The page behind the numbers on the start page saves progress as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
 
 `src/progress/index.ts` says where progress is kept. Any other place has to pass the checks in `src/progress/storage.checks.ts` as well.
+
+## Website
+
+The website works without the internet. On the first visit the browser saves everything that belongs to the app, and as soon as all of it is there, the start page says “Ready offline”. It takes only a few files at a time, so whoever starts at once does not have to wait for all of them. Nobody has to keep a list for that: `scripts/service-worker.ts` takes every file the build has. A new version is loaded in the background and is there on the next visit. A page that is open stays as it is, so nobody is thrown out of a puzzle. Should such a page need puzzles that are gone by then, for example because the browser saves nothing, “Try again” loads the new version.
+
+This is the work of `sw.js`, which stays with everyone who has been on the website. Browsers look for a newer one at the same address. So that address must never change, and a mistake in there is repaired by publishing a correct one. Only one kind of mistake keeps the correction out: a script that leaves requests without any answer.
+
+If the website is ever to do without `sw.js`, the file still has to stay online for good, as a script that takes itself away: it calls `skipWaiting()` when it is installed, and then deletes what was saved and calls `registration.unregister()`. Without the first, an open window goes on showing the old version. And if the file were gone, everyone who has not been back in time would keep the old version for good.
+
+`pnpm dev` does without it. To try it out, run `pnpm build` and `pnpm exec vite preview --port 4180`. The browser then keeps the app at that address too, so choose a port no other project needs.
+
+### Deployment
+
+The workflow `deploy.yml` publishes every merge into `main` on GitHub Pages once all checks have passed. It can also be started by hand. Only its job `deploy` puts anything online, so a green job `build` alone does not mean that the website is up to date. On pull requests, and as long as this repository is private, `deploy` is skipped.
+
+`version.json` on the website names the commit that is online. The app never saves it. After a deployment, browsers may go on showing the last one for up to ten minutes. Which version somebody is using stands at the end of the page of sources.
 
 ## Mac app
 
@@ -41,13 +75,13 @@ If something goes wrong in the window, Safari shows its console in the menu “D
 
 ## Checks
 
-| Command          | What it checks                                                                           |
-| ---------------- | ---------------------------------------------------------------------------------------- |
-| `pnpm check`     | types and style (`pnpm format` corrects the style)                                       |
-| `pnpm test`      | the rules of puzzles and of progress, why solutions work, all puzzles, sources and texts |
-| `pnpm e2e`       | the whole app in Chromium and WebKit                                                     |
-| `pnpm size`      | the start page loads at most 150 kB of JavaScript, packed with gzip                      |
-| `pnpm mac:check` | the Mac app: progress, crashes, connections to the outside, memory (only on a Mac)       |
+| Command          | What it checks                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------ |
+| `pnpm check`     | types and style (`pnpm format` corrects the style)                                         |
+| `pnpm test`      | rounds, exercises, rating and progress, why solutions work, all puzzles, sources and texts |
+| `pnpm e2e`       | the whole app in Chromium and WebKit                                                       |
+| `pnpm size`      | the start page loads at most 150 kB of JavaScript, packed with gzip                        |
+| `pnpm mac:check` | the Mac app: progress, crashes, connections to the outside, memory (only on a Mac)         |
 
 The last three need browsers, once per machine: `pnpm exec playwright install chromium webkit`.
 

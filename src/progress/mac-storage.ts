@@ -1,7 +1,7 @@
 import { newId } from './id';
 import type { Shell } from './mac-shell';
 import { isRecord, type Result } from './result';
-import type { ProgressStorage } from './storage';
+import type { Entry, Ids, ProgressStorage } from './storage';
 
 /**
  * Keeps progress in a file of the Mac app. The file only ever grows, so nothing that goes wrong can
@@ -30,9 +30,10 @@ export class MacStorage implements ProgressStorage {
     return device;
   }
 
-  async read(): Promise<unknown[]> {
-    const { results } = await this.readOn();
-    return [...results.values()];
+  async read(known?: Ids): Promise<Entry[]> {
+    // Whoever knows nothing gets what is in the file now, whatever has happened to it.
+    const { results } = known?.size ? await this.readOn() : await this.readAll();
+    return [...results.values()].filter(({ id }) => !known?.has(id));
   }
 
   async add(results: readonly Result[]): Promise<void> {
@@ -74,13 +75,13 @@ class Contents {
   /** What is right before the end. There are ids and times in it, so no other file has the same. */
   lastPart = '';
   device: string | undefined;
-  readonly results = new Map<string, unknown>();
+  readonly results = new Map<string, Entry>();
 
   /** Takes in what is in the file from a position on. */
   take(text: string, from: number): void {
     for (const line of text.split('\n')) {
       const entry = parse(line);
-      if (Array.isArray(entry)) entry.filter(isRecord).forEach((result) => this.keep(result));
+      if (Array.isArray(entry)) entry.filter(isEntry).forEach((result) => this.keep(result));
       else if (isRecord(entry) && typeof entry.device === 'string') this.device ??= entry.device;
     }
     // What comes after the last line break may still be in the middle of being written.
@@ -89,11 +90,12 @@ class Contents {
     this.lastPart = complete.slice(-100);
   }
 
-  private keep(result: Record<string, unknown>): void {
-    const { id } = result;
-    if (typeof id === 'string' && !this.results.has(id)) this.results.set(id, result);
+  private keep(result: Entry): void {
+    if (!this.results.has(result.id)) this.results.set(result.id, result);
   }
 }
+
+const isEntry = (value: unknown): value is Entry => isRecord(value) && typeof value.id === 'string';
 
 /** As JSON in which every character is one byte, so that positions in the text are those in the file. */
 function plainText(value: unknown): string {

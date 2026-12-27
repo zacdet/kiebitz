@@ -1,0 +1,51 @@
+<script lang="ts" generics="T">
+  import { untrack, type Snippet } from 'svelte';
+  import de from '../i18n/de/exercise';
+  import en from '../i18n/en/exercise';
+  import { texts } from '../i18n/language.svelte';
+  import { progress } from '../progress';
+  import { isOutdated } from '../version';
+
+  interface Props {
+    /** Gets the puzzles. If that fails, the player can have it tried again. */
+    load: () => Promise<T>;
+    /** What to show with them. Until then, there is an empty board. */
+    children: Snippet<[T]>;
+  }
+
+  let { load, children }: Props = $props();
+
+  const t = $derived(texts({ de, en }));
+
+  let loading = $state.raw(untrack(() => load()));
+
+  /** Tries it again. A page that has been open for long may need the new version for that. */
+  async function retry(): Promise<T> {
+    if (await isOutdated()) {
+      // The puzzles of this version may be gone from the server. A result that could not be kept so
+      // far would be gone with this page, so it gets another chance first.
+      await progress.catchUp();
+      location.reload();
+      // Until the new page is there, this one just waits.
+      await new Promise(() => {});
+    }
+    return load();
+  }
+</script>
+
+{#await loading}
+  <div></div>
+{:then loaded}
+  {@render children(loaded)}
+{:catch}
+  <p role="alert">{t.notLoaded}</p>
+  <button class="primary" onclick={() => (loading = retry())}>{t.retry}</button>
+{/await}
+
+<style>
+  /* An empty board, where the one with the puzzle is going to be */
+  div {
+    aspect-ratio: 1;
+    background: url('../board/squares.svg') 0 0 / 25% 25%;
+  }
+</style>
