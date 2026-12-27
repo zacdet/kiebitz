@@ -185,7 +185,9 @@ export class Attempt {
 
   private nextMove(): Mark[] {
     const next = this.line.forward();
-    return next === this.line ? [] : [{ kind: 'arrow', ...path(next) }];
+    if (next === this.line) return [];
+    const theirs = this.line.position.turn !== this.player;
+    return [{ kind: 'arrow', ...path(next), ...(theirs && { theirs }) }];
   }
 
   private with(changes: Partial<State>): Attempt {
