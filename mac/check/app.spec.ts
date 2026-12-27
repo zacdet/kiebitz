@@ -24,7 +24,7 @@ test('everything is inside the app, and nothing of the Mac it was built on', () 
     CFBundleName: 'Freibauer',
     CFBundleIdentifier: 'io.github.zacdet.freibauer',
     CFBundleLocalizations: ['en', 'de'],
-    LSMinimumSystemVersion: '14.0',
+    LSMinimumSystemVersion: '14.4',
   });
   execFileSync('codesign', ['--verify', '--strict', shipped]);
 

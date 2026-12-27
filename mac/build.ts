@@ -9,8 +9,8 @@ import manifest from '../package.json' with { type: 'json' };
 const run = promisify(execFile);
 const root = join(import.meta.dirname, '..');
 
-/** The oldest macOS the app runs on. */
-const system = '14.0';
+/** The oldest macOS the app runs on. WebKit has known `Map.groupBy` since then. */
+const system = '14.4';
 
 /**
  * Builds the Mac app, with a page of its own inside. Everything this needs comes with macOS or with

@@ -67,7 +67,7 @@ The workflow `deploy.yml` publishes every merge into `main` on GitHub Pages once
 pnpm mac:install
 ```
 
-This builds the app and puts it into the folder “Applications”, or into another one: `pnpm mac:install ~/Desktop`. It needs macOS 14 or newer and Apple's Command Line Tools (`xcode-select --install`), but not Xcode. For a new version, quit the app and run the command again. Your progress stays.
+This builds the app and puts it into the folder “Applications”, or into another one: `pnpm mac:install ~/Desktop`. It needs macOS 14.4 or newer and Apple's Command Line Tools (`xcode-select --install`), but not Xcode. For a new version, quit the app and run the command again. Your progress stays.
 
 Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the file with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
 
