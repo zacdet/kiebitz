@@ -102,7 +102,7 @@
 
 <svelte:window onhashchange={changePage} />
 
-<div class={{ page: true, test: Page === TestPage }} {@attach Page === Home && fit}>
+<div class="page" {@attach Page === Home && fit}>
   <header>
     <h1>
       {#if isHome}
@@ -136,10 +136,17 @@
     margin: auto;
   }
 
-  /* The test has a row of its own at the bottom, whatever there is above it. So nothing has to be
-     measured, and the board keeps its size from the question to the last puzzle. */
-  .test {
+  /* The test has a row of its own at the bottom. What stands around the board is always the same
+     there, so nothing has to be measured, and the board keeps its size to the last puzzle. */
+  .page:has(:global(.test)) {
     --around: 14rem;
+  }
+
+  /* In a lower window the board is so narrow that the reason stands above the arrows. */
+  @media (height < 45rem) {
+    .page:has(:global(.test)) {
+      --around: 15rem;
+    }
   }
 
   header {

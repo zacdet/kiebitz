@@ -11,3 +11,19 @@ export async function nothingOutside(page: Page): Promise<void> {
   });
   expect(outside).toEqual([0, 0]);
 }
+
+/** Checks that nobody has to scroll in all kinds of low and narrow windows. */
+export async function everythingFits(page: Page): Promise<void> {
+  for (const [width, height] of [
+    [1280, 720],
+    [1280, 660],
+    [1280, 600],
+    [480, 640],
+    [360, 640],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(() => nothingOutside(page), `${width} x ${height} pixels`).toPass({
+      timeout: 2_000,
+    });
+  }
+}

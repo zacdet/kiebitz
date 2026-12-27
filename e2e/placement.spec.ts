@@ -1,9 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { measuredAreas } from '../src/exercise/puzzle';
 import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { packs } from './support/packs';
-import { blockStorage, countResults, keepStorageBusy, readIn } from './support/progress';
+import { blockStorage, countResults, keepStorageBusy, readIn, save } from './support/progress';
 import {
   answer,
   currentPuzzle,
@@ -12,7 +12,7 @@ import {
   servePuzzles,
   showsOutcome,
 } from './support/round';
-import { nothingOutside, wideLetters } from './support/window';
+import { everythingFits, wideLetters } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -256,39 +256,72 @@ test('without a place to keep results, the test goes on until the app starts aga
 });
 
 test.describe('in a wide window', () => {
-  // As wide as the page is there, so is its header.
-  test.use({ viewport: { width: 1280, height: 720 } });
+  // Where the window is wide enough, the size of the board decides how wide the header is. This one
+  // has room for all links of the start page in one line, so that they do not change that size.
+  test.use({ viewport: { width: 1280, height: 900 } });
 
   test('nobody sees the wrong page while the results are still being read', async ({
     page,
     context,
   }) => {
+    /** Opens the app and checks that only the header is there until this comes. */
+    const opensWith = async (first: (window: Page) => Locator) => {
+      const storage = await page.evaluateHandle(keepStorageBusy);
+      const other = await context.newPage();
+      await other.goto('./');
+      const header = other.getByRole('banner');
+      await expect(header).toContainText('Freibauer');
+      await expect(other.getByRole('main')).toBeEmpty();
+      const place = await header.boundingBox();
+      await storage.evaluate(({ release }) => release());
+      await expect(first(other)).toBeVisible();
+      // The header has not moved.
+      expect(await header.boundingBox()).toEqual(place);
+    };
     await page.goto('./#progress');
+    await opensWith(question);
     await readIn(page, begun(20));
     await expect(page.getByRole('status')).toHaveText('New results: 20');
-    const storage = await page.evaluateHandle(keepStorageBusy);
-    const other = await context.newPage();
-    await other.goto('./');
-    const header = other.getByRole('banner');
-    await expect(header).toContainText('Freibauer');
-    await expect(other.getByRole('main')).toBeEmpty();
-    const place = await header.boundingBox();
-    await storage.evaluate(({ release }) => release());
-    await expect(other.getByRole('link', { name: 'Mixed round' })).toBeVisible();
-    // The header has not moved.
-    expect(await header.boundingBox()).toEqual(place);
+    // Whoever has just saved is not reminded of it, which would need room as well.
+    await save(page);
+    await opensWith((window) => window.getByRole('link', { name: 'Mixed round' }));
   });
 });
 
-for (const viewport of [
-  { width: 360, height: 640 },
-  { width: 1280, height: 720 },
-]) {
-  test.describe(`on a screen of ${viewport.width} x ${viewport.height} pixels`, () => {
-    // German has the longer words.
-    test.use({ viewport, locale: 'de-DE' });
+test.describe('in German', () => {
+  // It has the longer words.
+  test.use({ locale: 'de-DE' });
 
-    test('everything fits, and the way out stays where it is', async ({ page }) => {
+  const start = (page: Page) => page.getByRole('button', { name: 'Weiß nicht' }).click();
+
+  test('nobody has to scroll, neither for the question nor in the test', async ({ page }) => {
+    await servePuzzles(page, forTheTest);
+    /** With usual letters and with wide ones, which make everything need more lines */
+    const fits = async () => {
+      await everythingFits(page);
+      const style = await page.addStyleTag({ content: wideLetters });
+      await everythingFits(page);
+      await style.evaluate((element) => (element as HTMLElement).remove());
+    };
+    await page.goto('./');
+    await expect(page.getByRole('link', { name: 'Test überspringen' })).toBeVisible();
+    await fits();
+    await start(page);
+    await currentPuzzle(page);
+    await fits();
+    await answer(page, () => false);
+    await expect(page.getByRole('button', { name: 'Nächste Aufgabe' })).toBeVisible();
+    await fits();
+  });
+
+  for (const viewport of [
+    { width: 360, height: 640 },
+    { width: 1280, height: 720 },
+  ]) {
+    test(`the way out stays where it is in a window of ${viewport.width} x ${viewport.height} pixels`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
       let load = () => {};
       const loading = new Promise<void>((done) => (load = done));
       await servePuzzles(page, forTheTest);
@@ -299,13 +332,8 @@ for (const viewport of [
       await page.goto('./');
       const skip = page.getByRole('link', { name: 'Test überspringen' });
       await expect(skip).toBeInViewport({ ratio: 1 });
-      await nothingOutside(page);
-      // Then the question needs more lines.
-      await page.addStyleTag({ content: wideLetters });
-      await expect(skip).toBeInViewport({ ratio: 1 });
-      await nothingOutside(page);
 
-      await page.getByRole('button', { name: 'Weiß nicht' }).click();
+      await start(page);
       await expect(page.getByRole('button', { name: 'Weiß nicht' })).toBeHidden();
       await expect(skip).toBeInViewport({ ratio: 1 });
       const place = await skip.boundingBox();
@@ -313,13 +341,11 @@ for (const viewport of [
       await expect(page.getByText('1 von 20')).toBeInViewport({ ratio: 1 });
       await expect(page.getByRole('status')).toHaveText('Finde den besten Zug für Weiß');
       expect(await skip.boundingBox()).toEqual(place);
-      await nothingOutside(page);
       await answer(page, () => false);
       await expect(page.getByRole('button', { name: 'Nächste Aufgabe' })).toBeInViewport({
         ratio: 1,
       });
       expect(await skip.boundingBox()).toEqual(place);
-      await nothingOutside(page);
     });
-  });
-}
+  }
+});
