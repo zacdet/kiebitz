@@ -4,6 +4,8 @@
   --ground: light-dark(#eeeeed, #1b1b1c);
   --ink: light-dark(#2c2c2d, #d8d8d9);
   --quiet: light-dark(#5c5c5e, #a0a0a3);
+  /* As pale as it can be and still stand out from the ground, 3 to 1 */
+  --pale: light-dark(#848485, #6b6b6d);
   --press: light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 10%));
   --focus: light-dark(#2d6a33, #7fb36a);
   --right: light-dark(#15781b, #7fb36a);

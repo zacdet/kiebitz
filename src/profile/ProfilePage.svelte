@@ -56,7 +56,10 @@
   {#if trail.length > 1}<Trail {trail} {start} />{/if}
   {#if fits}<Meaning />{/if}
   {#if overall.count > 0}
-    <p class="legend">{t.pale} <span>{t.average}</span></p>
+    <p class="legend">
+      <span class="pale">{t.pale}</span>
+      <span class="average">{t.average}</span>
+    </p>
   {:else}
     <p>{t.notYet}</p>
     <p><a class="primary" href="#start">{t.toStart}</a></p>
@@ -124,8 +127,18 @@
     color: var(--quiet);
   }
 
+  /* In the dark, it is the darker boxes that are pale. So there is one to compare with. */
+  .pale::before {
+    content: '';
+    display: inline-block;
+    width: 0.75em;
+    aspect-ratio: 1;
+    margin-right: 0.375em;
+    background: var(--pale);
+  }
+
   /* Over the third box */
-  .legend span {
+  .average {
     justify-self: center;
   }
 
@@ -151,21 +164,21 @@
 
   .boxes span {
     aspect-ratio: 1;
-    background: var(--press);
+    border: 1px solid var(--tone, var(--pale));
   }
 
   .boxes .filled {
-    background: color-mix(in srgb, var(--ink) var(--sure, 45%), transparent);
+    background: var(--tone, var(--pale));
   }
 
   .probablyWeaker,
   .probablyStronger {
-    --sure: 70%;
+    --tone: var(--quiet);
   }
 
   .weakness,
   .strength {
-    --sure: 100%;
+    --tone: var(--ink);
   }
 
   /* The average runs through the third box of the areas that are compared, from row to row. It is

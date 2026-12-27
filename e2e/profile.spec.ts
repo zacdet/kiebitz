@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { toFile } from '../src/progress/file';
-import { brightness, contrast } from './support/colours';
 import type { Box } from './support/board';
+import { brightness, contrast, contrastBetween } from './support/colours';
 import { progressAfter } from './support/profile';
 import { blockStorage, keepStorageBusy, readIn } from './support/progress';
 import { answer, servePuzzles } from './support/round';
@@ -88,18 +88,32 @@ test('shows how to begin as long as there is nothing to see', async ({ page }, t
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Profile');
 });
 
-test('the surer something is, the less pale it looks', async ({ page }) => {
-  const seen: number[] = [];
-  for (const { results } of players) {
-    await openWith(page, results);
-    const calculation = (await bars(page).nth(1).boundingBox())!;
-    // Its first box
-    seen.push(await brightness(page, { x: calculation.x + 8, y: calculation.y + 8 }));
-  }
-  const [unsure, probable, sure] = seen;
-  expect(unsure! - probable!).toBeGreaterThan(0.1);
-  expect(probable! - sure!).toBeGreaterThan(0.1);
-});
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the surer something is, the less pale it looks, in the ${colorScheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    const seen: number[] = [];
+    for (const { results } of players) {
+      await openWith(page, results);
+      const { x, y, width, height } = (await bars(page).nth(1).boundingBox())!;
+      const [filled, empty] = [0.1, 0.9].map((part) => ({
+        x: x + part * width,
+        y: y + height / 2,
+      }));
+      seen.push(await contrastBetween(page, filled!, empty!));
+      if (seen.length > 1) continue;
+      // In front of the words about it, there is a box that looks the same.
+      const words = (await page.getByText('Pale: not sure yet').boundingBox())!;
+      const sample = { x: words.x + 4, y: words.y + words.height / 2 };
+      expect(await contrastBetween(page, sample, filled!)).toBe(1);
+    }
+    const [unsure, probable, sure] = seen;
+    expect(unsure).toBeGreaterThan(3);
+    expect(probable! / unsure!).toBeGreaterThan(1.5);
+    expect(sure! / probable!).toBeGreaterThan(1.5);
+  });
+}
 
 test('as many boxes look filled as the page says, and three are the average', async ({ page }) => {
   await openWith(page, playerAfter(40));
