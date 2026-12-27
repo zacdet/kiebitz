@@ -207,6 +207,49 @@ describe('a pawn that would have become a queen', () => {
     };
     expect(saysAbout(neighbour)).toBe('Grund nicht sicher');
   });
+
+  test('is no reason if the wrong move makes another piece of it', () => {
+    const rook = {
+      fen: 'r4k2/pP1Q1pp1/7r/1q2p3/8/2P2p2/P1P2P2/2KR4 b - - 0 19',
+      last: 'b5d7',
+      solution: 'b7a8q d7e8 d1d8',
+      wrong: 'b7a8r',
+      moves: 'd7e8 a8e8 f8e8 c3c4 g7g5 d1d5 h6e6 c4c5',
+    };
+    expect(saysAbout(rook)).toBe('Grund nicht sicher');
+  });
+
+  test('is no reason if that takes longer than the whole solution', () => {
+    const farAway = {
+      fen: '8/8/8/p7/P3kP2/3pP3/3K4/8 w - - 0 49',
+      last: 'd2c3',
+      solution: 'e4e3 f4f5 d3d2 c3c2 e3e2',
+      wrong: 'e4f5',
+    };
+    expect(reasonFor(...linesOf(farAway))).toBe(undefined);
+  });
+
+  test('is the reason if the solution ends just before, even if the opponent gets a queen', () => {
+    const queenForNothing = {
+      fen: '8/8/8/6P1/7K/7p/6k1/8 w - - 1 54',
+      last: 'g5g6',
+      solution: 'h3h2',
+      wrong: 'g2h1',
+      moves: 'h4h3 h1g1 g6g7 g1f2 g7g8q f2e3 g8d5 e3f4 h3h4 f4e3 h4g3 e3e2',
+      score: { mate: 9 },
+    };
+    expect(saysAbout(queenForNothing)).toBe('Dein Bauer wäre zur Dame geworden.');
+  });
+
+  test('is the reason even if both sides get one in the solution', () => {
+    const race = {
+      fen: '2K5/7p/3P1pp1/3PpP2/4P1P1/p7/4k1P1/8 b - - 0 46',
+      last: 'a3a2',
+      solution: 'd6d7 a2a1q d7d8q',
+      wrong: 'c8b7',
+    };
+    expect(reasonFor(...linesOf(race))?.says).toBe('wouldGetThrough');
+  });
 });
 
 test('the way that a piece clears is no reason if the wrong move clears it as well', () => {
@@ -231,6 +274,18 @@ test('a mate in more than five moves is too far away', () => {
 });
 
 describe('the opponent gives mate after the wrong move', () => {
+  test('at once: then not even a queen matters', () => {
+    const queen = {
+      fen: '5r2/pkb4p/2p5/Q1P2r2/PP6/6P1/5PP1/2KN4 w - - 1 31',
+      last: 'a5c7',
+      solution: 'b7c7',
+      wrong: 'b7a6',
+      moves: 'c7c6',
+      score: { mate: 1 },
+    };
+    expect(saysAbout(queen)).toBe('Grund nicht sicher');
+  });
+
   test('in five moves: then a piece that hangs is not what matters', () => {
     const rook = {
       fen: '7k/6R1/7p/3bNq2/2pPp3/4P2P/2r5/6QK w - - 1 46',
@@ -265,6 +320,18 @@ describe('the opponent gives mate after the wrong move', () => {
       score: { mate: 6 },
     };
     expect(saysAbout(queen)).toBe('Du konntest die ungedeckte Dame schlagen.');
+  });
+
+  test('in eleven moves: that is too far away to matter', () => {
+    const bishop = {
+      fen: '8/3K1k2/4p1p1/4PPBp/7P/8/3b4/8 b - - 0 75',
+      last: 'g6f5',
+      solution: 'g5d2',
+      wrong: 'g5h6',
+      moves: 'd2h6 d7c6 f5f4 c6b5 f4f3 b5c4 f3f2 c4d3 f2f1q d3c3 f1e2 c3b3',
+      score: { mate: 11 },
+    };
+    expect(saysAbout(bishop)).toBe('Du konntest den ungedeckten Läufer schlagen.');
   });
 });
 
@@ -323,6 +390,77 @@ describe('a piece that the player could have taken', () => {
     expect(reasonFor(...linesOf(rookForKnight))).toBe(undefined);
   });
 
+  test('is no reason if the wrong move loses more than the solution wins in the end', () => {
+    const rookForQueen = {
+      fen: '2rR2k1/6rp/ppq1p3/n1p3Q1/2P3P1/P3P3/7P/R5K1 b - - 1 30',
+      last: 'c6e8',
+      solution: 'd8e8',
+      wrong: 'd8d3',
+      moves: 'g7g5 h2h3 a5c4 a3a4 c4e5 d3d1 e8h5 g1g2',
+    };
+    expect(saysAbout(rookForQueen)).toBe('Grund nicht sicher');
+  });
+
+  test('is no reason if the opponent takes more, for as long as the engine looks', () => {
+    const queenForRook = {
+      fen: 'r3kQ2/2q3p1/p3p1p1/1p1pn2r/8/4P2P/PP4P1/R4RK1 b q - 1 22',
+      last: 'e8d7',
+      solution: 'f8a8',
+      wrong: 'a1d1',
+      moves:
+        'a8f8 f1f8 h5f5 d1f1 c7c5 f1f5 g6f5 f8g8 c5e3 g1h1 e3c1 h1h2 c1b2 g8g7 d7d6 g7g8 b2a2 h3h4 e5g4 g8g4 f5g4 h2g3 a2b3 g3g4',
+    };
+    expect(saysAbout(queenForRook)).toBe('Grund nicht sicher');
+  });
+
+  test('is no reason if it falls a few moves later', () => {
+    const bishop = {
+      fen: 'r3r1k1/pQp1Nppp/1n6/8/2N1bb2/1Pq4P/P3BPP1/3RRK2 b - - 8 23',
+      last: 'g8h8',
+      solution: 'b7e4',
+      wrong: 'b7a8',
+      moves: 'e8a8 f1g1 f7f5 e2d3 b6c4 d3e4 f5e4 e7d5 c3c2 d5f4 c4e5 d1c1',
+    };
+    expect(saysAbout(bishop)).toBe('Grund nicht sicher');
+  });
+
+  test('is the reason even if the opponent takes something on the same square', () => {
+    const kingTakesPawn = {
+      fen: '8/2p3Q1/2bp4/4p3/4Pkq1/6P1/5K2/8 b - - 0 44',
+      last: 'f4e4',
+      solution: 'g7g4',
+      wrong: 'g7f7',
+      moves: 'g4f5 f7f5 e4f5 g3g4 f5g4 f2e3 c6d5 e3d2 g4f3 d2c2',
+    };
+    expect(saysAbout(kingTakesPawn)).toBe('Du konntest die ungedeckte Dame schlagen.');
+  });
+
+  test.each([
+    {
+      name: 'queens are exchanged after it',
+      fen: 'rnb3nr/pp1pqkb1/7p/2pP4/6Q1/2P1B3/PP3PPP/RN2KB1R b KQ - 2 10',
+      last: 'd7d6',
+      solution: 'g4c8 e7d7 c8d7',
+      wrong: 'g4a4',
+    },
+    {
+      name: 'taking it attacks a bigger one, but without a check',
+      fen: 'r3k1r1/p2q1p2/b2p4/2pP2b1/4PQpp/1P6/PB1N1PPP/R3R1K1 w q - 1 23',
+      last: 'f4f5',
+      solution: 'g5d2',
+      wrong: 'h4h3',
+    },
+    {
+      name: 'taking it gives check and attacks a bigger one, but that has cover',
+      fen: 'r1b3k1/5p1p/p7/1p1p3p/7P/2P2Nq1/PP6/R1QR2K1 w - - 0 25',
+      last: 'g1h1',
+      solution: 'g3f3',
+      wrong: 'g3h4',
+    },
+  ])('is the reason even if $name', (example) => {
+    expect(reasonFor(...linesOf(example))?.says).toBe('wasUncovered');
+  });
+
   test('is no reason if a bigger one falls right after it', () => {
     const queenAfterKnight = {
       fen: 'B3k1nr/2p2ppp/p2p4/1pbNp3/3nP1q1/5N2/PPPP1P2/R1BQ1RK1 w k - 0 14',
@@ -365,6 +503,16 @@ test('nobody has to move a king that another piece can cover as well', () => {
     wrong: 'e1e6',
   };
   expect(reasonFor(...linesOf(bishopInBetween))).toBe(undefined);
+});
+
+test('a queen in front of a rook has to move, whatever else could', () => {
+  const queenAndRook = {
+    fen: '3r2k1/1rp2p2/2p3p1/q6p/7P/R3QP2/2P3P1/2K1R3 b - - 2 26',
+    last: 'a5b4',
+    solution: 'a3b3 b4h4 b3b7',
+    wrong: 'a3a8',
+  };
+  expect(reasonFor(...linesOf(queenAndRook))?.says).toBe('wouldHaveToMove');
 });
 
 describe('taking back', () => {
@@ -422,13 +570,12 @@ describe('taking back', () => {
   });
 
   test('is no reason if something bigger falls right after it', () => {
-    const queenAfterPawn = {
-      fen: 'rn1q1rk1/p4pp1/1p5p/2pp1b2/3PnB2/PQPBPN1P/5PP1/R3K2R w KQ - 0 14',
-      last: 'd4c5',
-      solution: 'e4c5 d3f5 c5b3',
-      wrong: 'f8e8',
-      moves: 'c5b6 a7b6 d3b5 f5d7 c3c4 b8a6 e1g1',
+    const rookAfterBishop = {
+      fen: '2Q1k2r/pp1b1pp1/1q2p2p/3pPn2/1P3B2/P4N2/5PPP/2R2RK1 b k - 0 17',
+      last: 'd7c8',
+      solution: 'c1c8 e8d7 c8h8',
+      wrong: 'f4e3',
     };
-    expect(saysAbout(queenAfterPawn)).toBe('Grund nicht sicher');
+    expect(reasonFor(...linesOf(rookAfterBishop))).toBe(undefined);
   });
 });

@@ -81,8 +81,7 @@ export const isProven = ({ kind }: Reason): boolean => kind === 'mate';
 function mate(better: Line): Reason | undefined {
   const { position, ply } = better.last();
   const moves = Math.ceil((ply - better.ply) / 2);
-  const isMate = position.isCheckmate() && position.turn !== better.position.turn;
-  if (!isMate || moves > LONGEST_MATE) return undefined;
+  if (!position.isCheckmate() || moves > LONGEST_MATE) return undefined;
   const { board, turn } = better.position;
   return {
     kind: 'mate',
