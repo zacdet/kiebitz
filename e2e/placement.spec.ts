@@ -62,16 +62,16 @@ test('a new player says how well they play, takes the whole test and gets a rati
 });
 
 /** From easy to hard, so that the next one depends on everything the player has done or said. */
-const spread = (index: number) => 1000 + 40 * index;
+const spread = (index: number) => 600 + 100 * index;
 
 test('a test that is interrupted goes on with the same puzzle, and asks nothing again', async ({
   page,
 }) => {
   await servePuzzles(page, forTheTest, spread);
   await page.goto('./');
-  // Whoever solves much more than they have said gets another puzzle now if that was forgotten.
-  await page.getByRole('button', { name: 'I know the rules' }).click();
-  await play(page, [true, true, true, true, true]);
+  // Whoever solves much less than they have said gets another puzzle now if that was forgotten.
+  await page.getByRole('button', { name: 'I play in a club' }).click();
+  await play(page, [false, false, false, false, false]);
   const header = page.getByRole('banner');
   await expect(header).toContainText('6 of 20');
   const sixth = await currentPuzzle(page);
