@@ -11,7 +11,7 @@
     /** It never changes: another demo needs another board. */
     demo: Demo;
     /** What it is an example of. */
-    about: string;
+    about: string | undefined;
     /** The player has seen enough, whether it is over or not. */
     onover: () => void;
   }
@@ -111,21 +111,17 @@
   .below {
     container-type: inline-size;
     margin-top: 0.5rem;
+    /* The second click of a double click on the way here would mark a word. */
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   /* The same rows as below a puzzle, and as high. So nothing moves, whatever a step has to say. */
   .rows {
     display: grid;
-    grid-template: 'text over' 3rem 'about controls' 2.75rem / 1fr auto;
+    grid-template: 'text over' minmax(3rem, auto) 'about controls' 2.75rem / 1fr auto;
     align-items: center;
     column-gap: 0.5rem;
-  }
-
-  /* On a narrow page, the text needs all of the first row. */
-  @container (width < 30rem) {
-    .rows {
-      grid-template: 'text text' 3rem 'about about' 2.5rem 'controls over' 2.75rem / auto 1fr;
-    }
   }
 
   p {
@@ -144,20 +140,18 @@
 
   .over {
     grid-area: over;
-    justify-self: end;
     height: 2.75rem;
-    padding: 0 0.5rem;
-    margin-right: -0.5rem;
   }
 
-  .over.primary {
-    padding: 0 1rem;
-    margin-right: 0;
+  .over:not(.primary) {
+    padding: 0 0.5rem;
+    margin-right: -0.5rem;
   }
 
   .controls {
     grid-area: controls;
     display: flex;
+    margin-right: -0.5rem;
   }
 
   .controls button {
@@ -172,5 +166,24 @@
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+
+  /* On a narrow page, the text needs all of the first row. The button is on the left, because the
+     puzzle has something to click on the right, and the second click of a double click hits it. */
+  @container (width < 30rem) {
+    .rows {
+      grid-template:
+        'text text' minmax(3rem, auto)
+        'about about' 2.5rem
+        'over controls' 2.75rem / 1fr auto;
+    }
+
+    .over {
+      justify-self: start;
+    }
+
+    .over:not(.primary) {
+      margin-left: -0.5rem;
+    }
   }
 </style>

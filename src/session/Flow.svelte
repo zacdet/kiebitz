@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import type { Demo } from '../exercise/demo';
   import { openSupply } from '../exercise/load';
   import Loaded from '../exercise/Loaded.svelte';
   import PuzzleBoard from '../exercise/PuzzleBoard.svelte';
@@ -15,6 +16,8 @@
     round: Round;
     /** What it is about, if the player may know. */
     about?: string;
+    /** An example of that. */
+    demo?: Demo;
     /**
      * The last result is there, and the round has this many. The puzzle stays on the board until the
      * player goes on.
@@ -27,7 +30,7 @@
     onover: (results: Recorded[]) => void;
   }
 
-  let { round, about, onlast, onover }: Props = $props();
+  let { round, about, demo, onlast, onover }: Props = $props();
 
   const recorder = new Recorder();
   const supply = openSupply();
@@ -111,6 +114,7 @@
       <PuzzleBoard
         puzzle={current.puzzle}
         {about}
+        {demo}
         practised={round.practised}
         notKept={recorder.notKept}
         {last}

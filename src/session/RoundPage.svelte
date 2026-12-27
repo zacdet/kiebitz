@@ -13,6 +13,7 @@
 
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
+  import type { Demo } from '../exercise/demo';
   import Loaded from '../exercise/Loaded.svelte';
   import { progress } from '../progress';
   import { newId } from '../progress/id';
@@ -25,13 +26,15 @@
     begin: (id: string) => Round | Promise<Round | undefined>;
     /** What it is about, if the player may know. */
     about?: string;
+    /** An example of that. */
+    demo?: Demo;
     /** What to show when the round is over. */
     children: Snippet<[Over]>;
     /** What to show if there is nothing to play. */
     nothing?: Snippet;
   }
 
-  let { begin, about, children, nothing }: Props = $props();
+  let { begin, about, demo, children, nothing }: Props = $props();
 
   let id = $state(newId());
   /** The results, as soon as the round is over. */
@@ -78,7 +81,7 @@
     <Loaded load={async () => begin(id)}>
       {#snippet children(round)}
         {#if round}
-          <Flow {round} {about} onlast={remember} onover={finish} />
+          <Flow {round} {about} {demo} onlast={remember} onover={finish} />
         {:else}
           {@render nothing?.()}
         {/if}

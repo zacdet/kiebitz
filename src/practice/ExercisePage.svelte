@@ -41,7 +41,7 @@
     {#if isNew && demo && !isShown}
       <DemoBoard {demo} about={name} onover={() => (isShown = true)} />
     {:else}
-      <RoundPage begin={(id) => exerciseRound(exercise, id)} about={name}>
+      <RoundPage begin={(id) => exerciseRound(exercise, id)} about={name} {demo}>
         {#snippet children(over)}
           <PracticeOutcome {over} more>
             <Standing {name} standing={standing(exercise.key, over.results)} now={new Date()} />

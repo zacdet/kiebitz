@@ -10,6 +10,8 @@
   import type { AttemptMade } from '../progress/result';
   import Why from '../why/Why.svelte';
   import { Attempt } from './attempt';
+  import type { Demo } from './demo';
+  import DemoBoard from './DemoBoard.svelte';
   import type { Puzzle } from './puzzle';
 
   interface Props {
@@ -17,6 +19,8 @@
     puzzle: Puzzle;
     /** What it is about, if the player may know that beforehand. */
     about?: string;
+    /** An example of that. The player can ask for it until there is a result. */
+    demo?: Demo;
     /** The themes that the player practises, if any. The app names these first. */
     practised?: readonly string[];
     /** Whether there are results that could not be kept so far, from this puzzle or another. */
@@ -27,7 +31,7 @@
     onnext: () => void;
   }
 
-  let { puzzle, about, practised, notKept, last = false, onresult, onnext }: Props = $props();
+  let { puzzle, about, demo, practised, notKept, last = false, onresult, onnext }: Props = $props();
 
   /** How long the board waits before it goes on by itself, in milliseconds. */
   const pauses: Partial<Record<Attempt['phase'], number>> = {
@@ -54,8 +58,14 @@
     return attempt.solved ? t.solved : t.failed;
   });
 
+  /** When the player asked for the demo. The puzzle waits until it is over. */
+  let asked = $state<number>();
+
   // Only another pause starts it again, so the opponent does not wait for a player who browses.
-  const pause = $derived(attempt.motif ? pauseForMotif : pauses[attempt.phase]);
+  const pause = $derived.by(() => {
+    if (asked !== undefined) return undefined;
+    return attempt.motif ? pauseForMotif : pauses[attempt.phase];
+  });
 
   $effect(() => {
     if (pause === undefined) return;
@@ -69,6 +79,12 @@
   $effect(() => {
     if (attempt.phase === 'player') begin ??= performance.now();
   });
+
+  function goOn() {
+    // The time with the demo does not count.
+    if (begin !== undefined) begin += performance.now() - asked!;
+    asked = undefined;
+  }
 
   function play(move: NormalMove) {
     const { solved } = attempt;
@@ -91,38 +107,52 @@
   }
 </script>
 
-<div {@attach waitForDrawings}>
-  <Board
-    position={attempt.line.position}
-    lastMove={attempt.line.lastMove}
-    {orientation}
-    canMove={attempt.canMove}
-    marks={attempt.marks}
-    onmove={play}
-  />
-</div>
-<div class="message">
-  <div class={{ tight: notKept }}>
-    <p
-      role="status"
-      class={{ right: attempt.solved === true, wrong: attempt.solved === false && !gain }}
-    >
-      {message}
-    </p>
-    {#if notKept}
-      <p role="alert">{t.notKept}</p>
+{#if demo && asked !== undefined}
+  <DemoBoard {demo} {about} onover={goOn} />
+{/if}
+<!-- It stays there even behind the demo, and with it whatever the player has drawn. -->
+<div hidden={asked !== undefined}>
+  <div {@attach waitForDrawings}>
+    <Board
+      position={attempt.line.position}
+      lastMove={attempt.line.lastMove}
+      {orientation}
+      canMove={attempt.canMove}
+      marks={attempt.marks}
+      onmove={play}
+    />
+  </div>
+  <div class="message">
+    <div class={{ tight: notKept }}>
+      <p
+        role="status"
+        class={{ right: attempt.solved === true, wrong: attempt.solved === false && !gain }}
+      >
+        {message}
+      </p>
+      {#if notKept}
+        <p role="alert">{t.notKept}</p>
+      {/if}
+    </div>
+    {#if attempt.solved !== undefined}
+      <button class="primary" onclick={onnext}>{last ? t.outcome : t.next}</button>
     {/if}
   </div>
-  {#if attempt.solved !== undefined}
-    <button class="primary" onclick={onnext}>{last ? t.outcome : t.next}</button>
-  {/if}
-</div>
-<div class="bottom">
-  <div class="why"><Why why={attempt.why} before={about} /></div>
-  <Controls
-    bind:line={() => attempt.line, (line) => (attempt = attempt.browse(line))}
-    bind:orientation
-  />
+  <div class="bottom">
+    <div class="why">
+      <Why why={attempt.why} before={about} />
+      {#if demo && attempt.solved === undefined}
+        <button onclick={() => (asked = performance.now())}>{t.demo}</button>
+      {/if}
+    </div>
+    <!-- Behind the demo, it must not get the keys. -->
+    {#if asked === undefined}
+      <Controls
+        bind:line={() => attempt.line, (line) => (attempt = attempt.browse(line))}
+        bind:orientation
+      />
+    {/if}
+  </div>
 </div>
 
 <style>
@@ -134,7 +164,11 @@
     gap: 0.5rem;
     min-height: 3rem;
     margin-top: 0.5rem;
-    /* The second click of a double click would mark a word of the next puzzle. */
+  }
+
+  /* The second click of a double click would mark a word of the next puzzle. */
+  .message,
+  .bottom {
     -webkit-user-select: none;
     user-select: none;
   }
@@ -175,6 +209,12 @@
   }
 
   .why {
+    display: flex;
     flex: 1 1 16.75rem;
+    justify-content: space-between;
+  }
+
+  .why button {
+    padding: 0 0.5rem;
   }
 </style>
