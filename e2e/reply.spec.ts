@@ -88,8 +88,9 @@ for (const [way, goOn] of [
 
     await goOn(page);
     await board.shows(beforeKnight);
-    expect(await board.drawings()).toEqual(['f4e2']);
     await expect(page.getByRole('status')).toHaveText('Solution: This wins material');
+    await expect(page.getByText('Fork: Your knight attacks the king and the queen.')).toBeVisible();
+    expect(await board.drawings()).toEqual(['e2g1', 'e2g3', 'f4e2', 'g3']);
     await page.clock.runFor(5000);
     await board.shows(beforeKnight);
     await page.keyboard.press('ArrowRight');
