@@ -281,6 +281,29 @@ test('what the browser has cleared away is fetched again before it says so', asy
   expect(await gets(page, website.files)).toEqual(website.files);
 });
 
+test('it does not say so while only the service worker of an older version is there', async ({
+  page,
+  website,
+}) => {
+  website.cacheControl = 'no-store';
+  await page.goto('./');
+  await expect(ready(page)).toBeVisible();
+  // With nothing saved any more, the page comes from the server, and that has a new version by now.
+  await clearAway(page, '');
+  website.publish('dist-e2e-next');
+  website.delays.set(website.files.find(isPuzzles)!, notFound());
+  website.asked.clear();
+  await page.reload();
+  await expect.poll(() => [...website.asked].some(isPuzzles)).toBe(true);
+  // The browser gives up. Nothing more is to come.
+  await expect.poll(() => isInstalling(page)).toBe(false);
+  // The older service worker answers in no time.
+  await page.waitForTimeout(500);
+  await expect(ready(page)).toBeHidden();
+  await page.goto('./#sources');
+  await expect(version(page)).toContainText('next');
+});
+
 test('it is still true after some time on other websites', async ({
   page,
   browserName,
@@ -386,11 +409,14 @@ test('a new version comes with the next visit and leaves a puzzle alone that has
   await page.evaluate(showNewVersion);
   const files = website.files;
   website.publish('dist-e2e-next');
+  website.asked.clear();
   // Whoever comes first makes the browser look for it.
   const visit = await page.context().newPage();
   await visit.goto('./#sources');
   await expect(version(visit)).toContainText(commit.slice(0, 7));
   await expect(newVersion(page)).toBeAttached();
+  // The puzzles are the same as before, so nobody has to load them again.
+  expect([...website.asked].filter(isPuzzles)).toEqual([]);
   await visit.reload();
   await expect(version(visit)).toContainText('next');
   // By now it could have cleared away what the first page still needs.
