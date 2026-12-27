@@ -5,10 +5,10 @@
   import Board from '../board/Board.svelte';
   import Controls from '../board/Controls.svelte';
   import { engine } from '../engine';
+  import deAftermath from '../i18n/de/aftermath';
   import de from '../i18n/de/exercise';
-  import deReply from '../i18n/de/reply';
+  import enAftermath from '../i18n/en/aftermath';
   import en from '../i18n/en/exercise';
-  import enReply from '../i18n/en/reply';
   import { texts } from '../i18n/language.svelte';
   import type { AttemptMade } from '../progress/result';
   import { askAbout, isWorthTheWait, PATIENCE } from '../why/ask';
@@ -37,7 +37,7 @@
   const pauses: Partial<Record<Attempt['pause'], number>> = {
     opponent: 600,
     over: 1000,
-    // On top of the second before
+    // For the reply, on top of the second before. And then for what the move costs.
     waiting: PATIENCE - 1000,
     reply: 1200,
     back: 1000,
@@ -46,7 +46,7 @@
   };
 
   const t = $derived(texts({ de, en }));
-  const replyTexts = $derived(texts({ de: deReply, en: enReply }));
+  const aftermathTexts = $derived(texts({ de: deAftermath, en: enAftermath }));
 
   let attempt = $state.raw(untrack(() => Attempt.at(puzzle, practised)));
   let orientation = $state(untrack(() => attempt.player));
@@ -58,7 +58,7 @@
     if (attempt.solved === undefined) {
       return attempt.player === 'white' ? t.findForWhite : t.findForBlack;
     }
-    if (attempt.cost) return replyTexts[attempt.cost];
+    if (attempt.cost) return aftermathTexts[attempt.cost];
     if (gain) return attempt.solved ? t[gain] : `${t.solution}: ${t[gain]}`;
     return attempt.solved ? t.solved : t.failed;
   });
@@ -79,8 +79,8 @@
   $effect(() => {
     if (!question) return;
     const nobodyWaits = new AbortController();
-    void askAbout(question, engine, nobodyWaits.signal, (reply) => {
-      attempt = attempt.answer(reply);
+    void askAbout(question, engine, nobodyWaits.signal, (aftermath) => {
+      attempt = attempt.answer(aftermath);
     });
     return () => nobodyWaits.abort();
   });
@@ -143,7 +143,7 @@
 </div>
 <div class="bottom">
   <div class="why">
-    <Why why={attempt.why} before={attempt.shows ? replyTexts[attempt.shows] : about} />
+    <Why why={attempt.why} before={attempt.shows ? aftermathTexts[attempt.shows] : about} />
   </div>
   <Controls
     bind:line={() => attempt.line, (line) => (attempt = attempt.browse(line))}

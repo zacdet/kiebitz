@@ -1,12 +1,20 @@
 import { readdirSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import type { Pack } from '../../src/exercise/puzzle';
+import { areaByThemes, type Pack } from '../../src/exercise/puzzle';
 import type { Area } from '../../src/progress/result';
 
 /** The addresses of packs: the area, and for those from Lichess where their ratings begin. */
 export const packs = /\/(tactics|calculation|endgame|strategy)-(?:(\d{4})-)?[\w-]{8}\.json$/;
 
 export type TestPuzzle = Pack['puzzles'][number] & { area: Area };
+
+/** Puzzles from Lichess, rated so that the app shows them in this order: from easy to hard. */
+export const inOrder = (puzzles: Omit<TestPuzzle, 'area' | 'rating'>[]): TestPuzzle[] =>
+  puzzles.map((puzzle, i) => ({
+    ...puzzle,
+    area: areaByThemes(puzzle.themes.split(' ')),
+    rating: 700 + 200 * i,
+  }));
 
 /** Where the ratings of all packs from Lichess begin, like "tactics-0700". */
 const names = readdirSync('content/puzzles')

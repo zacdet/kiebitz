@@ -6,7 +6,7 @@ import { languages } from '../i18n/language.svelte';
  * name of a piece is always one word.
  */
 const files = import.meta.glob<Record<string, string>>(
-  '../i18n/*/{board,exercise,practice,reply,session,why}.ts',
+  '../i18n/*/{aftermath,board,exercise,practice,session,why}.ts',
   { eager: true, import: 'default' },
 );
 

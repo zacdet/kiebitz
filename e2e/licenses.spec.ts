@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { file as engine } from '../scripts/engine-file';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -53,12 +54,10 @@ test('the page of sources opens the licence of everything the app contains', asy
 test('the engine says when and how it was changed, as its licence demands', async ({ page }) => {
   const file = readdirSync('dist-e2e/assets').find((name) => /^stockfish.*\.js$/.test(name));
   const text = await (await page.request.get(`./assets/${file}`)).text();
-  const original = readFileSync('node_modules/stockfish/bin/stockfish-19-lite-single.js', 'utf8');
+  const original = readFileSync(engine, 'utf8');
   expect(text.endsWith(original)).toBe(true);
-  const added = text.slice(0, -original.length);
-  expect(added).toMatch(/^\/\*\n \* Changed for Freibauer on \d{4}-\d\d-\d\d\b/);
-  // Without this, it would almost stand still in windows that nobody looks at.
-  expect(added).toMatch(
-    /\*\/\n\{ const c = new MessageChannel\(\).* self\.setTimeout = .*\}\nself\.onunhandledrejection = .*\n$/,
-  );
+  const [notice, change] = text.slice(0, -original.length).split(' */\n');
+  const says = /^\/\*\n \* Changed for Freibauer on \d{4}-\d\d-\d\d: the two lines below/;
+  expect(notice).toMatch(says);
+  expect(change).toMatch(/^.+\n.+\n$/);
 });

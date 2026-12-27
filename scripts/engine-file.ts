@@ -4,7 +4,8 @@ import { basename } from 'node:path';
 import type { Plugin } from 'vite';
 
 const { resolve } = createRequire(import.meta.url);
-const file = resolve('stockfish/bin/stockfish-19-lite-single.js');
+/** The engine as it comes. The file with the same name and the ending `.wasm` belongs to it. */
+export const file = resolve('stockfish/bin/stockfish-19-lite-single.js');
 const { version } = JSON.parse(readFileSync(resolve('stockfish/package.json'), 'utf8'));
 
 /** The licence of the engine demands to say so if it was changed, and when. */
@@ -46,7 +47,7 @@ export function engineFile(): Plugin {
     load: {
       // It comes before Vite, which would hand out the file as it is.
       order: 'pre',
-      filter: { id: /\/stockfish-19-lite-single\.js\?url$/ },
+      filter: { id: /\/stockfish-[^/]*\.js\?url$/ },
       handler() {
         if (!builds) return `export default ${JSON.stringify(address)}`;
         const id = this.emitFile({ type: 'asset', name: basename(file), source });

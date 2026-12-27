@@ -5,8 +5,8 @@ import { kingCastlesTo, makeUci, moveEquals, opposite, parseUci } from 'chessops
 import { Line } from '../board/line';
 import type { Mark } from '../board/marks';
 import type { WrongMove } from '../progress/result';
+import type { Aftermath, Cost } from '../why/aftermath';
 import type { Motif } from '../why/motifs';
-import type { Cost, Reply } from '../why/reply';
 import { why, type Why } from '../why/why';
 import type { Puzzle } from './puzzle';
 
@@ -47,7 +47,7 @@ interface State {
   /** The game up to that move, for as long as the engine may have something to say about it. */
   question?: Line;
   /** What the engine has said so far. */
-  reply?: Reply;
+  aftermath?: Aftermath;
   /** What the solution brings, and why it works. Known when the attempt is over. */
   why?: Why;
   /** The player has a closer look: nothing goes on by itself any more. */
@@ -104,8 +104,8 @@ export class Attempt {
   }
 
   /**
-   * The game up to the wrong move, for as long as the engine may say what follows it. That can be
-   * too late for the player, but then it is known how long it takes.
+   * The game up to the wrong move, for as long as the engine may say what follows it. It may even
+   * when the board does not wait for that any more. Then the app learns how long the engine takes.
    */
   get question(): Line | undefined {
     return this.state.question;
@@ -135,7 +135,7 @@ export class Attempt {
   /** What the wrong move costs. That is said once the board has shown the reply. */
   get cost(): Cost | undefined {
     const shown = this.phase === 'back' || (this.phase === 'reply' && this.sinceWrongMove > 0);
-    return shown ? this.state.reply!.cost : undefined;
+    return shown ? this.state.aftermath!.cost : undefined;
   }
 
   /**
@@ -196,14 +196,14 @@ export class Attempt {
 
   /**
    * The engine says what follows the wrong move. If it does not know yet what the move costs, it
-   * says it again as soon as it does. Without a reply, it has nothing more to say.
+   * says it again as soon as it does. If it says nothing, there is nothing more to come.
    */
-  answer(reply?: Reply): Attempt {
+  answer(aftermath?: Aftermath): Attempt {
     if (!this.question) return this;
     if (this.phase === 'solution') return this.with({ question: undefined });
-    const known = reply ?? this.state.reply;
-    const question = reply && !reply.cost ? this.question : undefined;
-    const answered = this.with({ question, reply: known });
+    const known = aftermath ?? this.state.aftermath;
+    const question = aftermath && !aftermath.cost ? this.question : undefined;
+    const answered = this.with({ question, aftermath: known });
     if (this.phase === 'back') return answered;
     if (this.phase === 'reply') {
       // The board stays where it is, but there may be more to show after that.
@@ -225,7 +225,7 @@ export class Attempt {
         return this.with({ line, solution: next, phase: 'player' });
       }
       case 'over':
-        if (this.state.reply) return this.with({ phase: 'reply' });
+        if (this.state.aftermath) return this.with({ phase: 'reply' });
         return this.question ? this.with({ phase: 'waiting' }) : this.showSolution();
       case 'reply': {
         const line = this.line.forward();

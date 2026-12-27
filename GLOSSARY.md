@@ -56,6 +56,10 @@ _Avoid_: Recommendation, plan
 A move that does not solve the puzzle. It either loses something or only misses something.
 _Avoid_: Error, blunder
 
+**Aftermath** (was folgt):
+What the app shows and says after a wrong move, before it shows the solution: the reply, the continuation and the cost.
+_Avoid_: Consequence, analysis
+
 **Reply** (Antwort):
 The best move against a wrong move.
 _Avoid_: Refutation, punishment

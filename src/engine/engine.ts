@@ -15,7 +15,7 @@ export interface Finding {
   moves: NormalMove[];
 }
 
-/** Finds the best moves. Only this part of the app calculates ahead. */
+/** Finds the best moves. */
 export interface Engine {
   /**
    * Looks at so many positions that can follow this one. The same position and number always lead

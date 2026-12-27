@@ -1,9 +1,9 @@
 import { expect, test, type Locator } from '@playwright/test';
+import deAftermath from '../src/i18n/de/aftermath';
 import deExercise from '../src/i18n/de/exercise';
-import deReply from '../src/i18n/de/reply';
 import deWhy from '../src/i18n/de/why';
+import enAftermath from '../src/i18n/en/aftermath';
 import enExercise from '../src/i18n/en/exercise';
-import enReply from '../src/i18n/en/reply';
 import enWhy from '../src/i18n/en/why';
 import type { Sentence } from '../src/why/motifs';
 import { sentence } from '../src/why/sentence';
@@ -96,9 +96,9 @@ for (const viewport of [
   });
 }
 
-for (const { locale, exercise, reply, why } of [
-  { locale: 'de-DE', exercise: deExercise, reply: deReply, why: deWhy },
-  { locale: 'en-GB', exercise: enExercise, reply: enReply, why: enWhy },
+for (const { locale, exercise, aftermath, why } of [
+  { locale: 'de-DE', exercise: deExercise, aftermath: deAftermath, why: deWhy },
+  { locale: 'en-GB', exercise: enExercise, aftermath: enAftermath, why: enWhy },
 ]) {
   test.describe(`in a browser that speaks ${locale}`, () => {
     test.use({ locale });
@@ -117,12 +117,13 @@ for (const { locale, exercise, reply, why } of [
       const all = [mate, newQueen, material, advantage, equality];
       const gains = all.map((gain) => `${solution}: ${gain}`);
       // The sign in front of it is not there any more.
-      const costs = [reply.mate, reply.material, reply.missed, reply.worse].map((it) => `✗ ${it}`);
-      expect(await tooLong(status, [...gains, ...costs])).toEqual([]);
+      const { reply, continuation, ...costs } = aftermath;
+      const losses = Object.values(costs).map((cost) => `✗ ${cost}`);
+      expect(await tooLong(status, [...gains, ...losses])).toEqual([]);
 
       // The narrower the page, the less room is next to the arrows. Then it stands above them.
       const reason = page.locator('p[aria-live]');
-      const reasons = [...allReasons(why), reply.reply, reply.continuation];
+      const reasons = [...allReasons(why), reply, continuation];
       const room = async () => (await reason.boundingBox())!.width;
       let width = 560;
       let before = Infinity;

@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
+import { file as engineFile } from '../scripts/engine-file';
 import { sources } from '../src/sources/sources';
 import { packs } from './packs.test-support';
 
@@ -42,21 +43,21 @@ test('the page of sources names every package in the app, who made it and its li
 });
 
 test('the page of sources names everyone who made the engine, and leads to its source code', () => {
-  const folder = dirname(findPackage('stockfish', join(import.meta.dirname, '../package.json')));
-  const { version, contributors } = readJson(join(folder, 'package.json'));
-  const read = (ending: string) =>
-    readFileSync(join(folder, `bin/stockfish-19-lite-single.${ending}`), 'latin1');
-  const [header] = read('js').split('*/');
+  const { version, author, contributors } = readJson(
+    findPackage('stockfish', join(import.meta.dirname, '../package.json')),
+  );
+  const [header] = readFileSync(engineFile, 'utf8').split('*/') as [string];
+  const [, others] = header.match(/Based on Stockfish \(c\) (.+) and other contributors/)!;
+  const makers = [author, ...contributors].map(({ name }) => name);
   const engine = works.find(({ name }) => name === 'stockfish')!;
-  for (const maker of engine.by!.split(', ').slice(1)) {
-    expect(header + contributors[0].name).toContain(maker);
-  }
+  expect(engine.by).toBe([...makers, others].join(', '));
   expect(engine.url).toBe(`https://github.com/nmrugg/stockfish.js/tree/v${version}`);
 
   const net = works.find(({ name }) => name.startsWith('nn-'))!;
-  expect(read('wasm')).toContain(`${net.name}.nnue`);
-  expect(header).toContain(net.by);
-  expect(header).toContain(net.url);
+  const [, maker, address] = header.match(/Nets by (.+)\n \* (.+)/)!;
+  expect(net).toMatchObject({ by: maker, url: address });
+  const program = readFileSync(engineFile.replace(/js$/, 'wasm'), 'latin1');
+  expect(program).toContain(`${net.name}.nnue`);
 });
 
 /** The package.json of a package, as the file `from` would find it. */

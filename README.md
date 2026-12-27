@@ -41,7 +41,7 @@ After a puzzle the app says what the solution brings and marks on the board why 
 
 ## What a wrong move costs
 
-After a wrong move the board plays the best reply, and the app says what the move costs: it leads to mate, it costs material, your position gets worse, or you have just missed a chance. Then the board goes back and shows the solution. `src/why/reply.ts` says when it is which, and how far the board plays on. On strategy there is only the solution, because nobody can say for sure what a quiet move loses.
+After a wrong move the board plays the best reply, and the app says what the move costs: it leads to mate, it costs material, your position gets worse, or you have just missed a chance. Then the board goes back and shows the solution. `src/why/aftermath.ts` says when it is which, and how far the board plays on. On strategy there is only the solution, because nobody can say for sure what a quiet move loses.
 
 The reply comes from [Stockfish](https://stockfishchess.org), in the small version of [Stockfish.js](https://github.com/nmrugg/stockfish.js) that runs in every browser. It starts with the first wrong move and stops when you go on. Each search looks at [the same number of positions everywhere](docs/adr/0008-the-engine-counts-positions-not-seconds.md), so the same move gets the same reply on every device. If it takes too long or does not work at all, the solution comes without the reply.
 

@@ -1,24 +1,24 @@
 import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
 import { createInterface } from 'node:readline';
 import type { Engine } from '../src/engine/engine';
 import { Stockfish } from '../src/engine/stockfish';
+import { file } from './engine-file';
 
-const file = createRequire(import.meta.url).resolve('stockfish/bin/stockfish-19-lite-single.js');
+/** So many items are worked on side by side, each with an engine of its own. */
+const ENGINES = 2;
 
 /**
- * Does something with every item, in the same order as the items, and with the engine that is in
- * the app. As many of them as asked for run side by side, and all of them end with the last item.
+ * Does something with every item, and with the engine that is in the app. The results come in the
+ * order of the items.
  */
 export async function withStockfish<Item, Result>(
   items: Item[],
   run: (item: Item, engine: Engine) => Promise<Result>,
-  engines = 2,
 ): Promise<Result[]> {
   const results: Result[] = [];
   const waiting = [...items.entries()];
   await Promise.all(
-    Array.from({ length: engines }, async () => {
+    Array.from({ length: ENGINES }, async () => {
       const { engine, close } = start();
       for (let next = waiting.shift(); next; next = waiting.shift()) {
         const [index, item] = next;
@@ -30,15 +30,15 @@ export async function withStockfish<Item, Result>(
   return results;
 }
 
-function start() {
-  const program = spawn(process.execPath, [file], { stdio: ['pipe', 'pipe', 'ignore'] });
-  const engine = new Stockfish((online, onfailure) => {
-    createInterface(program.stdout).on('line', online);
+/** An engine outside the browser. If it breaks down, the next search starts it anew. */
+function start(): { engine: Engine; close: () => void } {
+  let close = () => {};
+  const engine = new Stockfish((onoutput, onfailure) => {
+    const program = spawn(process.execPath, [file], { stdio: ['pipe', 'pipe', 'ignore'] });
+    createInterface(program.stdout).on('line', onoutput);
     program.on('exit', onfailure);
-    return {
-      send: (command) => void program.stdin.write(`${command}\n`),
-      close: () => void program.kill(),
-    };
+    close = () => void program.kill();
+    return { send: (command) => void program.stdin.write(`${command}\n`), close };
   });
-  return { engine, close: () => program.kill() };
+  return { engine, close: () => close() };
 }

@@ -9,12 +9,14 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { makeUci } from 'chessops/util';
+import { puzzles } from '../content/packs.test-support';
 import type { Line } from '../src/board/line';
 import { NODES, type Engine, type Finding } from '../src/engine/engine';
+import { lossesUntilQuiet, type Aftermath, type Cost } from '../src/why/aftermath';
 import { askAbout } from '../src/why/ask';
+import { writeFinding } from '../src/why/cases.test-support';
 import { ENOUGH } from '../src/why/material';
-import { lossesUntilQuiet, type Cost, type Reply } from '../src/why/reply';
-import { draw, supply, wrongMoveFor } from './draw';
+import { draw, wrongMoveFor } from './draw';
 import { withStockfish } from './stockfish';
 
 const { values } = parseArgs({
@@ -31,7 +33,7 @@ const used = new Set(values.used ? readFileSync(values.used, 'utf8').split(/\s+/
 if (values.out) writeFileSync(values.out, '');
 
 const measured = await withStockfish(
-  draw(supply(), values.seed, Number(values.count), used),
+  draw(puzzles, values.seed, Number(values.count), used),
   async (drawn, engine) => {
     const wrong = await wrongMoveFor(drawn, engine);
     const cost = (await said(wrong, engine))?.cost;
@@ -41,8 +43,8 @@ const measured = await withStockfish(
     if (values.out) {
       const { puzzle, exercise, ply, plausible } = drawn;
       const move = makeUci(wrong.lastMove!);
-      const found = deep && { ...deep.score, moves: deep.moves.map(makeUci).join(' ') };
       const row = { id: puzzle.id, exercise: exercise.key, ply, move, plausible, cost, isTrue };
+      const found = deep && writeFinding(deep);
       appendFileSync(values.out, `${JSON.stringify({ ...row, deep: found })}\n`);
     }
     return { cost, isTrue };
@@ -64,9 +66,9 @@ for (const cost of ['mate', 'material', 'missed', 'worse', undefined] as const) 
 }
 
 /** What the app says in the end. */
-async function said(wrong: Line, engine: Engine): Promise<Reply | undefined> {
-  let latest: Reply | undefined;
-  await askAbout(wrong, engine, new AbortController().signal, (reply) => (latest = reply));
+async function said(wrong: Line, engine: Engine): Promise<Aftermath | undefined> {
+  let latest: Aftermath | undefined;
+  await askAbout(wrong, engine, new AbortController().signal, (known) => (latest = known));
   return latest;
 }
 

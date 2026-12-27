@@ -6,8 +6,8 @@ import { steps } from './steps';
 /** What a wrong move costs. How much it is, the app does not say. */
 export type Cost = 'mate' | 'material' | 'missed' | 'worse';
 
-/** What the board shows after a wrong move. */
-export interface Reply {
+/** What follows a wrong move, on the board and in words. */
+export interface Aftermath {
   /** The game up to the wrong move. After it come the best reply and how it may go on. */
   line: Line;
   /** What the wrong move costs. Open if only the start of the puzzle can tell. */
@@ -33,7 +33,7 @@ const WORSE = 5;
  * What follows a wrong move. For that it takes what the engine has found in the position after it,
  * and for some moves also what it has found at the start of the puzzle.
  */
-export function replyTo(wrong: Line, { score, moves }: Finding, start?: Finding): Reply {
+export function aftermath(wrong: Line, { score, moves }: Finding, start?: Finding): Aftermath {
   const line = wrong.followedBy(moves);
   const mate = 'mate' in score ? score.mate : 0;
   if (mate > 0 && mate <= LONGEST_MATE && line.last().position.isCheckmate()) {

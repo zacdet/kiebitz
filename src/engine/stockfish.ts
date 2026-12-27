@@ -11,7 +11,7 @@ export interface Connection {
 }
 
 /** Starts the program. It reports every line it says, and if it breaks down. */
-export type Connect = (online: (line: string) => void, onfailure: () => void) => Connection;
+export type Connect = (onoutput: (line: string) => void, onfailure: () => void) => Connection;
 
 export class Stockfish implements Engine {
   /** There is none before the first search, and none after it broke down. */

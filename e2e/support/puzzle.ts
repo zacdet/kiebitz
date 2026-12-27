@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test';
-import { areaByThemes } from '../../src/exercise/puzzle';
 import { ScreenBoard } from './board';
 import { blockEngine } from './engine';
-import { servePacks } from './packs';
+import { inOrder, servePacks } from './packs';
 
 /** Puzzles from Lichess, so that the tests know what to play. */
 const known = {
@@ -55,13 +54,7 @@ export async function openPuzzle(
   page: Page,
   ...names: [keyof typeof known, ...(keyof typeof known)[]]
 ): Promise<ScreenBoard> {
-  const puzzles = names.map((name, i) => ({
-    ...known[name],
-    area: areaByThemes(known[name].themes.split(' ')),
-    // From easy to hard is the order in which the app shows them.
-    rating: 700 + 200 * i,
-  }));
-  await servePacks(page, () => puzzles);
+  await servePacks(page, () => inOrder(names.map((name) => known[name])));
   await blockEngine(page);
   await page.clock.install();
   await page.goto('./#puzzle');
@@ -69,3 +62,7 @@ export async function openPuzzle(
   board.bottom = known[names[0]].fen.includes(' w ') ? 'black' : 'white';
   return board;
 }
+
+/** Lets a wrong move stay for as long as it always does, and then the clock stands still. */
+export const stopAfterWrongMove = async (page: Page) =>
+  page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));

@@ -1,10 +1,10 @@
 import { makeFen } from 'chessops/fen';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { NODES, type Engine, type Finding } from '../engine/engine';
+import type { Aftermath } from './aftermath';
 import { askAbout, isWorthTheWait, PATIENCE } from './ask';
 import cases from './cases.json';
-import { readFinding, wrongMove, type Case } from './cases.test-support';
-import type { Reply } from './reply';
+import { gameUpTo, readFinding, type Case } from './cases.test-support';
 
 /** Stands in for the engine. The tests say when a search ends, and what it finds. */
 class Searches implements Engine {
@@ -31,21 +31,21 @@ const example = (id: string) => (cases as Case[]).find(({ puzzle }) => puzzle.id
 
 function ask(example: Case) {
   const engine = new Searches();
-  const wrong = wrongMove(example);
-  const told: (Reply | undefined)[] = [];
+  const wrong = gameUpTo(example);
+  const told: (Aftermath | undefined)[] = [];
   const controller = new AbortController();
-  void askAbout(wrong, engine, controller.signal, (reply) => told.push(reply));
+  void askAbout(wrong, engine, controller.signal, (known) => told.push(known));
   return { searches: engine.all, wrong, told, abort: () => controller.abort() };
 }
 
 test('what leads to mate or costs material is known after one search', async () => {
   for (const id of ['yBlB1', 'b4VD1']) {
     const { searches, wrong, told } = ask(example(id));
-    const { reply, cost } = example(id);
+    const { after, cost } = example(id);
     const fen = makeFen(wrong.position.toSetup());
     expect(searches).toMatchObject([{ fen, nodes: NODES }]);
-    await searches[0]!.end(readFinding(reply));
-    expect(told.map((reply) => reply?.cost)).toEqual([cost]);
+    await searches[0]!.end(readFinding(after));
+    expect(told.map((known) => known?.cost)).toEqual([cost]);
     expect(searches).toHaveLength(1);
   }
 });
@@ -53,8 +53,8 @@ test('what leads to mate or costs material is known after one search', async () 
 test('otherwise the board can show the reply while the start of the puzzle is looked at', async () => {
   for (const id of ['KJT33', 'dV1HM']) {
     const { searches, wrong, told } = ask(example(id));
-    const { reply, start, cost } = example(id);
-    await searches[0]!.end(readFinding(reply));
+    const { after, start, cost } = example(id);
+    await searches[0]!.end(readFinding(after));
     expect(told).toHaveLength(1);
     expect(told[0]!.cost).toBeUndefined();
     expect(told[0]!.line.forward()).not.toBe(told[0]!.line);
@@ -62,7 +62,7 @@ test('otherwise the board can show the reply while the start of the puzzle is lo
     const fen = makeFen(wrong.first().position.toSetup());
     expect(searches.slice(1)).toMatchObject([{ fen, nodes: NODES }]);
     await searches[1]!.end(readFinding(start));
-    expect(told.map((reply) => reply?.cost)).toEqual([undefined, cost]);
+    expect(told.map((known) => known?.cost)).toEqual([undefined, cost]);
     expect(searches).toHaveLength(2);
   }
 });
@@ -74,15 +74,15 @@ test('if the engine does not work, it says at once that there is nothing to wait
   expect(searches).toHaveLength(1);
 
   const later = ask(example('KJT33'));
-  await later.searches[0]!.end(readFinding(example('KJT33').reply));
+  await later.searches[0]!.end(readFinding(example('KJT33').after));
   await later.searches[1]!.end();
   expect(later.told).toHaveLength(2);
   expect(later.told[1]).toBeUndefined();
 });
 
 test('once nobody wants to know any more, it stops the engine and says nothing', async () => {
-  const { reply } = example('KJT33');
-  for (const finding of [readFinding(reply), undefined]) {
+  const { after } = example('KJT33');
+  for (const finding of [readFinding(after), undefined]) {
     const { searches, told, abort } = ask(example('KJT33'));
     abort();
     expect(searches[0]!.signal!.aborted).toBe(true);
@@ -92,7 +92,7 @@ test('once nobody wants to know any more, it stops the engine and says nothing',
   }
 
   const { searches, told, abort } = ask(example('KJT33'));
-  await searches[0]!.end(readFinding(reply));
+  await searches[0]!.end(readFinding(after));
   abort();
   expect(searches[1]!.signal!.aborted).toBe(true);
   await searches[1]!.end();
@@ -102,7 +102,7 @@ test('once nobody wants to know any more, it stops the engine and says nothing',
 test('waiting for the engine makes sense as long as it was in time the last time', async () => {
   vi.useFakeTimers({ toFake: ['performance'] });
   onTestFinished(() => void vi.useRealTimers());
-  const finding = readFinding(example('KJT33').reply);
+  const finding = readFinding(example('KJT33').after);
   const answersAfter = async (time: number, finding?: Finding) => {
     const { searches } = ask(example('KJT33'));
     vi.advanceTimersByTime(time);
@@ -117,7 +117,7 @@ test('waiting for the engine makes sense as long as it was in time the last time
     abort();
     await searches[0]!.end();
   };
-  expect(isWorthTheWait(), 'before anybody has asked').toBe(true);
+  expect(isWorthTheWait(), 'nobody has waited in vain so far').toBe(true);
   await answersAfter(PATIENCE - 1, finding);
   expect(isWorthTheWait()).toBe(true);
 

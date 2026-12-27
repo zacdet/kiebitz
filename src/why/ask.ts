@@ -1,6 +1,6 @@
 import type { Line } from '../board/line';
 import { NODES, type Engine } from '../engine/engine';
-import { replyTo, type Reply } from './reply';
+import { aftermath, type Aftermath } from './aftermath';
 
 /**
  * How long somebody waits for the reply at most, in milliseconds. By then most players will have
@@ -15,25 +15,25 @@ let tooSlow = false;
 export const isWorthTheWait = () => !tooSlow;
 
 /**
- * Asks the engine what follows a wrong move. It tells the reply as soon as the board can show it.
- * If only the start of the puzzle can tell what the move costs, it tells the reply once more when
- * that is known. If the engine does not work, it tells that there is nothing more to come.
+ * Asks the engine what follows a wrong move, and tells it as soon as the board can show it. If only
+ * the start of the puzzle can tell what the move costs, it tells it once more when that is known. If
+ * the engine does not work, it tells that there is nothing more to come.
  */
 export async function askAbout(
   wrong: Line,
   engine: Engine,
   signal: AbortSignal,
-  tell: (reply?: Reply) => void,
+  tell: (known?: Aftermath) => void,
 ): Promise<void> {
   const asked = performance.now();
-  const reply = await engine.search(wrong.position, NODES, signal);
+  const after = await engine.search(wrong.position, NODES, signal);
   const time = performance.now() - asked;
   if (time > PATIENCE || !signal.aborted) tooSlow = time > PATIENCE;
   if (signal.aborted) return;
-  const known = reply && replyTo(wrong, reply);
+  const known = after && aftermath(wrong, after);
   tell(known);
-  if (!reply || known!.cost) return;
+  if (!after || known!.cost) return;
   const start = await engine.search(wrong.first().position, NODES, signal);
   if (signal.aborted) return;
-  tell(start && replyTo(wrong, reply, start));
+  tell(start && aftermath(wrong, after, start));
 }

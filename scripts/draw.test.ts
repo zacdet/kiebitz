@@ -1,10 +1,14 @@
 import { makeUci } from 'chessops/util';
 import { expect, test } from 'vitest';
+import { puzzles as all } from '../content/packs.test-support';
 import type { Engine } from '../src/engine/engine';
 import { belongsTo, exercises } from '../src/practice/exercises';
-import { draw, supply, wrongMoveFor, type Draw } from './draw';
+import { draw, wrongMoveFor, type Draw } from './draw';
 
-/** An engine for which the later in the alphabet a move of the opponent comes, the better it is. */
+/** Enough for these tests, and much faster than all of them. */
+const puzzles = all.filter((_, i) => i % 10 === 0);
+
+/** An engine for which a position is the better, the more moves there are in it. */
 const engine: Engine = {
   search: (position) => {
     const moves = [...position.allDests()].flatMap(([from, dests]) =>
@@ -17,14 +21,14 @@ const engine: Engine = {
 const ids = (draws: Draw[]) => draws.map(({ puzzle, ply }) => `${puzzle.id} ${ply}`);
 
 test('the same seed always draws the same, in whatever order the puzzles come', () => {
-  const first = draw(supply(), 'a', 51);
-  expect(ids(draw(supply().reverse(), 'a', 51))).toEqual(ids(first));
-  expect(ids(draw(supply(), 'a', 34))).toEqual(ids(first).slice(0, 34));
-  expect(ids(draw(supply(), 'b', 51))).not.toEqual(ids(first));
+  const first = draw(puzzles, 'a', 51);
+  expect(ids(draw(puzzles.toReversed(), 'a', 51))).toEqual(ids(first));
+  expect(ids(draw(puzzles, 'a', 34))).toEqual(ids(first).slice(0, 34));
+  expect(ids(draw(puzzles, 'b', 51))).not.toEqual(ids(first));
 });
 
 test('it draws equally from the exercises without strategy, and no puzzle twice', () => {
-  const draws = draw(supply(), 'a', 51);
+  const draws = draw(puzzles, 'a', 51);
   expect(new Set(draws.map(({ puzzle }) => puzzle.id)).size).toBe(51);
   const keys = exercises.filter(({ area }) => area !== 'strategy').map(({ key }) => key);
   expect(keys).toHaveLength(17);
@@ -36,13 +40,13 @@ test('it draws equally from the exercises without strategy, and no puzzle twice'
 });
 
 test('it leaves out puzzles that were used before', () => {
-  const first = draw(supply(), 'a', 34);
+  const first = draw(puzzles, 'a', 34);
   const used = new Set(first.map(({ puzzle }) => puzzle.id));
-  for (const { puzzle } of draw(supply(), 'a', 34, used)) expect(used).not.toContain(puzzle.id);
+  for (const { puzzle } of draw(puzzles, 'a', 34, used)) expect(used).not.toContain(puzzle.id);
 });
 
 test('the wrong move is a move of the player that neither solves the puzzle nor gives mate', async () => {
-  const draws = draw(supply(), 'a', 170);
+  const draws = draw(puzzles, 'a', 170);
   for (const one of draws) {
     const { puzzle, ply } = one;
     const wrong = await wrongMoveFor(one, engine);
@@ -56,7 +60,7 @@ test('the wrong move is a move of the player that neither solves the puzzle nor 
 });
 
 test('every other wrong move is one of the five best', async () => {
-  const draws = draw(supply(), 'a', 34);
+  const draws = draw(puzzles, 'a', 34);
   expect(draws.filter(({ plausible }) => plausible)).toHaveLength(17);
   for (const one of draws.filter(({ plausible }) => plausible)) {
     const asked: number[] = [];

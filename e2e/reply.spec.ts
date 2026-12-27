@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { cases, puzzlesOf, showsWhatFollows } from './support/cases';
+import { cases, showsWhatFollows } from './support/cases';
 import { engineFiles, replaceEngine } from './support/engine';
-import { servePacks } from './support/packs';
-import { afterKnight, openPuzzle } from './support/puzzle';
+import { inOrder, servePacks } from './support/packs';
+import { afterKnight, openPuzzle, stopAfterWrongMove } from './support/puzzle';
 
 /** The fork, and what happens if the knight goes to the edge instead. */
 const beforeKnight = '4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1';
@@ -77,10 +77,6 @@ test('if the engine takes too long, the solution comes without a reply', async (
   await expect(status).toHaveText('Solution: Mate');
 });
 
-/** Lets the wrong move stay for as long as it always does, and then the clock stands still. */
-const stopAfterWrongMove = async (page: Page) =>
-  page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
-
 for (const [part, files] of [
   ['the engine', engineFiles],
   ['the larger part of the engine', /\/stockfish-[^/]*\.wasm$/],
@@ -135,12 +131,14 @@ for (const group of groups) {
     page,
   }) => {
     test.setTimeout(240_000);
-    await servePacks(page, () => puzzlesOf(group));
+    await servePacks(page, () => inOrder(group.map(({ puzzle }) => puzzle)));
     await page.clock.install();
     await page.goto('./#puzzle');
     for (const example of group) {
       await test.step(example.puzzle.id, async () => {
-        await showsWhatFollows(page, example);
+        const shown = await showsWhatFollows(page, example);
+        // It does not stop where a queen is missing that comes back soon.
+        if (example.puzzle.id === 'jATUl') expect(shown).toBe(8);
         await page.clock.resume();
         await page.getByRole('button', { name: 'Next puzzle' }).click();
       });

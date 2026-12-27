@@ -1,10 +1,9 @@
-/** Draws wrong moves by chance at the puzzles from Lichess that come with the app. */
+/** Draws wrong moves by chance. */
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
 import { moveEquals } from 'chessops/util';
 import type { Line } from '../src/board/line';
 import type { Engine, Score } from '../src/engine/engine';
-import { readPack, type Puzzle } from '../src/exercise/puzzle';
+import type { Puzzle } from '../src/exercise/puzzle';
 import { belongsTo, exercises, type Exercise } from '../src/practice/exercises';
 import { play } from '../src/why/play.test-support';
 import { choices } from '../src/why/steps';
@@ -24,14 +23,6 @@ export interface Draw {
 /** Enough to tell a plausible move from a bad one, in no time. */
 const GLANCE = 20_000;
 
-const folder = 'content/puzzles';
-
-/** All puzzles from Lichess that come with the app. */
-export const supply = (): Puzzle[] =>
-  readdirSync(folder)
-    .filter((file) => file.endsWith('.json'))
-    .flatMap((file) => readPack(JSON.parse(readFileSync(`${folder}/${file}`, 'utf8'))));
-
 /**
  * Takes a puzzle for each exercise in turn, except those on strategy, and never one that was used
  * before. The same seed always draws the same.
@@ -48,7 +39,7 @@ export function draw(
     .map((exercise) => {
       const places = puzzles
         .filter((puzzle) => belongsTo(exercise, puzzle))
-        .map((puzzle) => ({ puzzle, place: chance(seed, exercise.key, puzzle.id) }))
+        .map((puzzle) => ({ puzzle, place: lot(seed, exercise.key, puzzle.id) }))
         .sort((a, b) => a.place - b.place);
       return { exercise, pile: places.map(({ puzzle }) => puzzle) };
     });
@@ -58,7 +49,7 @@ export function draw(
     for (const puzzle of pile) {
       if (taken.has(puzzle.id)) continue;
       taken.add(puzzle.id);
-      const own = Math.floor(chance(seed, 'move', puzzle.id) * (puzzle.moves.length / 2));
+      const own = Math.floor(lot(seed, 'move', puzzle.id) * (puzzle.moves.length / 2));
       const drawn = { puzzle, exercise, ply: 2 * own + 1, plausible, seed };
       // Sometimes there is only a single legal move.
       if (wrongMoves(drawn).length) return drawn;
@@ -82,7 +73,7 @@ export async function wrongMoveFor(draw: Draw, engine: Engine): Promise<Line> {
       .slice(0, 5)
       .map(({ line }) => line);
   }
-  return wrong[Math.floor(chance(draw.seed, 'wrong', draw.puzzle.id) * wrong.length)]!;
+  return wrong[Math.floor(lot(draw.seed, 'wrong', draw.puzzle.id) * wrong.length)]!;
 }
 
 /** Every move that is legal there, except for the solution and those that give mate. */
@@ -96,8 +87,11 @@ function wrongMoves({ puzzle, ply }: Pick<Draw, 'puzzle' | 'ply'>): Line[] {
     );
 }
 
-/** A number from 0 to 1 that only depends on these. */
-const chance = (...parts: string[]): number =>
+/**
+ * Draws a lot: a number from 0 up to 1 that looks random, but only depends on these. The app draws
+ * its own in another way. That one may change, but a seed must go on drawing the same moves.
+ */
+const lot = (...parts: string[]): number =>
   createHash('sha256').update(parts.join('|')).digest().readUIntBE(0, 6) / 2 ** 48;
 
 const value = (score: Score): number =>

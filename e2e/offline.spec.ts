@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { expect, type BrowserType, type Page } from '@playwright/test';
 import en from '../src/i18n/en/practice';
 import { exercises } from '../src/practice/exercises';
-import { cases, puzzlesOf, showsWhatFollows } from './support/cases';
+import { cases, showsWhatFollows } from './support/cases';
 import { engineFiles } from './support/engine';
 import { solveOwnPuzzle } from './support/own-puzzles';
-import { packs, replacePacks } from './support/packs';
+import { inOrder, packs, replacePacks } from './support/packs';
 import { fillStorage } from './support/progress';
 import { test, type Website } from './support/website';
 
@@ -142,7 +142,7 @@ for (const internet of ['with', 'without']) {
     website.cacheControl = 'no-store';
     const costly = cases.find(({ cost }) => cost === 'material')!;
     const missed = cases.find(({ cost }) => cost === 'missed')!;
-    await replacePacks(page, puzzlesOf([costly, missed]));
+    await replacePacks(page, inOrder([costly.puzzle, missed.puzzle]));
     await page.goto('./');
     await expect(ready(page)).toBeVisible();
     if (internet === 'without') await website.stop();
