@@ -3,8 +3,9 @@ import { puzzles } from '../../content/packs.test-support';
 import { measuredAreas } from '../exercise/puzzle';
 import { supplyOf } from '../exercise/supply.test-support';
 import type { NewResult, Occasion } from '../progress/result';
+import { randomNumbers } from '../rating/simulated-player';
 import { isTestDue, placementTest, testSoFar } from './placement';
-import { fullSupply, ids, play, upTo } from './play.test-support';
+import { fullSupply, ids, play, resultOf, upTo } from './play.test-support';
 import { following } from './round';
 
 test('the test has 20 puzzles: tactics, calculation and endgame take turns', async () => {
@@ -39,16 +40,21 @@ test('a test that was interrupted goes on with the same puzzle', async () => {
 });
 
 test('a test that goes on in two windows still has 20 puzzles', async () => {
-  const round = placementTest('a');
-  const results = await play(round, upTo(1500));
-  // Whoever answers a puzzle in one of them still has it on the board in the other.
-  const twice = results.flatMap((result) => [result, result]);
-  for (let done = 1; done <= 20; done++) {
-    const soFar = twice.slice(0, 2 * done);
-    expect(testSoFar(soFar)).toMatchObject({ done, isOver: done === 20 });
-    const next = await following(round, soFar, fullSupply);
-    expect(next?.puzzle.id).toBe(results[done]?.puzzle.id);
-    expect(next?.place).toBe(done < 20 ? done + 1 : undefined);
+  for (let seed = 0; seed < 20; seed++) {
+    const random = randomNumbers(seed);
+    const round = placementTest(`${seed}`);
+    const results: NewResult[] = [];
+    const next = () => following(round, results, fullSupply);
+    // Each has its own board. An answer in one of them does not change that of the other.
+    const boards = [await next(), await next()];
+    while (boards.some((step) => step)) {
+      const here = random() < 0.5 ? 0 : 1;
+      const step = boards[here];
+      if (!step) continue;
+      results.push(resultOf(round, step.puzzle, random() < 0.6));
+      boards[here] = await next();
+    }
+    expect(testSoFar(results)).toMatchObject({ done: 20, isOver: true });
   }
 });
 

@@ -1,5 +1,5 @@
 import type { NewResult } from '../progress/result';
-import { playedRounds } from './played';
+import { firstAttempts, playedRounds } from './played';
 import { nextInTurn, type Round } from './round';
 
 /** How many puzzles the test has. */
@@ -51,7 +51,7 @@ export interface TestSoFar {
  * is over is enough. As long as none is, it is the one played last.
  */
 export function testSoFar(results: readonly NewResult[]): TestSoFar | undefined {
-  const tests = playedRounds(results.filter(({ kind }) => kind === 'test'));
+  const tests = playedRounds(firstAttempts(results.filter(({ kind }) => kind === 'test')));
   const over = tests.findLast(({ results }) => results.length >= LENGTH);
   const test = over ?? tests.toSorted((a, b) => a.end - b.end).at(-1);
   if (test?.kind !== 'test') return undefined;
