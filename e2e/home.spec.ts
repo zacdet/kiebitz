@@ -79,7 +79,7 @@ test('the board is as large as with a puzzle where the links fit into one line',
 test('the board does not stay small when the window becomes larger again', async ({ page }) => {
   await openHome(page, 4, false);
   /** How large the board is in each of these windows, one after the other */
-  const sizes = async (heights: number[]) => {
+  const boardIn = async (heights: number[]) => {
     const sizes: Record<number, number> = {};
     for (const height of heights) {
       await page.setViewportSize({ width: 1280, height });
@@ -93,8 +93,8 @@ test('the board does not stay small when the window becomes larger again', async
   };
   // Somewhere in between, the links begin to take a second line.
   const heights = [600, 620, 640, 660, 680, 700, 720, 740];
-  const before = await sizes(heights.toReversed());
-  expect(await sizes(heights)).toEqual(before);
+  const before = await boardIn(heights.toReversed());
+  expect(await boardIn(heights)).toEqual(before);
 });
 
 test('the browser finds nothing wrong with a board that changes its size', async ({ page }) => {
