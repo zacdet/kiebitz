@@ -63,10 +63,14 @@ An exercise is a name for one or more themes of the puzzles. “Attack on the qu
 
    Results and addresses contain the key, so it must never change. From now on `pnpm check` fails and says what is missing. Run it again after every step.
 
-2. Give it a name, in `src/i18n/en/practice.ts` as well as in `src/i18n/de/practice.ts`:
+2. Give it a name in `src/i18n/en/practice.ts`, and a German one in `src/i18n/de/practice.ts`:
 
    ```ts
    queensideAttack: 'Attack on the queenside',
+   ```
+
+   ```ts
+   queensideAttack: 'Angriff am Damenflügel',
    ```
 
 3. Give it [an example on the board](#a-new-example-on-the-board).
@@ -77,13 +81,13 @@ An exercise is a name for one or more themes of the puzzles. “Attack on the qu
    queensideAttack: has(/^queensideAttack$/),
    ```
 
-   The number of exercises goes up at the beginning of this file, and in the README.
+   Now `pnpm check` passes, but `pnpm test exercises` does not yet: it wants to know that there is one more. At the beginning of the same file stands how many exercises there are in tactics and how many in all, and the README names that number as well.
 
-Then `pnpm check` passes, and `pnpm test exercises` says whether at least 50 puzzles belong to it. If there are too few, `pnpm puzzles` [chooses more](#puzzles). The rest comes by itself: the list, the rounds, what is next, and that it works without the internet.
+Then `pnpm test exercises` passes, if at least 50 puzzles belong to it. If there are too few, `pnpm puzzles` [chooses more](#puzzles). The rest comes by itself: the list, the rounds, what is next, and that it works without the internet.
 
 ## A new example on the board
 
-Every exercise has one example: a position, a few moves, arrows and very few words. The code calls it a demo. This one belongs to the exercise above and goes into `content/demos/tactics.ts`:
+Every exercise has one example: a position, a few moves, arrows and very few words. The code calls it a demo. `pnpm check` fails as long as an exercise has none. This one belongs to the exercise above and goes into `content/demos/tactics.ts`:
 
 ```ts
 queensideAttack: {
@@ -131,12 +135,12 @@ queensideAttack: {
 
 `src/exercise/demo.ts` explains every part of it. A good example keeps to these rules:
 
-- It begins with what stands out in the position. Then come the move, the reply and what the move has brought. The question at the end helps with every puzzle of the exercise.
+- It has three to eight steps. The first says what stands out in the position. Then come the move, the reply and what the move has brought. The question at the end helps with every puzzle of the exercise.
 - The player has White and moves first.
 - A step has at most 12 words and names no squares. Arrows and circles show what is meant.
 - The position is made up, or it comes from the first moves of a well-known opening or a pattern that is so old that it belongs to everyone. `source` says which. Nothing comes from a book, a course or a video.
 
-`pnpm test demos` checks the moves and the words. Whether a move is a good one, only an engine can tell, for example that of the [analysis board of Lichess](https://lichess.org/analysis). Then have a look: start the app and put `#practice/queensideAttack` at the end of the address. The example comes by itself as long as you have no result in the exercise, and later with the button “Example”.
+`pnpm test demos` counts the steps and the words and plays the moves. It fails, for example, if a move is against the rules or a step has 13 words. Whether a move is a good one, only an engine can tell, such as that of the [analysis board of Lichess](https://lichess.org/analysis). Then have a look: start the app and put `#practice/queensideAttack` at the end of the address. The example comes by itself as long as you have no result in the exercise, and later with the button “Example”.
 
 A better example for an exercise that is already there takes the place of the old one. “Development and initiative” could do with one: two of three puzzles in there are about the initiative, but the example only shows development.
 
@@ -227,6 +231,8 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 `pnpm mac:install ~/Desktop` puts the app into another folder than “Applications”. It is built with Swift 6 from Apple's Command Line Tools, for the kind of processor your Mac has: an app from a Mac with Apple silicon does not run on one with Intel.
 
 Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the file with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
+
+It is meant to stay small: at most 150 MB of memory at rest and 250 MB while somebody plays, and 100 MB more once the first wrong move has started the chess engine. `mac/check/measures.spec.ts` has the exact limits, also for a larger window.
 
 If something goes wrong in the window, Safari shows its console in the menu “Develop”.
 

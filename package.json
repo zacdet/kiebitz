@@ -17,6 +17,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "size": "playwright test -c playwright.size.config.ts",
+    "images": "playwright test -c playwright.images.config.ts",
     "puzzles": "node scripts/puzzles.ts",
     "strategy": "node scripts/strategy.ts",
     "why:cases": "node scripts/run.ts scripts/why-cases.ts",

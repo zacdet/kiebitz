@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import type { Puzzle } from '../src/exercise/puzzle';
 import names from '../src/i18n/en/why';
@@ -16,6 +17,7 @@ test('there are 23 exercises, in the order in which the app lists them', () => {
     'opening',
   ]);
   expect(new Set(exercises.map(({ key }) => key)).size).toBe(23);
+  expect(readFileSync('README.md', 'utf8')).toContain('23 exercises');
 });
 
 type Kind = Pick<Puzzle, 'area' | 'themes'>;
