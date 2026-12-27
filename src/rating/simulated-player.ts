@@ -12,7 +12,7 @@ export function randomNumbers(seed: number): () => number {
 }
 
 /** A random number from the normal distribution. */
-const normal = (random: () => number) =>
+export const normal = (random: () => number) =>
   Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
 
 /**

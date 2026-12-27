@@ -93,6 +93,24 @@ export function assess(results: readonly NewResult[]): Profile {
 }
 
 /**
+ * The rating after every round that had a part in it, in the order in which these were over. The
+ * last one is the rating of today.
+ */
+export function history(results: readonly NewResult[]): Estimate[] {
+  const counting = inAreas(countingOf(results), ...measuredAreas);
+  const ratings: Estimate[] = [];
+  const over = new Set<string>();
+  // Backwards, the first result of a round to come up is its last one.
+  for (let end = counting.length; end > 0; end--) {
+    const { round } = counting[end - 1]!;
+    if (over.has(round)) continue;
+    over.add(round);
+    ratings.push(estimate(counting.slice(Math.max(0, end - LATEST), end)));
+  }
+  return ratings.reverse();
+}
+
+/**
  * The strength in an area for choosing puzzles, which has to be about right from the first one on.
  * That is why it starts from the rating of the player, and that from `start`: what players say
  * about themselves, for example. Strategy has a scale of its own and starts from nothing.
@@ -109,17 +127,23 @@ export function strengthIn(
 }
 
 /** The results that count: the first attempt at every puzzle, if it was given to measure. */
-function countingOf(results: readonly NewResult[]): NewResult[] {
+function countingOf(results: readonly NewResult[]): Measuring[] {
   const seen = new Set<string>();
-  return results.filter((result) => {
+  return results.filter((result): result is Measuring => {
     if (seen.has(result.puzzle.id)) return false;
     seen.add(result.puzzle.id);
     return measures(result);
   });
 }
 
+type Measuring = Extract<NewResult, { kind: 'test' | 'mixed' }>;
+
 /** Only the test and mixed rounds measure. An exercise names the theme, which is half the solution. */
-export const measures = ({ kind }: NewResult) => kind === 'test' || kind === 'mixed';
+export const measures = (result: NewResult): result is Measuring =>
+  result.kind === 'test' || result.kind === 'mixed';
 
 const latest = (results: readonly NewResult[], ...areas: Area[]) =>
-  results.filter(({ puzzle }) => areas.includes(puzzle.area)).slice(-LATEST);
+  inAreas(results, ...areas).slice(-LATEST);
+
+const inAreas = <R extends NewResult>(results: readonly R[], ...areas: Area[]) =>
+  results.filter(({ puzzle }) => areas.includes(puzzle.area));
