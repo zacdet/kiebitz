@@ -62,6 +62,29 @@ test('the page of sources names everyone who made the engine, and leads to its s
   expect(program).toContain(`${net.name}.nnue`);
 });
 
+test('the page of sources names who drew the pieces, with their licence', () => {
+  const components = import.meta.glob<string>('../src/**/*.svelte', {
+    eager: true,
+    query: '?raw',
+    import: 'default',
+  });
+  const styles = Object.values(components)
+    .join()
+    .match(/@lichess-org\/chessground\/.+\.css/g)!;
+  const { resolve } = createRequire(import.meta.url);
+  // The others are about the board.
+  const pieces = styles.filter((name) =>
+    readFileSync(resolve(name), 'utf8').includes('piece.pawn'),
+  );
+  expect(pieces).not.toEqual([]);
+  for (const style of pieces) {
+    const work = works.find(({ name }) => style.endsWith(`.${name.toLowerCase()}.css`));
+    // They come with the board but have a licence of their own, so its text has to be there as well.
+    const described = { by: expect.any(String), license: expect.any(String) };
+    expect(work, style).toMatchObject({ ...described, licenseFile: expect.any(String) });
+  }
+});
+
 /** The package.json of a package, as the file `from` would find it. */
 function findPackage(name: string, from: string): string {
   const folders = createRequire(from).resolve.paths(name)!;
