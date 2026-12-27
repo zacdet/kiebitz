@@ -196,7 +196,7 @@ test('only the first click on an answer counts', async ({ page }) => {
   await page.getByRole('button', { name: 'I play in a club' }).click();
   await storage.evaluate(({ release }) => release());
   await expect(page.getByRole('banner')).toContainText('1 of 20');
-  expect(Math.max(...loaded), 'only easy puzzles').toBeLessThan(1000);
+  expect(loaded, 'the pack with easy puzzles, and no other').toEqual([800]);
 });
 
 /** A test that was taken on another device, up to this puzzle. */
