@@ -20,15 +20,21 @@ function shown(line: Line): string {
 }
 
 test('a mate in at most five moves is shown to its end', () => {
-  const wrong = play('rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2', 'g2g4');
-  const reply = aftermath(wrong, found({ mate: 1 }, 'd8h4'));
-  expect(reply.cost).toBe('mate');
-  expect(shown(reply.line)).toBe('d8h4');
-  expect(reply.line.position).toBe(wrong.position);
+  // A puzzle from Lichess, d7I3P
+  const wrong = play('5r2/Q7/3kq2p/8/1P5P/6P1/P5PK/8 w - - 5 43', 'a7e3');
+  const moves = 'e6e3 b4b5 f8g8 g3g4 g8g4 g2g3 e3g3 h2h1 g3h4';
+  const { cost, line } = aftermath(wrong, found({ mate: 5 }, moves));
+  expect(cost).toBe('mate');
+  expect(shown(line)).toBe(moves);
+  expect(line.position).toBe(wrong.position);
 });
 
 test('a mate that takes longer, or that the moves do not lead to, is not called one', () => {
-  // A puzzle from Lichess, 5607C
+  // Two puzzles from Lichess, hoHoA and 5607C
+  const six = play('7r/1p2bk2/p1p1p3/2P3p1/1P1qB1Q1/P3RP2/5KP1/4r3 w - - 1 37', 'e4c6');
+  const costly = 'd4e3 f2g3 e1e2 c6e8 f7e8 g4h5 h8h5 g3g4 h5h4 g4g3 e3f2';
+  expect(aftermath(six, found({ mate: 6 }, costly)).cost).toBe('material');
+
   const long = play('r3BR2/ppp4p/5Qpk/6q1/3N4/2P1P2b/PP2P2K/R7 b - - 0 23', 'h3f5');
   const moves = 'd4f5 g5f5 f6f5 g6f5 a1g1 a8e8 f8e8 h6h5 e8g8 h5h6 g1h1 f5f4 h2g2';
   const reply = aftermath(long, found({ mate: 7 }, moves));

@@ -53,29 +53,41 @@ const colourOfArrow = (page: Page) =>
   });
 
 test('if the engine takes too long, the solution comes without a reply', async ({ page }) => {
-  const board = await openPuzzle(page, 'fork', 'endgame');
+  const board = await openPuzzle(page, 'fork', 'endgame', 'twoMates');
   const told = await replaceEngine(page);
   const status = page.getByRole('status');
+  const next = page.getByRole('button', { name: 'Next puzzle' });
   await board.shows(beforeKnight);
   await board.drag('f4', 'h5');
   await expect.poll(told).toContain('go nodes 1000000');
-  // It is not there yet, but still may come.
-  await stopAfterWrongMove(page);
-  await page.clock.runFor(3000);
-  await expect(status).toHaveText('Not solved');
-  await page.clock.runFor(2000);
-  await expect(status).toHaveText('Solution: This wins material');
+  await comesAfterFiveSeconds(page, 'Solution: This wins material');
 
-  // Whoever has waited in vain does not have to wait again.
-  await page.clock.resume();
-  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  // Perhaps the engine had to be loaded. So the next time it is worth the wait again.
+  await next.click();
   board.bottom = 'white';
   await board.shows('7k/1R6/5N2/p7/1p2P3/2p2K2/3q4/8');
   await board.drag('b7', 'b8');
+  await comesAfterFiveSeconds(page, 'Solution: Mate');
+
+  // But whoever has waited in vain even then does not have to wait any more.
+  await next.click();
+  await board.shows('7r/1p1k1pb1/pP1P4/P2Pp1p1/4P1q1/4Q3/6Br/R5K1');
+  await board.drag('e3', 'e2');
   await stopAfterWrongMove(page);
   await page.clock.runFor(100);
   await expect(status).toHaveText('Solution: Mate');
 });
+
+/** Until then, the reply may still come. */
+async function comesAfterFiveSeconds(page: Page, solution: string): Promise<void> {
+  const status = page.getByRole('status');
+  await stopAfterWrongMove(page);
+  await page.clock.runFor(3000);
+  await expect(status).toHaveText('Not solved');
+  await page.clock.runFor(2000);
+  await expect(status).toHaveText(solution);
+  await page.clock.resume();
+}
 
 for (const [part, files] of [
   ['the engine', engineFiles],

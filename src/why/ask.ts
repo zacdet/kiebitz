@@ -8,6 +8,9 @@ import { aftermath, type Aftermath } from './aftermath';
  */
 export const PATIENCE = 5000;
 
+/** The first search has to wait for the engine as well, so it does not tell how long others take. */
+let isLoaded = false;
+
 /** Whether the engine needed longer than that, the last time that anybody could tell. */
 let tooSlow = false;
 
@@ -28,7 +31,8 @@ export async function askAbout(
   const asked = performance.now();
   const after = await engine.search(wrong.position, NODES, signal);
   const time = performance.now() - asked;
-  if (time > PATIENCE || !signal.aborted) tooSlow = time > PATIENCE;
+  if (isLoaded && (time > PATIENCE || !signal.aborted)) tooSlow = time > PATIENCE;
+  isLoaded = true;
   if (signal.aborted) return;
   const known = after && aftermath(wrong, after);
   tell(known);

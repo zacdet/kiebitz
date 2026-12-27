@@ -29,12 +29,12 @@ class Searches implements Engine {
 
 const example = (id: string) => (cases as Case[]).find(({ puzzle }) => puzzle.id === id)!;
 
-function ask(example: Case) {
+function ask(example: Case, about = askAbout) {
   const engine = new Searches();
   const wrong = gameUpTo(example);
   const told: (Aftermath | undefined)[] = [];
   const controller = new AbortController();
-  void askAbout(wrong, engine, controller.signal, (known) => told.push(known));
+  void about(wrong, engine, controller.signal, (known) => told.push(known));
   return { searches: engine.all, wrong, told, abort: () => controller.abort() };
 }
 
@@ -97,6 +97,23 @@ test('once nobody wants to know any more, it stops the engine and says nothing',
   expect(searches[1]!.signal!.aborted).toBe(true);
   await searches[1]!.end();
   expect(told).toHaveLength(1);
+});
+
+test('how long the first search takes says nothing, because it has to wait for the engine', async () => {
+  vi.useFakeTimers({ toFake: ['performance'] });
+  onTestFinished(() => void vi.useRealTimers());
+  vi.resetModules();
+  const fresh = await import('./ask');
+  const takesTooLong = async () => {
+    const { searches, abort } = ask(example('KJT33'), fresh.askAbout);
+    vi.advanceTimersByTime(PATIENCE + 1);
+    abort();
+    await searches[0]!.end();
+  };
+  await takesTooLong();
+  expect(fresh.isWorthTheWait()).toBe(true);
+  await takesTooLong();
+  expect(fresh.isWorthTheWait()).toBe(false);
 });
 
 test('waiting for the engine makes sense as long as it was in time the last time', async () => {
