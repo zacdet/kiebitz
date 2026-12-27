@@ -12,6 +12,8 @@ export function ago(time: number, now: Date, language: Language): string {
         : days < 365
           ? ([30, 'month'] as const)
           : ([365, 'year'] as const);
-  const inWords = new Intl.RelativeTimeFormat(language, { numeric: 'auto' });
+  // "Last week" would mean the one before this in the calendar, and not that seven days are over.
+  const numeric = unit === 'day' ? 'auto' : 'always';
+  const inWords = new Intl.RelativeTimeFormat(language, { numeric });
   return inWords.format(-Math.floor(days / length), unit);
 }

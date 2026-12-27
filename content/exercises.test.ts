@@ -1,6 +1,9 @@
 import { expect, test } from 'vitest';
 import type { Puzzle } from '../src/exercise/puzzle';
+import names from '../src/i18n/en/why';
 import { belongsTo, exercises, type ExerciseKey } from '../src/practice/exercises';
+import { exerciseRound } from '../src/practice/rounds';
+import { mainTheme } from '../src/why/themes';
 import { puzzles } from './packs.test-support';
 
 test('there are 23 exercises, in the order in which the app lists them', () => {
@@ -15,13 +18,15 @@ test('there are 23 exercises, in the order in which the app lists them', () => {
   expect(new Set(exercises.map(({ key }) => key)).size).toBe(23);
 });
 
+type Kind = Pick<Puzzle, 'area' | 'themes'>;
+
 const has =
   (theme: RegExp) =>
-  ({ themes }: Puzzle) =>
+  ({ themes }: Kind) =>
     themes.some((name) => theme.test(name));
 
 /** Which puzzles belong to an exercise, from the table in the ticket and not from the app. */
-const wanted: Record<ExerciseKey, (puzzle: Puzzle) => boolean> = {
+const wanted: Record<ExerciseKey, (puzzle: Kind) => boolean> = {
   punish: has(/^(hanging|trapped)Piece$/),
   doubleAttack: has(/^(fork|discoveredAttack|doubleCheck)$/),
   pinAndSkewer: has(/^(pin|skewer)$/),
@@ -66,6 +71,24 @@ test('every theme of an exercise is one that puzzles have', () => {
   const known = new Set(puzzles.flatMap(({ themes }) => themes));
   const themes = exercises.flatMap(({ themes = [] }) => themes);
   expect(themes.filter((theme) => !known.has(theme))).toEqual([]);
+});
+
+/** There is no name for what the player practises, such as that a solution is long. */
+const nameless: ExerciseKey[] = ['matePatterns', 'longLines', 'openingTactics'];
+
+test.each(exercises)('$key names a theme of its own after a puzzle, if it has any', (exercise) => {
+  const { key, area } = exercise;
+  const { practised } = exerciseRound(exercise, 'a round');
+  const isOwn = (theme: string) => wanted[key]({ area, themes: [theme] });
+  const nameable = puzzles
+    .filter(wanted[key])
+    .filter(({ themes }) => themes.some((theme) => theme in names && isOwn(theme)));
+  expect(nameable.length > 0).toBe(!nameless.includes(key));
+  const wrong = nameable.filter(({ themes }) => {
+    const theme = mainTheme(themes, practised)!;
+    return !themes.includes(theme) || !isOwn(theme);
+  });
+  expect(ids(wrong)).toEqual([]);
 });
 
 const ids = (puzzles: readonly Puzzle[]) => puzzles.map(({ id }) => id);

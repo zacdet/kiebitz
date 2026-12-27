@@ -93,7 +93,9 @@ export async function choose(
 
   const seen = new Set([...chosen.values()].map(positionToSolve));
   for (const { count, includes, candidates } of needs) {
-    for (const [step, drawn] of candidates) {
+    // From easy to hard, and not as they came from the database: some positions are in two steps,
+    // and only the first of these gets them.
+    for (const [step, drawn] of [...candidates].sort(([a], [b]) => a - b)) {
       let there = [...chosen.values()].filter(
         (row) => stepOf(row.rating) === step && includes(kindOf(row)),
       ).length;

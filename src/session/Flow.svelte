@@ -111,6 +111,7 @@
       <PuzzleBoard
         puzzle={current.puzzle}
         {about}
+        practised={round.practised}
         notKept={recorder.notKept}
         {last}
         onresult={record}

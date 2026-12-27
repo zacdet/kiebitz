@@ -16,6 +16,7 @@ export function exerciseRound(exercise: Exercise, id: string): Round {
   return {
     occasion: { kind: 'exercise', round: id, exercise: exercise.key },
     length: LENGTH,
+    practised: exercise.themes,
     next(results, supply) {
       const wish = {
         ...suitable(strengthAt(exercise, results), id, solved),

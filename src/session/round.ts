@@ -12,6 +12,11 @@ export interface Round {
   /** How many puzzles it has. */
   length: number;
   /**
+   * The themes that the player practises in it, if any. After a puzzle, the app names one of these
+   * before any other.
+   */
+  practised?: readonly string[];
+  /**
    * The next puzzle, or nothing if none is left. `following` ends the round when it has all its
    * puzzles, so this does not have to. It depends only on the results so far, in the order in which
    * they happened, on the puzzles there are and on the id of the round. So a round that was

@@ -3,9 +3,9 @@ import { isFor, type ExerciseKey } from './exercises';
 
 /** How a player is doing in an exercise. */
 export interface Standing {
-  /** How many of its puzzles the player has tried. */
+  /** How many attempts there were. A puzzle that came twice counts twice. */
   tried: number;
-  /** How many of them were solved. */
+  /** How many of them the player solved. */
   solved: number;
   /** Whether the latest were solved, 20 at most. The last one is at the end. */
   latest: boolean[];

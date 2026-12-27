@@ -65,7 +65,7 @@ function isComplete({ id, device, time, puzzle, solved, duration, ...occasion }:
   return (
     isText(id) &&
     isText(device) &&
-    isNumber(time) &&
+    isTime(time) &&
     isOccasion(occasion) &&
     isRecord(puzzle) &&
     isText(puzzle.id) &&
@@ -87,3 +87,8 @@ function isOccasion({ kind, round, exercise }: Fields): boolean {
 type Fields = Partial<Record<string, unknown>>;
 const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
 const isNumber = (value: unknown): value is number => Number.isFinite(value);
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** What a date can hold, less one day: where the player is, it may be the day before or after. */
+const isTime = (value: unknown) => isNumber(value) && Math.abs(value) <= 8.64e15 - DAY;

@@ -23,7 +23,7 @@ One of the 23 themes a player can practise on purpose. Belongs to exactly one ar
 _Avoid_: Lesson, course
 
 **Standing** (Stand):
-How a player is doing in an exercise: how many puzzles were solved, how many of the latest 20, and when it was practised last.
+How a player is doing in an exercise: how many attempts at its puzzles were successful, how many of the latest 20, and when the last one was. A puzzle that came twice counts twice.
 _Avoid_: Score, level
 
 **Demo** (Vormachen):
