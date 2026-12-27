@@ -85,6 +85,8 @@
 
   dt {
     color: var(--quiet);
+    /* Otherwise the numbers take so much room that even a short word is broken. */
+    hyphens: manual;
   }
 
   dd {

@@ -4,16 +4,23 @@ import type { Result } from '../src/progress/result';
 import { ScreenBoard } from './support/board';
 import { brightness } from './support/colours';
 import { packs } from './support/packs';
-import { progressOf } from './support/profile';
+import { progressAfter, progressOf } from './support/profile';
 import {
   blockStorage,
   countResults,
   fillStorage,
+  keep,
   keepStorageBusy,
   readIn,
 } from './support/progress';
 import { answer, isStrategy, openOutcome, servePuzzles, showsOutcome } from './support/round';
-import { everythingFits, largeLettersFit, nothingOutside, wideLetters } from './support/window';
+import {
+  enlargeLetters,
+  everythingFits,
+  largeLettersFit,
+  nothingOutside,
+  wideLetters,
+} from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -445,6 +452,40 @@ for (const viewport of [
       await largeLettersFit(page);
     });
   });
+}
+
+test('with large letters, the outcome breaks none of its words apart', async ({ page }) => {
+  const strengths = { tactics: 1560, calculation: 1380, endgame: 1540, strategy: 1450 };
+  await keep(page, progressAfter(12, strengths, 281));
+  await openOutcome(page, { round: '11', count: 10 });
+  // German has the longer words.
+  await page.getByRole('button', { name: 'Deutsch' }).click();
+  const names = page.getByRole('term');
+  await expect(names.last()).toHaveText('Strategie (eigene Skala)');
+  for (const letters of [' ', wideLetters]) {
+    await page.addStyleTag({ content: letters });
+    for (const times of [1.5, 2]) {
+      const shrinkAgain = await enlargeLetters(page, times);
+      for (const width of [320, 360, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await names.evaluateAll(brokenWords), `${width} pixels`).toEqual([]);
+      }
+      await shrinkAgain();
+    }
+    await largeLettersFit(page);
+  }
+});
+
+/** The words of these elements that do not stand on one line as a whole. */
+function brokenWords(elements: Element[]): string[] {
+  const range = document.createRange();
+  return elements.flatMap(({ firstChild: text }) =>
+    [...text!.textContent!.matchAll(/\S+/g)].flatMap(({ 0: word, index }) => {
+      range.setStart(text!, index);
+      range.setEnd(text!, index + word.length);
+      return range.getClientRects().length > 1 ? [word] : [];
+    }),
+  );
 }
 
 /** Two results from before: tactics solved, calculation not solved. */
