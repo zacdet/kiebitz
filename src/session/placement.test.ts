@@ -105,8 +105,18 @@ test.each<[string, string, number, NewResult[]]>([
     7,
     [...some(4, theTest), ...some(5, other), ...some(3, theTest)],
   ],
-  ['the one that is over', 'a', 20, [...some(20, theTest), ...some(5, other)]],
-  ['the one that is over', 'a', 20, [...some(5, other), ...some(20, theTest)]],
+  [
+    'the one that is over, though another came later,',
+    'a',
+    20,
+    [...some(20, theTest), ...some(5, other)],
+  ],
+  [
+    'the one that is over, though another came before,',
+    'a',
+    20,
+    [...some(5, other), ...some(20, theTest)],
+  ],
 ])('of several tests, %s counts: %s', (_, id, done, results) => {
   expect(testSoFar(results)).toMatchObject({ done, isOver: done === 20 });
   expect(testSoFar(results)!.round.occasion.round).toBe(id);
