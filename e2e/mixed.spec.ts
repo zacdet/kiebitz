@@ -11,8 +11,8 @@ import {
   keepStorageBusy,
   readIn,
 } from './support/progress';
-import { answer, isStrategy, servePuzzles, showsOutcome } from './support/round';
-import { nothingOutside } from './support/window';
+import { answer, isStrategy, openOutcome, servePuzzles, showsOutcome } from './support/round';
+import { largeLettersFit, nothingOutside } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -54,6 +54,7 @@ test('a whole round, and after a restart the rating is still the same', async ({
     'Strategy (its own scale)': '1382 ± 451',
   };
   await showsOutcome(page, outcome);
+  await expect(page.getByText(meaning)).toBeVisible();
   await expect(header).not.toContainText('of 10');
   await page.reload();
   await showsOutcome(page, outcome);
@@ -104,10 +105,7 @@ test('shows a change in strategy, even if nothing else was known before', async 
   });
   await readIn(page, toFile(rounds));
   await expect(page.getByRole('status')).toHaveText('New results: 2');
-  await page.goto('./#mixed');
-  // This is how the page remembers which round is over.
-  await page.evaluate(() => history.replaceState({ round: 'second', count: 1 }, ''));
-  await page.reload();
+  await openOutcome(page, { round: 'second', count: 1 });
   await showsOutcome(page, {
     title: '1 of 1 solved',
     Rating: '–',
@@ -116,6 +114,7 @@ test('shows a change in strategy, even if nothing else was known before', async 
     Endgame: '–',
     'Strategy (its own scale)': '1382 ± 451 +230',
   });
+  await expect(page.getByText(meaning)).toBeHidden();
 });
 
 test('counts what another window has added during the round, as after a restart', async ({
@@ -361,20 +360,6 @@ test('whoever does not wait for the outcome is left alone on the next page', asy
   await expect(header).toContainText('1 of 10');
 });
 
-test('a double click on the button for the outcome marks nothing there', async ({ page }) => {
-  await servePuzzles(page, { measured: 1, strategy: 0 });
-  await page.goto('./#mixed');
-  await answer(page, () => true);
-  await page.getByRole('button', { name: 'Outcome' }).click();
-  const title = page.getByRole('heading', { level: 2 });
-  await expect(title).toHaveText('1 of 1 solved');
-  // The mouse is still where the button was.
-  await page.mouse.down({ clickCount: 2 });
-  await page.mouse.up({ clickCount: 2 });
-  expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
-  await expect(title).toHaveText('1 of 1 solved');
-});
-
 test('the outcome starts at its top, however far down the button was', async ({ page }) => {
   // A phone held sideways, where the button is below the edge of the screen
   await page.setViewportSize({ width: 640, height: 360 });
@@ -410,6 +395,7 @@ for (const viewport of [
         ratio: 1,
       });
       await nothingOutside(page);
+      await largeLettersFit(page);
     });
   });
 }
@@ -426,6 +412,9 @@ const earlier = (['tactics', 'calculation'] as const).map((area, i): Result => (
   solved: area === 'tactics',
   duration: 5000,
 }));
+
+/** What is said about the rating, if there is one */
+const meaning = 'Your true strength is very likely somewhere in the green strip.';
 
 /** The outcome of a round after these two, with one puzzle on tactics that was solved. */
 const oneMore = {

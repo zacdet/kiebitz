@@ -1,34 +1,30 @@
 <script lang="ts">
   import Piece from '../board/Piece.svelte';
-  import { range, type Estimate } from './rating';
+  import type { Estimate } from './rating';
+  import { placesOn, SQUARE } from './scale';
 
   interface Props {
     estimate: Estimate;
+    /** The rating where it begins, which is the same for everything that is compared on a page. */
+    start: number;
     /** Whether it is a pawn on a rank of the board, and not only a dot on a line. */
     board?: boolean;
   }
 
-  let { estimate, board = false }: Props = $props();
+  let { estimate, start, board = false }: Props = $props();
 
-  /** The ratings where the eight squares begin. */
-  const squares = [600, 800, 1000, 1200, 1400, 1600, 1800, 2000];
-
-  /** Where a rating is, in percent of the width. Whoever is off the scale stands at its end. */
-  const at = (rating: number) => Math.max(0, Math.min(100, ((rating - 600) / 1600) * 100));
-
-  const left = $derived(at(estimate.rating - range(estimate)));
-  const right = $derived(at(estimate.rating + range(estimate)));
+  const { weakest, likely, strongest } = $derived(placesOn(start, estimate));
 </script>
 
 <div class={board ? 'rank' : 'line'}>
   {#if estimate.count > 0}
-    <div class="range" style:left="{left}%" style:right="{100 - right}%"></div>
+    <div class="range" style:left="{weakest}%" style:right="{100 - strongest}%"></div>
   {/if}
   {#if board}
-    {#each squares as rating (rating)}<span>{rating}</span>{/each}
+    {#each { length: 8 }, i}<span>{start + i * SQUARE}</span>{/each}
   {/if}
   {#if estimate.count > 0}
-    <div class="place" style:--at="{at(estimate.rating)}%">
+    <div class="place" style:--at="{likely}%">
       {#if board}<Piece color="white" role="pawn" />{/if}
     </div>
   {/if}
@@ -55,23 +51,19 @@
     background: url('../board/squares.svg') 0 0 / 25% 200%;
   }
 
-  /* The colour of the last move on the board */
   .rank .range {
-    background: rgb(155 199 0 / 41%);
+    background: var(--range);
   }
 
-  /* These look like the coordinates on the board. */
   span {
     position: relative;
     padding-left: 0.3em;
-    font:
-      600 clamp(0.5625rem, 2cqw, 0.8125rem) / 1.4 system-ui,
-      sans-serif;
-    color: #f0d9b5;
+    font: var(--in-square);
+    color: var(--light-square);
   }
 
   span:nth-of-type(odd) {
-    color: #b58863;
+    color: var(--dark-square);
   }
 
   .rank .place {

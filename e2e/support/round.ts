@@ -75,6 +75,14 @@ export async function servePuzzles(
   await page.clock.install();
 }
 
+/** Goes to the outcome of a round that had so many puzzles. Its results have to be there already. */
+export async function openOutcome(page: Page, over: { round: string; count: number }) {
+  await page.goto('./#mixed');
+  // This is how the page remembers which round is over.
+  await page.evaluate((over) => history.replaceState(over, ''), over);
+  await page.reload();
+}
+
 /** Waits until it is the player's turn, and says which puzzle is on the board. */
 export async function currentPuzzle(page: Page): Promise<string> {
   // That is how long the opponent takes for the first move.

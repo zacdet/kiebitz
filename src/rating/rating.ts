@@ -80,6 +80,10 @@ export function estimate(results: readonly NewResult[], start: Known = nothingKn
 /** How far the range reaches on either side of the rating. It holds in 19 of 20 cases. */
 export const range = ({ error }: Estimate) => 1.96 * error;
 
+/** The rating as the player gets to see it: with its range, or a dash if nothing is known. */
+export const textOf = (estimate: Estimate): string =>
+  estimate.count > 0 ? `${Math.round(estimate.rating)} ± ${Math.round(range(estimate))}` : '–';
+
 /** What these results say about the player. They have to be in the order in which they happened. */
 export function assess(results: readonly NewResult[]): Profile {
   const counting = countingOf(results);
@@ -90,6 +94,24 @@ export function assess(results: readonly NewResult[]): Profile {
     endgame: estimate(latest(counting, 'endgame')),
     strategy: estimate(latest(counting, 'strategy')),
   };
+}
+
+/**
+ * The rating after every round that had a part in it, in the order in which these were over. The
+ * last one is the rating of today.
+ */
+export function trailOf(results: readonly NewResult[]): Estimate[] {
+  const counting = inAreas(countingOf(results), ...measuredAreas);
+  const ratings: Estimate[] = [];
+  const over = new Set<string>();
+  // Backwards, the first result of a round to come up is its last one.
+  for (let end = counting.length; end > 0; end--) {
+    const { round } = counting[end - 1]!;
+    if (over.has(round)) continue;
+    over.add(round);
+    ratings.push(estimate(counting.slice(Math.max(0, end - LATEST), end)));
+  }
+  return ratings.reverse();
 }
 
 /**
@@ -109,17 +131,23 @@ export function strengthIn(
 }
 
 /** The results that count: the first attempt at every puzzle, if it was given to measure. */
-function countingOf(results: readonly NewResult[]): NewResult[] {
+function countingOf(results: readonly NewResult[]): Measuring[] {
   const seen = new Set<string>();
-  return results.filter((result) => {
+  return results.filter((result): result is Measuring => {
     if (seen.has(result.puzzle.id)) return false;
     seen.add(result.puzzle.id);
     return measures(result);
   });
 }
 
+type Measuring = Extract<NewResult, { kind: 'test' | 'mixed' }>;
+
 /** Only the test and mixed rounds measure. An exercise names the theme, which is half the solution. */
-export const measures = ({ kind }: NewResult) => kind === 'test' || kind === 'mixed';
+export const measures = (result: NewResult): result is Measuring =>
+  result.kind === 'test' || result.kind === 'mixed';
 
 const latest = (results: readonly NewResult[], ...areas: Area[]) =>
-  results.filter(({ puzzle }) => areas.includes(puzzle.area)).slice(-LATEST);
+  inAreas(results, ...areas).slice(-LATEST);
+
+const inAreas = <R extends NewResult>(results: readonly R[], ...areas: Area[]) =>
+  results.filter(({ puzzle }) => areas.includes(puzzle.area));

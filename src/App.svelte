@@ -6,7 +6,9 @@
   import en from './i18n/en/practice';
   import { language, languages, texts } from './i18n/language.svelte';
   import OfflineReady from './offline/OfflineReady.svelte';
+  import { beginPage, ignoreRest } from './page';
   import PracticePage from './practice/PracticePage.svelte';
+  import ProfilePage from './profile/ProfilePage.svelte';
   import { progress } from './progress';
   import ProgressPage from './progress/ProgressPage.svelte';
   import MixedPage from './session/MixedPage.svelte';
@@ -20,6 +22,7 @@
     '#mixed': MixedPage,
     '#practice': PracticePage,
     '#puzzle': PuzzlePage,
+    '#profile': ProfilePage,
     '#progress': ProgressPage,
     '#sources': Sources,
     '#test': TestPage,
@@ -93,12 +96,15 @@
     // Until it is clear what comes, the page before stays.
     if (!location.hash) await decide();
     address = location.hash;
-    // Every page starts at its top, wherever the last one was.
-    scrollTo(0, 0);
+    beginPage();
   }
 </script>
 
-<svelte:window onhashchange={changePage} />
+<svelte:window
+  onhashchange={changePage}
+  onmousedowncapture={ignoreRest}
+  onclickcapture={ignoreRest}
+/>
 
 <!-- Until it is clear which page comes, nobody can know how wide its header is. So all of it comes at
      once. -->

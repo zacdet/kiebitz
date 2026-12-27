@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Area, NewResult, Occasion } from '../progress/result';
-import { assess, estimate, range, strengthIn } from './rating';
+import { assess, estimate, range, strengthIn, trailOf } from './rating';
 import { randomNumbers, solves } from './simulated-player';
 
 /** Attempts at puzzles with these ratings. A minus says that the puzzle was not solved. */
@@ -163,6 +163,61 @@ test('only the latest 200 results count, in each area as well as altogether', ()
   const { overall: rating, tactics: former } = assess([...latest, ...of('endgame', old)]);
   expect(rating).toEqual(estimate([...latest.slice(50), ...of('endgame', old)]));
   expect(former).toEqual(estimate(latest));
+});
+
+/** Results with these ratings for an occasion. No puzzle comes twice. */
+const given = (occasion: Occasion, name: string, ratings: number[], area: Area = 'tactics') =>
+  attempts(ratings).map(({ puzzle, solved, duration }): NewResult => ({
+    ...occasion,
+    puzzle: { ...puzzle, id: `${name} ${puzzle.id}`, area },
+    solved,
+    duration,
+  }));
+
+test('the trail has the rating after every round that measures', () => {
+  const first = given({ kind: 'test', round: 'a' }, 'a', [1430, -1620, 1500]);
+  const second = given({ kind: 'mixed', round: 'b' }, 'b', [1700, -1900], 'endgame');
+  const third = given({ kind: 'mixed', round: 'c' }, 'c', [-1200, -1300], 'calculation');
+  expect(trailOf([])).toEqual([]);
+  expect(trailOf([...first, ...second, ...third])).toEqual([
+    estimate(first),
+    estimate([...first, ...second]),
+    estimate([...first, ...second, ...third]),
+  ]);
+});
+
+test('nothing else shows up in the trail', () => {
+  const first = given({ kind: 'mixed', round: 'a' }, 'a', [1430, -1620, 1500]);
+  const results = [
+    ...given({ kind: 'mixed', round: 'only strategy' }, 'space', [1350], 'strategy'),
+    ...given({ kind: 'free' }, 'free', [2000, 2100]),
+    ...first,
+    ...given({ kind: 'exercise', round: 'x', exercise: 'fork' }, 'fork', [1800, 1900]),
+    // All of these had been tried before.
+    ...first.map((result): NewResult => ({ ...result, kind: 'mixed', round: 'again' })),
+  ];
+  expect(trailOf(results)).toEqual([estimate(first)]);
+});
+
+test('the trail ends with the rating of today, whatever the rounds are like', () => {
+  const random = randomNumbers(3);
+  const areas = ['tactics', 'calculation', 'endgame', 'strategy'] as const;
+  // Far more than count, and two devices are always in the middle of a round.
+  const results = upTo(700, (i) => i).flatMap((i) => {
+    const kind = i % 90 < 80 ? 'mixed' : 'test';
+    const occasion: Occasion = { kind, round: `${Math.floor(i / 20)} on ${i % 2}` };
+    const rating = Math.round(1300 + 500 * random());
+    return given(occasion, `${i}`, [random() < 0.6 ? rating : -rating], areas[i % 4]);
+  });
+  const roundOf = (result: NewResult) =>
+    'round' in result && result.puzzle.area !== 'strategy' && result.round;
+  const ends = results.flatMap((result, i) => {
+    const round = roundOf(result);
+    return round && !results.slice(i + 1).some((other) => roundOf(other) === round) ? [i + 1] : [];
+  });
+  expect(ends).toHaveLength(70);
+  expect(trailOf(results)).toEqual(ends.map((end) => assess(results.slice(0, end)).overall));
+  expect(trailOf(results).at(-1)).toEqual(assess(results).overall);
 });
 
 /** A player who is good at tactics, and has not tried anything else. */

@@ -16,7 +16,7 @@ import {
   strength,
   upTo,
 } from './play.test-support';
-import { following, mixedRound, suitable, untried } from './round';
+import { following, mixedRound, strategyMisfit, suitable, untried } from './round';
 
 /** Those of the puzzles that measure. */
 const measuring = supplyOf(puzzles.filter(({ area }) => area !== 'strategy'));
@@ -59,6 +59,16 @@ test.each([
     }
   },
 );
+
+// The profile shows 1200 for 1199.6, and may not say then that strategy starts at 1200.
+test.each([
+  [1199.4, 'hard'],
+  [1199.6, undefined],
+  [1800.4, undefined],
+  [1800.6, 'easy'],
+])('strategy starts and ends with the rating that the player gets to see: %d', (rating, misfit) => {
+  expect(strategyMisfit(rating)).toBe(misfit);
+});
 
 const areas = (results: NewResult[]) => results.map(({ puzzle }) => puzzle.area);
 

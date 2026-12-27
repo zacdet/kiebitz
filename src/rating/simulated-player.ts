@@ -12,8 +12,15 @@ export function randomNumbers(seed: number): () => number {
 }
 
 /** A random number from the normal distribution. */
-const normal = (random: () => number) =>
+export const normal = (random: () => number) =>
   Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+
+/**
+ * The rating of a puzzle as the app would choose it for a player of this strength: so easy that 6
+ * out of 10 attempts are successful, and never quite the same.
+ */
+export const suitableRating = (strength: number, random: () => number) =>
+  strength - 70 + 50 * (random() - 0.5);
 
 /**
  * Whether a player of this strength solves a puzzle. Chance decides that, and also how far the

@@ -8,4 +8,5 @@ export default {
   strategy: 'Strategy (its own scale)',
   notKept: 'Not saved',
   again: 'Another round',
+  profile: 'Profile',
 };

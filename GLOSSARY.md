@@ -106,6 +106,10 @@ _Avoid_: Elo, score
 The span around a rating that contains the true strength in 19 of 20 cases.
 _Avoid_: Error, deviation
 
+**Trail** (Verlauf):
+The rating after every round so far, from the first one to today.
+_Avoid_: History, chart
+
 **Tendency** (wahrscheinlich):
 The step before a verdict: an area is probably stronger or weaker, and may still turn out not to be.
 _Avoid_: Hint, preliminary verdict
