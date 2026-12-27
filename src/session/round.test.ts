@@ -6,8 +6,17 @@ import { supplyOf } from '../exercise/supply.test-support';
 import type { Area, NewResult } from '../progress/result';
 import { assess } from '../rating/rating';
 import { randomNumbers, solves } from '../rating/simulated-player';
-import { ids, play, resultOf, share, fullSupply, strength, upTo } from './play.test-support';
-import { following, mixedRound, suitable, untried } from './round';
+import {
+  fullSupply,
+  ids,
+  play,
+  playBefore,
+  resultOf,
+  share,
+  strength,
+  upTo,
+} from './play.test-support';
+import { following, mixedRound, strategyMisfit, suitable, untried } from './round';
 
 /** Those of the puzzles that measure. */
 const measuring = supplyOf(puzzles.filter(({ area }) => area !== 'strategy'));
@@ -51,12 +60,35 @@ test.each([
   },
 );
 
+// The profile shows 1200 for 1199.6, and may not say then that strategy starts at 1200.
+test.each([
+  [1199.4, 'hard'],
+  [1199.6, undefined],
+  [1800.4, undefined],
+  [1800.6, 'easy'],
+])('strategy starts and ends with the rating that the player gets to see: %d', (rating, misfit) => {
+  expect(strategyMisfit(rating)).toBe(misfit);
+});
+
 const areas = (results: NewResult[]) => results.map(({ puzzle }) => puzzle.area);
 
 test('tactics, calculation and endgame take turns, also from one round to the next', async () => {
   const first = await play(mixedRound('first'), upTo(1500));
   const second = await play(mixedRound('second'), upTo(1500), first);
   const turns = areas([...first, ...second]).filter((area) => area !== 'strategy');
+  expect(turns).toEqual(
+    turns.map((_, i) => (['tactics', 'calculation', 'endgame'] as const)[i % 3]),
+  );
+});
+
+test.each([
+  ['the first three puzzles of the round', 3, 'first'],
+  ['the whole round before', 10, 'second'],
+])('they still take turns if the clock was ahead for %s', async (_, ahead, id) => {
+  const last = (await play(mixedRound('first'), upTo(1500))).slice(0, ahead);
+  const turns = areas([...last, ...(await playBefore(last, mixedRound(id)))]).filter(
+    (area) => area !== 'strategy',
+  );
   expect(turns).toEqual(
     turns.map((_, i) => (['tactics', 'calculation', 'endgame'] as const)[i % 3]),
   );

@@ -29,6 +29,11 @@ export class Line {
     return this.moves[this.ply - 1];
   }
 
+  /** The moves that come after the point on the board. */
+  get rest(): readonly NormalMove[] {
+    return this.moves.slice(this.ply);
+  }
+
   /**
    * The line with this move played. The move that comes next anyway is a step forward, any other
    * replaces the rest of the line. A move against the rules changes nothing.
@@ -48,6 +53,14 @@ export class Line {
     );
   }
 
+  /**
+   * The line with these moves played, but with the same point on the board as before. As far as they
+   * come next anyway, nothing changes.
+   */
+  followedBy(moves: readonly NormalMove[]): Line {
+    return moves.reduce<Line>((line, move) => line.play(move), this).at(this.ply);
+  }
+
   first(): Line {
     return this.at(0);
   }
@@ -64,7 +77,8 @@ export class Line {
     return this.at(this.moves.length);
   }
 
-  private at(ply: number): Line {
+  /** The line with the board after so many moves. Nothing changes if there are not that many. */
+  at(ply: number): Line {
     if (ply < 0 || ply > this.moves.length || ply === this.ply) return this;
     return new Line(this.positions, this.moves, ply);
   }

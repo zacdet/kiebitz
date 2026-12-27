@@ -2,20 +2,33 @@ import type { DrawShape } from '@lichess-org/chessground/draw';
 import type { Square } from 'chessops/types';
 import { makeSquare } from 'chessops/util';
 
-/** Something the program shows on the board. */
+/**
+ * Something the program shows on the board. In the whole app, blue arrows belong to the player and
+ * red ones to the opponent, no matter who has White.
+ */
 export type Mark =
-  | { kind: 'arrow'; from: Square; to: Square }
+  /**
+   * What a piece attacks or guards, or where it goes. Set `theirs` for every arrow that starts at
+   * a piece of the opponent: that makes it red.
+   */
+  | { kind: 'arrow'; from: Square; to: Square; theirs?: boolean }
+  /** Where to look. It is blue, whatever stands there: the player is the one to look. */
   | { kind: 'circle'; square: Square }
   /** ✓ and ✗ */
   | { kind: 'right' | 'wrong'; square: Square };
 
 /** Stands out from the green in which players draw unless they hold down another key. */
 const brush = 'blue';
+const theirBrush = 'red';
 
 export function toShape(mark: Mark): DrawShape {
   switch (mark.kind) {
     case 'arrow':
-      return { orig: makeSquare(mark.from), dest: makeSquare(mark.to), brush };
+      return {
+        orig: makeSquare(mark.from),
+        dest: makeSquare(mark.to),
+        brush: mark.theirs ? theirBrush : brush,
+      };
     case 'circle':
       return { orig: makeSquare(mark.square), brush };
     case 'right':

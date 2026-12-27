@@ -26,20 +26,24 @@ _Avoid_: Lesson, course
 How a player is doing in an exercise: how many attempts at its puzzles were successful, how many of the latest 20, and when the last one was. A puzzle that came twice counts twice.
 _Avoid_: Score, level
 
-**Demo** (Vormachen):
-The short example the board plays before an exercise.
+**Demo** (Beispiel):
+The short example the board plays before an exercise, the first time and whenever a player asks for it.
 _Avoid_: Tutorial, lesson
 
 **Placement test** (Test):
 The 20 adaptive puzzles a new player starts with.
 _Avoid_: Onboarding, exam
 
+**Self-assessment** (Selbsteinschätzung):
+What players say about how well they play before the placement test. It decides how hard the first puzzles are and has no other part in the rating.
+_Avoid_: Level, starting rating
+
 **Mixed round** (gemischte Runde):
 Ten puzzles given without naming their theme.
 _Avoid_: Random puzzles, set
 
 **Round** (Runde):
-What a player does in one go: the placement test, a mixed round, an exercise or a repetition of their mistakes.
+What a player does in one go: the placement test, a mixed round, an exercise or a repetition of their mistakes. Only the test goes on where it was after an interruption, even on another day.
 _Avoid_: Session, lesson
 
 **Outcome** (Auswertung):
@@ -56,16 +60,24 @@ _Avoid_: Recommendation, plan
 A move that does not solve the puzzle. It either loses something or only misses something.
 _Avoid_: Error, blunder
 
+**Aftermath** (was folgt):
+What the app shows and says after a wrong move, before it shows the solution: the reply, the continuation and the cost.
+_Avoid_: Consequence, analysis
+
 **Reply** (Antwort):
 The best move against a wrong move.
 _Avoid_: Refutation, punishment
+
+**Continuation** (so kann es weitergehen):
+The moves the board plays after the reply. They are one way it can go on. Only the reply itself is reliable.
+_Avoid_: Variation, refutation
 
 **Cost** (was er kostet):
 What a wrong move leads to after the reply: mate, lost material, a worse position or only a missed chance. Never an amount.
 _Avoid_: Loss, penalty
 
 **Missed chance** (verpasste Chance):
-The cost of a wrong move that leaves the player about as well off as before the opponent's last move.
+The cost of a wrong move that leaves the player about as well off as at the start of the puzzle.
 _Avoid_: Inaccuracy
 
 **Gain** (was sie bringt):
@@ -95,12 +107,16 @@ One of the five parts of the game a player is assessed in: tactics, calculation,
 _Avoid_: Category, skill
 
 **Rating** (Wertung):
-The estimated strength at puzzles. It is not the Elo a player has in games.
+The estimated strength at puzzles. It is not the Elo a player has in games. Below the easiest puzzles, there is no number, only “below 400”.
 _Avoid_: Elo, score
 
 **Range** (Spanne):
 The span around a rating that contains the true strength in 19 of 20 cases.
 _Avoid_: Error, deviation
+
+**Trail** (Verlauf):
+The rating after every round so far, from the first one to today.
+_Avoid_: History, chart
 
 **Tendency** (wahrscheinlich):
 The step before a verdict: an area is probably stronger or weaker, and may still turn out not to be.

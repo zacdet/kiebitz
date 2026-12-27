@@ -1,6 +1,6 @@
 # Freibauer
 
-A chess trainer. So far it plays mixed rounds with you and tells you your rating, lets you practise one theme at a time, and brings back what you have missed. It also gives you puzzles to solve, from easy to hard, shows why their solutions work, counts what you have solved, and has a board to try things out on.
+A chess trainer. So far it finds out in a short test how strong you are, plays mixed rounds with you that keep your rating up to date, and tells you which parts of your game are weaker or stronger than the rest. It lets you practise one theme at a time, and brings back what you have missed. It also gives you puzzles to solve, from easy to hard, shows why their solutions work and what follows a wrong move, counts what you have solved, and has a board to try things out on.
 
 ## Start
 
@@ -23,21 +23,43 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 
 ## Rounds and rating
 
+When you open the app for the first time, it asks how well you play and then gives you the placement test: 20 puzzles from tactics, calculation and endgame in turn, which adapt to you. Your self-assessment only decides how hard the first ones are. Even if it is wrong by 600 points, the range after the test holds in at least 9 of 10 cases and reaches at most 200 points to either side on average. `pnpm test` checks that with thousands of simulated players. You can leave the test at any time and go on later, or skip it and take it later from the page for practice. `src/session/placement.ts` describes it and says when the app offers it.
+
 A mixed round has ten puzzles and does not name their themes beforehand. Eight come from tactics, calculation and endgame in turn, two are on strategy. Below a rating of 1200 and above 1800, too few puzzles on strategy would suit you, so all ten come from the other three. The puzzles are chosen so that you solve about six of ten.
 
-Your rating is the strength that makes your last 200 results the most likely. It comes with a range that holds in 19 of 20 cases. Only the first attempt at a puzzle counts, and only in mixed rounds. Strategy has a scale of its own and does not change the rating.
+Your rating is the strength that makes your last 200 results the most likely. It comes with a range that holds in 19 of 20 cases. The easiest puzzles have a rating of 400, so if yours is lower than that, the app says no more than “below 400”. Only the first attempt at a puzzle counts, and only in the test and in mixed rounds. Strategy has a scale of its own and does not change the rating.
 
-Nothing of this is stored. `src/rating/rating.ts` calculates it from the list of results, and the same list always leads to the same numbers. `src/session/round.ts` says which puzzle comes next. That depends only on the results so far, the puzzles there are and the id of the round. `src/session/Flow.svelte` plays any round that is described this way.
+Nothing of this is stored. `src/rating/rating.ts` calculates it from the list of results, and the same list always leads to the same numbers. `src/session/round.ts` says which puzzle comes next. That depends only on the results so far, the puzzles there are, the id of the round and, in the test, your self-assessment. `src/session/Flow.svelte` plays any round that is described this way.
+
+## Profile
+
+The profile shows your rating, the way it has come so far, and five boxes for every area of the game. The rating stands on a rank of the board, from 600 to 2200. If its range reaches beyond that, the numbers in the squares move along, but never below 0. Three filled boxes are your own average, and each one more or less stands for 100 points. The less is known about an area, the closer it stays to the average.
+
+At first the boxes are pale. When an area seems to differ from the others, the page says that you are probably weaker or stronger there, and only when chance has become an unlikely reason, it calls that a weakness or a strength. If later results no longer support a word, the page goes back a step. Tactics, calculation and endgame are compared with each other, once there are 20 results in each of them. Strategy has a scale of its own, and the opening will need games, so the app never calls these two a weakness or a strength. If strategy is empty because your rating is below 1200 or above 1800, the page says so.
+
+`src/profile/bars.ts` holds the rule. Its limits are set with simulated players, 2,000 for every case, and the tests look at the words after every round until there are 200 results in each area. A player who is equally strong everywhere ever gets a verdict in at most 10 % of all cases. An area that is 200 points behind becomes a weakness in at least 95 %, and one that is 100 points behind in at least 55 %.
 
 ## Practice
 
 There are 23 exercises in five areas. `src/practice/exercises.ts` says which puzzles belong to each. A round has ten of them, and you can stop at any time. They get as hard as suits you at this very exercise. The puzzles on strategy hardly go below 1200 or above 1800, so the list says if they are hard or easy for you. Practice never changes your rating, because the name of an exercise gives half of the solution away.
+
+Before the first puzzle, the board shows what the exercise is about: a position, a few moves, arrows and few words. This demo comes by itself as long as you have no result in the exercise, and also when you ask for it during a puzzle. `content/demos/` has one for each exercise, with its words in every language. `pnpm test` plays their moves and counts their words. Whether a move is a good one, only an engine can tell, so check every new demo with one.
 
 Whatever you miss in a round comes again after three days under “Your mistakes”, until you solve it. That list keeps the latest 50 and begins with the easiest. What you miss outside of rounds does not count, because those puzzles are for everybody and many may be far too hard for you.
 
 ## Why a solution works
 
 After a puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves; only whether a puzzle ends in a clear advantage or in equality comes from its themes. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md). On strategy there is nothing to prove, so there it only ever names the theme. An exercise names one of its own themes before any other, unless that is only the material, as in pawn endgames.
+
+## What a wrong move costs
+
+After a wrong move the board plays the best reply, and the app says what the move costs: it leads to mate, it costs material, your position gets worse, or you have just missed a chance. Then the board goes back and shows the solution. `src/why/aftermath.ts` says when it is which, and how far the board plays on. On strategy there is only the solution, because nobody can say for sure what a quiet move loses.
+
+The reply comes from [Stockfish](https://stockfishchess.org), in the small version of [Stockfish.js](https://github.com/nmrugg/stockfish.js) that runs in every browser. It starts with the first wrong move and stops when you go on. Each search looks at [the same number of positions everywhere](docs/adr/0008-the-engine-counts-positions-not-seconds.md), so the same move gets the same reply on every device. If it takes too long or does not work at all, the solution comes without the reply.
+
+In the app, only `src/engine/` knows Stockfish. `scripts/engine-file.ts` changes one of its files a little and says why. `src/why/cases.json` holds wrong moves with a known cost and what the engine finds there. After a new version of the engine, `pnpm why:cases` asks it again, and `pnpm test` shows whether the costs are still the same.
+
+`pnpm why:measure` shows how often the app is right. It draws wrong moves by chance, asks the engine the way the app does, and has it look again at ten times as many positions wherever the app speaks of mate or material. It takes about 25 minutes for 300 moves.
 
 ## Progress
 
@@ -75,13 +97,13 @@ If something goes wrong in the window, Safari shows its console in the menu “D
 
 ## Checks
 
-| Command          | What it checks                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| `pnpm check`     | types and style (`pnpm format` corrects the style)                                         |
-| `pnpm test`      | rounds, exercises, rating and progress, why solutions work, all puzzles, sources and texts |
-| `pnpm e2e`       | the whole app in Chromium and WebKit                                                       |
-| `pnpm size`      | the start page loads at most 150 kB of JavaScript, packed with gzip                        |
-| `pnpm mac:check` | the Mac app: progress, crashes, connections to the outside, memory (only on a Mac)         |
+| Command          | What it checks                                                                                                                    |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`     | types and style (`pnpm format` corrects the style)                                                                                |
+| `pnpm test`      | rounds, exercises, demos, rating, profile and progress, why solutions work, what wrong moves cost, all puzzles, sources and texts |
+| `pnpm e2e`       | the whole app in Chromium and WebKit                                                                                              |
+| `pnpm size`      | the app starts with at most 150 kB of JavaScript, packed with gzip                                                                |
+| `pnpm mac:check` | the Mac app: progress, crashes, connections to the outside, memory (only on a Mac)                                                |
 
 The last three need browsers, once per machine: `pnpm exec playwright install chromium webkit`.
 

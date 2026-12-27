@@ -5,7 +5,13 @@ export type Area = (typeof areas)[number];
 /** What a puzzle was given for. All results of one round carry the same id for it. */
 export type Occasion =
   | { kind: 'free' }
-  | { kind: 'test' | 'mixed'; round: string }
+  | {
+      kind: 'test';
+      round: string;
+      /** How strong the player claimed to be before it, as a rating. Not there if they did not know. */
+      selfAssessment?: number;
+    }
+  | { kind: 'mixed'; round: string }
   | { kind: 'exercise'; round: string; exercise: string };
 
 /** What there is to say about an attempt that is over, before it is recorded. */
@@ -18,6 +24,15 @@ export interface AttemptMade {
   solved: boolean;
   /** How long the player took, in milliseconds. */
   duration: number;
+  /** What the player played instead of the solution. Results from before it was kept lack it. */
+  wrongMove?: WrongMove;
+}
+
+export interface WrongMove {
+  /** How many moves of the puzzle came before it. */
+  ply: number;
+  /** The way chess programs write it, such as e2e4 or a7a8q. Castling is a move of the king. */
+  move: string;
 }
 
 /**
@@ -61,7 +76,8 @@ export function isRecord(value: unknown): value is Fields {
   return typeof value === 'object' && value !== null;
 }
 
-function isComplete({ id, device, time, puzzle, solved, duration, ...occasion }: Fields): boolean {
+function isComplete(value: Fields): boolean {
+  const { id, device, time, puzzle, solved, duration, wrongMove, ...occasion } = value;
   return (
     isText(id) &&
     isText(device) &&
@@ -74,14 +90,22 @@ function isComplete({ id, device, time, puzzle, solved, duration, ...occasion }:
     areas.some((area) => area === puzzle.area) &&
     typeof solved === 'boolean' &&
     isNumber(duration) &&
-    duration >= 0
+    duration >= 0 &&
+    (wrongMove === undefined || isWrongMove(wrongMove))
   );
 }
 
-function isOccasion({ kind, round, exercise }: Fields): boolean {
+function isWrongMove(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { ply, move } = value;
+  return isNumber(ply) && Number.isInteger(ply) && ply >= 0 && isText(move);
+}
+
+function isOccasion({ kind, round, exercise, selfAssessment }: Fields): boolean {
   if (kind === 'free') return true;
-  if (kind === 'test' || kind === 'mixed') return isText(round);
-  return kind === 'exercise' && isText(round) && isText(exercise);
+  if (!isText(round)) return false;
+  if (kind === 'test') return selfAssessment === undefined || isNumber(selfAssessment);
+  return kind === 'mixed' || (kind === 'exercise' && isText(exercise));
 }
 
 type Fields = Partial<Record<string, unknown>>;

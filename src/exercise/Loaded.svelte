@@ -7,9 +7,9 @@
   import { isOutdated } from '../version';
 
   interface Props {
-    /** Gets the puzzles. If that fails, the player can have it tried again. */
+    /** Gets the puzzles, or what else it takes. If that fails, the player can have it tried again. */
     load: () => Promise<T>;
-    /** What to show with them. Until then, there is an empty board. */
+    /** What to show with that. Until then, there is an empty board. */
     children: Snippet<[T]>;
   }
 

@@ -1,0 +1,297 @@
+import { expect, test, type Page } from '@playwright/test';
+import { toFile } from '../src/progress/file';
+import type { Box } from './support/board';
+import { brightness, contrast, contrastBetween } from './support/colours';
+import { pointsOf, progressAfter } from './support/profile';
+import { blockStorage, keepStorageBusy, readIn } from './support/progress';
+import { answer, servePuzzles } from './support/round';
+import { largeLettersFit, nothingOutside } from './support/window';
+
+// Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
+test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
+
+/** What helps to read the page, once there is something to see */
+const legend = [
+  'Your true strength is very likely somewhere in the green strip.',
+  'Pale: not sure yet',
+  'your average',
+];
+const fromGames = 'will come from your own games';
+
+// Another program has found these numbers, by a search for the most likely strength.
+const start = 'Start: 1622 ± 181';
+const players = [
+  {
+    name: 'who is not sure about anything yet',
+    results: playerAfter(4),
+    rating: '1501 ± 102',
+    areas: {
+      Tactics: ['3 of 5'],
+      Calculation: ['3 of 5'],
+      Endgame: ['3 of 5'],
+      Strategy: ['3 of 5', 'its own scale'],
+      Opening: ['still empty', fromGames],
+    },
+  },
+  {
+    name: 'who is probably weaker in one area',
+    results: playerAfter(12),
+    rating: '1472 ± 68',
+    areas: {
+      Tactics: ['4 of 5'],
+      Calculation: ['2 of 5', 'probably weaker'],
+      Endgame: ['3 of 5'],
+      Strategy: ['3 of 5', 'its own scale'],
+      Opening: ['still empty', fromGames],
+    },
+  },
+  {
+    name: 'who has a clear weakness',
+    results: playerAfter(40),
+    rating: '1486 ± 52',
+    areas: {
+      Tactics: ['4 of 5'],
+      Calculation: ['2 of 5', 'Weakness'],
+      Endgame: ['3 of 5'],
+      Strategy: ['3 of 5', 'its own scale'],
+      Opening: ['still empty', fromGames],
+    },
+  },
+];
+
+for (const { name, results, rating, areas } of players) {
+  test(`shows a player ${name}`, async ({ page }, testInfo) => {
+    await openWith(page, results);
+    await shows(page, rating, areas);
+    for (const text of legend) await expect(page.getByText(text)).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Start' })).toHaveAccessibleName(start);
+    await page.screenshot({ path: testInfo.outputPath('profile.png') });
+  });
+}
+
+// Below 1200 and above 1800, a mixed round has no puzzles on strategy.
+for (const { name, results, rating, strategy } of [
+  {
+    name: 'who is too weak for strategy',
+    results: progressAfter(4, { tactics: 1000, calculation: 1000, endgame: 1000 }, 3),
+    rating: '1011 ± 94',
+    strategy: ['still empty', 'starts at a rating of 1200'],
+  },
+  {
+    name: 'who is too strong for strategy',
+    results: progressAfter(4, { tactics: 2000, calculation: 2000, endgame: 2000 }, 19),
+    rating: '2014 ± 94',
+    strategy: ['still empty', 'only up to a rating of 1800'],
+  },
+  {
+    name: 'who is too strong for strategy by now',
+    results: progressAfter(
+      4,
+      { tactics: 2000, calculation: 2000, endgame: 2000, strategy: 1750 },
+      3,
+    ),
+    rating: '2012 ± 101',
+    strategy: ['2 of 5', 'its own scale'],
+  },
+]) {
+  test(`shows a player ${name}`, async ({ page }) => {
+    await openWith(page, results);
+    await shows(page, rating, {
+      Tactics: ['3 of 5'],
+      Calculation: ['3 of 5'],
+      Endgame: ['3 of 5'],
+      Strategy: strategy,
+      Opening: ['still empty', fromGames],
+    });
+  });
+}
+
+test('shows how to begin as long as there is nothing to see', async ({ page }, testInfo) => {
+  await openWith(page, []);
+  await shows(page, '–', {
+    Tactics: ['still empty'],
+    Calculation: ['still empty'],
+    Endgame: ['still empty'],
+    Strategy: ['still empty', 'its own scale'],
+    Opening: ['still empty', fromGames],
+  });
+  for (const text of legend) await expect(page.getByText(text)).toBeHidden();
+  await expect(page.getByRole('img', { name: 'Start' })).toBeHidden();
+  await page.screenshot({ path: testInfo.outputPath('profile.png') });
+
+  // Whoever has not solved anything yet has left out the test, and that helps the most here.
+  await page.getByRole('link', { name: 'To the test' }).click();
+  const title = page.getByRole('heading', { level: 2 });
+  await expect(title).toHaveText('How well do you play, roughly?');
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.getByRole('link', { name: 'Profile' }).click();
+  await expect(title).toHaveText('Profile');
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the surer something is, the less pale it looks, in the ${colorScheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    const seen: number[] = [];
+    for (const { results } of players) {
+      await openWith(page, results);
+      const { x, y, width, height } = (await bars(page).nth(1).boundingBox())!;
+      const [filled, empty] = [0.1, 0.9].map((part) => ({
+        x: x + part * width,
+        y: y + height / 2,
+      }));
+      seen.push(await contrastBetween(page, filled!, empty!));
+      // The frame of the last box, from the inside to the outside
+      const frame = { x: x + width - 3, y: y + height / 2, width: 6, height: 2 };
+      expect(await contrast(page, frame)).toBeGreaterThan(3);
+      if (seen.length > 1) continue;
+      // In front of the words about it, there is a box that looks the same.
+      const words = (await page.getByText('Pale: not sure yet').boundingBox())!;
+      const sample = { x: words.x + 4, y: words.y + words.height / 2 };
+      expect(await contrastBetween(page, sample, filled!)).toBe(1);
+    }
+    const [unsure, probable, sure] = seen;
+    expect(unsure).toBeGreaterThan(3);
+    expect(probable! / unsure!).toBeGreaterThan(1.5);
+    expect(sure! / probable!).toBeGreaterThan(1.5);
+  });
+}
+
+test('as many boxes look filled as the page says, and three are the average', async ({ page }) => {
+  await openWith(page, playerAfter(40));
+  await expect(bars(page)).toHaveCount(5);
+  const filled: number[] = [];
+  for (const bar of await bars(page).all()) {
+    const { x, y, width, height } = (await bar.boundingBox())!;
+    const places = [0.5, 1.5, 2.5, 3.5, 4.5].map((box) => x + (box * width) / 5);
+    const boxes: number[] = [];
+    for (const x of places) boxes.push(await brightness(page, { x, y: y + height / 2 }));
+    // The last one is empty everywhere.
+    filled.push(boxes.filter((box) => box < boxes[4]! - 0.1).length);
+    if (filled.length > 1) continue;
+    const average = (await page.getByText('your average').boundingBox())!;
+    expect(Math.abs(average.x + average.width / 2 - places[2]!)).toBeLessThan(1);
+  }
+  expect(filled).toEqual([4, 2, 3, 3, 0]);
+});
+
+test('the trail leads from the first rating up to the pawn', async ({ page }) => {
+  await openWith(page, playerAfter(40));
+  const rank = (await page.getByRole('img', { name: 'Start' }).boundingBox())!;
+  const pawn = (await page.locator('piece.pawn').boundingBox())!;
+  const line = await pointsOf(page, 'polyline');
+  const ends = [line.at(0)!, line.at(-1)!];
+  const [first, last] = ends.map(({ x, y }) => ({
+    rating: 600 + (1600 * (x - rank.x)) / rank.width,
+    height: (rank.y + rank.height - y) / rank.height,
+  }));
+  expect(Math.abs(first!.rating - 1622)).toBeLessThan(5);
+  expect(first!.height).toBeCloseTo(0);
+  expect(Math.abs(last!.rating - 1486)).toBeLessThan(5);
+  expect(last!.height).toBeCloseTo(1);
+  expect(Math.abs(ends[1]!.x - (pawn.x + pawn.width / 2))).toBeLessThan(1);
+  expect(Math.abs(pawn.y + pawn.height - rank.y)).toBeLessThan(1);
+});
+
+test('shows the same rating as the outcome, even without a place to keep results', async ({
+  page,
+}) => {
+  await page.addInitScript(blockStorage);
+  await servePuzzles(page, { measured: 2, strategy: 0 });
+  await page.goto('./#mixed');
+  for (const button of ['Next puzzle', 'Outcome']) {
+    await answer(page, () => true);
+    await page.getByRole('button', { name: button }).click();
+  }
+  await expect(page.getByRole('definition').first()).toHaveText('1790 ± 627');
+  await page.getByRole('link', { name: 'Profile' }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Profile');
+  await expect(page.getByRole('definition').first()).toHaveText('1790 ± 627');
+  await expect(page.getByRole('alert')).toHaveText('Not saved');
+});
+
+test('counts what another window has added, and shows the old numbers until then', async ({
+  page,
+  context,
+}) => {
+  await openWith(page, playerAfter(4));
+  const rating = page.getByRole('definition').first();
+  await expect(rating).toHaveText('1501 ± 102');
+  const other = await context.newPage();
+  await other.goto('./#progress');
+  await readIn(other, toFile(playerAfter(12)));
+  await expect(other.getByRole('status')).toHaveText('New results: 80');
+
+  const storage = await page.evaluateHandle(keepStorageBusy);
+  // The player comes back to this window.
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await expect(rating).toHaveText('1501 ± 102');
+  await storage.evaluate(({ release }) => release());
+  await expect(rating).toHaveText('1472 ± 68');
+  await expect(page.getByText('probably weaker')).toBeVisible();
+});
+
+for (const viewport of [
+  { width: 360, height: 640 },
+  { width: 1280, height: 720 },
+]) {
+  test.describe(`on a screen of ${viewport.width} x ${viewport.height} pixels`, () => {
+    test.use({ viewport });
+
+    test('everything fits', async ({ page }) => {
+      await openWith(page, playerAfter(12));
+      // German has the longer words.
+      await page.getByRole('button', { name: 'Deutsch' }).click();
+      await expect(page.getByText('wahrscheinlich schwächer')).toBeVisible();
+      await nothingOutside(page);
+      await largeLettersFit(page);
+    });
+  });
+}
+
+test('with large letters, the average still runs through all the boxes', async ({ page }) => {
+  await openWith(page, playerAfter(12));
+  await expect(bars(page)).toHaveCount(5);
+  await largeLettersFit(page);
+  const places = await bars(page).evaluateAll((all) =>
+    all.map((bar) => bar.getBoundingClientRect().toJSON() as Box),
+  );
+  // They stand one below the other, and the line goes on right below the first two.
+  expect(new Set(places.map(({ x }) => x)).size).toBe(1);
+  for (const { x, y, width, height } of places.slice(0, 2)) {
+    const below = { x: x + width / 2 - 3, y: y + height + 1, width: 6, height: 2 };
+    expect(await contrast(page, below)).toBeGreaterThan(3);
+  }
+});
+
+/** What is kept of a player who is weaker in calculation, after so many mixed rounds. */
+function playerAfter(rounds: number) {
+  const strengths = { tactics: 1560, calculation: 1380, endgame: 1540, strategy: 1450 };
+  return progressAfter(rounds, strengths, 281);
+}
+
+/** Reads a file with these results in and goes on to the profile. */
+async function openWith(page: Page, results: ReturnType<typeof playerAfter>): Promise<void> {
+  await page.goto('./#progress');
+  await readIn(page, toFile(results));
+  const message = results.length > 0 ? 'New results' : 'Nothing new';
+  await expect(page.getByRole('status')).toContainText(message);
+  await page.goto('./#profile');
+}
+
+/** The five boxes of every area */
+const bars = (page: Page) => page.getByRole('img', { name: /of 5|still empty/ });
+
+/** Checks the rating, and for each area how many boxes are filled and what is said about it. */
+async function shows(page: Page, rating: string, areas: Record<string, string[]>): Promise<void> {
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Profile');
+  await expect(page.getByRole('term')).toHaveText(['Rating', ...Object.keys(areas)]);
+  const boxes = Object.values(areas).map(([filled]) => filled!);
+  for (const [i, filled] of boxes.entries()) {
+    await expect(bars(page).nth(i)).toHaveAccessibleName(filled);
+  }
+  // A bar has no text of its own.
+  const said = Object.values(areas).flatMap(([, ...words]) => ['', ...words]);
+  await expect(page.getByRole('definition')).toHaveText([rating, ...said]);
+}

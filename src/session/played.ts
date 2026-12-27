@@ -19,6 +19,22 @@ export const isFrom =
 export const profileWithout = (id: string, results: readonly NewResult[]): Profile =>
   assess(results.filter((result) => !isFrom(id)(result)));
 
+/**
+ * These results, but of every puzzle only the first attempt in a test. There may be a second one if
+ * the test goes on in another window: a puzzle that is done there may still be on the board here.
+ * Every other round belongs to one window alone.
+ */
+export function firstAttempts<R extends NewResult>(results: readonly R[]): R[] {
+  const seen = new Set<string>();
+  return results.filter((result) => {
+    if (result.kind !== 'test') return true;
+    const attempt = `${result.round} ${result.puzzle.id}`;
+    if (seen.has(attempt)) return false;
+    seen.add(attempt);
+    return true;
+  });
+}
+
 /** All rounds, in the order in which they began. The results have to be in order as well. */
 export function playedRounds<R extends NewResult>(results: readonly R[]): PlayedRound<R>[] {
   const rounds = new Map<string, PlayedRound<R>>();
@@ -28,7 +44,11 @@ export function playedRounds<R extends NewResult>(results: readonly R[]): Played
     if (!round) {
       const { kind, round: id } = result;
       const occasion =
-        kind === 'exercise' ? { kind, round: id, exercise: result.exercise } : { kind, round: id };
+        kind === 'test'
+          ? { kind, round: id, selfAssessment: result.selfAssessment }
+          : kind === 'exercise'
+            ? { kind, round: id, exercise: result.exercise }
+            : { kind, round: id };
       round = { ...occasion, results: [], end: 0 };
       rounds.set(id, round);
     }
@@ -48,9 +68,10 @@ export interface Outcome {
 
 /** What the round with this id has changed. Results that came after it make no difference. */
 export function outcomeOf(id: string, results: readonly NewResult[]): Outcome | undefined {
-  const round = playedRounds(results).find(({ round }) => round === id);
+  const attempts = firstAttempts(results);
+  const round = playedRounds(attempts).find(({ round }) => round === id);
   if (!round) return undefined;
-  const all = results.slice(0, round.end);
+  const all = attempts.slice(0, round.end);
   return {
     solved: round.results.filter(({ solved }) => solved).length,
     count: round.results.length,

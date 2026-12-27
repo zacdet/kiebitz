@@ -2,8 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { exercises } from '../src/practice/exercises';
 import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
+import { skipDemo } from './support/demo';
 import { blockStorage, readIn } from './support/progress';
-import { answer, isStrategy, servePuzzles } from './support/round';
+import { answer, isStrategy, play, servePuzzles } from './support/round';
 import { nothingOutside, wideLetters } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -16,10 +17,11 @@ test('whoever picks an exercise and solves three puzzles finds that on the list,
   page,
 }) => {
   await servePuzzles(page);
-  await page.goto('./');
+  await page.goto('./#start');
   await page.getByRole('link', { name: 'Practise' }).click();
   await shows(page, 'Fork and discovered attack');
   await page.getByRole('link', { name: 'Fork and discovered attack' }).click();
+  await skipDemo(page);
   const header = page.getByRole('banner');
   for (const place of [1, 2, 3]) {
     await expect(header).toContainText(`${place} of 10`);
@@ -45,6 +47,7 @@ test('a round has ten puzzles, and what came of it is still there after a restar
   test.slow();
   await servePuzzles(page);
   await page.goto('./#practice/noHint');
+  await skipDemo(page);
   const played: string[] = [];
   for (let place = 1; place <= 10; place++) {
     await expect(page.getByRole('banner')).toContainText(`${place} of 10`);
@@ -120,6 +123,7 @@ test('after a puzzle, an exercise names its own theme, and the repetition the on
 }) => {
   await servePuzzles(page, { measured: 0, strategy: 1 });
   await page.goto('./#practice/kingSafety');
+  await skipDemo(page);
   await expect(page.getByText('Strategy: King safety')).toBeVisible();
   await answer(page, () => false);
   await expect(page.getByText('Theme: King safety')).toBeVisible();
@@ -155,9 +159,11 @@ test('every exercise has an address of its own, and from an unknown one the play
 }) => {
   await servePuzzles(page);
   await page.goto('./#practice/noHint');
+  await skipDemo(page);
   await play(page, [true]);
   await expect(page.getByRole('banner')).toContainText('2 of 10');
   await page.goto('./#practice/doubleAttack');
+  await skipDemo(page);
   await expect(page.getByText('Tactics: Fork and discovered attack')).toBeVisible();
   await expect(page.getByRole('banner')).toContainText('1 of 10');
   await page.goto('./#practice/unknown');
@@ -171,6 +177,7 @@ test('works without a place to keep results, and says so', async ({ page }) => {
   const notSaved = page.getByRole('alert').getByText('Not saved');
   const title = page.getByRole('heading', { level: 2 });
   await page.goto('./#practice/doubleAttack');
+  await skipDemo(page);
   await answer(page, () => true);
   await page.getByRole('link', { name: 'Practise' }).click();
   await shows(page, 'Fork and discovered attack', '1 solved, last tried today', '1 of 1');
@@ -221,6 +228,7 @@ for (const viewport of [
     test('everything fits, and nothing moves when the puzzle is over', async ({ page }) => {
       await servePuzzles(page);
       await page.goto('./#practice/noHint');
+      await skipDemo(page);
       const about = page.getByText('Rechnen: Schwere Stellungen ohne Hinweis');
       await expect(about).toBeInViewport({ ratio: 1 });
       await nothingOutside(page);
@@ -271,14 +279,6 @@ const tooWide = (page: Page): Promise<number> =>
     const { scrollWidth, clientWidth } = document.documentElement;
     return scrollWidth - clientWidth;
   });
-
-/** Solves the next puzzles or fails, and goes on each time. */
-async function play(page: Page, solves: boolean[]): Promise<void> {
-  for (const solved of solves) {
-    await answer(page, () => solved);
-    await page.getByRole('button', { name: /Next puzzle|Outcome/ }).click();
-  }
-}
 
 /** After this time in milliseconds, the player opens the list again. */
 async function later(page: Page, time: number): Promise<void> {

@@ -3,16 +3,21 @@ import { basename } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 
-/** How many bytes of JavaScript the start page may load, packed with gzip. */
+/** How many bytes of JavaScript the first page may load, packed with gzip. */
 const LIMIT = 150_000;
 
-test('the start page stays within its limit of JavaScript', async ({ page }) => {
-  const scripts = await scriptsLoadedBy(page, './');
-  for (const { name, size } of scripts) console.log(`${kilobytes(size)}  ${name}`);
-  console.log(`${kilobytes(sum(scripts))}  of ${LIMIT / 1000} kB`);
-  expect(scripts).not.toEqual([]);
-  expect(sum(scripts)).toBeLessThanOrEqual(LIMIT);
-});
+for (const [name, address] of [
+  ['the start page', './#start'],
+  ['what a new player gets to see first', './'],
+] as const) {
+  test(`${name} stays within its limit of JavaScript`, async ({ page }) => {
+    const scripts = await scriptsLoadedBy(page, address);
+    for (const { name, size } of scripts) console.log(`${kilobytes(size)}  ${name}`);
+    console.log(`${kilobytes(sum(scripts))}  of ${LIMIT / 1000} kB`);
+    expect(scripts).not.toEqual([]);
+    expect(sum(scripts)).toBeLessThanOrEqual(LIMIT);
+  });
+}
 
 test('scripts that are loaded much later count as well', async ({ page }) => {
   const files: Record<string, { contentType: string; body: string }> = {

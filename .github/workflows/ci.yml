@@ -27,12 +27,39 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm test
-      - run: pnpm exec playwright install --with-deps --only-shell chromium webkit
+      # `pnpm size` loads the start page in it.
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
       - run: pnpm size
-      - run: pnpm e2e
+      # A trace, if it failed
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results-size
+          path: test-results
+
+  # This takes the longest, above all where the engine looks at 44 wrong moves. So the browsers are
+  # tested side by side.
+  e2e:
+    strategy:
+      # If something fails in one browser, the other one still goes on.
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps --only-shell ${{ matrix.browser }}
+      - run: pnpm e2e --project=${{ matrix.browser }}
       # Traces of the tests that failed
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: test-results
+          name: test-results-${{ matrix.browser }}
           path: test-results

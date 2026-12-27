@@ -1,11 +1,11 @@
 import { measuredAreas, type Puzzle } from '../exercise/puzzle';
 import type { Supply, Wish } from '../exercise/supply';
 import type { Area, NewResult, Occasion } from '../progress/result';
-import { measures, strengthIn } from '../rating/rating';
+import { measures, strengthIn, type Known } from '../rating/rating';
 import { lot } from './lot';
-import { isFrom, profileWithout } from './played';
+import { firstAttempts, isFrom, profileWithout } from './played';
 
-/** What a player does in one go. */
+/** What a player does in one go. Only the placement test may go on another day. */
 export interface Round {
   /** What its puzzles are given for. It goes into every result and contains the id of the round. */
   occasion: Exclude<Occasion, { kind: 'free' }>;
@@ -19,8 +19,8 @@ export interface Round {
   /**
    * The next puzzle, or nothing if none is left. `following` ends the round when it has all its
    * puzzles, so this does not have to. It depends only on the results so far, in the order in which
-   * they happened, on the puzzles there are and on the id of the round. So a round that was
-   * interrupted goes on with the same puzzle.
+   * they happened, on the puzzles there are and on the occasion, which is in all its results. So a
+   * round that was interrupted goes on with the same puzzle.
    */
   next: (results: readonly NewResult[], supply: Supply) => Promise<Puzzle | undefined>;
 }
@@ -40,14 +40,23 @@ export async function following(
   results: readonly NewResult[],
   supply: Supply,
 ): Promise<Step | undefined> {
-  const place = results.filter(isFrom(round.occasion.round)).length + 1;
-  const puzzle = place <= round.length ? await round.next(results, supply) : undefined;
+  const attempts = firstAttempts(results);
+  const place = attempts.filter(isFrom(round.occasion.round)).length + 1;
+  const puzzle = place <= round.length ? await round.next(attempts, supply) : undefined;
   if (!puzzle && place === 1) throw new Error('There are no puzzles for this round');
   return puzzle && { puzzle, place };
 }
 
 /** Only from this rating up to that one, there are enough puzzles on strategy that suit a player. */
 export const strategyRatings = { from: 1200, to: 1800 };
+
+/** How the puzzles on strategy miss a player with this rating as it is shown, if they do. */
+export function strategyMisfit(rating: number): 'hard' | 'easy' | undefined {
+  const shown = Math.round(rating);
+  if (shown < strategyRatings.from) return 'hard';
+  if (shown > strategyRatings.to) return 'easy';
+  return undefined;
+}
 
 /** How many of the ten puzzles in a mixed round are on strategy. */
 const STRATEGY = 2;
@@ -64,30 +73,52 @@ export function mixedRound(id: string): Round {
     occasion: { kind: 'mixed', round: id },
     length: places.length,
     async next(results, supply) {
-      const pick = (area: Area, fits: Wish['fits']) =>
-        supply.closest({
-          ...suitable(strengthIn(area, results).rating, id),
-          areas: { [area]: 0 },
-          fits,
-        });
-
       if (drawn.includes(results.filter(isFrom(id)).length)) {
         // The rating before the round decides. Otherwise its make-up could change halfway.
-        const { rating } = profileWithout(id, results).overall;
-        if (rating >= strategyRatings.from && rating <= strategyRatings.to) {
-          const puzzle = await pick('strategy', untried(results));
+        if (!strategyMisfit(profileWithout(id, results).overall.rating)) {
+          const puzzle = await closestIn('strategy', id, results, supply, untried(results));
           if (puzzle) return puzzle;
         }
       }
-      return newFirst(id, results, async (isNew) => {
-        for (const area of longestAgo(measuredAreas, results)) {
-          const puzzle = await pick(area, isNew);
-          if (puzzle) return puzzle;
-        }
-        return undefined;
-      });
+      return nextInTurn(id, results, supply);
     },
   };
+}
+
+/**
+ * The next puzzle that measures, for the round with this id: from tactics, calculation and endgame
+ * in turn. An area that has none left leaves its turn to the others. `start` is what is known about
+ * the player besides the results.
+ */
+export function nextInTurn(
+  id: string,
+  results: readonly NewResult[],
+  supply: Supply,
+  start?: Known,
+): Promise<Puzzle | undefined> {
+  return newFirst(id, results, async (isNew) => {
+    for (const area of inTurn(id, results)) {
+      const puzzle = await closestIn(area, id, results, supply, isNew, start);
+      if (puzzle) return puzzle;
+    }
+    return undefined;
+  });
+}
+
+/** Out of the puzzles of this area that fit, the one that suits the player best. */
+function closestIn(
+  area: Area,
+  id: string,
+  results: readonly NewResult[],
+  supply: Supply,
+  fits: Wish['fits'],
+  start?: Known,
+): Promise<Puzzle | undefined> {
+  return supply.closest({
+    ...suitable(strengthIn(area, results, start).rating, id),
+    areas: { [area]: 0 },
+    fits,
+  });
 }
 
 /** Whether a puzzle is not among these results yet, whatever it was given for. */
@@ -108,11 +139,21 @@ export async function newFirst(
   return (await look(untried(results))) ?? look(untried(results.filter(isFrom(id))));
 }
 
-/** These areas, first the one whose turn was the longest time ago. Practice is no turn. */
-function longestAgo<A extends Area>(areas: readonly A[], results: readonly NewResult[]): A[] {
+/**
+ * The areas that measure, first the one with the fewest puzzles in the round with this id. Between
+ * equal ones, the other rounds decide: first the one whose turn was the longest time ago there.
+ * Practice is no turn. Inside the round only the numbers count, because the order may be wrong:
+ * results from a clock that was ahead stay the last ones, whatever comes after them.
+ */
+function inTurn(id: string, results: readonly NewResult[]) {
+  const isOwn = isFrom(id);
+  const count = (area: Area) =>
+    results.filter((result) => result.puzzle.area === area && isOwn(result)).length;
   const latest = (area: Area) =>
-    results.findLastIndex((result) => result.puzzle.area === area && measures(result));
-  return areas.toSorted((a, b) => latest(a) - latest(b));
+    results.findLastIndex(
+      (result) => result.puzzle.area === area && measures(result) && !isOwn(result),
+    );
+  return measuredAreas.toSorted((a, b) => count(a) - count(b) || latest(a) - latest(b));
 }
 
 /**

@@ -34,6 +34,19 @@ export async function play(
   return all.slice(results.length);
 }
 
+/**
+ * Plays a round to its end while these results stay the last ones, whatever comes. That is how it
+ * goes if the clock was ahead for them, because the app sorts all results by their time.
+ */
+export async function playBefore(last: readonly NewResult[], round: Round): Promise<NewResult[]> {
+  const own: NewResult[] = [];
+  let step: Step | undefined;
+  while ((step = await following(round, [...own, ...last], fullSupply))) {
+    own.push(resultOf(round, step.puzzle, upTo(1500)(step.puzzle)));
+  }
+  return own;
+}
+
 /** A player who solves every puzzle up to this rating, and none above. */
 export const upTo =
   (rating: number) =>

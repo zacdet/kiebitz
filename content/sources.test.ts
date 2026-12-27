@@ -2,10 +2,13 @@ import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
+import { file as engineFile } from '../scripts/engine-file';
 import { sources } from '../src/sources/sources';
 import { packs } from './packs.test-support';
 
-const works = sources.flatMap(({ groups }) => groups.flatMap(({ works }) => works));
+const works = sources
+  .flatMap(({ groups }) => groups.flatMap(({ works }) => works))
+  .filter((work) => 'name' in work);
 
 const readJson = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 
@@ -34,11 +37,29 @@ test('the page of sources names every package in the app, who made it and its li
     // Some packages name their maker only in the licence.
     const texts = readdirSync(dirname(file)).filter((name) => /^licen[cs]e/i.test(name));
     const makers = [
-      author,
+      author?.name ?? author,
       ...texts.map((name) => readFileSync(join(dirname(file), name), 'utf8')),
     ];
-    expect(makers.join(), name).toContain(work!.by);
+    expect(makers.join(), name).toContain(work!.by!.split(', ')[0]);
   }
+});
+
+test('the page of sources names everyone who made the engine, and leads to its source code', () => {
+  const { version, author, contributors } = readJson(
+    findPackage('stockfish', join(import.meta.dirname, '../package.json')),
+  );
+  const [header] = readFileSync(engineFile, 'utf8').split('*/') as [string];
+  const [, others] = header.match(/Based on Stockfish \(c\) (.+) and other contributors/)!;
+  const makers = [author, ...contributors].map(({ name }) => name);
+  const engine = works.find(({ name }) => name === 'stockfish')!;
+  expect(engine.by).toBe([...makers, others].join(', '));
+  expect(engine.url).toBe(`https://github.com/nmrugg/stockfish.js/tree/v${version}`);
+
+  const net = works.find(({ name }) => name.startsWith('nn-'))!;
+  const [, maker, address] = header.match(/Nets by (.+)\n \* (.+)/)!;
+  expect(net).toMatchObject({ by: maker, url: address });
+  const program = readFileSync(engineFile.replace(/js$/, 'wasm'), 'latin1');
+  expect(program).toContain(`${net.name}.nnue`);
 });
 
 /** The package.json of a package, as the file `from` would find it. */

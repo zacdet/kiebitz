@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
+import { puzzles } from '../../content/packs.test-support';
 import type { Area, NewResult, Occasion } from '../progress/result';
-import { assess, estimate, range, strengthIn } from './rating';
+import { assess, estimate, LOWEST, range, strengthIn, trailOf } from './rating';
 import { randomNumbers, solves } from './simulated-player';
 
 /** Attempts at puzzles with these ratings. A minus says that the puzzle was not solved. */
@@ -165,6 +166,61 @@ test('only the latest 200 results count, in each area as well as altogether', ()
   expect(former).toEqual(estimate(latest));
 });
 
+/** Results with these ratings for an occasion. No puzzle comes twice. */
+const given = (occasion: Occasion, name: string, ratings: number[], area: Area = 'tactics') =>
+  attempts(ratings).map(({ puzzle, solved, duration }): NewResult => ({
+    ...occasion,
+    puzzle: { ...puzzle, id: `${name} ${puzzle.id}`, area },
+    solved,
+    duration,
+  }));
+
+test('the trail has the rating after every round that measures', () => {
+  const first = given({ kind: 'test', round: 'a' }, 'a', [1430, -1620, 1500]);
+  const second = given({ kind: 'mixed', round: 'b' }, 'b', [1700, -1900], 'endgame');
+  const third = given({ kind: 'mixed', round: 'c' }, 'c', [-1200, -1300], 'calculation');
+  expect(trailOf([])).toEqual([]);
+  expect(trailOf([...first, ...second, ...third])).toEqual([
+    estimate(first),
+    estimate([...first, ...second]),
+    estimate([...first, ...second, ...third]),
+  ]);
+});
+
+test('nothing else shows up in the trail', () => {
+  const first = given({ kind: 'mixed', round: 'a' }, 'a', [1430, -1620, 1500]);
+  const results = [
+    ...given({ kind: 'mixed', round: 'only strategy' }, 'space', [1350], 'strategy'),
+    ...given({ kind: 'free' }, 'free', [2000, 2100]),
+    ...first,
+    ...given({ kind: 'exercise', round: 'x', exercise: 'fork' }, 'fork', [1800, 1900]),
+    // All of these had been tried before.
+    ...first.map((result): NewResult => ({ ...result, kind: 'mixed', round: 'again' })),
+  ];
+  expect(trailOf(results)).toEqual([estimate(first)]);
+});
+
+test('the trail ends with the rating of today, whatever the rounds are like', () => {
+  const random = randomNumbers(3);
+  const areas = ['tactics', 'calculation', 'endgame', 'strategy'] as const;
+  // Far more than count, and two devices are always in the middle of a round.
+  const results = upTo(700, (i) => i).flatMap((i) => {
+    const kind = i % 90 < 80 ? 'mixed' : 'test';
+    const occasion: Occasion = { kind, round: `${Math.floor(i / 20)} on ${i % 2}` };
+    const rating = Math.round(1300 + 500 * random());
+    return given(occasion, `${i}`, [random() < 0.6 ? rating : -rating], areas[i % 4]);
+  });
+  const roundOf = (result: NewResult) =>
+    'round' in result && result.puzzle.area !== 'strategy' && result.round;
+  const ends = results.flatMap((result, i) => {
+    const round = roundOf(result);
+    return round && !results.slice(i + 1).some((other) => roundOf(other) === round) ? [i + 1] : [];
+  });
+  expect(ends).toHaveLength(70);
+  expect(trailOf(results)).toEqual(ends.map((end) => assess(results.slice(0, end)).overall));
+  expect(trailOf(results).at(-1)).toEqual(assess(results).overall);
+});
+
 /** A player who is good at tactics, and has not tried anything else. */
 const tactics = attempts([1900, 1950, 2000, 2050, -2100, 1950, 2000, -2050, 1900, 2000]);
 const { overall } = assess(tactics);
@@ -207,6 +263,11 @@ test('free practice changes nothing about which puzzles are chosen', () => {
     duration,
   }));
   expect(strengthIn('tactics', [...free, ...tactics])).toEqual(strengthIn('tactics', tactics));
+});
+
+test('the lowest rating that is shown as a number is about that of the easiest puzzle', () => {
+  const easiest = Math.min(...puzzles.map(({ rating }) => rating));
+  expect(Math.abs(easiest - LOWEST)).toBeLessThan(10);
 });
 
 test('the range contains the true strength in 19 of 20 cases', () => {

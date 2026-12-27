@@ -1,0 +1,199 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { demos } from '../content/demos';
+import { skipDemo } from './support/demo';
+import { blockStorage } from './support/progress';
+import { answer, servePuzzles } from './support/round';
+
+// The first click of a double click may lead to another page. The second one is not meant for it.
+
+// This is not about how the board looks, and WebKit takes much longer to draw a large one.
+test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1, locale: 'de-DE' });
+
+test('on the way to an exercise and back, a double click goes only one step', async ({ page }) => {
+  await servePuzzles(page);
+  await page.goto('./#start');
+  await page.getByRole('link', { name: 'Üben' }).click();
+  const exercise = page.getByRole('link', { name: 'Doppelangriff und Abzug' });
+  await expect(exercise).toBeVisible();
+  // The mouse is still where the link was.
+  await clickAgain(page);
+  await exercise.hover();
+  await clickAgain(page);
+  await page.getByText('Üben ändert deine Wertung nicht.').hover();
+  await clickAgain(page);
+  // A new click does something.
+  await exercise.click();
+
+  // The link at the top now leads to the exercises, and from there to the start.
+  const up = page.getByRole('banner').getByRole('link');
+  await expect(up).toHaveText('Üben');
+  await up.click();
+  await expect(up).toHaveText('Freibauer');
+  await clickAgain(page);
+  await up.click();
+  await expect(page.getByRole('link', { name: 'Gemischte Runde' })).toBeVisible();
+});
+
+test('a double click does nothing on the outcome of an exercise, nor in the round after it', async ({
+  page,
+}) => {
+  await servePuzzles(page, { measured: 1, strategy: 0 });
+  await page.goto('./#practice/doubleAttack');
+  await skipDemo(page);
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Auswertung' }).click();
+  const title = page.getByRole('heading', { level: 2 });
+  await expect(title).toHaveText('1 von 1 gelöst');
+  await clickAgain(page);
+  const all = page.getByRole('link', { name: 'Alle Übungen' });
+  await all.hover();
+  await clickAgain(page);
+
+  await page.getByRole('button', { name: 'Noch eine Runde' }).click();
+  const flip = page.getByRole('button', { name: 'Brett drehen' });
+  await flip.hover();
+  await clickAgain(page);
+  // White is still at the bottom, or this would play something else.
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Auswertung' }).click();
+  await all.click();
+  await expect(title).toHaveText('Üben');
+});
+
+test('a double click on any link of the start page goes only one step', async ({ page }) => {
+  await servePuzzles(page);
+  await page.goto('./#start');
+  const links = page.getByRole('navigation').getByRole('link');
+  const back = page.getByRole('banner').getByRole('link', { name: 'Freibauer' });
+  const count = await links.count();
+  expect(count).toBeGreaterThan(1);
+  for (let i = 0; i < count; i++) {
+    await links.nth(i).click();
+    await back.hover();
+    await clickAgain(page);
+    await back.click();
+  }
+});
+
+test('in the test, a double click does nothing on the first puzzle, nor on the outcome', async ({
+  page,
+}) => {
+  // The test is over when no puzzle is left, so its first one is also its last one.
+  await servePuzzles(page, { measured: 1, strategy: 0 });
+  await page.goto('./#test');
+  await page.getByRole('button', { name: 'Ich kenne die Regeln' }).click();
+  const skip = page.getByRole('link', { name: 'Test überspringen' });
+  await expect(page.getByRole('banner')).toContainText('1 von 20');
+  await clickAgain(page);
+  await skip.hover();
+  await clickAgain(page);
+
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Auswertung' }).click();
+  const title = page.getByRole('heading', { level: 2 });
+  await expect(title).toHaveText('1 von 1 gelöst');
+  await clickAgain(page);
+  const profile = page.getByRole('link', { name: 'Profil' });
+  await profile.hover();
+  await clickAgain(page);
+  await profile.click();
+  await expect(title).toHaveText('Profil');
+});
+
+test('whoever uses the keyboard gets from page to page as well', async ({ page }) => {
+  await servePuzzles(page);
+  await page.goto('./#start');
+  for (const name of ['Üben', 'Doppelangriff und Abzug', 'Üben', 'Freibauer']) {
+    await page.getByRole('link', { name }).press('Enter');
+  }
+  await expect(page.getByRole('link', { name: 'Gemischte Runde' })).toBeVisible();
+});
+
+// The buttons stand next to the text on a wide screen, and below it on a narrow one.
+for (const { width, height } of [
+  { width: 1280, height: 720 },
+  { width: 360, height: 640 },
+]) {
+  test.describe(`on a screen of ${width} x ${height} pixels`, () => {
+    test.use({ viewport: { width, height } });
+
+    test('a double click does nothing on the puzzle after a demo, nor on the demo', async ({
+      page,
+    }) => {
+      await servePuzzles(page);
+      await page.goto('./#practice/doubleAttack');
+      const status = page.getByRole('status');
+      // The puzzle has it as well, and stays behind the demo.
+      const name = page.getByText('Taktik: Doppelangriff und Abzug').filter({ visible: true });
+      const example = page.getByRole('button', { name: 'Beispiel' });
+      const skip = page.getByRole('button', { name: 'Überspringen' });
+      const showsOnly = async (text: string, ...places: Locator[]) => {
+        await expect(status).toHaveText(text);
+        // The mouse is still where the button was.
+        await clickAgain(page);
+        for (const place of places) {
+          await place.hover();
+          await clickAgain(page);
+        }
+        await expect(status).toHaveText(text);
+      };
+
+      await skip.click();
+      await showsOnly('Finde den besten Zug für Weiß', status, name, example);
+      await example.click();
+      await showsOnly(demos.doubleAttack.steps[0]!.text.de, status, name, skip);
+      await page.clock.runFor('01:00');
+      await page.getByRole('button', { name: 'Du bist dran' }).click();
+      await showsOnly('Finde den besten Zug für Weiß', status, name, example);
+    });
+  });
+}
+
+// What is where the button was depends on the window: a number, the link, or nothing at all.
+for (const { width, height, keeps } of [
+  { width: 1280, height: 500, keeps: true },
+  { width: 1280, height: 500, keeps: false },
+  { width: 360, height: 640, keeps: true },
+  { width: 360, height: 640, keeps: false },
+]) {
+  const screen = `${width} x ${height} pixels${keeps ? '' : ', without a place to keep results'}`;
+  test.describe(`on a screen of ${screen}`, () => {
+    test.use({ viewport: { width, height } });
+
+    test('a double click on the button for the outcome of a mixed round does nothing there', async ({
+      page,
+    }) => {
+      if (!keeps) await page.addInitScript(blockStorage);
+      await servePuzzles(page);
+      await page.goto('./#mixed');
+      // Only a whole round is sure to have a puzzle on strategy, and so a number in every row.
+      for (let place = 1; place <= 10; place++) {
+        await answer(page, () => true);
+        await page.getByRole('button', { name: /^(Nächste Aufgabe|Auswertung)$/ }).click();
+      }
+      const title = page.getByRole('heading', { level: 2 });
+      await expect(title).toHaveText('10 von 10 gelöst');
+      await clickAgain(page);
+      const number = page.getByRole('definition').filter({ hasText: '±' }).last();
+      await number.hover({ position: onFirstDigit });
+      await clickAgain(page);
+      const link = page.getByRole('link', { name: 'Profil' });
+      await link.hover();
+      await clickAgain(page);
+      await link.click();
+      await expect(title).toHaveText('Profil');
+    });
+  });
+}
+
+/** Where a number begins, inside of its box */
+const onFirstDigit = { x: 5, y: 10 };
+
+/** The second click of a double click, wherever the mouse is. It neither marks nor opens anything. */
+async function clickAgain(page: Page) {
+  const look = () => page.evaluate(() => [location.hash, getSelection()!.toString()]);
+  const before = await look();
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  expect(await look()).toEqual(before);
+}
