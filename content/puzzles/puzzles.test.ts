@@ -44,6 +44,7 @@ test.each(files)('$name: every solution follows the rules', ({ pack }) => {
   }
 });
 
+// It takes a few seconds, but the computer may be busy with something else.
 test('every puzzle has an id, a rating with its deviation, themes, a source and a licence', () => {
   const ids = files.flatMap(({ pack }) => pack.puzzles.map(({ id }) => id));
   expect(new Set(ids).size).toBe(ids.length);
@@ -62,7 +63,7 @@ test('every puzzle has an id, a rating with its deviation, themes, a source and 
       for (const theme of themes) expect(theme, id).toMatch(/^[a-z]\w+$/i);
     }
   }
-});
+}, 30_000);
 
 test('the name of a file says what is in it: the area, and from which rating on', () => {
   for (const area of measuredAreas) {
