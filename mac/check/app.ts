@@ -191,6 +191,12 @@ export class App {
     await this.clickAt((await find())!);
   }
 
+  /** Goes from any other page to the profile, as the player does. The numbers are there. */
+  async toProfile(): Promise<void> {
+    await this.click('Freibauer');
+    await this.click('Profile');
+  }
+
   /** Solves the puzzle on the board, whichever it is. */
   async solvePuzzle(): Promise<void> {
     const { puzzle, player } = await this.puzzleOnBoard();

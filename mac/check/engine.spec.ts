@@ -5,7 +5,7 @@ import { playUpTo, repeatKnown } from './known-moves';
 test('wrong moves get their reply, even after a break of 90 seconds', async ({ mac }) => {
   // Most of it is waiting.
   test.slow();
-  const app = await mac.openStartPage();
+  const app = await mac.start();
   const [before, after] = await repeatKnown(mac, app);
   const first = await playUpTo(app, before!);
   await first.playIt();

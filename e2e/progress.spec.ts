@@ -12,7 +12,7 @@ test('what was solved is still there after a restart, and can be saved and read 
   page,
 }) => {
   await solve(page);
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await toProfile(page);
   await shows(page, { today: 1, total: 1 });
   await page.reload();
   await shows(page, { today: 1, total: 1 });
@@ -96,7 +96,7 @@ test('two windows keep what is solved in both of them', async ({ page, context }
   const other = await context.newPage();
   await Promise.all([solve(page), solve(other)]);
   for (const window of [page, other]) {
-    await window.getByRole('link', { name: 'Freibauer' }).click();
+    await toProfile(window);
     await shows(window, { today: 2, total: 2 });
   }
 });
@@ -105,7 +105,7 @@ test('whoever returns to a window finds what was solved in the other one', async
   page,
   context,
 }) => {
-  await page.goto('./#start');
+  await page.goto('./#profile');
   await shows(page, { today: 0, total: 0 });
   await solve(await context.newPage());
   await page.evaluate(() => dispatchEvent(new Event('focus')));
@@ -114,7 +114,7 @@ test('whoever returns to a window finds what was solved in the other one', async
 
 test('on a page that stays open, a new day begins by itself', async ({ page }) => {
   await solve(page);
-  await page.goto('./#start');
+  await page.goto('./#profile');
   await shows(page, { today: 1, total: 1 });
   await page.clock.fastForward('24:00:00');
   await shows(page, { today: 0, total: 1 });
@@ -160,8 +160,8 @@ test('a file is read in even if the player has left the page meanwhile', async (
   const errors = uncaughtErrors(page);
   await page.goto('./#progress');
   const pick = await openDialog(page);
-  await page.getByRole('link', { name: 'Freibauer' }).click();
-  await expect(page.getByRole('link', { name: 'Sources' })).toBeVisible();
+  await toProfile(page);
+  await shows(page, { today: 0, total: 0 });
   await pick(firstFile);
   await expect(async () => {
     // A dialog that closes gives the window its focus back.
@@ -192,16 +192,17 @@ test('what could not be kept is kept with the next result, and the warning stays
   const warning = page.getByRole('alert');
   await expect(warning).toHaveText('Not saved');
 
-  // A look at the start page does not change that.
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  // A look at the profile does not change that.
+  await toProfile(page);
   await shows(page, { today: '–', total: '–' });
+  await page.getByRole('link', { name: 'Freibauer' }).click();
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await expect(warning).toHaveText('Not saved');
 
   await page.evaluate((open) => void (IDBFactory.prototype.open = open), open);
   await solveOn(page, board);
   await expect(warning).toBeHidden();
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await toProfile(page);
   await shows(page, { today: 2, total: 2 });
 });
 
@@ -236,7 +237,7 @@ test('whoever has left before a result turns out not to be kept sees it on comin
 
 test('numbers that can no longer be read are not shown any more', async ({ page }) => {
   await solve(page);
-  await page.goto('./#start');
+  await page.goto('./#profile');
   await shows(page, { today: 1, total: 1 });
   await page.evaluate(blockStorage);
   await page.evaluate(() => dispatchEvent(new Event('focus')));
@@ -295,6 +296,12 @@ function uncaughtErrors(page: Page): Error[] {
   const errors: Error[] = [];
   page.on('pageerror', (error) => errors.push(error));
   return errors;
+}
+
+/** Goes from any other page to the profile, as the player does. The numbers are there. */
+async function toProfile(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.getByRole('link', { name: 'Profile' }).click();
 }
 
 /** Checks the numbers on the page. */

@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import german from '../../src/i18n/de/placement';
+import home from '../../src/i18n/en/home';
 import offline from '../../src/i18n/en/offline';
 import english from '../../src/i18n/en/placement';
 import reminder from '../../src/i18n/en/reminder';
@@ -122,8 +123,8 @@ test('the app says nothing that is only true in a browser', async ({ mac }) => {
   await app.click('Solve a puzzle');
   await app.solvePuzzle();
   await app.click('Freibauer');
-  await app.shows('In total: 1');
-  // In a browser, this would be there after a moment.
+  // By now, the page has had a look at the progress. In a browser, these would come soon after.
+  await app.shows(home.test);
   await wait(1_000);
   const text = await app.evaluate(() => document.body.innerText);
   for (const saying of [...Object.values(reminder), ...Object.values(offline)]) {

@@ -8,6 +8,10 @@ export default {
   goOnWith: 'Go on with puzzle',
   goOn: 'Go on',
 
+  mixed: 'Mixed round',
+  allKinds: 'Ten puzzles of all kinds. They count for your rating.',
+  play: 'Play',
+
   mistakes: 'Your mistakes',
   comesAgain: 'What you miss in a round comes again after three days.',
   due: 'Due',
@@ -52,7 +56,6 @@ export default {
   solved: 'solved',
   last: 'last tried',
   of: 'of',
-  again: 'Another round',
   all: 'All exercises',
   notKept: 'Not saved',
 };

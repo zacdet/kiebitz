@@ -24,7 +24,8 @@ test('every pack of puzzles arrives in the window', async ({ mac }) => {
   // For a puzzle that it does not know, the app looks through all packs of its area.
   const file = join(mac.home, 'missed.json');
   writeFileSync(file, toFile(missed('tactics', 'calculation', 'endgame', 'strategy')));
-  const app = await mac.openStartPage();
+  const app = await mac.start();
+  await app.toProfile();
   await app.click('In total: 0');
   await app.pickNext(file);
   await app.click('Read in a file');

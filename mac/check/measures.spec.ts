@@ -53,7 +53,8 @@ test('the app needs little and connects to nobody', async ({ mac }) => {
   const onStartPage = memory(app, 'now');
   console.log(`    Memory on the start page: ${onStartPage.text}`);
 
-  await app.click('Mixed round');
+  await app.click('Practise');
+  await app.click('Play');
   await playRound(app, () => app.solvePuzzle());
   console.log('    After a whole round:');
   const withoutEngine = await needsSoFar(app);

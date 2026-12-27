@@ -8,13 +8,16 @@ import { readIn, save } from '../../e2e/support/progress';
 import { expect, shipped, test } from './app';
 
 test('what was solved is still there after a restart', async ({ mac }) => {
-  const before = await mac.openStartPage();
+  const before = await mac.start();
+  await before.toProfile();
   await before.shows('Solved today: 0');
+  await before.click('Freibauer');
   await before.click('Solve a puzzle');
   await before.solvePuzzle();
   await before.quit();
 
-  const after = await mac.openStartPage();
+  const after = await mac.start();
+  await after.toProfile();
   await after.shows('Solved today: 1');
   await after.shows('In total: 1');
 });
@@ -24,7 +27,7 @@ test('if the app is open twice, both count together', async ({ mac }) => {
   for (const app of [first, second]) {
     await app.click('Solve a puzzle');
     await app.solvePuzzle();
-    await app.click('Freibauer');
+    await app.toProfile();
   }
   await second.shows('In total: 2');
   await first.click('In total: ');
@@ -55,11 +58,13 @@ test('a file moves progress from the browser to the Mac app and back', async ({ 
   await page.getByRole('button', { name: 'Next puzzle' }).click();
   await solveOwnPuzzle(page);
   await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.getByRole('link', { name: 'Profile' }).click();
   await page.getByRole('link', { name: 'In total: 2' }).click();
   const file = join(mac.home, 'from the browser.json');
   writeFileSync(file, (await save(page)).content);
 
-  const app = await mac.openStartPage();
+  const app = await mac.start();
+  await app.toProfile();
   await app.click('In total: 0');
   await app.shows('Your progress is kept in a file on this Mac.');
   await app.pickNext(file);
@@ -74,7 +79,7 @@ test('a file moves progress from the browser to the Mac app and back', async ({ 
   await app.click('Freibauer');
   await app.click('Solve a puzzle');
   await app.solvePuzzle();
-  await app.click('Freibauer');
+  await app.toProfile();
   await app.click('In total: 3');
   const back = join(mac.home, 'from the Mac.json');
   await app.pickNext(back);
@@ -90,7 +95,8 @@ test('a file moves progress from the browser to the Mac app and back', async ({ 
 });
 
 test('whoever closes a dialog again changes nothing', async ({ mac }) => {
-  const app = await mac.openStartPage();
+  const app = await mac.start();
+  await app.toProfile();
   await app.click('In total: 0');
   await app.click('Save as a file');
   await app.click('Read in a file');
@@ -119,7 +125,9 @@ for (const end of ['quit', 'close'] as const) {
     });
     await before.solvePuzzle();
     await before.quit(end);
-    await (await mac.openStartPage()).shows('In total: 1');
+    const after = await mac.start();
+    await after.toProfile();
+    await after.shows('In total: 1');
   });
 }
 

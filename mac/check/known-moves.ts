@@ -15,7 +15,7 @@ import type { App, Mac } from './app';
  */
 const knownMoves = ['W5U35', 'MW8M6'].map((id) => cases.find(({ puzzle }) => puzzle.id === id)!);
 
-/** From the start page to a round with these puzzles, as ones that the player missed long ago. */
+/** Begins a round with these puzzles, as ones that the player missed long ago. */
 export async function repeatKnown(mac: Mac, app: App): Promise<Case[]> {
   const missed = knownMoves.map(({ puzzle: { id, rating, deviation, themes } }) => ({
     version: 1,
@@ -31,6 +31,7 @@ export async function repeatKnown(mac: Mac, app: App): Promise<Case[]> {
   }));
   const file = join(mac.home, 'missed.json');
   writeFileSync(file, toFile(missed));
+  await app.toProfile();
   await app.click('In total: ');
   await app.pickNext(file);
   await app.click('Read in a file');

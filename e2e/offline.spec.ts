@@ -8,6 +8,7 @@ import { exercises } from '../src/practice/exercises';
 import { cases, showsWhatFollows } from './support/cases';
 import { skipDemo } from './support/demo';
 import { engineFiles } from './support/engine';
+import { missedAgain, missedAt, openHome, suggests } from './support/home';
 import { solveOwnPuzzle } from './support/own-puzzles';
 import { inOrder, packs, replacePacks } from './support/packs';
 import { fillStorage } from './support/progress';
@@ -105,6 +106,7 @@ test('once it says so, the app works without the internet', async ({ page, websi
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await solveOwnPuzzle(page);
   await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.getByRole('link', { name: 'Profile' }).click();
   const solved = page.getByText('Solved today: 1');
   await expect(solved).toBeVisible();
   await page.reload();
@@ -149,10 +151,11 @@ test('without the internet, every exercise and every other way to get puzzles st
   await page.reload();
 
   const status = page.getByRole('status');
-  for (const link of ['Mixed round', 'Solve a puzzle']) {
-    await page.getByRole('link', { name: link }).click();
+  for (const address of ['#mixed', '#puzzle']) {
+    await page.goto(`./${address}`);
     await expect(status).toHaveText(begun);
     await page.getByRole('link', { name: 'Freibauer' }).click();
+    await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
   }
   for (const { area, key } of exercises) {
     await page.goto(`./#practice/${key}`);
@@ -191,6 +194,20 @@ for (const internet of ['with', 'without']) {
     expect([...website.asked].filter((path) => engineFiles.test(`/${path}`))).toEqual([]);
   });
 }
+
+test('without the internet, mistakes that are due are still what is next', async ({
+  page,
+  website,
+}) => {
+  website.cacheControl = 'no-store';
+  await page.goto('./#start');
+  await expect(ready(page)).toBeVisible();
+  await website.stop();
+  await openHome(page, missedAt(Date.now() - 4 * 24 * 60 * 60 * 1000));
+  await (await suggests(page, ...missedAgain)).click();
+  await expect(page.getByRole('banner')).toContainText('1 of 6');
+  await expect(page.getByRole('status')).toHaveText(begun);
+});
 
 test('whoever starts at once gets a puzzle, however long it takes to save the app', async ({
   page,
@@ -421,7 +438,10 @@ test('if the browser cannot get at what it has saved, the website still comes fr
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await solveOwnPuzzle(page);
   await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.getByRole('link', { name: 'Profile' }).click();
   await expect(page.getByText('Solved today: 1')).toBeVisible();
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
   await expect(ready(page)).toBeHidden();
 });
 
@@ -487,7 +507,9 @@ test('a new version comes with the next visit and leaves a puzzle alone that has
   await solveOwnPuzzle(page);
   await page.reload();
   await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.getByRole('link', { name: 'Profile' }).click();
   await expect(page.getByText('Solved today: 1')).toBeVisible();
+  await page.getByRole('link', { name: 'Freibauer' }).click();
   await page.getByRole('link', { name: 'Sources' }).click();
   await expect(version(page)).toContainText('next');
 });
@@ -637,6 +659,7 @@ test.describe('in a browser that saves nothing', () => {
     await retry(page);
     await newPage;
     await page.getByRole('link', { name: 'Freibauer' }).click();
+    await page.getByRole('link', { name: 'Profile' }).click();
     await expect(page.getByText('In total: 1')).toBeVisible();
   });
 

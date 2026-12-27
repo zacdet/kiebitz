@@ -2,7 +2,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { measuredAreas } from '../src/exercise/puzzle';
 import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
+import { skipDemo } from './support/demo';
 import { replaceEngine } from './support/engine';
+import { goodStart, suggests } from './support/home';
 import { packs } from './support/packs';
 import { blockStorage, countResults, keepStorageBusy, readIn } from './support/progress';
 import { stopAfterWrongMove } from './support/puzzle';
@@ -60,8 +62,10 @@ test('a new player says how well they play, takes the whole test and gets a rati
   await page.reload();
   await showsOutcome(page, outcome);
 
-  await page.getByRole('button', { name: 'Another round' }).click();
-  await expect(header).toContainText('1 of 10');
+  // There is only one test. It is followed by practice, and never by another round of the same.
+  await expect(page.getByRole('button', { name: 'Another round' })).toBeHidden();
+  await page.getByRole('link', { name: 'Continue' }).click();
+  await suggests(page, 'Calculation: Long lines', 'Calculation may be your weakest area.');
 });
 
 /** From easy to hard, so that the next one depends on everything the player has done or said. */
@@ -82,10 +86,14 @@ test('a test that is interrupted goes on with the same puzzle, and asks nothing 
   await page.reload();
   await expect(header).toContainText('6 of 20');
   expect(await currentPuzzle(page)).toBe(sixth);
-  // Whoever leaves the test comes back to it as well.
+  // Whoever leaves the test finds the rest of it on the start page.
   await page.getByRole('link', { name: 'Freibauer' }).click();
-  await expect(page.getByRole('link', { name: 'Mixed round' })).toBeVisible();
-  await page.goBack();
+  const rest = await suggests(
+    page,
+    'Go on with the test',
+    '15 more puzzles, and you know where you stand.',
+  );
+  await rest.click();
   await expect(header).toContainText('6 of 20');
   expect(await answer(page, () => true)).toBe(sixth);
   await page.getByRole('button', { name: 'Next puzzle' }).click();
@@ -123,16 +131,18 @@ test('whoever skips the test gets a mixed round, and is not asked again after it
   const header = page.getByRole('banner');
   await expect(header).toContainText('1 of 10');
   // Nothing has been solved yet, so there is nothing instead of the test.
-  await page.goBack();
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await suggests(page, 'Begin the test', '20 puzzles show you where you stand.');
+  await page.goto('./');
   await expect(question(page)).toBeVisible();
 
   await page.getByRole('link', { name: 'Skip the test' }).click();
   await answer(page, () => true);
   await expect.poll(() => page.evaluate(countResults)).toBe(1);
   await page.goBack();
-  await expect(page.getByRole('link', { name: 'Mixed round' })).toBeVisible();
+  await suggests(page, ...goodStart);
   await page.reload();
-  await expect(page.getByRole('link', { name: 'Mixed round' })).toBeVisible();
+  await suggests(page, ...goodStart);
   await expect(question(page)).toBeHidden();
 });
 
@@ -242,7 +252,7 @@ test('whoever leaves after the last puzzle has still finished the test', async (
   // In a new window, the app starts as on any other day.
   const later = await context.newPage();
   await later.goto('./');
-  await expect(later.getByRole('link', { name: 'Mixed round' })).toBeVisible();
+  await expect(later.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('20 of 20 solved');
 });
@@ -285,7 +295,7 @@ test('without a place to keep results, the test goes on until the app starts aga
   await play(page, [true, false]);
   await expect(page.getByRole('alert')).toHaveText('Not saved');
   await page.getByRole('link', { name: 'Freibauer' }).click();
-  await expect(page.getByRole('link', { name: 'Mixed round' })).toBeVisible();
+  await suggests(page, 'Go on with the test', '18 more puzzles, and you know where you stand.');
   await page.goBack();
   await expect(page.getByRole('banner')).toContainText('3 of 20');
   await page.reload();
@@ -296,7 +306,7 @@ test('nobody sees the wrong page while the results are still being read', async 
   page,
   context,
 }) => {
-  const mixedRound = (window: Page) => window.getByRole('link', { name: 'Mixed round' });
+  const exercise = (window: Page) => window.getByRole('link', { name: 'Endgame: Pawns' });
   /** Opens the app and checks that nothing is there until this comes. */
   const opensWith = async (first: (window: Page) => Locator): Promise<Page> => {
     const storage = await page.evaluateHandle(keepStorageBusy);
@@ -311,10 +321,11 @@ test('nobody sees the wrong page while the results are still being read', async 
   await opensWith(question);
   await readIn(page, begun(20));
   await expect(page.getByRole('status')).toHaveText('New results: 20');
-  const window = await opensWith(mixedRound);
+  const window = await opensWith(exercise);
 
   // On the way back, the page before stays until then.
-  await mixedRound(window).click();
+  await exercise(window).click();
+  await skipDemo(window);
   const header = window.getByRole('banner');
   await expect(header).toContainText('1 of 10');
   const storage = await page.evaluateHandle(keepStorageBusy);
@@ -322,7 +333,7 @@ test('nobody sees the wrong page while the results are still being read', async 
   await window.evaluate(() => new Promise(requestAnimationFrame));
   await expect(header).toContainText('1 of 10');
   await storage.evaluate(({ release }) => release());
-  await expect(mixedRound(window)).toBeVisible();
+  await expect(exercise(window)).toBeVisible();
 });
 
 test('with letters twice as large, the board is still no wider than the page', async ({ page }) => {

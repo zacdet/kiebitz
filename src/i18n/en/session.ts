@@ -7,6 +7,7 @@ export default {
   endgame: 'Endgame',
   strategy: 'Strategy (its own scale)',
   notKept: 'Not saved',
+  onward: 'Continue',
   again: 'Another round',
   profile: 'Profile',
 };

@@ -76,6 +76,9 @@ export type ExerciseKey = (typeof list)[number]['key'];
 /** In the order in which the app lists them. */
 export const exercises: readonly (Exercise & { key: ExerciseKey })[] = list;
 
+/** Whether there are exercises in an area that goes by this name. */
+export const hasExercises = (name: string): boolean => exercises.some(({ area }) => area === name);
+
 /** Whether a puzzle can be given in an exercise. It may belong to several of them, or to none. */
 export function belongsTo({ themes }: Exercise, puzzle: Pick<Puzzle, 'area' | 'themes'>): boolean {
   if (!themes) return puzzle.area !== 'strategy';
