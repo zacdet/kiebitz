@@ -1,6 +1,6 @@
 # Freibauer
 
-A chess trainer. So far it plays mixed rounds with you and tells you your rating. It also gives you puzzles to solve, from easy to hard, shows why their solutions work, counts what you have solved, and has a board to try things out on.
+A chess trainer. So far it plays mixed rounds with you and tells you your rating, lets you practise one theme at a time, and brings back what you have missed. It also gives you puzzles to solve, from easy to hard, shows why their solutions work, counts what you have solved, and has a board to try things out on.
 
 ## Start
 
@@ -15,7 +15,9 @@ This opens the app in your browser. `BROWSER=none pnpm dev` only starts the serv
 
 ## Puzzles
 
-Most come from the [puzzle database of Lichess](https://database.lichess.org/#puzzles), which is in the public domain (CC0). `pnpm puzzles` chooses them and writes them to `content/puzzles/lichess.json`. For that it needs the whole database, 311 MB, which it downloads to `~/.cache/freibauer/` unless it is there already. The same database always gives the same choice.
+Most come from the [puzzle database of Lichess](https://database.lichess.org/#puzzles), which is in the public domain (CC0). `pnpm puzzles` chooses about 30,000 of them and writes them to `content/puzzles/`. For that it needs the whole database, 311 MB, which it downloads to `~/.cache/freibauer/` unless it is there already. The same database always gives the same choice.
+
+They lie in [small packs by area and rating](docs/adr/0007-puzzles-come-in-small-packs-and-stay.md), and the app fetches only those in which the next puzzle may be. Progress names puzzles by their ids, so a puzzle that was in the app once stays there. `shipped.txt` lists them all, and `pnpm test` fails if one is missing.
 
 The puzzles on strategy come from [a collection by neilgd](https://github.com/neilgd/chess-position-analysis-results) (MIT). Strong players have chosen them, named their themes and graded them in four steps. `pnpm strategy` downloads the collection and writes `content/strategy/strategy.json`.
 
@@ -27,9 +29,15 @@ Your rating is the strength that makes your last 200 results the most likely. It
 
 Nothing of this is stored. `src/rating/rating.ts` calculates it from the list of results, and the same list always leads to the same numbers. `src/session/round.ts` says which puzzle comes next. That depends only on the results so far, the puzzles there are and the id of the round. `src/session/Flow.svelte` plays any round that is described this way.
 
+## Practice
+
+There are 23 exercises in five areas. `src/practice/exercises.ts` says which puzzles belong to each. A round has ten of them, and you can stop at any time. They get as hard as suits you at this very exercise. The puzzles on strategy hardly go below 1200 or above 1800, so the list says if they are hard or easy for you. Practice never changes your rating, because the name of an exercise gives half of the solution away.
+
+Whatever you miss in a round comes again after three days under “Your mistakes”, until you solve it. That list keeps the latest 50 and begins with the easiest. What you miss outside of rounds does not count, because those puzzles are for everybody and many may be far too hard for you.
+
 ## Why a solution works
 
-After a puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves alone. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md). On strategy there is nothing to prove, so there it only ever names the theme.
+After a puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves; only whether a puzzle ends in a clear advantage or in equality comes from its themes. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md). On strategy there is nothing to prove, so there it only ever names the theme. An exercise names one of its own themes before any other, unless that is only the material, as in pawn endgames.
 
 ## Progress
 
@@ -39,11 +47,11 @@ What you solve stays in your browser, in a database called `freibauer`. The page
 
 ## Checks
 
-| Command      | What it checks                                                                  |
-| ------------ | ------------------------------------------------------------------------------- |
-| `pnpm check` | types and style (`pnpm format` corrects the style)                              |
-| `pnpm test`  | rounds, rating and progress, why solutions work, all puzzles, sources and texts |
-| `pnpm e2e`   | the whole app in Chromium and WebKit                                            |
-| `pnpm size`  | the start page loads at most 150 kB of JavaScript, packed with gzip             |
+| Command      | What it checks                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------ |
+| `pnpm check` | types and style (`pnpm format` corrects the style)                                         |
+| `pnpm test`  | rounds, exercises, rating and progress, why solutions work, all puzzles, sources and texts |
+| `pnpm e2e`   | the whole app in Chromium and WebKit                                                       |
+| `pnpm size`  | the start page loads at most 150 kB of JavaScript, packed with gzip                        |
 
 The last two need browsers, once per machine: `pnpm exec playwright install chromium webkit`.

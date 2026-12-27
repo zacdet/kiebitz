@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
-import type { Pack } from '../../src/exercise/puzzle';
+import { areaByThemes } from '../../src/exercise/puzzle';
 import { ScreenBoard } from './board';
+import { servePacks } from './packs';
 
 /** Puzzles from Lichess, so that the tests know what to play. */
 const known = {
@@ -48,13 +49,11 @@ export async function openPuzzle(
 ): Promise<ScreenBoard> {
   const puzzles = names.map((name, i) => ({
     ...known[name],
+    area: areaByThemes(known[name].themes.split(' ')),
     // From easy to hard is the order in which the app shows them.
     rating: 700 + 200 * i,
   }));
-  const source = { name: 'Test', url: 'https://example.org', license: 'CC0-1.0', sha256: '' };
-  await page.route('**/lichess-*.json', (route) =>
-    route.fulfill({ json: { source, puzzles } satisfies Pack }),
-  );
+  await servePacks(page, () => puzzles);
   await page.clock.install();
   await page.goto('./#puzzle');
   const board = new ScreenBoard(page);

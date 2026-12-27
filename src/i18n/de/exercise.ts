@@ -8,6 +8,7 @@ export default {
   newQueen: 'Der Bauer wird zur Dame',
   material: 'Das gewinnt Material',
   advantage: 'Klarer Vorteil',
+  equality: 'Ausgleich',
   next: 'Nächste Aufgabe',
   outcome: 'Auswertung',
   notLoaded: 'Die Aufgaben lassen sich nicht laden',

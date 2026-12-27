@@ -6,9 +6,10 @@ import { parseUci } from 'chessops/util';
 import type { Pack } from '../src/exercise/puzzle';
 import { openBoard } from './support/board';
 import { contrast } from './support/colours';
+import { packs } from './support/packs';
 import { blockStorage } from './support/progress';
 import { openPuzzle } from './support/puzzle';
-import { nothingOutside } from './support/window';
+import { nothingOutside, wideLetters } from './support/window';
 
 /** The fork, move by move. The opponent has already made the first move. */
 const fork = [
@@ -136,11 +137,11 @@ test('a drawing on the solution stays, and the solution waits', async ({ page })
 });
 
 test('puzzles that did not arrive can be fetched again', async ({ page }) => {
-  await page.route('**/lichess-*.json', (route) => route.abort());
+  await page.route(packs, (route) => route.abort());
   await page.goto('./#puzzle');
   await expect(page.getByRole('alert')).toHaveText('The puzzles could not be loaded');
 
-  await page.unroute('**/lichess-*.json');
+  await page.unroute(packs);
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('status')).toHaveText(/^Find the best move/);
   await expect(page.getByRole('alert')).toBeHidden();
@@ -172,14 +173,36 @@ test('a double click on that button marks nothing in the next puzzle', async ({ 
   expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
 });
 
+test('the start page can be used before any puzzle is there, and does not ask for one', async ({
+  page,
+}) => {
+  let requests = 0;
+  // None of them ever arrives.
+  await page.route(packs, () => void requests++);
+  const board = await openBoard(page);
+  await board.play('e2e4');
+  await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
+  await page.waitForLoadState('networkidle');
+  expect(requests).toBe(0);
+  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await expect(page.getByRole('link', { name: 'Freibauer' })).toBeVisible();
+  await expect.poll(() => requests).toBeGreaterThan(0);
+});
+
 test('the start page leads to the puzzles that come with the app', async ({ page }) => {
-  // Without chance they come as they are listed.
+  // Without chance the first one is that with the rating closest to 750.
   await page.addInitScript(() => (Math.random = () => 0));
+  let requests = 0;
+  page.on('request', (request) => packs.test(request.url()) && requests++);
   const board = await openBoard(page);
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
 
-  const pack: Pack = JSON.parse(readFileSync('content/puzzles/lichess.json', 'utf8'));
-  const { fen, moves } = pack.puzzles[0]!;
+  const near = ['calculation-0000', 'endgame-0700', 'tactics-0700'].flatMap((name) => {
+    const pack: Pack = JSON.parse(readFileSync(`content/puzzles/${name}.json`, 'utf8'));
+    return pack.puzzles;
+  });
+  const distance = ({ rating }: { rating: number }) => Math.abs(rating - 750);
+  const { fen, moves } = near.sort((a, b) => distance(a) - distance(b))[0]!;
   const position = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
   board.bottom = position.turn === 'white' ? 'black' : 'white';
   for (const [i, move] of moves.split(' ').entries()) {
@@ -188,6 +211,8 @@ test('the start page leads to the puzzles that come with the app', async ({ page
     await board.shows(makeBoardFen(position.board));
   }
   await expect(page.getByRole('status')).toHaveText('Solved');
+  // One pack of every area is enough to find it.
+  expect(requests).toBe(3);
 });
 
 for (const viewport of [
@@ -200,7 +225,10 @@ for (const viewport of [
 
     test('everything fits, and nothing moves when the puzzle is over', async ({ page }) => {
       await page.goto('./');
-      const links = ['Gemischte Runde', 'Aufgabe lösen', 'Heute gelöst', 'Quellen'];
+      const links = ['Gemischte Runde', 'Üben', 'Aufgabe lösen', 'Heute gelöst', 'Quellen'];
+      await fits(page, [...links, 'Brett drehen']);
+      // Then the links need more rows.
+      await page.addStyleTag({ content: wideLetters });
       await fits(page, [...links, 'Brett drehen']);
 
       const board = await openPuzzle(page, 'fork');

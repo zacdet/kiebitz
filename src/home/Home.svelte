@@ -11,13 +11,14 @@
 <TryOutBoard />
 <nav>
   <a class="primary" href="#mixed">{t.mixed}</a>
+  <a class="quiet" href="#practice">{t.practise}</a>
   <a class="quiet" href="#puzzle">{t.solve}</a>
   <a class="quiet" href="#progress"><Solved /></a>
   <a class="quiet" href="#sources">{t.sources}</a>
 </nav>
 
 <style>
-  /* One row, or two on a narrow screen */
+  /* One row, or two if the letters need more room */
   nav {
     display: flex;
     flex-wrap: wrap;
