@@ -64,7 +64,8 @@
     }
     if (attempt.cost) return aftermathTexts[attempt.cost];
     if (gain) return attempt.solved ? t[gain] : `${t.solution}: ${t[gain]}`;
-    return attempt.solved ? t.solved : t.failed;
+    if (attempt.solved) return t.solved;
+    return attempt.why ? t.solution : t.failed;
   });
 
   /** When the player asked for the demo. The puzzle waits until it is over. */
@@ -148,7 +149,10 @@
       <div class={{ tight: notKept }}>
         <p
           role="status"
-          class={{ right: attempt.solved === true, wrong: attempt.solved === false && !gain }}
+          class={{
+            right: attempt.solved === true,
+            wrong: attempt.solved === false && !attempt.why,
+          }}
         >
           {message}
         </p>

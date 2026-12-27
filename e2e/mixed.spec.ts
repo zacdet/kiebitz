@@ -28,18 +28,23 @@ test('a whole round, and after a restart the rating is still the same', async ({
   await page.getByRole('link', { name: 'Play', exact: true }).click();
   const header = page.getByRole('banner');
   const played: string[] = [];
+  let solved = false;
   for (let place = 1; place <= 10; place++) {
     await expect(header).toContainText(`${place} of 10`);
     const id = await answer(page, (id) => {
       const before = played.filter((other) => isStrategy(other) === isStrategy(id)).length;
       // Two of the eight that measure go wrong, and one of the two on strategy.
-      return before >= (isStrategy(id) ? 1 : 2);
+      return (solved = before >= (isStrategy(id) ? 1 : 2));
     });
     if (isStrategy(id)) {
+      const status = page.getByRole('status');
+      await expect(status).toHaveText(solved ? 'Solved' : 'Not solved');
       // The app names the theme, but claims nothing about the solution.
       await page.clock.fastForward(1000);
       await expect(page.getByText('Theme: Gaining space')).toBeVisible();
-      await expect(page.getByRole('status')).toHaveText(/^(Solved|Not solved)$/);
+      await expect(status).toHaveText(solved ? 'Solved' : 'Solution');
+      // The better move must not look like the mistake.
+      await expect(status).not.toHaveClass(/\bwrong\b/);
     }
     played.push(id);
     await page.getByRole('button', { name: place < 10 ? 'Next puzzle' : 'Outcome' }).click();
