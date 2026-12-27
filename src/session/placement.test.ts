@@ -19,7 +19,7 @@ test('the test has 20 puzzles: tactics, calculation and endgame take turns', asy
 test.each([
   ['is at 900 by their own account', 830, 900],
   ['is at 2100 by their own account', 2030, 2100],
-  ['does not know how strong they are', 1430, undefined],
+  ['does not know how strong they are', 1130, undefined],
 ])('whoever %s begins with a puzzle of about %i', async (_, rating, own) => {
   // So it is 70 points easier, which players of that strength solve in 6 of 10 cases.
   const first = await Promise.all(

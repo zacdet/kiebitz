@@ -12,6 +12,12 @@ const LENGTH = 20;
 const DOUBT = 500;
 
 /**
+ * Where the test begins for players who do not know how strong they are. They are more likely to be
+ * beginners, and those should not fail at every one of the first puzzles.
+ */
+const UNKNOWN = 1200;
+
+/**
  * What players can say about themselves, and how strong they usually are at puzzles then. That is
  * more than their rating in games: among 369 accounts on Lichess, 1500 in rapid games went with
  * about 1740 at puzzles.
@@ -30,7 +36,7 @@ export const selfAssessments = [
  * not there if they do not know.
  */
 export function placementTest(id: string, selfAssessment?: number): Round {
-  const start = selfAssessment === undefined ? undefined : { rating: selfAssessment, error: DOUBT };
+  const start = { rating: selfAssessment ?? UNKNOWN, error: DOUBT };
   return {
     occasion: { kind: 'test', round: id, selfAssessment },
     length: LENGTH,

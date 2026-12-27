@@ -172,7 +172,7 @@ test('the answer decides how hard the first puzzle is', async ({ page }) => {
     ['I play now and then', '1200'],
     ['I play regularly', '1600'],
     ['I play in a club', '2000'],
-    ['I don’t know', '1400'],
+    ['I don’t know', '1100'],
   ] as const) {
     // As long as nothing is solved, it asks again whenever the app starts.
     await page.goto('./');
