@@ -3,9 +3,10 @@ export default {
   changesNothing: 'Practice does not change your rating.',
 
   mistakes: 'Your mistakes',
-  comesAgain: 'What you do not solve comes again after three days.',
+  comesAgain: 'What you miss in a round comes again after three days.',
   due: 'Due',
   repeat: 'Repeat',
+  newer: 'Only a newer version of Freibauer knows these puzzles.',
 
   tactics: 'Tactics',
   punish: 'Punish mistakes',

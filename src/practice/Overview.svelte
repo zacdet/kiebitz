@@ -28,8 +28,8 @@
 
   void refresh();
 
-  /** Whether the puzzles on strategy are too hard or too easy for the player. */
-  function strategySuits(results: Recorded[]): 'hard' | 'easy' | undefined {
+  /** How the puzzles on strategy miss the strength of the player, if they do. */
+  function strategyMisfit(results: Recorded[]): 'hard' | 'easy' | undefined {
     const { rating } = assess(results).overall;
     if (rating < strategyRatings.from) return 'hard';
     if (rating > strategyRatings.to) return 'easy';
@@ -43,7 +43,7 @@
 <p>{t.changesNothing}</p>
 {#if results}
   {const due = $derived(dueNow(mistakes(results), now.getTime()).length)}
-  {const suits = $derived(strategySuits(results))}
+  {const misfit = $derived(strategyMisfit(results))}
   {#if notKept}
     <p role="alert">{t.notKept}</p>
   {/if}
@@ -59,8 +59,8 @@
   {#each areas as [area, exercises] (area)}
     <section>
       <h3>{t[area]}</h3>
-      {#if area === 'strategy' && suits}
-        <p>{t[suits]}</p>
+      {#if area === 'strategy' && misfit}
+        <p>{t[misfit]}</p>
       {/if}
       <ul>
         {#each exercises as { key } (key)}

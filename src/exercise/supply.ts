@@ -62,7 +62,7 @@ export class Supply {
     return best;
   }
 
-  /** The puzzle with this id, if it is still there. By now it may be rated differently. */
+  /** The puzzle with this id, if there is one. By now it may be rated differently. */
   async find({ id, area, rating }: Pick<Puzzle, 'id' | 'area' | 'rating'>) {
     for (const [, packs] of this.fromNearToFar({ [area]: 0 }, rating)) {
       const found = (await this.fetch(packs)).find((puzzle) => puzzle.id === id);

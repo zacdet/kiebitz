@@ -6,7 +6,7 @@ import type { NewResult } from '../progress/result';
 import { following, type Round, type Step } from './round';
 
 /** The puzzles that come with the app. */
-export const stock = supplyOf(puzzles);
+export const fullSupply = supplyOf(puzzles);
 
 export const resultOf = (
   round: Round,
@@ -24,7 +24,7 @@ export async function play(
   round: Round,
   solved: (puzzle: Puzzle) => boolean,
   results: readonly NewResult[] = [],
-  supply = stock,
+  supply = fullSupply,
 ): Promise<NewResult[]> {
   const all = [...results];
   let step: Step | undefined;

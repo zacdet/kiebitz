@@ -3,9 +3,10 @@ export default {
   changesNothing: 'Üben ändert deine Wertung nicht.',
 
   mistakes: 'Deine Fehler',
-  comesAgain: 'Was du nicht löst, kommt nach drei Tagen wieder.',
+  comesAgain: 'Was du in einer Runde nicht löst, kommt nach drei Tagen wieder.',
   due: 'Fällig',
   repeat: 'Wiederholen',
+  newer: 'Diese Aufgaben kennt erst eine neuere Version von Freibauer.',
 
   tactics: 'Taktik',
   punish: 'Fehler bestrafen',

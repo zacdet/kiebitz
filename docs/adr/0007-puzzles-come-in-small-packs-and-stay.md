@@ -1,6 +1,8 @@
 # Puzzles come in small packs by area and rating, and stay
 
-The app brings about 33,000 puzzles along. Those from Lichess lie in 61 packs, each with 400 to 700 puzzles of one area whose ratings lie within about 100 points. A round fetches only the packs in which its next puzzle may be, so the first puzzle waits for 20 to 40 kB and not for all 1.7 MB. Which puzzle comes next never depends on what was fetched before.
+The app brings about 33,000 puzzles along. Those from Lichess lie in 61 packs, each with about 400 to 700 puzzles of one area. Most packs cover 100 points of rating. The first and the last one of an area cover up to 370, because few puzzles are that easy or that hard. The puzzles on strategy have a single pack.
+
+A round fetches only the packs in which its next puzzle may be, and not all 1.7 MB. The first puzzle usually waits for one pack: 20 to 40 kB, or 74 kB on strategy. Where all areas are searched, it waits for three to five packs, 80 to 120 kB. Which puzzle comes next never depends on what was fetched before.
 
 Results name puzzles by their ids, and what a player has missed comes again days later. So a puzzle that was in the app once stays there. Each folder has a list of all ids that were ever in it, the scripts refuse to leave one of them out, and a test fails if one is missing.
 
@@ -11,4 +13,4 @@ Results name puzzles by their ids, and what a player has missed comes again days
 
 ## Consequences
 
-An exercise searches the packs of its area and leaves out what does not belong to it. For a rare theme it may need packs from further away. A new choice from a newer database keeps every old puzzle, even one that players have come to dislike, so the supply only ever grows.
+An exercise searches the packs of its area and leaves out what does not belong to it. If nothing there comes close to the strength of the player, it also searches packs that are further away, and those of other areas. A new choice from a newer database keeps every old puzzle, even one that players have come to dislike, so the supply only ever grows.

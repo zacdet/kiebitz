@@ -66,16 +66,16 @@
     void recorder.record(result);
     const { place } = current!;
     if (place === round.length) {
-      isLast(place);
+      closeAfter(place);
       return;
     }
     // The player sees at once whether it was right. The search may take longer, after many years.
     next = drawn().then(look);
     // Whether it has failed matters only when the player goes on.
-    next.then((step) => step ?? isLast(place)).catch(() => {});
+    next.then((step) => step ?? closeAfter(place)).catch(() => {});
   }
 
-  function isLast(place: number) {
+  function closeAfter(place: number) {
     last = true;
     onlast(place);
   }

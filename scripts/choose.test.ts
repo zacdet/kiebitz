@@ -4,7 +4,7 @@ import { choose, inPacks } from './choose.ts';
 import type { Row } from './lichess.ts';
 
 /** Positions of the app that are all different. What else there is to a row does not depend on it. */
-const positions = puzzles.filter(({ area }) => area !== 'strategy').slice(0, 900);
+const positions = puzzles.filter(({ area }) => area !== 'strategy').slice(0, 1300);
 
 /** Puzzles that are just good enough, and all alike except for these fields. */
 const rows = (count: number, fields: Partial<Row> = {}, from = 0): Row[] =>
@@ -127,9 +127,13 @@ test('puts them into packs of one area each, from easy to hard, none of them tin
     ...rows(299, { rating: 900, themes: 'long' }, 401),
     ...rows(100, { rating: 2700, themes: 'long' }, 700),
     ...rows(50, { rating: 400, themes: 'endgame' }, 800),
+    ...rows(300, { rating: 1000, themes: 'fork' }, 900),
+    ...rows(1, { rating: 2000, themes: 'fork' }, 1200),
   ];
   const packs = inPacks(all.toReversed());
   expect(packs.map(({ area, from, rows }) => [area, from, rows.length])).toEqual([
+    // Too few are left at its end for a pack of their own.
+    ['tactics', 0, 301],
     // Whatever is easier than the first full step belongs to the first pack.
     ['calculation', 0, 401],
     ['calculation', 900, 399],

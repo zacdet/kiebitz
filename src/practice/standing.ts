@@ -1,5 +1,5 @@
 import type { Recorded } from '../progress/progress';
-import type { ExerciseKey } from './exercises';
+import { isFor, type ExerciseKey } from './exercises';
 
 /** How a player is doing in an exercise. */
 export interface Standing {
@@ -17,7 +17,7 @@ const LATEST = 20;
 
 /** Only what was given for this exercise counts. The results have to be in order. */
 export function standing(key: ExerciseKey, results: readonly Recorded[]): Standing {
-  const mine = results.filter((result) => result.kind === 'exercise' && result.exercise === key);
+  const mine = results.filter(isFor(key));
   return {
     tried: mine.length,
     solved: mine.filter(({ solved }) => solved).length,

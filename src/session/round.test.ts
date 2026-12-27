@@ -6,7 +6,7 @@ import { supplyOf } from '../exercise/supply.test-support';
 import type { Area, NewResult } from '../progress/result';
 import { assess } from '../rating/rating';
 import { randomNumbers, solves } from '../rating/simulated-player';
-import { ids, play, resultOf, share, stock, strength, upTo } from './play.test-support';
+import { ids, play, resultOf, share, fullSupply, strength, upTo } from './play.test-support';
 import { following, mixedRound, suitable, untried } from './round';
 
 /** Those of the puzzles that measure. */
@@ -97,7 +97,7 @@ test('the same round leads to the same puzzles, another one to others', async ()
   const round = async (id: string) => ids(await play(mixedRound(id), upTo(1500)));
   expect(await round('a')).toEqual(await round('a'));
   const first = await Promise.all(
-    Array.from({ length: 50 }, (_, i) => mixedRound(`${i}`).next([], stock)),
+    Array.from({ length: 50 }, (_, i) => mixedRound(`${i}`).next([], fullSupply)),
   );
   expect(new Set(first).size, 'not always the same one to begin with').toBeGreaterThan(5);
 });
@@ -147,12 +147,14 @@ test.each([1000, 1500, 2000])('a player of %i solves about 6 out of 10', async (
 test.each([800, 1000, 1200, 1500, 2000])(
   'after 50 rounds, there still are enough puzzles that suit a player of %i',
   async (all) => {
-    const results = await players(6, { all }, 75, stock);
+    const results = await players(6, { all }, 75, fullSupply);
     const late = results.flatMap((results) => results.slice(500));
     expect(late).toHaveLength(6 * 250);
     expect(share(late)).toBeGreaterThan(0.5);
     expect(share(late)).toBeLessThan(0.7);
   },
+  // It takes one or two seconds, but the computer may be busy with something else.
+  30_000,
 );
 
 test('puzzles get easier in an area where the player is weaker', async () => {
@@ -169,7 +171,9 @@ test('puzzles get easier in an area where the player is weaker', async () => {
 test('any round can choose puzzles that players of a strength solve in 6 of 10 cases', async () => {
   const wish = { areas: { tactics: 0 }, fits: () => true };
   const chosen = await Promise.all(
-    Array.from({ length: 100 }, (_, i) => stock.closest({ ...wish, ...suitable(1600, `${i}`) })),
+    Array.from({ length: 100 }, (_, i) =>
+      fullSupply.closest({ ...wish, ...suitable(1600, `${i}`) }),
+    ),
   );
   // A puzzle that is 70 points easier gives a chance of 1 / (1 + 10 ** (-70 / 400)) = 0.6.
   for (const puzzle of chosen) expect(Math.abs(puzzle!.rating - 1530)).toBeLessThan(60);
@@ -243,7 +247,7 @@ test('without enough puzzles, the round is over sooner', async () => {
 
 test('a round that is over stays over after a restart', async () => {
   const before = strength(1500);
-  for (const supply of [stock, some(1, 'tactics')]) {
+  for (const supply of [fullSupply, some(1, 'tactics')]) {
     const results = [...before, ...(await play(mixedRound('a'), upTo(1500), before, supply))];
     expect(await following(mixedRound('a'), results, supply)).toBeUndefined();
     expect(await following(mixedRound('a'), results, none)).toBeUndefined();

@@ -33,11 +33,11 @@ Nothing of this is stored. `src/rating/rating.ts` calculates it from the list of
 
 There are 23 exercises in five areas. `src/practice/exercises.ts` says which puzzles belong to each. A round has ten of them, and you can stop at any time. They get as hard as suits you at this very exercise. The puzzles on strategy hardly go below 1200 or above 1800, so the list says if they are hard or easy for you. Practice never changes your rating, because the name of an exercise gives half of the solution away.
 
-Whatever you miss, in a round or on your own, comes again after three days under “Your mistakes”, until you solve it. That list keeps the latest 50 and begins with the easiest.
+Whatever you miss in a round comes again after three days under “Your mistakes”, until you solve it. That list keeps the latest 50 and begins with the easiest. What you miss outside of rounds does not count, because those puzzles are for everybody and many may be far too hard for you.
 
 ## Why a solution works
 
-After a puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves alone. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md). On strategy there is nothing to prove, so there it only ever names the theme.
+After a puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves; only whether a puzzle ends in a clear advantage or in equality comes from its themes. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md). On strategy there is nothing to prove, so there it only ever names the theme.
 
 ## Progress
 

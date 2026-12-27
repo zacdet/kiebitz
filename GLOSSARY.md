@@ -39,11 +39,11 @@ Ten puzzles given without naming their theme.
 _Avoid_: Random puzzles, set
 
 **Round** (Runde):
-What a player does in one go: the placement test, a mixed round or an exercise.
+What a player does in one go: the placement test, a mixed round, an exercise or a repetition of their mistakes.
 _Avoid_: Session, lesson
 
 **Outcome** (Auswertung):
-What the app shows when a round is over: how many of its puzzles were solved, and what that has changed in the profile.
+What the app shows when a round is over: how many of its puzzles were solved, and what that has changed: the profile, the standing in an exercise or the mistakes that are due.
 _Avoid_: Result, score
 
 **Suggestion** (Vorschlag):
@@ -81,7 +81,7 @@ A pattern a fixed rule can prove in a position, such as a fork or a pin.
 _Avoid_: Tactic, theme
 
 **Your mistakes** (Deine Fehler):
-The list of puzzles a player has missed and not solved since, the latest 50 at most. A puzzle is due three days after it was missed. The list is not an exercise.
+The list of puzzles a player has missed in a round and not solved since, the latest 50 at most. A puzzle is due three days after it was missed. The list is not an exercise.
 _Avoid_: Review queue, history
 
 **Blunder** (Blunder):

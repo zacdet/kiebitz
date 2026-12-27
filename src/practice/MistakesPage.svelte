@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { openSupply } from '../exercise/load';
   import de from '../i18n/de/practice';
   import en from '../i18n/en/practice';
   import { texts } from '../i18n/language.svelte';
@@ -10,10 +11,14 @@
 
   const t = $derived(texts({ de, en }));
 
+  /** Whether anything was due when the player came here, even if the app does not know it. */
+  let waiting = $state(false);
+
   /** Those that are due now stay the same for the whole round. */
   async function begin(id: string) {
     const due = dueNow(mistakes(await progress.resultsKeptOrNot()), Date.now());
-    return due.length > 0 ? mistakesRound(due, id) : undefined;
+    waiting = due.length > 0;
+    return mistakesRound(due, id, openSupply());
   }
 </script>
 
@@ -26,6 +31,6 @@
   {/snippet}
   {#snippet nothing()}
     <h2>{t.mistakes}</h2>
-    <p>{t.comesAgain}</p>
+    <p>{waiting ? t.newer : t.comesAgain}</p>
   {/snippet}
 </RoundPage>

@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { puzzles } from '../../content/packs.test-support';
 import type { Puzzle } from '../exercise/puzzle';
-import { supplyOf } from '../exercise/supply.test-support';
-import type { NewResult } from '../progress/result';
+import { Supply } from '../exercise/supply';
+import { filesOf, supplyOf } from '../exercise/supply.test-support';
+import type { Area, NewResult } from '../progress/result';
 import { assess } from '../rating/rating';
 import { randomNumbers, solves } from '../rating/simulated-player';
-import { ids, play, share, stock, strength, upTo } from '../session/play.test-support';
+import { ids, play, share, fullSupply, strength, upTo } from '../session/play.test-support';
 import { mixedRound } from '../session/round';
 import { belongsTo, exercises, type Exercise } from './exercises';
 import { exerciseRound, mistakesRound } from './rounds';
@@ -25,6 +26,33 @@ test.each(exercises)(
     }
   },
 );
+
+test('puzzles from other areas only help out, unless the exercise is about all of them', async () => {
+  const from = (area: Area, rating: number): Puzzle => ({
+    ...puzzles[0]!,
+    id: `${area} ${rating}`,
+    area,
+    rating,
+    themes: ['fork', 'openingTags'],
+  });
+  const first = async (key: string, supply: Puzzle[]) =>
+    (await exerciseRound(exercise(key), 'a').next([], supplyOf(supply)))?.id;
+  // This is about the rating at which a new player solves 6 out of 10.
+  const elsewhere = from('endgame', 1430);
+  expect(await first('doubleAttack', [elsewhere, from('tactics', 1480)])).toBe('tactics 1480');
+  expect(await first('doubleAttack', [elsewhere, from('tactics', 1600)])).toBe('endgame 1430');
+  expect(await first('openingTactics', [elsewhere, from('tactics', 1480)])).toBe('endgame 1430');
+  // And this about the one for 3 out of 10.
+  const harder = from('endgame', 1650);
+  expect(await first('noHint', [harder, from('calculation', 1700)])).toBe('endgame 1650');
+});
+
+test('an exercise on endgames never fetches a pack from another area', async () => {
+  const far = { ...puzzles[0]!, area: 'endgame' as const, rating: 1900, themes: ['pawnEndgame'] };
+  const load = () => Promise.reject(new Error('There are no endgames in here'));
+  const supply = new Supply([...filesOf([far]), { area: 'tactics', from: 0, load }]);
+  expect(await exerciseRound(exercise('pawnEndgames'), 'a').next([], supply)).toBe(far);
+});
 
 test('goes on with the same puzzle after an interruption, and another round has others', async () => {
   const round = (id: string) => exerciseRound(exercise('pinAndSkewer'), id);
@@ -102,7 +130,7 @@ test('practice changes no rating, whatever comes of it', async () => {
   for (const solved of [true, false]) {
     const rounds = [
       ...exercises.map((exercise) => exerciseRound(exercise, exercise.key)),
-      mistakesRound(list, 'mistakes'),
+      (await mistakesRound(list, 'mistakes', fullSupply))!,
     ];
     let results = before;
     for (const round of rounds) {
@@ -115,26 +143,37 @@ test('practice changes no rating, whatever comes of it', async () => {
 
 describe('a round of mistakes', () => {
   const some = puzzles.slice(0, 15);
+  const unknown = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ ...some[i]!, id: `from a newer version ${i}` }));
+  const round = (due: readonly NewResult['puzzle'][]) => mistakesRound(due, 'a', fullSupply);
 
   test('has the puzzles of the list in their order, ten at most', async () => {
-    const round = await play(mistakesRound(some, 'a'), () => true);
-    expect(ids(round)).toEqual(some.slice(0, 10).map(({ id }) => id));
-    for (const result of round) {
+    const played = await play((await round(some))!, () => true);
+    expect(ids(played)).toEqual(some.slice(0, 10).map(({ id }) => id));
+    for (const result of played) {
       expect(result).toMatchObject({ kind: 'exercise', round: 'a', exercise: 'mistakes' });
     }
-    expect(await play(mistakesRound(some.slice(0, 3), 'a'), () => false)).toHaveLength(3);
+    expect(await play((await round(some.slice(0, 3)))!, () => false)).toHaveLength(3);
   });
 
-  test('leaves out puzzles that the app does not know', async () => {
-    const unknown = { ...some[1]!, id: 'from a newer version' };
-    const list = [some[0]!, unknown, some[2]!];
-    const round = await play(mistakesRound(list, 'a'), () => true);
-    expect(ids(round)).toEqual([some[0]!.id, some[2]!.id]);
+  test('leaves out puzzles that the app does not know, and does not count them', async () => {
+    const few = (await round([some[0]!, ...unknown(2), some[1]!]))!;
+    expect(few.length).toBe(2);
+    expect(ids(await play(few, () => true))).toEqual(some.slice(0, 2).map(({ id }) => id));
+    // The next ones on the list take their places.
+    const many = (await round([...unknown(9), ...some]))!;
+    expect(many.length).toBe(10);
+    expect(ids(await play(many, () => true))).toEqual(some.slice(0, 10).map(({ id }) => id));
+  });
+
+  test('there is none if the app does not know any of them', async () => {
+    expect(await round(unknown(3))).toBeUndefined();
+    expect(await round([])).toBeUndefined();
   });
 
   test('goes on where it was interrupted', async () => {
-    const played = await play(mistakesRound(some, 'a'), () => false);
-    const next = await mistakesRound(some, 'a').next(played.slice(0, 4), stock);
+    const played = await play((await round(some))!, () => false);
+    const next = await (await round(some))!.next(played.slice(0, 4), fullSupply);
     expect(next?.id).toBe(some[4]!.id);
   });
 });

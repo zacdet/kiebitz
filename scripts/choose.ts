@@ -18,8 +18,7 @@ export interface Amounts {
 const STEP = 100;
 
 /** Where the step of a rating begins. Few puzzles are easier than the first or harder than the last. */
-export const stepOf = (rating: number) =>
-  Math.max(500, Math.min(2600, Math.floor(rating / STEP) * STEP));
+const stepOf = (rating: number) => Math.max(500, Math.min(2600, Math.floor(rating / STEP) * STEP));
 
 /**
  * Players like it, and so many have tried it that its rating is reliable. Those that end in equality
@@ -142,6 +141,11 @@ export function inPacks(rows: readonly Row[]) {
       if (!last) packs.push({ area, from: 0, rows: [row] });
       else if (isNew && last.rows.length >= SMALLEST) packs.push({ area, from: step, rows: [row] });
       else last.rows.push(row);
+    }
+    const [before, end] = packs.slice(-2);
+    if (end && end.rows.length < SMALLEST) {
+      before!.rows.push(...end.rows);
+      packs.pop();
     }
     return packs;
   });

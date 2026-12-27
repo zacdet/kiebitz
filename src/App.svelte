@@ -11,7 +11,7 @@
   import RoundCounter from './session/RoundCounter.svelte';
   import Sources from './sources/Sources.svelte';
 
-  /** The pages by their addresses. Everything else is the start page. */
+  /** The pages by the first part of their addresses. Everything else is the start page. */
   const pages: Record<string, Component> = {
     '#mixed': MixedPage,
     '#practice': PracticePage,
@@ -21,11 +21,15 @@
   };
 
   let address = $state(location.hash);
-  const Page = $derived(pages[address] ?? Home);
-  /** What to practise. It has an address of its own, like "#practice/zugzwang". */
-  const part = $derived(/^#practice\/(.+)/.exec(address)?.[1]);
+  /** What comes after a slash is up to the page, like the exercise in "#practice/zugzwang". */
+  const [name = '', part] = $derived(address.split('/'));
+  const Page = $derived(pages[name] ?? Home);
 
   const t = $derived(texts({ de, en }));
+  /** Where the link at the top leads: from an exercise to all of them, otherwise to the start. */
+  const up = $derived(
+    part ? { address: '#practice', name: t.practise } : { address: '#start', name: 'Freibauer' },
+  );
   const other = $derived(language.current === 'de' ? 'en' : 'de');
 
   $effect(() => {
@@ -44,12 +48,12 @@
 <div class="page">
   <header>
     <h1>
-      {#if Page === Home && !part}
+      {#if Page === Home}
         Freibauer
       {:else}
-        <a href={part ? '#practice' : '#start'}>
+        <a href={up.address}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-          {part ? t.practise : 'Freibauer'}
+          {up.name}
         </a>
       {/if}
     </h1>
@@ -57,7 +61,7 @@
     <button lang={other} onclick={() => (language.current = other)}>{languages[other]}</button>
   </header>
   <main>
-    {#if part}<PracticePage {part} />{:else}<Page />{/if}
+    {#if Page === PracticePage}<PracticePage {part} />{:else}<Page />{/if}
   </main>
 </div>
 

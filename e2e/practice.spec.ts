@@ -76,7 +76,7 @@ test('what was missed comes again after three days, until it is solved', async (
   await page.goto('./#mixed');
   await play(page, [false, false]);
 
-  const nothingDue = page.getByText('What you do not solve comes again after three days.');
+  const nothingDue = page.getByText('What you miss in a round comes again after three days.');
   const repeat = page.getByRole('link', { name: 'Repeat' });
   await page.goto('./#practice');
   await expect(nothingDue).toBeVisible();
@@ -112,6 +112,26 @@ test('what was missed comes again after three days, until it is solved', async (
   await page.goto('./#practice/mistakes');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Your mistakes');
   await expect(nothingDue).toBeVisible();
+});
+
+test('puzzles that only a newer version of the app knows are left out, and the player is told', async ({
+  page,
+}) => {
+  await servePuzzles(page);
+  await page.goto('./#progress');
+  await readIn(page, toFile(missed('measured-0', 'newer-1', 'newer-2')));
+  await expect(page.getByRole('status')).toHaveText('New results: 3');
+  await page.goto('./#practice/mistakes');
+  await expect(page.getByRole('banner')).toContainText('1 of 1');
+  await play(page, [true]);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 of 1 solved');
+  // The others are due as well, but there is no board to show them on.
+  await expect(page.getByText('Due: 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Another round' }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Your mistakes');
+  await expect(
+    page.getByText('Only a newer version of Freibauer knows these puzzles.'),
+  ).toBeVisible();
 });
 
 test('every exercise has an address of its own, and from an unknown one the player gets to choose', async ({
@@ -215,14 +235,19 @@ async function later(page: Page, time: number): Promise<void> {
 
 /** Results that lead to about this rating: one half of puzzles that are this hard was solved. */
 const about = (rating: number): Result[] =>
-  Array.from({ length: 40 }, (_, i) => ({
-    version: 1,
-    id: `${rating} ${i}`,
-    device: 'test',
-    time: i,
-    kind: 'test',
-    round: 'the test',
-    puzzle: { id: `${i}`, rating, deviation: 80, area: 'tactics' },
-    solved: i % 2 === 0,
-    duration: 5000,
-  }));
+  Array.from({ length: 40 }, (_, i) => result(i, `${i}`, rating, i % 2 === 0));
+
+/** Results of puzzles that were missed long ago. */
+const missed = (...ids: string[]): Result[] => ids.map((id, i) => result(i, id, 1400, false));
+
+const result = (time: number, id: string, rating: number, solved: boolean): Result => ({
+  version: 1,
+  id: `${rating} ${id}`,
+  device: 'test',
+  time,
+  kind: 'test',
+  round: 'the test',
+  puzzle: { id, rating, deviation: 80, area: 'tactics' },
+  solved,
+  duration: 5000,
+});

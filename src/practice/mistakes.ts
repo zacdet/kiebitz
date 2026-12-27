@@ -14,14 +14,16 @@ const MOST = 50;
 const PAUSE = 3 * 24 * 60 * 60 * 1000;
 
 /**
- * The list "Your mistakes", with the latest at its end. It does not matter what a puzzle was given
- * for, neither when it was missed nor when it was solved. If there are too many, the oldest one is
- * gone for good. The results have to be in the order in which they happened.
+ * The list "Your mistakes", with the latest at its end. Every round counts, whatever it was for. The
+ * puzzles for free solving do not suit the player, and many are far too hard: what was missed there
+ * would push out the rest. But wherever a puzzle is solved, it is gone. If there are too many, the
+ * oldest one is gone for good. The results have to be in the order in which they happened.
  */
 export function mistakes(results: readonly Recorded[]): Mistake[] {
   const list = new Map<string, Mistake>();
-  for (const { puzzle, solved, time } of results) {
-    // Whoever is on the list again goes to its end.
+  for (const { kind, puzzle, solved, time } of results) {
+    if (kind === 'free' && !solved) continue;
+    // Whatever is missed again goes to the end.
     list.delete(puzzle.id);
     if (solved) continue;
     list.set(puzzle.id, { puzzle, time });

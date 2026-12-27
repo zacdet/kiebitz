@@ -1,5 +1,5 @@
 import type { Puzzle } from '../exercise/puzzle';
-import type { Area } from '../progress/result';
+import type { Area, NewResult } from '../progress/result';
 
 /** One of the 23 themes a player can practise on purpose. */
 export interface Exercise {
@@ -81,3 +81,9 @@ export function belongsTo({ themes }: Exercise, puzzle: Pick<Puzzle, 'area' | 't
   if (!themes) return puzzle.area !== 'strategy';
   return puzzle.themes.some((theme) => themes.includes(theme));
 }
+
+/** Whether a puzzle was given for the exercise with this key. */
+export const isFor =
+  (key: string) =>
+  (result: NewResult): boolean =>
+    result.kind === 'exercise' && result.exercise === key;

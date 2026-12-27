@@ -13,8 +13,8 @@ const occasions: Occasion[] = [
   { kind: 'mixed', round: 'a' },
   { kind: 'exercise', round: 'a', exercise: 'punish' },
   { kind: 'exercise', round: 'a', exercise: 'mistakes' },
-  { kind: 'free' },
 ];
+const free: Occasion = { kind: 'free' };
 
 test.each(occasions)(
   'what was missed comes again after three days: $kind $exercise',
@@ -27,7 +27,7 @@ test.each(occasions)(
   },
 );
 
-test.each(occasions)('once it is solved, it is gone: $kind $exercise', (occasion) => {
+test.each([...occasions, free])('once it is solved, it is gone: $kind $exercise', (occasion) => {
   const results = [
     attempt('a', false, 0),
     attempt('b', false, 0),
@@ -35,6 +35,13 @@ test.each(occasions)('once it is solved, it is gone: $kind $exercise', (occasion
   ];
   expect(mistakes(results)).toHaveLength(1);
   expect(due(results, 10)).toEqual(['b']);
+});
+
+test('free solving has puzzles for everybody, so what was missed there does not come again', () => {
+  expect(mistakes([attempt('a', false, 0, { occasion: free })])).toEqual([]);
+  // Whatever is on the list already stays there, and does not have to wait any longer.
+  const results = [attempt('a', false, 0), attempt('a', false, 2, { occasion: free })];
+  expect(due(results, 3)).toEqual(['a']);
 });
 
 test('what was solved right away never comes again', () => {

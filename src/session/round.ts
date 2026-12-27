@@ -55,35 +55,32 @@ const STRATEGY = 2;
 export function mixedRound(id: string): Round {
   const places = Array.from({ length: 10 }, (_, place) => place);
   const drawn = places.toSorted((a, b) => lot(`${id} ${a}`) - lot(`${id} ${b}`)).slice(0, STRATEGY);
-  const isMine = isFrom(id);
   return {
     occasion: { kind: 'mixed', round: id },
     length: places.length,
     async next(results, supply) {
-      const mine = results.filter(isMine);
-      const pick = (area: Area, tried: readonly NewResult[]) =>
+      const pick = (area: Area, fits: Wish['fits']) =>
         supply.closest({
           ...suitable(strengthIn(area, results).rating, id),
           areas: { [area]: 0 },
-          fits: untried(tried),
+          fits,
         });
 
-      if (drawn.includes(mine.length)) {
+      if (drawn.includes(results.filter(isFrom(id)).length)) {
         // The rating before the round decides. Otherwise its make-up could change halfway.
         const { rating } = profileWithout(id, results).overall;
         if (rating >= strategyRatings.from && rating <= strategyRatings.to) {
-          const puzzle = await pick('strategy', results);
+          const puzzle = await pick('strategy', untried(results));
           if (puzzle) return puzzle;
         }
       }
-      // Once all have been tried, they come again, but only once in a round.
-      for (const tried of [results, mine]) {
+      return newFirst(id, results, async (isNew) => {
         for (const area of longestAgo(measuredAreas, results)) {
-          const puzzle = await pick(area, tried);
+          const puzzle = await pick(area, isNew);
           if (puzzle) return puzzle;
         }
-      }
-      return undefined;
+        return undefined;
+      });
     },
   };
 }
@@ -92,6 +89,18 @@ export function mixedRound(id: string): Round {
 export function untried(results: readonly NewResult[]): (puzzle: Pick<Puzzle, 'id'>) => boolean {
   const tried = new Set(results.map(({ puzzle }) => puzzle.id));
   return ({ id }) => !tried.has(id);
+}
+
+/**
+ * Looks for a puzzle the player has not tried yet. Once all have been tried, they come again, but
+ * only once in the round with this id.
+ */
+export async function newFirst(
+  id: string,
+  results: readonly NewResult[],
+  look: (isNew: Wish['fits']) => Promise<Puzzle | undefined>,
+): Promise<Puzzle | undefined> {
+  return (await look(untried(results))) ?? look(untried(results.filter(isFrom(id))));
 }
 
 /** These areas, first the one whose turn was the longest time ago. Practice is no turn. */

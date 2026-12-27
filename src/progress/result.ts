@@ -13,7 +13,7 @@ export type NewResult = Occasion & AttemptMade;
 
 /** The same without saying what the puzzle was given for. */
 export interface AttemptMade {
-  /** The puzzle as it was at that time. Later it may be rated differently, or be gone. */
+  /** The puzzle as it was at that time. Later it may be rated differently. */
   puzzle: { id: string; rating: number; deviation: number; area: Area };
   solved: boolean;
   /** How long the player took, in milliseconds. */
