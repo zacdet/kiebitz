@@ -1,7 +1,7 @@
 import { measuredAreas, type Puzzle } from '../exercise/puzzle';
 import type { Supply, Wish } from '../exercise/supply';
 import type { Area, NewResult, Occasion } from '../progress/result';
-import { measures, strengthIn } from '../rating/rating';
+import { measures, strengthIn, type Known } from '../rating/rating';
 import { lot } from './lot';
 import { isFrom, profileWithout } from './played';
 
@@ -64,30 +64,45 @@ export function mixedRound(id: string): Round {
     occasion: { kind: 'mixed', round: id },
     length: places.length,
     async next(results, supply) {
-      const pick = (area: Area, fits: Wish['fits']) =>
-        supply.closest({
-          ...suitable(strengthIn(area, results).rating, id),
-          areas: { [area]: 0 },
-          fits,
-        });
-
       if (drawn.includes(results.filter(isFrom(id)).length)) {
         // The rating before the round decides. Otherwise its make-up could change halfway.
         const { rating } = profileWithout(id, results).overall;
         if (rating >= strategyRatings.from && rating <= strategyRatings.to) {
-          const puzzle = await pick('strategy', untried(results));
+          const puzzle = await supply.closest({
+            ...suitable(strengthIn('strategy', results).rating, id),
+            areas: { strategy: 0 },
+            fits: untried(results),
+          });
           if (puzzle) return puzzle;
         }
       }
-      return newFirst(id, results, async (isNew) => {
-        for (const area of longestAgo(measuredAreas, results)) {
-          const puzzle = await pick(area, isNew);
-          if (puzzle) return puzzle;
-        }
-        return undefined;
-      });
+      return nextInTurn(id, results, supply);
     },
   };
+}
+
+/**
+ * The next puzzle that measures, for the round with this id: from tactics, calculation and endgame
+ * in turn. An area that has none left leaves its turn to the others. `start` is what is known about
+ * the player besides the results.
+ */
+export function nextInTurn(
+  id: string,
+  results: readonly NewResult[],
+  supply: Supply,
+  start?: Known,
+): Promise<Puzzle | undefined> {
+  return newFirst(id, results, async (isNew) => {
+    for (const area of longestAgo(measuredAreas, results)) {
+      const puzzle = await supply.closest({
+        ...suitable(strengthIn(area, results, start).rating, id),
+        areas: { [area]: 0 },
+        fits: isNew,
+      });
+      if (puzzle) return puzzle;
+    }
+    return undefined;
+  });
 }
 
 /** Whether a puzzle is not among these results yet, whatever it was given for. */

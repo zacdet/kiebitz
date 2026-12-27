@@ -9,7 +9,7 @@ const result = (occasion: Occasion, id: string, solved = true, rating = 1500): N
   solved,
   duration: 5000,
 });
-const test1: Occasion = { kind: 'test', round: 'test' };
+const test1: Occasion = { kind: 'test', round: 'test', selfAssessment: 1300 };
 const mixed: Occasion = { kind: 'mixed', round: 'mixed' };
 const fork: Occasion = { kind: 'exercise', round: 'practice', exercise: 'fork' };
 

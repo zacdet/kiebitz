@@ -21,10 +21,10 @@ export type Profile = Record<'overall' | (typeof measuredAreas)[number] | 'strat
 /** How many results an estimate comes from at most. Players change, so older ones do not count. */
 const LATEST = 200;
 
-/** What is known about a strength before its first result. */
-type Known = Pick<Estimate, 'rating' | 'error'>;
+/** A strength and how well it is known. */
+export type Known = Pick<Estimate, 'rating' | 'error'>;
 
-/** Hardly anything: almost any strength is possible. */
+/** Before the first result, that is hardly anything: almost any strength is possible. */
 const nothingKnown: Known = { rating: 1500, error: 500 };
 
 /** How far the areas of one player may lie apart, as a standard deviation. */

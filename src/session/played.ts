@@ -28,7 +28,11 @@ export function playedRounds<R extends NewResult>(results: readonly R[]): Played
     if (!round) {
       const { kind, round: id } = result;
       const occasion =
-        kind === 'exercise' ? { kind, round: id, exercise: result.exercise } : { kind, round: id };
+        kind === 'test'
+          ? { kind, round: id, selfAssessment: result.selfAssessment }
+          : kind === 'exercise'
+            ? { kind, round: id, exercise: result.exercise }
+            : { kind, round: id };
       round = { ...occasion, results: [], end: 0 };
       rounds.set(id, round);
     }
