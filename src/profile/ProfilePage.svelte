@@ -69,7 +69,7 @@
     </p>
   {:else}
     <p>{t.notYet}</p>
-    <p><a class="primary" href="#start">{t.toStart}</a></p>
+    <p><a class="primary" href="#test">{t.toTest}</a></p>
   {/if}
   <dl class="areas">
     {#each areas as area (area)}

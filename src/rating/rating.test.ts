@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
+import { puzzles } from '../../content/packs.test-support';
 import type { Area, NewResult, Occasion } from '../progress/result';
-import { assess, estimate, range, strengthIn, trailOf } from './rating';
+import { assess, estimate, LOWEST, range, strengthIn, trailOf } from './rating';
 import { randomNumbers, solves } from './simulated-player';
 
 /** Attempts at puzzles with these ratings. A minus says that the puzzle was not solved. */
@@ -262,6 +263,11 @@ test('free practice changes nothing about which puzzles are chosen', () => {
     duration,
   }));
   expect(strengthIn('tactics', [...free, ...tactics])).toEqual(strengthIn('tactics', tactics));
+});
+
+test('the lowest rating that is shown as a number is about that of the easiest puzzle', () => {
+  const easiest = Math.min(...puzzles.map(({ rating }) => rating));
+  expect(Math.abs(easiest - LOWEST)).toBeLessThan(10);
 });
 
 test('the range contains the true strength in 19 of 20 cases', () => {
