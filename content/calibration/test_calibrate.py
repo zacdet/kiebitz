@@ -64,7 +64,7 @@ KINGS = ["6k1", "7k", "5k2", "4k3", "3k4", "2k5", "1k6", "k7"]
 
 
 class DrawTest(unittest.TestCase):
-    """The lots by `shasum -a 256`: d 18ac, f 252f, c 2e7d, b 3e23, e 3f79 | h aaa9, a ca97, g cd0a, i de7d"""
+    """The lots by `shasum -a 256`: d 18, f 25, c 2e, b 3e, e 3f for tuning, h aa, a ca, g cd."""
 
     def drawn(self, *rows, **sizes) -> dict[str, list[str]]:
         return {name: [p.id for p in part] for name, part in draw(rows, **sizes).items()}
@@ -112,7 +112,7 @@ class DrawTest(unittest.TestCase):
 
 
 def players(weak: float, middle: float, strong: float) -> list[float]:
-    """The shares of the eleven classes, by how many points the move is harder than they are strong."""
+    """The shares of the eleven classes who find a move that is so many points above them."""
     shares = {400: 1 / 11, 200: 0.2402530734, 0: 0.5, -200: 0.7597469266, -400: 10 / 11}
     return [shares[weak]] * 5 + [shares[middle]] + [shares[strong]] * 5
 
@@ -243,8 +243,8 @@ class ReportTest(unittest.TestCase):
     def test_it_tells_how_certain_the_distance_of_two_steps_is(self):
         # Each step: the root of 4 · 10² / 3 / 4 = 5.77. Two of them: 5.77 · √2 = 8.16
         report = self.report(1800, 100, steps=(-200, 0, 10))
-        self.assertIn("1200 to 1500 → 1500 to 1800: +200 ± 8, 24.5 standard errors, certain", report)
-        self.assertIn("1500 to 1800 → from 1800: +10 ± 8, 1.2 standard errors, not certain", report)
+        self.assertIn("→ 1500 to 1800: +200 ± 8, 24.5 standard errors, certain\n", report)
+        self.assertIn("→ from 1800: +10 ± 8, 1.2 standard errors, not certain\n", report)
 
 
 class RunTest(unittest.TestCase):
@@ -267,7 +267,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual(self.asked, ["tuning"])
 
     def test_without_the_settled_formula_nothing_else_is_estimated(self):
-        for settled in [None, Formula("level", (1800, 95)), Formula("level, gain", (1800, 100, 0))]:
+        for settled in [Formula("level", (1800, 95)), Formula("level, gain", (1800, 100, 0))]:
             with self.subTest(settled), patch("calibrate.FORMULA", settled):
                 self.asked.clear()
                 with redirect_stdout(io.StringIO()), self.assertRaises(SystemExit):

@@ -75,7 +75,7 @@ class Puzzle:
 def draw(
     rows: Iterable[dict[str, str]], tuning: int = 3000, checking: int = 1000
 ) -> dict[str, list[Puzzle]]:
-    """The puzzles for tuning, those for checking, and as many others whose first move is not quiet."""
+    """The puzzles for tuning, for checking, and as many others whose first move is not quiet."""
 
     def lot(row: dict[str, str]) -> str:
         return hashlib.sha256(row["PuzzleId"].encode()).hexdigest()
@@ -100,7 +100,8 @@ def draw(
             part = drawn["others"]
         else:
             continue
-        part.append(Puzzle(row["PuzzleId"], board.fen(), first, int(row["Rating"]), len(moves) // 2))
+        length = len(moves) // 2
+        part.append(Puzzle(row["PuzzleId"], board.fen(), first, int(row["Rating"]), length))
     return {name: part[: sizes[name]] for name, part in drawn.items()}
 
 
@@ -119,7 +120,7 @@ def is_like_strategy(board: chess.Board, move: chess.Move) -> bool:
 
 
 def level_and_gain(shares: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """How much harder a move is than the players are strong, and how much of that strength takes away.
+    """The level: how hard a move is for the players. The gain: how much easier for strong ones.
 
     Both in points of Elo, from the shares of players in the eleven classes who find the move.
     """
@@ -147,7 +148,7 @@ CANDIDATES = {
 class Formula:
     terms: str
     weights: tuple[float, ...]
-    """What every puzzle gets, then the weight of each term, with level and gain in hundreds of points."""
+    """What every puzzle gets, then the weight of each term. Level and gain are in hundreds."""
 
     def estimates(self, shares: np.ndarray) -> np.ndarray:
         return columns(self.terms, shares) @ np.array(self.weights)
@@ -184,7 +185,7 @@ ALLOWED = 75
 
 
 def in_groups(estimates: np.ndarray, size: int = GROUP) -> np.ndarray:
-    """Which puzzles are in which group, from low to high. Equal ones stay in the order of their lots."""
+    """Which puzzles are in which group, from low to high. Equal ones stay in their order."""
     return np.argsort(estimates, kind="stable").reshape(-1, size)
 
 
@@ -225,7 +226,7 @@ class Sample:
         return np.array([puzzle.rating for puzzle in self.puzzles], dtype=float)
 
 
-FORMULA: Formula | None = None
+FORMULA = Formula("level", (1791.684, 46.215))
 """Settled on the puzzles for tuning, before any other puzzle was estimated."""
 
 
@@ -258,7 +259,7 @@ def show_groups(formula: Formula, sample: Sample) -> float:
 
 
 def show_gain(formula: Formula, sample: Sample, mean: float) -> float:
-    """Prints how much more the estimate says than the mean. Returns how much smaller its error is."""
+    """Prints what the estimate says beyond the mean. Returns how much smaller its error is."""
     estimates, ratings = formula.estimates(sample.shares), sample.ratings
     lowest, *_, highest = ratings[in_groups(estimates)].mean(axis=1)
     error, plain = np.abs(estimates - ratings).mean(), np.abs(mean - ratings).mean()
@@ -268,8 +269,8 @@ def show_gain(formula: Formula, sample: Sample, mean: float) -> float:
         f" {highest - lowest:.0f} apart"
     )
     print(
-        f"  mean error per puzzle {error:.0f}, or {plain:.0f} for always naming the mean {mean:.0f}:"
-        f" {smaller:.0%} smaller"
+        f"  mean error per puzzle {error:.0f}, or {plain:.0f} for always naming the mean"
+        f" {mean:.0f}: {smaller:.0%} smaller"
     )
     return smaller
 
@@ -321,7 +322,8 @@ def show_steps(formula: Formula, strategy: Sample) -> bool:
     for (step, (low, low_error)), (other, (high, high_error)) in pairwise(means.items()):
         distance, error = high - low, float(np.hypot(low_error, high_error))
         print(
-            f"  {step} → {other}: {distance:+.0f} ± {error:.0f}, {distance / error:.1f} standard errors,"
+            f"  {step} → {other}: {distance:+.0f} ± {error:.0f},"
+            f" {distance / error:.1f} standard errors,"
             f" {'certain' if distance >= 2 * error else 'not certain'}"
         )
     return rises([mean for mean, _ in means.values()])
@@ -373,10 +375,8 @@ def run(
     formula = tune(tuning)
     if only_tune:
         return
-    if (
-        FORMULA is None
-        or formula.terms != FORMULA.terms
-        or not np.allclose(formula.weights, FORMULA.weights, rtol=0, atol=0.01)
+    if formula.terms != FORMULA.terms or not np.allclose(
+        formula.weights, FORMULA.weights, rtol=0, atol=0.01
     ):
         sys.exit("This is not the formula that was settled before. So nothing else is estimated.")
     rest = [Sample(part, ask(part)) for part in (drawn["checking"], drawn["others"], strategy)]

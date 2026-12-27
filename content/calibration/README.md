@@ -46,3 +46,23 @@ These show how far the result carries over to strategy:
 - **Length:** The rating of a puzzle counts for its whole solution, and a puzzle on strategy has only one move. So the check is also divided by how many moves of one's own a solution has.
 - **Kind of move:** the steps on strategy, separately for moves that are quiet by the rule and for the others.
 - **Range:** how many moves on strategy are easier or harder for the players of Maia-2 than all moves for tuning.
+
+## How to run it
+
+It takes Python 3.14. Everything else is in `~/.cache/freibauer`, outside the repository: the database of Lichess, which `pnpm puzzles` downloads, and in the folder `maia2` the environment of Python, the network (280 MB) and its answers. If a run is stopped, the next one goes on from there. Without `shares.sqlite` in that folder, it asks the network everything again.
+
+In this folder, once:
+
+```sh
+python3.14 -m venv ~/.cache/freibauer/maia2/venv
+~/.cache/freibauer/maia2/venv/bin/pip install -r requirements.txt
+~/.cache/freibauer/maia2/venv/bin/pip install --no-deps --ignore-requires-python maia2==0.11.0
+```
+
+Then:
+
+```sh
+~/.cache/freibauer/maia2/venv/bin/python calibrate.py         # the whole experiment
+~/.cache/freibauer/maia2/venv/bin/python calibrate.py --tune  # nothing but the puzzles for tuning
+~/.cache/freibauer/maia2/venv/bin/python -m unittest          # the tests, which the CI does not run
+```

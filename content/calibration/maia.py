@@ -16,19 +16,20 @@ CLASSES = 11
 
 
 class Maia:
-    """Keeps every answer in a file, so that it can be stopped at any time and goes on from there."""
+    """Keeps every answer in a file. So it can be stopped at any time and goes on from there."""
 
     def __init__(self, folder: Path = FOLDER, store: Path | None = None):
         self._folder = folder
         self._network = None
         self._store = sqlite3.connect(store or folder / "shares.sqlite")
         self._store.execute(
-            "CREATE TABLE IF NOT EXISTS shares (fen TEXT, move TEXT, shares BLOB, PRIMARY KEY (fen, move))"
+            "CREATE TABLE IF NOT EXISTS shares"
+            " (fen TEXT, move TEXT, shares BLOB, PRIMARY KEY (fen, move))"
         )
 
     def shares(self, questions: list[tuple[str, str]]) -> np.ndarray:
         """For each position and move, the share of players who play it: a row with all classes."""
-        missing = [question for question in dict.fromkeys(questions) if self._kept(question) is None]
+        missing = [each for each in dict.fromkeys(questions) if self._kept(each) is None]
         for done, batch in enumerate(batched(missing, 64)):
             print(f"Maia-2: {done * 64} of {len(missing)}", end="\r", file=sys.stderr)
             answers = self._ask(batch)
@@ -69,8 +70,8 @@ class Maia:
 
         answers = []
         with torch.inference_mode():
-            # The same steps as in `forward` of the network. But the part that looks at the board does
-            # not know how strong the players are, so once is enough for all classes.
+            # The same steps as in `forward` of the network. But the part that looks at the board
+            # does not know how strong the players are, so once is enough for all classes.
             board = network.chess_cnn(boards).flatten(start_dim=2)
             board = network.to_patch_embedding(board) + network.pos_embedding
             for strength in range(CLASSES):
