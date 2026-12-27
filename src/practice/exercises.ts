@@ -1,7 +1,7 @@
 import type { Puzzle } from '../exercise/puzzle';
 import type { Area, NewResult } from '../progress/result';
 
-/** One of the 23 themes a player can practise on purpose. */
+/** A theme a player can practise on purpose. */
 export interface Exercise {
   /** Results and addresses contain it, so it never changes. */
   key: string;

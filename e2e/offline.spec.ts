@@ -142,7 +142,7 @@ test('without the internet, every exercise and every other way to get puzzles st
   page,
   website,
 }) => {
-  // It opens 25 pages, one after the other.
+  // It opens a page for every exercise, one after the other.
   test.slow();
   website.cacheControl = 'no-store';
   await page.goto('./#start');
