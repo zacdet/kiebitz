@@ -5,7 +5,8 @@ import deWhy from '../src/i18n/de/why';
 import enAftermath from '../src/i18n/en/aftermath';
 import enExercise from '../src/i18n/en/exercise';
 import enWhy from '../src/i18n/en/why';
-import type { Sentence } from '../src/why/motifs';
+import type { Motif } from '../src/why/motifs';
+import type { Reason } from '../src/why/reason';
 import { sentence } from '../src/why/sentence';
 import { replaceEngine } from './support/engine';
 import { afterKnight, openPuzzle } from './support/puzzle';
@@ -144,8 +145,9 @@ for (const { locale, exercise, aftermath, why } of [
 function allReasons(t: typeof enWhy): string[] {
   const pieces = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'] as const;
   const texts = Object.entries(t).flatMap(([key, text]) => {
-    if (!text.includes('{')) return `${t.theme}: ${text}`;
-    const says = key as Sentence;
+    // Only the sentences end with a full stop.
+    if (!text.endsWith('.')) return `${t.theme}: ${text}`;
+    const says = key as (Motif | Reason)['says'];
     return pieces.flatMap((a) =>
       pieces.flatMap((b) => pieces.map((c) => sentence({ says, pieces: [a, b, c], moves: 5 }, t))),
     );

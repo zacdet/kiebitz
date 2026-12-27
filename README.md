@@ -57,13 +57,13 @@ After a wrong move the board plays the best reply, and the app says what the mov
 
 The reply comes from [Stockfish](https://stockfishchess.org), in the small version of [Stockfish.js](https://github.com/nmrugg/stockfish.js) that runs in every browser. It starts with the first wrong move and stops when you go on. Each search looks at [the same number of positions everywhere](docs/adr/0008-the-engine-counts-positions-not-seconds.md), so the same move gets the same reply on every device. If it takes too long or does not work at all, the solution comes without the reply.
 
-In the app, only `src/engine/` knows Stockfish. `scripts/engine-file.ts` changes one of its files a little and says why. `src/why/cases.json` holds wrong moves with a known cost and a known reason, and what the engine finds there. After a new version of the engine, `pnpm why:cases` asks it again, and `pnpm test` shows whether both are still the same.
+In the app, only `src/engine/` knows Stockfish. `scripts/engine-file.ts` changes one of its files a little and says why. `src/why/cases.json` holds wrong moves for which it is known what the app has to say, and what the engine finds there. After a new version of the engine, `pnpm why:cases` asks it again, and `pnpm test` shows whether the app still says the same.
 
 `pnpm why:measure` shows how often the app is right. It draws wrong moves by chance, asks the engine the way the app does, and has it look again at ten times as many positions wherever the app speaks of mate or material. It takes about 25 minutes for 300 moves.
 
 ## Why a move was wrong
 
-After the reply the board goes back to the position before the wrong move and shows the better one. There the app says in one sentence what you have missed, and marks it on the board: a mate, taking back, or a piece or a new queen that you could have won. `src/why/reason.ts` holds the rules. They look at the solution first, and then at what the engine finds after the wrong move. It looks there twice, the second time at twice as many positions, and the sentence has to stand both times. Only a mate needs no engine, because the solution itself proves it. In all other cases the app says that the reason is not certain, also if the engine takes too long.
+After the reply the board goes back to the position before the wrong move and shows the better one. There the app says in one sentence what you have missed, and marks it on the board: a mate, taking back, or a piece or a new queen that you could have won. `src/why/reason.ts` holds the rules. They look at the solution first, and then at what the engine finds after the wrong move. It looks there twice, the second time at twice as many positions, and the sentence has to stand both times. Otherwise the app says that the reason is not certain, also if the engine takes too long. Only a mate needs no engine, because the solution itself proves it.
 
 What the wrong move loses is not among the reasons. The board shows that with the reply, and the app says what it costs.
 

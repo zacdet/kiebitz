@@ -1,6 +1,6 @@
 # A reason is shown only when the board proves it
 
-After a wrong move the app shows the reply and the cost. It names a reason only when a fixed rule finds the motif in the line it plays out and a second, deeper calculation confirms it. Only a mate needs no calculation, because the solution plays it to its end. Otherwise the app says “reason not certain”. A wrong reason teaches something wrong, and a learner cannot notice it.
+After a wrong move the app shows the reply and the cost. It names a reason only when a fixed rule finds the motif in the line it plays out and a second, deeper calculation confirms it. Otherwise the app says “reason not certain”. A wrong reason teaches something wrong, and a learner cannot notice it. Only a mate needs no calculation, because the solution plays it to its end.
 
 ## Considered options
 
