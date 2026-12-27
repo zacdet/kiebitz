@@ -1,55 +1,133 @@
 <script lang="ts">
   import TryOutBoard from '../board/TryOutBoard.svelte';
+  import { openSupply } from '../exercise/load';
+  import { Supply } from '../exercise/supply';
   import de from '../i18n/de/home';
+  import dePractice from '../i18n/de/practice';
   import en from '../i18n/en/home';
+  import enPractice from '../i18n/en/practice';
   import { texts } from '../i18n/language.svelte';
   import { isWebsite } from '../platform';
+  import { progress } from '../progress';
+  import type { Recorded } from '../progress/progress';
   import Reminder from '../progress/Reminder.svelte';
-  import type { Result } from '../progress/result';
-  import Solved from '../progress/Solved.svelte';
+  import { suggest, type Suggestion } from './suggestion';
+  import { wordingFor } from './wording';
 
   const t = $derived(texts({ de, en }));
+  const names = $derived(texts({ de: dePractice, en: enPractice }));
 
-  let results = $state.raw<Result[]>();
+  let results = $state.raw<Recorded[]>();
+  let suggestion = $state.raw<Suggestion>();
+  let notKept = $state(false);
+
+  /**
+   * How long the app looks for the mistakes that are due, in milliseconds. If the internet is that
+   * slow, nobody waits for them, and the next suggestion comes.
+   */
+  const PATIENCE = 2000;
+
+  /** Has a new look at the results. Meanwhile, more may have come from another window. */
+  async function refresh() {
+    const latest = (results = await progress.resultsKeptOrNot());
+    notKept = progress.notKept;
+    const now = Date.now();
+    const tooLate = new Promise<undefined>((done) => setTimeout(done, PATIENCE));
+    const next =
+      (await Promise.race([suggest(latest, now, openSupply()), tooLate])) ??
+      (await suggest(latest, now, new Supply([])));
+    if (results === latest) suggestion = next;
+  }
+
+  void refresh();
 </script>
 
+<svelte:window onfocus={refresh} />
+
 <TryOutBoard />
-<div>
+<div class="below">
+  <!-- There is room for it from the start, so nothing moves when it comes. -->
+  <div class="next">
+    {#if suggestion}
+      {const { name, address, why } = $derived(wordingFor(suggestion, t, names))}
+      <a class="primary" href={address} aria-describedby="why">{name}</a>
+      <p id="why">{why}</p>
+    {/if}
+  </div>
   <nav>
-    <a class="primary" href="#mixed">{t.mixed}</a>
-    <a class="quiet" href="#practice">{t.practise}</a>
-    <a class="quiet" href="#puzzle">{t.solve}</a>
-    <a class="quiet" href="#profile">{t.profile}</a>
-    <a class="quiet" href="#progress"><Solved bind:results /></a>
-    <a class="quiet" href="#sources">{t.sources}</a>
+    <a href="#practice">{t.practise}</a>
+    <a href="#profile">{t.profile}</a>
+    <a href="#puzzle">{t.solve}</a>
+    <a href="#sources">{t.sources}</a>
   </nav>
-  {#if isWebsite && results}<Reminder hasProgress={results.length > 0} />{/if}
+  {#if notKept}
+    <p role="alert">{t.notKept}</p>
+  {:else if isWebsite && results}
+    <Reminder hasProgress={results.length > 0} />
+  {/if}
 </div>
 
 <style>
   /* As wide as the board, unless a low window makes that very small. In such a narrow column, the
-     links would take so many rows that even the smallest board leaves no room for them. */
-  div {
-    --width: max(100%, min(24rem, 100vw - 2rem));
+     texts would take so many lines that even the smallest board leaves no room for them. */
+  .below {
+    --width: max(100%, min(42rem, 100vw - 2rem));
     width: var(--width);
     margin-left: calc((100% - var(--width)) / 2);
+    text-align: center;
+    container-type: inline-size;
   }
 
-  /* One row, or more where they do not fit. App.svelte makes room for them. */
-  nav {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    min-height: 3rem;
+  .next {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 0.25rem;
+    min-height: calc(2.75rem + 0.25rem + 2 * 1.4em);
     margin-top: 0.5rem;
   }
 
-  .quiet {
+  @container (width >= 36rem) {
+    .next {
+      min-height: calc(2.75rem + 0.25rem + 1.4em);
+    }
+  }
+
+  /* As high with one line as with two */
+  .primary {
     display: grid;
     align-content: center;
+    box-sizing: border-box;
+    min-width: min(20rem, 100%);
     min-height: 2.75rem;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  p {
+    margin: 0;
+    /* No word stands alone in a second line. */
+    text-wrap: balance;
+    color: var(--quiet);
+  }
+
+  [role='alert'] {
+    margin-top: 0.5rem;
+    color: var(--wrong);
+  }
+
+  /* As wide as the button above. So all four fit side by side on a phone as well. */
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 0.5rem;
+    max-width: 20rem;
+    margin: auto;
+  }
+
+  nav a {
+    line-height: 2.75rem;
     white-space: nowrap;
     color: var(--quiet);
   }

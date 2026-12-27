@@ -120,8 +120,8 @@ async function keep(page: Page, results: Result[]): Promise<void> {
   await expect(page.getByRole('status')).toHaveText(`New results: ${results.length}`);
 }
 
-/** The squares of the rank that the pawn stands on. Nothing else is just a number. */
-const squares = (page: Page) => page.getByText(/^\d+$/);
+/** The squares of the rank that the pawn stands on. */
+const squares = (page: Page) => page.locator('.rank').getByText(/^\d+$/);
 
 /**
  * Where the rank begins on the screen, where the pawn is on it and from where to where it is green.
