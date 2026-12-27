@@ -6,6 +6,7 @@ import en from '../src/i18n/en/practice';
 import { exercises } from '../src/practice/exercises';
 import { solveOwnPuzzle } from './support/own-puzzles';
 import { packs } from './support/packs';
+import { fillStorage } from './support/progress';
 import { test, type Website } from './support/website';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -528,6 +529,28 @@ test.describe('in a browser that saves nothing', () => {
     await solveOwnPuzzle(page);
     await page.goto('./#sources');
     await expect(version(page)).toContainText('next');
+  });
+
+  test('before the new version comes, a result that had no room is kept', async ({
+    page,
+    website,
+  }) => {
+    await page.goto('./');
+    const storage = await page.evaluateHandle(fillStorage);
+    await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+    await solveOwnPuzzle(page);
+    await expect(page.getByText('Not saved')).toBeVisible();
+
+    website.publish('dist-e2e-next');
+    holdPuzzles(website, notFound());
+    await page.getByRole('button', { name: 'Next puzzle' }).click();
+    await expect(missing(page)).toBeVisible();
+    await storage.evaluate(({ makeRoom }) => makeRoom());
+    const newPage = page.waitForEvent('load');
+    await retry(page);
+    await newPage;
+    await page.getByRole('link', { name: 'Freibauer' }).click();
+    await expect(page.getByText('In total: 1')).toBeVisible();
   });
 
   test('trying again leaves the page alone without a new version or the internet', async ({

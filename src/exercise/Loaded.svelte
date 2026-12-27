@@ -3,6 +3,7 @@
   import de from '../i18n/de/exercise';
   import en from '../i18n/en/exercise';
   import { texts } from '../i18n/language.svelte';
+  import { progress } from '../progress';
   import { isOutdated } from '../version';
 
   interface Props {
@@ -21,7 +22,9 @@
   /** Tries it again. A page that has been open for long may need the new version for that. */
   async function retry(): Promise<T> {
     if (await isOutdated()) {
-      // The puzzles of this version may be gone from the server.
+      // The puzzles of this version may be gone from the server. A result that could not be kept so
+      // far would be gone with this page, so it gets another chance first.
+      await progress.catchUp();
       location.reload();
       // Until the new page is there, this one just waits.
       await new Promise(() => {});
