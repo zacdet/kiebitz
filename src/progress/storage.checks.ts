@@ -273,6 +273,7 @@ function* brokenFiles(): Generator<string> {
     { ...good, time: 9e15 },
     { ...good, time: -8.64e15 },
     { ...good, kind: 'other' },
+    ...['1300', null].map((selfAssessment) => ({ ...file.results[1], selfAssessment })),
     { ...good, puzzle: { ...good.puzzle, rating: '1410' } },
     { ...good, puzzle: { ...good.puzzle, area: 'other' } },
     { ...good, solved: 'yes' },

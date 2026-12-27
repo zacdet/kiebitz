@@ -48,7 +48,9 @@
   onDestroy(() => (left = true));
 
   async function look() {
-    results ??= await progress.resultsKeptOrNot();
+    // The test may have gone on in another window. Every other round belongs to this one alone, so
+    // nobody has to wait there until the last result is written.
+    if (!results || round.occasion.kind === 'test') results = await progress.resultsKeptOrNot();
     return following(round, results, supply);
   }
 

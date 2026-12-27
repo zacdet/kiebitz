@@ -3,9 +3,10 @@
   import en from '../i18n/en/session';
   import { texts } from '../i18n/language.svelte';
   import Meaning from '../rating/Meaning.svelte';
-  import { textOf } from '../rating/rating';
+  import { hasNumber } from '../rating/rating';
   import { scaleFor } from '../rating/scale';
   import Scale from '../rating/Scale.svelte';
+  import { textOf } from '../rating/text';
   import type { Outcome } from './played';
 
   interface Props {
@@ -22,11 +23,12 @@
   const areas = ['tactics', 'calculation', 'endgame', 'strategy'] as const;
   const rows = ['overall', ...areas] as const;
 
-  /** What the round has changed, as the difference between the numbers the player gets to see. */
+  /** What the round has changed: the difference between two numbers, if the player got to see both. */
   function change(key: (typeof rows)[number]): string {
-    const { before, after } = outcome;
-    const points = Math.round(after[key].rating) - Math.round(before[key].rating);
-    if (before[key].count === 0 || points === 0) return '';
+    const [before, after] = [outcome.before[key], outcome.after[key]];
+    if (!hasNumber(before) || !hasNumber(after)) return '';
+    const points = Math.round(after.rating) - Math.round(before.rating);
+    if (points === 0) return '';
     return points > 0 ? `+${points}` : `−${-points}`;
   }
 

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { NewResult, Occasion } from '../progress/result';
 import { assess } from '../rating/rating';
-import { outcomeOf, playedRounds } from './played';
+import { firstAttempts, outcomeOf, playedRounds } from './played';
 
 const result = (occasion: Occasion, id: string, solved = true, rating = 1500): NewResult => ({
   ...occasion,
@@ -9,7 +9,7 @@ const result = (occasion: Occasion, id: string, solved = true, rating = 1500): N
   solved,
   duration: 5000,
 });
-const test1: Occasion = { kind: 'test', round: 'test' };
+const test1: Occasion = { kind: 'test', round: 'test', selfAssessment: 1300 };
 const mixed: Occasion = { kind: 'mixed', round: 'mixed' };
 const fork: Occasion = { kind: 'exercise', round: 'practice', exercise: 'fork' };
 
@@ -29,6 +29,23 @@ test('rounds are told apart by their ids, and free practice belongs to none', ()
     { ...fork, results: [results[4]], end: 5 },
   ]);
   expect(playedRounds([])).toEqual([]);
+});
+
+test('in a test, only the first attempt at a puzzle counts', () => {
+  const free: Occasion = { kind: 'free' };
+  const results = [
+    result(test1, 'a', false),
+    result(test1, 'b'),
+    result({ kind: 'test', round: 'another test' }, 'a'),
+    result(free, 'a'),
+    result(free, 'a'),
+  ];
+  const again = result(test1, 'a');
+  expect(firstAttempts([...results, again])).toEqual(results);
+  expect(outcomeOf('test', [results[0]!, again, ...results])).toMatchObject({
+    solved: 1,
+    count: 2,
+  });
 });
 
 test('the outcome of a round is what it changed, whatever came after it', () => {

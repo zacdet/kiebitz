@@ -1,4 +1,4 @@
-import { range, type Estimate } from './rating';
+import { isTooLow, LOWEST, range, type Estimate } from './rating';
 
 /** A scale for ratings is as long as a rank of the board, with 200 points for each square. */
 export const SQUARE = 200;
@@ -7,11 +7,16 @@ const LENGTH = 8 * SQUARE;
 /** Where it begins for almost everybody. */
 const USUAL = 600;
 
-/** The two ends of the range. */
-const ends = (estimate: Estimate) => ({
-  weakest: estimate.rating - range(estimate),
-  strongest: estimate.rating + range(estimate),
-});
+/**
+ * The two ends of the range. No scale goes below 0, so whoever is weaker counts as 0. If a rating is
+ * too low for a number, all that is known is that, so everything from 0 to there belongs to it.
+ */
+function ends(estimate: Estimate) {
+  const { rating } = estimate;
+  const strongest = rating + range(estimate);
+  if (isTooLow(estimate)) return { weakest: 0, strongest: Math.max(LOWEST, strongest) };
+  return { weakest: Math.max(0, rating - range(estimate)), strongest };
+}
 
 /**
  * Where the scale for a player with this rating begins, and whether the whole range is on it. If

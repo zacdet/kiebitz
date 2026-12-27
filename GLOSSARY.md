@@ -34,12 +34,16 @@ _Avoid_: Tutorial, lesson
 The 20 adaptive puzzles a new player starts with.
 _Avoid_: Onboarding, exam
 
+**Self-assessment** (Selbsteinschätzung):
+What players say about how well they play before the placement test. It decides how hard the first puzzles are and has no other part in the rating.
+_Avoid_: Level, starting rating
+
 **Mixed round** (gemischte Runde):
 Ten puzzles given without naming their theme.
 _Avoid_: Random puzzles, set
 
 **Round** (Runde):
-What a player does in one go: the placement test, a mixed round, an exercise or a repetition of their mistakes.
+What a player does in one go: the placement test, a mixed round, an exercise or a repetition of their mistakes. Only the test goes on where it was after an interruption, even on another day.
 _Avoid_: Session, lesson
 
 **Outcome** (Auswertung):
@@ -95,7 +99,7 @@ One of the five parts of the game a player is assessed in: tactics, calculation,
 _Avoid_: Category, skill
 
 **Rating** (Wertung):
-The estimated strength at puzzles. It is not the Elo a player has in games.
+The estimated strength at puzzles. It is not the Elo a player has in games. Below the easiest puzzles, there is no number, only “below 400”.
 _Avoid_: Elo, score
 
 **Range** (Spanne):

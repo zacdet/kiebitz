@@ -5,7 +5,13 @@ export type Area = (typeof areas)[number];
 /** What a puzzle was given for. All results of one round carry the same id for it. */
 export type Occasion =
   | { kind: 'free' }
-  | { kind: 'test' | 'mixed'; round: string }
+  | {
+      kind: 'test';
+      round: string;
+      /** How strong the player claimed to be before it, as a rating. Not there if they did not know. */
+      selfAssessment?: number;
+    }
+  | { kind: 'mixed'; round: string }
   | { kind: 'exercise'; round: string; exercise: string };
 
 /** What there is to say about an attempt that is over, before it is recorded. */
@@ -78,10 +84,11 @@ function isComplete({ id, device, time, puzzle, solved, duration, ...occasion }:
   );
 }
 
-function isOccasion({ kind, round, exercise }: Fields): boolean {
+function isOccasion({ kind, round, exercise, selfAssessment }: Fields): boolean {
   if (kind === 'free') return true;
-  if (kind === 'test' || kind === 'mixed') return isText(round);
-  return kind === 'exercise' && isText(round) && isText(exercise);
+  if (!isText(round)) return false;
+  if (kind === 'test') return selfAssessment === undefined || isNumber(selfAssessment);
+  return kind === 'mixed' || (kind === 'exercise' && isText(exercise));
 }
 
 type Fields = Partial<Record<string, unknown>>;
