@@ -13,7 +13,7 @@ import type { Line } from '../src/board/line';
 import { NODES, type Engine, type Finding } from '../src/engine/engine';
 import { askAbout } from '../src/why/ask';
 import { ENOUGH } from '../src/why/material';
-import { follow, lossesUntilQuiet, type Cost, type Reply } from '../src/why/reply';
+import { lossesUntilQuiet, type Cost, type Reply } from '../src/why/reply';
 import { draw, supply, wrongMoveFor } from './draw';
 import { withStockfish } from './stockfish';
 
@@ -73,6 +73,6 @@ async function said(wrong: Line, engine: Engine): Promise<Reply | undefined> {
 /** Whether mate still follows, or the player still loses at least two pawns' worth. */
 function holds(cost: Cost, wrong: Line, { score, moves }: Finding): boolean {
   if ('mate' in score && score.mate > 0) return true;
-  const losses = lossesUntilQuiet(follow(wrong, moves));
+  const losses = lossesUntilQuiet(wrong.followedBy(moves));
   return cost === 'material' && (losses?.at(-1) ?? 0) >= ENOUGH;
 }

@@ -128,7 +128,7 @@ export class Attempt {
    */
   get shows(): 'reply' | 'continuation' | undefined {
     if (this.phase !== 'reply') return undefined;
-    const next = this.line === this.line.last() ? 0 : 1;
+    const next = this.isLatest ? 0 : 1;
     return this.sinceWrongMove + next === 1 ? 'reply' : 'continuation';
   }
 
@@ -204,7 +204,12 @@ export class Attempt {
     const known = reply ?? this.state.reply;
     const question = reply && !reply.cost ? this.question : undefined;
     const answered = this.with({ question, reply: known });
-    if (this.phase === 'reply' || this.phase === 'back') return answered;
+    if (this.phase === 'back') return answered;
+    if (this.phase === 'reply') {
+      // The board stays where it is, but there may be more to show after that.
+      const { rest } = known!.line.at(this.line.ply);
+      return answered.with({ line: this.line.followedBy(rest) });
+    }
     const shown = answered.with({ phase: 'over', line: known?.line ?? this.line });
     return this.phase === 'waiting' ? shown.proceed() : shown;
   }
@@ -274,7 +279,7 @@ export class Attempt {
     const motif = this.state.why?.motif;
     let line = solution;
     if (solved) line = first.position.turn === player ? first : first.forward();
-    while (motif && motif.ply < line.ply) line = line.back();
+    if (motif && motif.ply < line.ply) line = line.at(motif.ply);
     return this.with({ line, phase: 'solution' });
   }
 

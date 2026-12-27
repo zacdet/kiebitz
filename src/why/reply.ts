@@ -1,8 +1,7 @@
-import type { NormalMove } from 'chessops/types';
 import type { Line } from '../board/line';
 import type { Finding, Score } from '../engine/engine';
 import { balance, ENOUGH } from './material';
-import { steps, type Step } from './steps';
+import { steps } from './steps';
 
 /** What a wrong move costs. How much it is, the app does not say. */
 export type Cost = 'mate' | 'material' | 'missed' | 'worse';
@@ -18,8 +17,11 @@ export interface Reply {
 /** The board plays a mate to its end if it takes no more moves than this. */
 const LONGEST_MATE = 5;
 
-/** Otherwise it shows no more half-moves than this. What only falls after them is too uncertain. */
-const SHOWN = 6;
+/** What only falls after so many half-moves is too uncertain. So the board stops there as well. */
+const CERTAIN = 6;
+
+/** In the middle of an exchange it goes on, but after so many half-moves it stops in any case. */
+const LONGEST = 10;
 
 /** Material counts once so many half-moves follow in which nothing is taken or promoted. */
 const QUIET = 4;
@@ -32,15 +34,15 @@ const WORSE = 5;
  * and for some moves also what it has found at the start of the puzzle.
  */
 export function replyTo(wrong: Line, { score, moves }: Finding, start?: Finding): Reply {
-  const line = follow(wrong, moves);
+  const line = wrong.followedBy(moves);
   const mate = 'mate' in score ? score.mate : 0;
   if (mate > 0 && mate <= LONGEST_MATE && line.last().position.isCheckmate()) {
     return { line, cost: 'mate' };
   }
   // Whoever gives mate in the end loses nothing, whatever is taken on the way.
   const losses = mate < 0 ? undefined : lossesUntilQuiet(line);
-  const shown = Math.min(SHOWN, losses?.length ?? SHOWN);
-  const material = losses?.slice(shown - 1).every((loss) => loss >= ENOUGH);
+  const certain = Math.min(CERTAIN, losses?.length ?? CERTAIN);
+  const material = losses?.slice(certain - 1).every((loss) => loss >= ENOUGH);
   const compared = () => {
     if (!start) return undefined;
     const player = wrong.back().position.turn;
@@ -49,10 +51,23 @@ export function replyTo(wrong: Line, { score, moves }: Finding, start?: Finding)
     // After the wrong move it is the opponent's turn.
     return before - (100 - chance(score)) < WORSE ? 'missed' : 'worse';
   };
-  return {
-    line: follow(wrong, moves.slice(0, shown)),
-    cost: material ? 'material' : compared(),
-  };
+  const cost = material ? 'material' : compared();
+  return { line: wrong.followedBy(moves.slice(0, lengthToShow(line, certain, cost))), cost };
+}
+
+/**
+ * How many half-moves the board shows if it takes at least so many. It never stops in the middle of
+ * an exchange, unless that goes on for too long. If only a chance was missed, it does not stop
+ * either where material is missing that comes back soon.
+ */
+function lengthToShow(line: Line, atLeast: number, cost?: Cost): number {
+  const next = course(line);
+  const ends = next
+    .map((_, i) => i + 1)
+    .filter((count) => count >= atLeast && count <= LONGEST && !next[count]?.loud);
+  const [first = LONGEST] = ends;
+  if (cost !== 'missed') return first;
+  return ends.find((count) => next[count - 1]!.loss < ENOUGH) ?? first;
 }
 
 /**
@@ -61,14 +76,24 @@ export function replyTo(wrong: Line, { score, moves }: Finding, start?: Finding)
  * point if the line ends before.
  */
 export function lossesUntilQuiet(wrong: Line): number[] | undefined {
-  const next = steps(wrong);
-  const loud = next.map(({ taken, promotion }) => taken !== undefined || !!promotion);
+  const next = course(wrong);
+  const loud = next.map(({ loud }) => loud);
   if (wrong.last().position.isEnd()) loud.push(...Array<boolean>(QUIET).fill(false));
   const quiet = loud.findIndex((_, i) => !loud.slice(i, i + QUIET).includes(true));
   if (quiet < 0 || quiet + QUIET > loud.length) return undefined;
+  return next.slice(0, Math.max(1, quiet)).map(({ loss }) => loss);
+}
+
+/**
+ * What happens in each half-move after the wrong move: whether something is taken or promoted, and
+ * how much the player has lost by then since before the wrong move, in pawns.
+ */
+function course(wrong: Line): { loud: boolean; loss: number }[] {
   const { position: before } = wrong.back();
-  const loss = ({ after }: Step) => balance(before, before.turn) - balance(after, before.turn);
-  return next.slice(0, Math.max(1, quiet)).map(loss);
+  return steps(wrong).map(({ taken, promotion, after }) => ({
+    loud: taken !== undefined || !!promotion,
+    loss: balance(before, before.turn) - balance(after, before.turn),
+  }));
 }
 
 /**
@@ -78,13 +103,4 @@ export function lossesUntilQuiet(wrong: Line): number[] | undefined {
 function chance(score: Score): number {
   if ('mate' in score) return score.mate > 0 ? 100 : 0;
   return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * score.cp)) - 1);
-}
-
-/** The line with these moves after the point on the board, which stays the same. */
-export function follow(line: Line, moves: NormalMove[]): Line {
-  let end = line;
-  for (const move of moves) end = end.play(move);
-  let back = end;
-  while (back.ply > line.ply) back = back.back();
-  return back;
 }

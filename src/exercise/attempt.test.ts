@@ -435,7 +435,7 @@ test('the board shows the reply even before it is known what the wrong move cost
     expect(attempt.cost).toBeUndefined();
     const known = attempt.answer(replies(failed, 'd6b6 d8b6', 'worse'));
     expect(known.cost).toBe('worse');
-    expect(known.line, 'what the player has drawn stays').toBe(attempt.line);
+    expect(known.line.position, 'what the player has drawn stays').toBe(attempt.line.position);
     expect(known.question).toBeUndefined();
 
     const unknown = attempt.answer();
@@ -446,6 +446,25 @@ test('the board shows the reply even before it is known what the wrong move cost
   const late = solution!.answer(replies(failed, 'd6b6 d8b6', 'worse'));
   expect(shown(late), 'by then nobody wants to know any more').toEqual(shown(solution!));
   expect(late.cost).toBeUndefined();
+});
+
+test('if there turns out to be more to show, the board goes on from where it is', () => {
+  const failed = ready(winsRook).play(move('f6d8'));
+  const more = replies(failed, 'd6b6 d8b6', 'missed');
+  const [, replied, back] = watch(failed.answer(replies(failed, 'd6b6')));
+  expect(shown(replied!)).toEqual({ board: afterReply, marks: [] });
+  const known = replied!.answer(more);
+  expect(shown(known)).toEqual({ board: afterReply, marks: [arrow('d8', 'b6')] });
+  expect(known.line.position, 'what the player has drawn stays').toBe(replied!.line.position);
+  expect(watch(known).map(board).slice(0, 2)).toEqual([afterThat, afterOpponent]);
+
+  const wrong = replied!.browse(replied!.line.back()).answer(more);
+  expect(shown(wrong)).toEqual({ board: afterWrongMove, marks: [theirArrow('d6', 'b6')] });
+  expect(board(wrong.browse(wrong.line.last()))).toBe(afterThat);
+
+  expect(watch(back!.answer(more)).map(shown), 'it does not go back again').toEqual(
+    watch(back!).map(shown),
+  );
 });
 
 test('only the first move is the reply, the others show how it can go on', () => {

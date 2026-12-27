@@ -33,7 +33,7 @@ test('a mate that takes longer, or that the moves do not lead to, is not called 
   const moves = 'd4f5 g5f5 f6f5 g6f5 a1g1 a8e8 f8e8 h6h5 e8g8 h5h6 g1h1 f5f4 h2g2';
   const reply = replyTo(long, found({ mate: 7 }, moves));
   expect(reply.cost).toBeUndefined();
-  expect(shown(reply.line)).toBe('d4f5 g5f5 f6f5 g6f5 a1g1 a8e8');
+  expect(shown(reply.line)).toBe('d4f5 g5f5 f6f5 g6f5 a1g1 a8e8 f8e8');
 
   const open = play('rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2', 'g2g4');
   expect(replyTo(open, found({ mate: 2 }, 'd8g5')).cost).toBeUndefined();
@@ -86,7 +86,57 @@ test('a loss that is certain only from the seventh half-move on is not mentioned
   const late = 'c8c6 a1a3 c6c4 a3a5 c4c2 a5a7 c2c1 h1h2 h8g8 h2g2 g8f8';
   const reply = replyTo(seven, found({ cp: 300 }, late));
   expect(reply.cost).toBeUndefined();
-  expect(shown(reply.line)).toBe('c8c6 a1a3 c6c4 a3a5 c4c2 a5a7');
+  expect(shown(reply.line)).toBe('c8c6 a1a3 c6c4 a3a5 c4c2 a5a7 c2c1');
+});
+
+test('the board shows six half-moves at most, but does not stop in the middle of an exchange', () => {
+  const length = (id: string) => {
+    const one = (cases as Case[]).find(({ puzzle }) => puzzle.id === id)!;
+    const { line } = replyTo(wrongMove(one), readFinding(one.reply), readFinding(one.start));
+    return shown(line).split(' ').length;
+  };
+  expect(length('Ps9GL')).toBe(6);
+  expect(length('6NtaD')).toBe(7);
+  expect(length('4o16w')).toBe(8);
+  expect(length('7QC3z')).toBe(8);
+
+  // Both rooks take one pawn after the other, twelve in all.
+  const rooks = play('2r4k/p1P5/p1P5/p1P5/p1P5/p1P5/p1P4K/R7 w - - 0 1', 'h2h1');
+  const ten = 'c8c7 a1a2 c7c6 a2a3 c6c5 a3a4 c5c4 a4a5 c4c3 a5a6';
+  expect(shown(replyTo(rooks, found({ cp: 0 }, `${ten} c3c2 a6a7 h8g8`)).line)).toBe(ten);
+});
+
+test('whoever has only missed a chance sees how lost material comes back', () => {
+  // The queen is lost after six half-moves, and most of it is back after eight.
+  const { reply, start, ...fork } = (cases as Case[]).find(({ puzzle }) => puzzle.id === 'jATUl')!;
+  const wrong = wrongMove({ reply, start, ...fork });
+  const after = (start?: Finding) => replyTo(wrong, readFinding(reply), start);
+  const moves = reply.moves.split(' ');
+  expect(shown(after(readFinding(start)).line)).toBe(moves.slice(0, 8).join(' '));
+  // Nothing of that is said before the start of the puzzle is known, or if the position gets worse.
+  expect(shown(after().line)).toBe(moves.slice(0, 6).join(' '));
+  // At the start it is the opponent's turn, so this is good for the player.
+  const winning = found({ cp: -2000 }, 'f1e1');
+  expect(after(winning).cost).toBe('worse');
+  expect(shown(after(winning).line)).toBe(moves.slice(0, 6).join(' '));
+});
+
+test('it has to be back for good, and after ten half-moves at the latest', () => {
+  const even = found({ cp: 0 }, 'h2h3');
+  // The bishop takes a rook, but is taken itself. Only then the king takes the other rook.
+  const back = play('1rr3k1/8/8/8/8/PN6/1B5P/4K3 w - - 0 1', 'e1e2');
+  const ten = 'b8b3 e2d2 g8f8 h2h3 b3a3 h3h4 a3c3 b2c3 c8c3 d2c3';
+  const reply = replyTo(back, found({ cp: 0 }, `${ten} f8e8 c3d3 e8d7 h4h5`), even);
+  expect(reply.cost).toBe('missed');
+  expect(shown(reply.line)).toBe(ten);
+
+  // The rook takes the knight and two pawns, and is taken after twelve half-moves.
+  const late = play('1r5k/8/8/8/2P5/4B3/P7/1N5K w - - 0 1', 'h1h2');
+  const six = 'b8b1 h2g2 b1b2 g2g3 b2a2 g3f3';
+  const rest = 'a2c2 f3g3 c2c4 g3f3 c4c1 e3c1 h8g8 f3e3 g8f8 e3e4';
+  const tooLate = replyTo(late, found({ cp: 0 }, `${six} ${rest}`), even);
+  expect(tooLate.cost).toBe('missed');
+  expect(shown(tooLate.line)).toBe(six);
 });
 
 test('once the game is over, nothing more can be taken', () => {
