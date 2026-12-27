@@ -13,7 +13,8 @@
     outcome: Outcome;
     /** Whether there are results that could not be kept. */
     notKept: boolean;
-    onagain: () => void;
+    /** Begins another round of this kind. There is only one test. */
+    onagain?: () => void;
   }
 
   let { outcome, notKept, onagain }: Props = $props();
@@ -49,8 +50,9 @@
   {#each areas as area (area)}{@render row(area)}{/each}
 </dl>
 <div class="next">
-  <button class="primary" onclick={onagain}>{t.again}</button>
-  <a href="#profile">{t.profile}</a>
+  <a class="primary" href="#start">{t.onward}</a>
+  {#if onagain}<button class="quiet" onclick={onagain}>{t.again}</button>{/if}
+  <a class="quiet" href="#profile">{t.profile}</a>
 </div>
 
 {#snippet row(key: (typeof rows)[number])}
@@ -118,11 +120,14 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    column-gap: 0.5rem;
+    max-width: 24rem;
     margin-top: 1.5rem;
   }
 
-  a {
+  .quiet {
     line-height: 2.75rem;
+    text-decoration: underline;
     color: var(--quiet);
   }
 </style>

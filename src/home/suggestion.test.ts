@@ -69,6 +69,14 @@ test('after an exercise, it is a mixed round', async () => {
   expect(await after(1, results)).toEqual({ kind: 'mixed' });
 });
 
+test('of two rounds in two windows, the one that was played last counts', async () => {
+  const [first, ...rest] = exercise('punish', 1);
+  // It began before the mixed round and ended after it.
+  const between = round({ kind: 'mixed', round: 'between' }, 1.5, { tactics: [5, 10] });
+  const later = rest.map((result) => ({ ...result, time: result.time + DAY }));
+  expect(await after(2, [...wholeTest, first!, ...between, ...later])).toEqual({ kind: 'mixed' });
+});
+
 /** A mixed round, or as many as it takes for that many puzzles. */
 const mixed = (day: number, scores: Partial<Record<Area, Score>>) =>
   round({ kind: 'mixed', round: `mixed on day ${day}` }, day, scores);
@@ -202,9 +210,17 @@ test('after two exercises that went well, the area takes a break once', async ()
   });
   expect(await next(pawns(4), rooks(10))).toMatchObject(change);
   expect(await next(pawns(7), rooks(6))).toMatchObject({ area: 'endgame', why: 'weakness' });
-  // It is back after one exercise from another area.
+  // It is back after one exercise from another area, and that one does not make up for the other.
   const lines = exercise('longLines', 3, 10, 'calculation');
-  expect(await next(pawns(7), rooks(7), lines)).toMatchObject({
+  const weakness = { area: 'endgame', why: 'weakness' };
+  expect(await next(pawns(7), rooks(7), lines)).toMatchObject(weakness);
+  const queens = exercise('queenEndgames', 4, 7, 'endgame');
+  expect(await next(lines, queens)).toMatchObject(weakness);
+});
+
+test('two exercises that went well in another area change nothing', async () => {
+  const well = [...exercise('punish', 1, 10), ...exercise('defence', 2, 10)];
+  expect(await after(9, [...well, ...measured(9, 2000)])).toMatchObject({
     area: 'endgame',
     why: 'weakness',
   });

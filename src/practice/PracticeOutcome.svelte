@@ -29,10 +29,9 @@
 {/if}
 <div class="standing">{@render children()}</div>
 <div class="next">
-  {#if more}
-    <button class="primary" onclick={over.again}>{t.again}</button>
-  {/if}
-  <a href="#practice">{t.all}</a>
+  <a class="primary" href="#start">{t.onward}</a>
+  {#if more}<button class="quiet" onclick={over.again}>{t.again}</button>{/if}
+  <a class="quiet" href="#practice">{t.all}</a>
 </div>
 
 <style>
@@ -47,11 +46,16 @@
 
   .next {
     display: flex;
-    gap: 1.5rem;
-    line-height: 2.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 0.5rem;
+    max-width: 24rem;
   }
 
-  a {
+  .quiet {
+    line-height: 2.75rem;
+    text-decoration: underline;
     color: var(--quiet);
   }
 </style>

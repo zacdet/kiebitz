@@ -79,37 +79,37 @@ test.each<[Suggestion, string, string]>([
     '7 puzzles that you have missed are due again.',
   ],
 ])('why it is $0', (suggestion, inGerman, inEnglish) => {
-  expect(german(suggestion).reason).toBe(inGerman);
-  expect(english(suggestion).reason).toBe(inEnglish);
+  expect(german(suggestion).why).toBe(inGerman);
+  expect(english(suggestion).why).toBe(inEnglish);
 });
 
 test('why it is an exercise', () => {
-  const reasons = (why: Partial<Suggestion>) => {
+  const sentences = (why: Partial<Suggestion>) => {
     const suggestion = { kind: 'exercise', exercise: 'pawnEndgames', area: 'endgame', ...why };
-    return [german(suggestion as Suggestion).reason, english(suggestion as Suggestion).reason];
+    return [german(suggestion as Suggestion).why, english(suggestion as Suggestion).why];
   };
-  expect(reasons({ why: 'looksWeakest' })).toEqual([
+  expect(sentences({ why: 'looksWeakest' })).toEqual([
     'Endspiel ist vermutlich dein schwächster Bereich.',
     'Endgame may be your weakest area.',
   ]);
-  expect(reasons({ why: 'probablyWeaker' })).toEqual([
+  expect(sentences({ why: 'probablyWeaker' })).toEqual([
     'Endspiel ist wahrscheinlich dein schwächster Bereich.',
     'Endgame is probably your weakest area.',
   ]);
-  expect(reasons({ why: 'weakness' })).toEqual([
+  expect(sentences({ why: 'weakness' })).toEqual([
     'Endspiel ist deine Schwäche.',
     'Endgame is your weakness.',
   ]);
   // This is about the area that takes a break, and calls nothing weak.
-  expect(reasons({ why: 'change', from: 'calculation' })).toEqual([
+  expect(sentences({ why: 'change', from: 'calculation' })).toEqual([
     'Rechnen lief zuletzt gut, jetzt ist etwas anderes dran.',
     'Calculation went well lately, so now it is something else.',
   ]);
-  expect(reasons({ why: 'fewResults', area: 'tactics' })).toEqual([
+  expect(sentences({ why: 'fewResults', area: 'tactics' })).toEqual([
     'Bis du mehr gespielt hast, ist Taktik ein guter Anfang.',
     'Until you have played more, tactics are a good start.',
   ]);
-  expect(reasons({ why: 'strategy', area: 'strategy' })).toEqual([
+  expect(sentences({ why: 'strategy', area: 'strategy' })).toEqual([
     'Damit Strategie bei dir nicht zu kurz kommt, ist sie dran.',
     'It is time for strategy, so that you do not neglect it.',
   ]);
@@ -117,9 +117,9 @@ test('why it is an exercise', () => {
 
 test('no sentence has more than 12 words, and none has a gap', () => {
   for (const suggestion of all) {
-    for (const { name, reason } of [german(suggestion), english(suggestion)]) {
-      expect(reason.split(/\s+/).length, reason).toBeLessThanOrEqual(12);
-      expect(`${name} ${reason}`).not.toMatch(/[{}]|undefined/);
+    for (const { name, why } of [german(suggestion), english(suggestion)]) {
+      expect(why.split(/\s+/).length, why).toBeLessThanOrEqual(12);
+      expect(`${name} ${why}`).not.toMatch(/[{}]|undefined/);
     }
   }
 });

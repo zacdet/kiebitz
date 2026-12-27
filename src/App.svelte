@@ -7,6 +7,7 @@
   import { language, languages, texts } from './i18n/language.svelte';
   import OfflineReady from './offline/OfflineReady.svelte';
   import { beginPage, ignoreRest } from './page';
+  import { hasExercises } from './practice/exercises';
   import PracticePage from './practice/PracticePage.svelte';
   import ProfilePage from './profile/ProfilePage.svelte';
   import { progress } from './progress';
@@ -38,7 +39,9 @@
   const t = $derived(texts({ de, en }));
   /** Where the link at the top leads: from an exercise to all of them, otherwise to the start. */
   const up = $derived(
-    part ? { address: '#practice', name: t.practise } : { address: '#start', name: 'Freibauer' },
+    part && !hasExercises(part)
+      ? { address: '#practice', name: t.practise }
+      : { address: '#start', name: 'Freibauer' },
   );
   const other = $derived(language.current === 'de' ? 'en' : 'de');
 

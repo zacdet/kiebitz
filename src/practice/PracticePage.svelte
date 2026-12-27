@@ -5,7 +5,10 @@
   import Overview from './Overview.svelte';
 
   interface Props {
-    /** What to practise: the key of an exercise, or "mistakes". Otherwise the player has to choose. */
+    /**
+     * What to practise: the key of an exercise, or "mistakes". Otherwise the player has to choose, and
+     * the name of an area leads to its exercises.
+     */
     part?: string;
   }
 
@@ -19,5 +22,5 @@
 {:else if exercise}
   {#key exercise}<ExercisePage {exercise} />{/key}
 {:else}
-  <Overview />
+  <Overview area={part} />
 {/if}

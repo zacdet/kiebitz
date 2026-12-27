@@ -8,6 +8,10 @@ export default {
   goOnWith: 'Weiter mit Aufgabe',
   goOn: 'Weitermachen',
 
+  mixed: 'Gemischte Runde',
+  allKinds: 'Zehn Aufgaben, bunt gemischt. Sie zählen für deine Wertung.',
+  play: 'Spielen',
+
   mistakes: 'Deine Fehler',
   comesAgain: 'Was du in einer Runde nicht löst, kommt nach drei Tagen wieder.',
   due: 'Fällig',
@@ -52,6 +56,7 @@ export default {
   solved: 'gelöst',
   last: 'zuletzt',
   of: 'von',
+  onward: 'Weiter',
   again: 'Noch eine Runde',
   all: 'Alle Übungen',
   notKept: 'Nicht gespeichert',

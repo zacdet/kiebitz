@@ -32,5 +32,12 @@
   {#snippet nothing()}
     <h2>{t.mistakes}</h2>
     <p>{waiting ? t.newer : t.comesAgain}</p>
+    <p><a class="primary" href="#start">{t.onward}</a></p>
   {/snippet}
 </RoundPage>
+
+<style>
+  .primary {
+    display: inline-block;
+  }
+</style>

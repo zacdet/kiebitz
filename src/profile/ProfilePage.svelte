@@ -5,13 +5,14 @@
   import { texts } from '../i18n/language.svelte';
   import { progress } from '../progress';
   import type { Area, NewResult } from '../progress/result';
+  import Solved from '../progress/Solved.svelte';
   import Meaning from '../rating/Meaning.svelte';
   import { assess, trailOf } from '../rating/rating';
   import { scaleFor } from '../rating/scale';
   import Scale from '../rating/Scale.svelte';
   import { textOf } from '../rating/text';
   import { strategyMisfit, strategyRatings } from '../session/round';
-  import { barsOf, type Bar } from './bars';
+  import { barsOf, isWeaker, type Bar } from './bars';
   import Trail from './Trail.svelte';
 
   const t = $derived(texts({ de, en }));
@@ -50,7 +51,11 @@
 
 <svelte:window onfocus={refresh} />
 
-<h2>{t.profile}</h2>
+<div class="top">
+  <h2>{t.profile}</h2>
+  <!-- Whoever wants to save all this finds that there as well. -->
+  <a href="#progress"><Solved /></a>
+</div>
 {#if player}
   {const { overall, trail, bars } = $derived(player)}
   {const { start, fits } = $derived(scaleFor(overall))}
@@ -76,7 +81,9 @@
       {const { boxes, word } = $derived(bars[area])}
       {const note = $derived(noteOn(area, bars[area], overall.rating))}
       <div class={[area, word, { compared: overall.count > 0 && isCompared(area) }]}>
-        <dt>{t[area]}</dt>
+        <dt>
+          {#if isWeaker(word)}<a href="#practice/{area}">{t[area]}</a>{:else}{t[area]}{/if}
+        </dt>
         <dd class="bar">
           <div class="boxes" role="img" aria-label={boxes > 0 ? `${boxes} ${t.of} 5` : t.empty}>
             {#each { length: 5 }, i}<span class={{ filled: i < boxes }}></span>{/each}
@@ -97,6 +104,17 @@
   dl,
   dd {
     margin: 0;
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .top a {
+    text-align: right;
+    color: var(--quiet);
   }
 
   .overall {
@@ -150,12 +168,24 @@
   }
 
   .areas > div {
+    position: relative;
     align-content: center;
     min-height: 2.625rem;
     /* What is said about an area belongs to its name, not to the next one. */
     line-height: 1.2;
     hyphens: auto;
     overflow-wrap: break-word;
+  }
+
+  dt a {
+    color: inherit;
+  }
+
+  /* The whole row leads there. */
+  dt a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
   }
 
   .bar {

@@ -9,7 +9,7 @@ export interface Wording {
   /** Where it begins. */
   address: string;
   /** One sentence on why it is next. */
-  reason: string;
+  why: string;
 }
 
 /** Puts a suggestion into words, with the texts of the start page and the names of the exercises. */
@@ -21,17 +21,17 @@ export function wordingFor(
   switch (suggestion.kind) {
     case 'test': {
       const { left } = suggestion;
-      if (left === undefined) return { name: t.beginTest, address: '#test', reason: t.test };
-      const reason = left === 1 ? t.lastOfTest : t.restOfTest.replace('{n}', `${left}`);
-      return { name: t.goOnWithTest, address: '#test', reason };
+      if (left === undefined) return { name: t.beginTest, address: '#test', why: t.test };
+      const why = left === 1 ? t.lastOfTest : t.restOfTest.replace('{n}', `${left}`);
+      return { name: t.goOnWithTest, address: '#test', why };
     }
     case 'mixed':
-      return { name: t.mixed, address: '#mixed', reason: t.practised };
+      return { name: t.mixed, address: '#mixed', why: t.practised };
     case 'mistakes':
       return {
         name: names.mistakes,
         address: '#practice/mistakes',
-        reason: t.due.replace('{n}', `${suggestion.due}`),
+        why: t.due.replace('{n}', `${suggestion.due}`),
       };
     case 'exercise': {
       const { area, exercise, why } = suggestion;
@@ -39,7 +39,7 @@ export function wordingFor(
       return {
         name: `${names[area]}: ${names[exercise]}`,
         address: `#practice/${exercise}`,
-        reason: t[why].replace('{area}', names[about]),
+        why: t[why].replace('{area}', names[about]),
       };
     }
   }
