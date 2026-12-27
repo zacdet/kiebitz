@@ -13,11 +13,14 @@
   /** The puzzles that have been on the board. */
   const shown = new Set<string>();
 
-  /** From easy to hard in ten steps, then the same again. Chance decides which puzzle it is. */
+  /**
+   * From easy to hard in ten steps, then the same again. Every step is in the middle of a pack, so
+   * there is no need for its neighbours. Chance decides which puzzle it is.
+   */
   async function next() {
     const puzzle = await supply.closest({
       areas: Object.fromEntries(measuredAreas.map((area) => [area, 0])),
-      rating: 700 + 200 * (turn % 10),
+      rating: 750 + 200 * (turn % 10),
       fits: ({ id }) => !shown.has(id),
       draw: () => Math.random(),
     });

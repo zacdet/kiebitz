@@ -190,8 +190,10 @@ test('the start page can be used before any puzzle is there, and does not ask fo
 });
 
 test('the start page leads to the puzzles that come with the app', async ({ page }) => {
-  // Without chance the first one is that with the rating closest to 700.
+  // Without chance the first one is that with the rating closest to 750.
   await page.addInitScript(() => (Math.random = () => 0));
+  let requests = 0;
+  page.on('request', (request) => packs.test(request.url()) && requests++);
   const board = await openBoard(page);
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
 
@@ -199,7 +201,7 @@ test('the start page leads to the puzzles that come with the app', async ({ page
     const pack: Pack = JSON.parse(readFileSync(`content/puzzles/${name}.json`, 'utf8'));
     return pack.puzzles;
   });
-  const distance = ({ rating }: { rating: number }) => Math.abs(rating - 700);
+  const distance = ({ rating }: { rating: number }) => Math.abs(rating - 750);
   const { fen, moves } = near.sort((a, b) => distance(a) - distance(b))[0]!;
   const position = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
   board.bottom = position.turn === 'white' ? 'black' : 'white';
@@ -209,6 +211,8 @@ test('the start page leads to the puzzles that come with the app', async ({ page
     await board.shows(makeBoardFen(position.board));
   }
   await expect(page.getByRole('status')).toHaveText('Solved');
+  // One pack of every area is enough to find it.
+  expect(requests).toBe(3);
 });
 
 for (const viewport of [
