@@ -5,6 +5,7 @@
   import de from './i18n/de/practice';
   import en from './i18n/en/practice';
   import { language, languages, texts } from './i18n/language.svelte';
+  import { beginPage, ignoreRest } from './page';
   import PracticePage from './practice/PracticePage.svelte';
   import ProfilePage from './profile/ProfilePage.svelte';
   import ProgressPage from './progress/ProgressPage.svelte';
@@ -40,12 +41,15 @@
 
   function changePage() {
     address = location.hash;
-    // Every page starts at its top, wherever the last one was.
-    scrollTo(0, 0);
+    beginPage();
   }
 </script>
 
-<svelte:window onhashchange={changePage} />
+<svelte:window
+  onhashchange={changePage}
+  onmousedowncapture={ignoreRest}
+  onclickcapture={ignoreRest}
+/>
 
 <div class={{ page: true, start: Page === Home }}>
   <header>

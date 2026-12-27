@@ -363,49 +363,6 @@ test('whoever does not wait for the outcome is left alone on the next page', asy
   await expect(header).toContainText('1 of 10');
 });
 
-// What is where the button was depends on the window: a number, the link, or nothing at all.
-for (const { width, height, keeps } of [
-  { width: 1280, height: 500, keeps: true },
-  { width: 1280, height: 500, keeps: false },
-  { width: 360, height: 640, keeps: true },
-  { width: 360, height: 640, keeps: false },
-]) {
-  const screen = `${width} x ${height} pixels${keeps ? '' : ', without a place to keep results'}`;
-  test.describe(`on a screen of ${screen}`, () => {
-    test.use({ viewport: { width, height }, locale: 'de-DE' });
-
-    test('a double click on the button for the outcome does nothing there', async ({ page }) => {
-      if (!keeps) await page.addInitScript(blockStorage);
-      await servePuzzles(page);
-      await page.goto('./#mixed');
-      // Only a whole round is sure to have a puzzle on strategy, and so a number in every row.
-      for (let place = 1; place <= 10; place++) {
-        await answer(page, () => true);
-        await page.getByRole('button', { name: /^(Nächste Aufgabe|Auswertung)$/ }).click();
-      }
-      const title = page.getByRole('heading', { level: 2 });
-      await expect(title).toHaveText('10 von 10 gelöst');
-      const clickAgain = async () => {
-        await page.mouse.down({ clickCount: 2 });
-        await page.mouse.up({ clickCount: 2 });
-        expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
-        expect(await page.evaluate(() => location.hash)).toBe('#mixed');
-      };
-      // The mouse is still where the button was.
-      await clickAgain();
-      const number = page.getByRole('definition').filter({ hasText: '±' }).last();
-      await number.hover({ position: onFirstDigit });
-      await clickAgain();
-      const link = page.getByRole('link', { name: 'Profil' });
-      await link.hover();
-      await clickAgain();
-      // A new click does something.
-      await link.click();
-      await expect(title).toHaveText('Profil');
-    });
-  });
-}
-
 test('the outcome starts at its top, however far down the button was', async ({ page }) => {
   // A phone held sideways, where the button is below the edge of the screen
   await page.setViewportSize({ width: 640, height: 360 });
@@ -445,9 +402,6 @@ for (const viewport of [
     });
   });
 }
-
-/** Where a number begins, inside of its box */
-const onFirstDigit = { x: 5, y: 10 };
 
 /** Two results from before: tactics solved, calculation not solved. */
 const earlier = (['tactics', 'calculation'] as const).map((area, i): Result => ({

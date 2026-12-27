@@ -41,8 +41,7 @@ button {
   color: var(--quiet);
   background: none;
   cursor: pointer;
-  /* The second click of a double click may already meet the next page. There it marks the text that
-     is closest, and that can be a button. */
+  /* A double click marks the word that is closest, and on a button nobody wants that. */
   -webkit-user-select: none;
   user-select: none;
 }

@@ -31,24 +31,7 @@
 
   /** Whether there is a column for changes. The very first round has nothing to compare with. */
   const hasChanges = $derived(rows.some(change));
-
-  /** Whether a click has begun on this page. */
-  let isBegun = false;
-
-  /**
-   * The second click of a double click on the button before may already meet this page. It must not
-   * do anything here: neither mark a number nor lead on to the next page.
-   */
-  function ignoreRest(event: MouseEvent) {
-    // Clicks in a row are counted from 1. A key that clicks counts as 0.
-    if (event.detail < 2) isBegun = true;
-    if (isBegun) return;
-    event.preventDefault();
-    event.stopPropagation();
-  }
 </script>
-
-<svelte:window onmousedowncapture={ignoreRest} onclickcapture={ignoreRest} />
 
 <h2>{outcome.solved} {t.of} {outcome.count} {t.solved}</h2>
 {#if notKept}
