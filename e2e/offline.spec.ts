@@ -14,6 +14,9 @@ test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 
 const ready = (page: Page) => page.getByText('Ready offline');
 
+/** What the page says about a puzzle once it is the player's turn. */
+const begun = /^Find the best move for (White|Black)$/;
+
 /** The start page does without such files. So only the service worker asks for them. */
 const isPuzzles = (path: string) => packs.test(path);
 
@@ -104,6 +107,29 @@ test('once it says so, the app works without the internet', async ({ page, websi
   await expect(solved).toBeVisible();
 });
 
+test('without the internet, a new player still gets the question and the test', async ({
+  page,
+  website,
+}) => {
+  website.cacheControl = 'no-store';
+  await page.goto('./#start');
+  await expect(ready(page)).toBeVisible();
+  await website.stop();
+
+  await page.goto('./');
+  await page.getByRole('button', { name: 'I know the rules' }).click();
+  await solveOwnPuzzle(page);
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  const isAtSecond = async () => {
+    await expect(page.getByRole('banner')).toContainText('2 of 20');
+    await expect(page.getByRole('status')).toHaveText(begun);
+  };
+  await isAtSecond();
+  // As if the app was opened again on another day.
+  await page.goto('./');
+  await isAtSecond();
+});
+
 test('without the internet, every exercise and every other way to get puzzles still works', async ({
   page,
   website,
@@ -117,7 +143,6 @@ test('without the internet, every exercise and every other way to get puzzles st
   await page.reload();
 
   const status = page.getByRole('status');
-  const begun = /^Find the best move for (White|Black)$/;
   for (const link of ['Mixed round', 'Solve a puzzle']) {
     await page.getByRole('link', { name: link }).click();
     await expect(status).toHaveText(begun);
