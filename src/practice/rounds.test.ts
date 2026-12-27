@@ -136,7 +136,7 @@ test('practice changes no rating, whatever comes of it', async () => {
     for (const round of rounds) {
       results = [...results, ...(await play(round, () => solved, results))];
     }
-    expect(results.length).toBe(before.length + 230 + list.length);
+    expect(results.length).toBe(before.length + 10 * exercises.length + list.length);
     expect(assess(results)).toEqual(assess(before));
   }
 });

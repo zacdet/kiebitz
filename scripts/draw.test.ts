@@ -20,6 +20,9 @@ const engine: Engine = {
 
 const ids = (draws: Draw[]) => draws.map(({ puzzle, ply }) => `${puzzle.id} ${ply}`);
 
+/** The exercises it draws from. */
+const keys = exercises.filter(({ area }) => area !== 'strategy').map(({ key }) => key);
+
 test('the same seed always draws the same, in whatever order the puzzles come', () => {
   const first = draw(puzzles, 'a', 51);
   expect(ids(draw(puzzles.toReversed(), 'a', 51))).toEqual(ids(first));
@@ -28,10 +31,8 @@ test('the same seed always draws the same, in whatever order the puzzles come', 
 });
 
 test('it draws equally from the exercises without strategy, and no puzzle twice', () => {
-  const draws = draw(puzzles, 'a', 51);
-  expect(new Set(draws.map(({ puzzle }) => puzzle.id)).size).toBe(51);
-  const keys = exercises.filter(({ area }) => area !== 'strategy').map(({ key }) => key);
-  expect(keys).toHaveLength(17);
+  const draws = draw(puzzles, 'a', 3 * keys.length);
+  expect(new Set(draws.map(({ puzzle }) => puzzle.id)).size).toBe(3 * keys.length);
   for (const key of keys) {
     const own = draws.filter((draw) => draw.exercise.key === key);
     expect(own).toHaveLength(3);
@@ -60,8 +61,8 @@ test('the wrong move is a move of the player that neither solves the puzzle nor 
 });
 
 test('every other wrong move is one of the five best', async () => {
-  const draws = draw(puzzles, 'a', 34);
-  expect(draws.filter(({ plausible }) => plausible)).toHaveLength(17);
+  const draws = draw(puzzles, 'a', 2 * keys.length);
+  expect(draws.filter(({ plausible }) => plausible)).toHaveLength(keys.length);
   for (const one of draws.filter(({ plausible }) => plausible)) {
     const asked: number[] = [];
     const listening: Engine = {
