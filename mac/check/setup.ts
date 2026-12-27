@@ -42,8 +42,8 @@ function stateOfDataFolder(): string {
 const identifier = `io.github.zacdet.${basename(folder)}`;
 
 /**
- * Removes what the system keeps under it: settings, and what WebKit has put away for drawing. There
- * are also empty folders for temporary files, but the system lets nobody remove these. They are gone
+ * Removes what the system keeps under it: settings, and what WebKit has put away for drawing. A few
+ * empty folders for temporary files stay, because the system protects most of them. They are gone
  * after its next start.
  */
 function removeTraces(): void {
