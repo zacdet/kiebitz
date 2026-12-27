@@ -30,7 +30,7 @@ test('the list says what the app says and shows after a wrong move', async () =>
     wrong: 'a5a4',
     reply: 'c7c5',
     cost: 'worse',
-    kind: 'chance',
+    kind: 'winning',
     says: 'wasUncovered',
     reason: 'Du konntest den ungedeckten Turm schlagen.',
     marks: ['a5f5', 'f5'],

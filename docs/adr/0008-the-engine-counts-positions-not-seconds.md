@@ -1,6 +1,6 @@
 # The engine counts positions, not seconds
 
-What follows a wrong move comes from the small version of Stockfish.js, which has a single thread. Every search looks at one million positions and starts with an empty memory. So the same wrong move gets the same reply and the same cost on every device and as often as you try. With a limit in seconds, a phone would say something else than a computer, and a busy computer something else than an idle one. Nobody could check whether what the app says is right.
+What follows a wrong move comes from the small version of Stockfish.js, which has a single thread. Every search looks at one million positions, or at two million to make sure of a reason, and starts with an empty memory. So the same wrong move gets the same reply and the same cost on every device and as often as you try. With a limit in seconds, a phone would say something else than a computer, and a busy computer something else than an idle one. Nobody could check whether what the app says is right.
 
 ## Considered options
 

@@ -58,7 +58,7 @@ export async function showsWhatFollows(page: Page, example: Case): Promise<numbe
 
   // There the solution begins, with the better move and the reason.
   const reason = reasonOf(example);
-  const says = reason ? sentence(reason, reasons) : reasons.unsure;
+  const says = sentence(reason ?? 'unsure', reasons);
   await expect(page.getByText(says, { exact: true })).toBeVisible();
   const better = puzzle.moves.split(' ')[ply]!.slice(0, 4);
   const marks = reason ? written(reason.marks) : [];

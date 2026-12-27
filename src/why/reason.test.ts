@@ -14,16 +14,13 @@ import { sentence } from './sentence';
 function says(wrong: Line, solution: Line, findings: Finding[]): string {
   const reason = reasonFor(wrong, solution);
   const isSure = reason && findings.every((finding) => holds(reason, wrong, finding));
-  return isSure ? sentence(reason, de) : de.unsure;
+  return sentence(isSure ? reason : 'unsure', de);
 }
 
 const caseOf = (id: string) => (cases as Case[]).find(({ puzzle }) => puzzle.id === id)!;
 
 /** The same for a wrong move in `cases.json`. */
-function saysOf(id: string): string {
-  const reason = reasonOf(caseOf(id));
-  return reason ? sentence(reason, de) : de.unsure;
-}
+const saysOf = (id: string) => sentence(reasonOf(caseOf(id)) ?? 'unsure', de);
 
 /** A position with the opponent's last move in it, and what the player does then. */
 interface Example {
@@ -31,16 +28,16 @@ interface Example {
   last: string;
   solution: string;
   wrong: string;
-  /** What the engine takes for best after the wrong move. */
-  reply: string;
+  /** What the engine finds after the wrong move. */
+  moves: string;
   score?: Score;
 }
 
-const linesOf = ({ fen, last, solution, wrong }: Omit<Example, 'reply'>) =>
+const linesOf = ({ fen, last, solution, wrong }: Omit<Example, 'moves'>) =>
   [play(fen, `${last} ${wrong}`), play(fen, `${last} ${solution}`).at(1)] as const;
 
-function saysAbout({ reply, score = { cp: 400 }, ...example }: Example): string {
-  return says(...linesOf(example), [readFinding({ ...score, moves: reply })]);
+function saysAbout({ moves, score = { cp: 400 }, ...example }: Example): string {
+  return says(...linesOf(example), [readFinding({ ...score, moves })]);
 }
 
 /** What the app shows on the board, besides the better move. */
@@ -195,7 +192,7 @@ describe('a pawn that would have become a queen', () => {
       last: 'a4a3',
       solution: 'g6g7 a3a2 g7g8q',
       wrong: 'e4f5',
-      reply: 'a3a2 g6g7 a2a1q g7g8q a1a5',
+      moves: 'a3a2 g6g7 a2a1q g7g8q a1a5',
     };
     expect(saysAbout(late)).toBe('Grund nicht sicher');
   });
@@ -206,7 +203,7 @@ describe('a pawn that would have become a queen', () => {
       last: 'g2c6',
       solution: 'g3g2 a4a5 g2g1q',
       wrong: 'g4h4',
-      reply: 'a4a5 g3g2 c6g2 h3g2 a5a6 g2g1q a6a7 g1b1 b7c7',
+      moves: 'a4a5 g3g2 c6g2 h3g2 a5a6 g2g1q a6a7 g1b1 b7c7',
     };
     expect(saysAbout(neighbour)).toBe('Grund nicht sicher');
   });
@@ -228,7 +225,7 @@ test('a mate in more than five moves is too far away', () => {
     last: 'c6d8',
     solution: 'd1d8 e7f8 d8f8 g8f8 b2a3 g5c5 a3c5 g6d6 c5d6 f8g8 e1e8',
     wrong: 'g1f1',
-    reply: 'c8e6 g2g3 d8c6 e1e2 e6h3 f1g1 g5d5',
+    moves: 'c8e6 g2g3 d8c6 e1e2 e6h3 f1g1 g5d5',
   };
   expect(saysAbout(mateInSix)).toBe('Grund nicht sicher');
 });
@@ -240,7 +237,7 @@ describe('the opponent gives mate after the wrong move', () => {
       last: 'e5g6',
       solution: 'h8g7 g6e7 f5g5',
       wrong: 'f5g6',
-      reply: 'g1g6 c2c1 h1h2 c1c2 h2g3 c2g2 g3g2 h6h5 g6h6',
+      moves: 'g1g6 c2c1 h1h2 c1c2 h2g3 c2g2 g3g2 h6h5 g6h6',
       score: { mate: 5 },
     };
     expect(saysAbout(rook)).toBe('Grund nicht sicher');
@@ -252,7 +249,7 @@ describe('the opponent gives mate after the wrong move', () => {
       last: 'g8g4',
       solution: 'f3g4 h3e3 e4f2',
       wrong: 'e4g3',
-      reply: 'h4g3 c6e8 b8b7 e8e7 b7a6 e7a3 b6a4 a3d3 d5d3 h2g3 h3g3 g1h1 g4h4',
+      moves: 'h4g3 c6e8 b8b7 e8e7 b7a6 e7a3 b6a4 a3d3 d5d3 h2g3 h3g3 g1h1 g4h4',
       score: { mate: 7 },
     };
     expect(saysAbout(rook)).toBe('Grund nicht sicher');
@@ -264,7 +261,7 @@ describe('the opponent gives mate after the wrong move', () => {
       last: 'f5e4',
       solution: 'e7f6',
       wrong: 'h1h2',
-      reply: 'f6e7 h2g3 e4e3 h4h5 e7f6 g3g2 f6f2 g2h3 e3f3 h5g6 f2g3',
+      moves: 'f6e7 h2g3 e4e3 h4h5 e7f6 g3g2 f6f2 g2h3 e3f3 h5g6 f2g3',
       score: { mate: 6 },
     };
     expect(saysAbout(queen)).toBe('Du konntest die ungedeckte Dame schlagen.');
@@ -277,7 +274,7 @@ test('what the player could only see after two more moves is no reason', () => {
     last: 'f5f4',
     solution: 'h4f4 e5f4 g2g6',
     wrong: 'g2d2',
-    reply: 'f4h4 f6h4 e5d4 d2g2 g8f8 g2h2 f8g7',
+    moves: 'f4h4 f6h4 e5d4 d2g2 g8f8 g2h2 f8g7',
   };
   expect(saysAbout(pinAfterExchange)).toBe('Grund nicht sicher');
 });
@@ -288,7 +285,7 @@ test('a piece that hangs counts even if the opponent has just taken another one'
     last: 'g8f8',
     solution: 'd3e4',
     wrong: 'a1c1',
-    reply: 'e4e7 h6h7 f8g8 c1h1 a6c5',
+    moves: 'e4e7 h6h7 f8g8 c1h1 a6c5',
   };
   expect(saysAbout(rook)).toBe('Du konntest den ungedeckten Turm schlagen.');
 });
@@ -300,7 +297,7 @@ describe('a piece that the player could have taken', () => {
       last: 'h7h8',
       solution: 'd3d7 a2a3 h3h2',
       wrong: 'd3a3',
-      reply: 'a2a3 h3h2 a3b4 g2f3 b4d4 h2g2 d4d2',
+      moves: 'a2a3 h3h2 a3b4 g2f3 b4d4 h2g2 d4d2',
     };
     expect(saysAbout(queenForBishop)).toBe('Grund nicht sicher');
   });
@@ -311,7 +308,7 @@ describe('a piece that the player could have taken', () => {
       last: 'f5e4',
       solution: 'e7f6',
       wrong: 'h1h2',
-      reply: 'f6e7 h2g3 e4e3 h4h5 e7f6',
+      moves: 'f6e7 h2g3 e4e3 h4h5 e7f6',
     };
     expect(saysAbout(queens)).toBe('Du konntest die ungedeckte Dame schlagen.');
   });
@@ -332,7 +329,7 @@ describe('a piece that the player could have taken', () => {
       last: 'g1h2',
       solution: 'd4f3 d1f3 g4f3',
       wrong: 'g4h5',
-      reply: 'h2g3 g8f6 d5e3 e8d7 f1g1',
+      moves: 'h2g3 g8f6 d5e3 e8d7 f1g1',
     };
     expect(saysAbout(queenAfterKnight)).toBe('Grund nicht sicher');
   });
@@ -343,7 +340,7 @@ describe('a piece that the player could have taken', () => {
       last: 'g8h8',
       solution: 'h6f7',
       wrong: 'g3h3',
-      reply: 'g7h6 b3a4 c5c4 a1b1 f7g6 f2f4',
+      moves: 'g7h6 b3a4 c5c4 a1b1 f7g6 f2f4',
     };
     expect(saysAbout(queenBehindBishop)).toBe('Grund nicht sicher');
   });
@@ -355,9 +352,19 @@ test('what the solution wins at once is the reason, even if it wins more later o
     last: 'f4f3',
     solution: 'h1h3 f3e4 h3c3 f2f1q c7c8q',
     wrong: 'd6e6',
-    reply: 'c3c7 h1h6 f6f5 h6h1 f3g2 h1d1 f5f4',
+    moves: 'c3c7 h1h6 f6f5 h6h1 f3g2 h1d1 f5f4',
   };
   expect(saysAbout(rookAndQueen)).toBe('Spieß: Der König muss weichen, dahinter fällt der Turm.');
+});
+
+test('nobody has to move a king that another piece can cover as well', () => {
+  const bishopInBetween = {
+    fen: '4k2r/3b1ppp/4pn2/3p4/P7/2PB4/1q3PPK/1R1QR3 b k - 0 19',
+    last: 'b2f2',
+    solution: 'b1b8 e8e7 b8h8',
+    wrong: 'e1e6',
+  };
+  expect(reasonFor(...linesOf(bishopInBetween))).toBe(undefined);
 });
 
 describe('taking back', () => {
@@ -377,7 +384,7 @@ describe('taking back', () => {
       last: 'd7f5',
       solution: 'd3f5 f6f5 a2a4',
       wrong: 'e3d4',
-      reply: 'f5d7 d3e4 d7e6',
+      moves: 'f5d7 d3e4 d7e6',
     };
     expect(saysAbout(bishops)).toBe('Grund nicht sicher');
   });
@@ -398,7 +405,7 @@ describe('taking back', () => {
       last: 'e4f5',
       solution: 'a5f5',
       wrong: 'h7h8',
-      reply: 'f5a5 c6c5 c3d4 b7b6 a5b5 a8c8 a2a3 g7f6 h1e1',
+      moves: 'f5a5 c6c5 c3d4 b7b6 a5b5 a8c8 a2a3 g7f6 h1e1',
     };
     expect(saysAbout(queens)).toBe('Du hast nicht zurückgeschlagen.');
   });
@@ -409,7 +416,7 @@ describe('taking back', () => {
       last: 'f3g3',
       solution: 'g5g3',
       wrong: 'g5f4',
-      reply: 'f2f4 h2h5 f1e2 h5h6 e3e4 a7a5',
+      moves: 'f2f4 h2h5 f1e2 h5h6 e3e4 a7a5',
     };
     expect(saysAbout(queenForRook)).toBe('Grund nicht sicher');
   });
@@ -420,7 +427,7 @@ describe('taking back', () => {
       last: 'd4c5',
       solution: 'e4c5 d3f5 c5b3',
       wrong: 'f8e8',
-      reply: 'c5b6 a7b6 d3b5 f5d7 c3c4 b8a6 e1g1',
+      moves: 'c5b6 a7b6 d3b5 f5d7 c3c4 b8a6 e1g1',
     };
     expect(saysAbout(queenAfterPawn)).toBe('Grund nicht sicher');
   });

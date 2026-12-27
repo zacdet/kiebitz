@@ -63,9 +63,11 @@ In the app, only `src/engine/` knows Stockfish. `scripts/engine-file.ts` changes
 
 ## Why a move was wrong
 
-After the reply the board goes back to the position before the wrong move and shows the better one. There the app says in one sentence what you have missed, and marks it on the board: a mate, taking back, or a piece or a new queen that you could have won. `src/why/reason.ts` holds the rules. They look at the solution first, and then at what the engine finds after the wrong move. It looks there twice, the second time at twice as many positions, and the sentence has to stand both times. In all other cases the app says that the reason is not certain, also if the engine takes too long.
+After the reply the board goes back to the position before the wrong move and shows the better one. There the app says in one sentence what you have missed, and marks it on the board: a mate, taking back, or a piece or a new queen that you could have won. `src/why/reason.ts` holds the rules. They look at the solution first, and then at what the engine finds after the wrong move. It looks there twice, the second time at twice as many positions, and the sentence has to stand both times. Only a mate needs no engine, because the solution itself proves it. In all other cases the app says that the reason is not certain, also if the engine takes too long.
 
 What the wrong move loses is not among the reasons. The board shows that with the reply, and the app says what it costs.
+
+Then the solution goes on, and the app says [why it works](#why-a-solution-works). A motif that was already there before the better move does not come up again, because it belongs to the reason. If that was not certain, the theme stands there instead.
 
 `pnpm why:sample --seed 21` draws wrong moves by chance and writes down what the app says about each of them. That is how to find out whether the sentences are right. No puzzle can tell that twice: once somebody has looked at it to make the rules better, it says nothing about how good they are. `scripts/why-used.txt` names all of those, and the command adds the ones it draws.
 

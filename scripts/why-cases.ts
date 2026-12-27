@@ -5,6 +5,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { NODES } from '../src/engine/engine';
+import { TWICE } from '../src/why/ask';
 import { gameUpTo, writeFinding, type Case } from '../src/why/cases.test-support';
 import { withStockfish } from './stockfish';
 
@@ -15,7 +16,7 @@ const asked = await withStockfish(cases, async (one, engine): Promise<Case> => {
   const line = gameUpTo(one);
   const after = await engine.search(line.position, NODES);
   const start = await engine.search(line.first().position, NODES);
-  const deeper = await engine.search(line.position, 2 * NODES);
+  const deeper = await engine.search(line.position, TWICE);
   return {
     ...one,
     after: writeFinding(after!),

@@ -20,7 +20,7 @@
 <!-- The place is there from the start, so that screen readers notice what comes into it. -->
 <p aria-live="polite">
   {#if why?.reason}
-    {why.reason === 'unsure' ? t.unsure : sentence(why.reason, t)}
+    {sentence(why.reason, t)}
   {:else if why?.motif}
     {sentence(why.motif, t)}
   {:else if why?.theme}

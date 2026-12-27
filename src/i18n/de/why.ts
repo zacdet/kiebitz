@@ -1,7 +1,8 @@
 /**
  * In the sentences {1} stands for the name of the first piece, {2} for that of the second. The
  * queen is the only feminine one and takes the second of two endings: "Dein{1:|e} {1}" becomes
- * "Dein Turm" or "Deine Dame". Every sentence says whose piece it is about.
+ * "Dein Turm" or "Deine Dame". Every sentence says whose piece it is about, unless it can only be
+ * the opponent's, like one that yours attacks.
  */
 export default {
   theme: 'Thema',

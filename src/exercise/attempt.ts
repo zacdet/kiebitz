@@ -8,7 +8,7 @@ import type { WrongMove } from '../progress/result';
 import type { Cost } from '../why/aftermath';
 import type { Answer, Question } from '../why/ask';
 import type { Motif } from '../why/motifs';
-import { reasonFor, type Reason } from '../why/reason';
+import { isProven, reasonFor, type Reason } from '../why/reason';
 import { why, type Why } from '../why/why';
 import type { Puzzle } from './puzzle';
 
@@ -323,7 +323,7 @@ export class Attempt {
    */
   private beginSolution(line: Line): Attempt {
     const { why, reason, answer, wrongMove, puzzle, question } = this.state;
-    const isSure = reason?.kind === 'mate' || answer?.isSure;
+    const isSure = answer?.isSure || (reason && isProven(reason));
     const hasReason = wrongMove && puzzle.area !== 'strategy';
     return this.with({
       line,

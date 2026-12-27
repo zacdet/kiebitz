@@ -52,7 +52,8 @@ export async function whatTheAppSays(puzzle: Puzzle, wrong: Line, engine: Engine
     if (attempt.line.ply === wrong.ply + 1) reply = makeUci(attempt.line.lastMove!);
   }
   const { line, marks, why } = attempt;
-  const reason = why?.reason === 'unsure' ? undefined : why?.reason;
+  const said = why?.reason ?? 'unsure';
+  const reason = said === 'unsure' ? undefined : said;
   return {
     fen: makeFen(line.position.toSetup()),
     last: makeUci(line.lastMove!),
@@ -62,7 +63,7 @@ export async function whatTheAppSays(puzzle: Puzzle, wrong: Line, engine: Engine
     cost,
     kind: reason?.kind,
     says: reason?.says,
-    reason: reason ? sentence(reason, de) : de.unsure,
+    reason: sentence(said, de),
     marks: written(marks),
   };
 }

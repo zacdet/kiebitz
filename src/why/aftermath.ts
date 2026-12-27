@@ -14,8 +14,11 @@ export interface Aftermath {
   cost?: Cost;
 }
 
-/** The board plays a mate to its end if it takes no more moves than this. */
-const LONGEST_MATE = 5;
+/**
+ * A mate that takes more moves than this is too far away. The board does not play it to its end, and
+ * no reason speaks of it.
+ */
+export const LONGEST_MATE = 5;
 
 /** What only falls after so many half-moves is too uncertain. So the board stops there as well. */
 const CERTAIN = 6;

@@ -1,6 +1,7 @@
 /**
  * In the sentences {1} stands for the name of the first piece, {2} for that of the second. Every
- * sentence says whose piece it is about.
+ * sentence says whose piece it is about, unless it can only be the opponent's, like one that yours
+ * attacks.
  */
 export default {
   theme: 'Theme',
