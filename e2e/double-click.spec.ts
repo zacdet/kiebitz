@@ -1,4 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { demos } from '../content/demos';
+import { skipDemo } from './support/demo';
 import { blockStorage } from './support/progress';
 import { answer, servePuzzles } from './support/round';
 
@@ -9,7 +11,7 @@ test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1, locale: 
 
 test('on the way to an exercise and back, a double click goes only one step', async ({ page }) => {
   await servePuzzles(page);
-  await page.goto('./');
+  await page.goto('./#start');
   await page.getByRole('link', { name: 'Üben' }).click();
   const exercise = page.getByRole('link', { name: 'Doppelangriff und Abzug' });
   await expect(exercise).toBeVisible();
@@ -37,6 +39,7 @@ test('a double click does nothing on the outcome of an exercise, nor in the roun
 }) => {
   await servePuzzles(page, { measured: 1, strategy: 0 });
   await page.goto('./#practice/doubleAttack');
+  await skipDemo(page);
   await answer(page, () => true);
   await page.getByRole('button', { name: 'Auswertung' }).click();
   const title = page.getByRole('heading', { level: 2 });
@@ -59,7 +62,7 @@ test('a double click does nothing on the outcome of an exercise, nor in the roun
 
 test('a double click on any link of the start page goes only one step', async ({ page }) => {
   await servePuzzles(page);
-  await page.goto('./');
+  await page.goto('./#start');
   const links = page.getByRole('navigation').getByRole('link');
   const back = page.getByRole('banner').getByRole('link', { name: 'Freibauer' });
   const count = await links.count();
@@ -72,14 +75,79 @@ test('a double click on any link of the start page goes only one step', async ({
   }
 });
 
+test('in the test, a double click does nothing on the first puzzle, nor on the outcome', async ({
+  page,
+}) => {
+  // The test is over when no puzzle is left, so its first one is also its last one.
+  await servePuzzles(page, { measured: 1, strategy: 0 });
+  await page.goto('./#test');
+  await page.getByRole('button', { name: 'Ich kenne die Regeln' }).click();
+  const skip = page.getByRole('link', { name: 'Test überspringen' });
+  await expect(page.getByRole('banner')).toContainText('1 von 20');
+  await clickAgain(page);
+  await skip.hover();
+  await clickAgain(page);
+
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Auswertung' }).click();
+  const title = page.getByRole('heading', { level: 2 });
+  await expect(title).toHaveText('1 von 1 gelöst');
+  await clickAgain(page);
+  const profile = page.getByRole('link', { name: 'Profil' });
+  await profile.hover();
+  await clickAgain(page);
+  await profile.click();
+  await expect(title).toHaveText('Profil');
+});
+
 test('whoever uses the keyboard gets from page to page as well', async ({ page }) => {
   await servePuzzles(page);
-  await page.goto('./');
+  await page.goto('./#start');
   for (const name of ['Üben', 'Doppelangriff und Abzug', 'Üben', 'Freibauer']) {
     await page.getByRole('link', { name }).press('Enter');
   }
   await expect(page.getByRole('link', { name: 'Gemischte Runde' })).toBeVisible();
 });
+
+// The buttons stand next to the text on a wide screen, and below it on a narrow one.
+for (const { width, height } of [
+  { width: 1280, height: 720 },
+  { width: 360, height: 640 },
+]) {
+  test.describe(`on a screen of ${width} x ${height} pixels`, () => {
+    test.use({ viewport: { width, height } });
+
+    test('a double click does nothing on the puzzle after a demo, nor on the demo', async ({
+      page,
+    }) => {
+      await servePuzzles(page);
+      await page.goto('./#practice/doubleAttack');
+      const status = page.getByRole('status');
+      // The puzzle has it as well, and stays behind the demo.
+      const name = page.getByText('Taktik: Doppelangriff und Abzug').filter({ visible: true });
+      const example = page.getByRole('button', { name: 'Beispiel' });
+      const skip = page.getByRole('button', { name: 'Überspringen' });
+      const showsOnly = async (text: string, ...places: Locator[]) => {
+        await expect(status).toHaveText(text);
+        // The mouse is still where the button was.
+        await clickAgain(page);
+        for (const place of places) {
+          await place.hover();
+          await clickAgain(page);
+        }
+        await expect(status).toHaveText(text);
+      };
+
+      await skip.click();
+      await showsOnly('Finde den besten Zug für Weiß', status, name, example);
+      await example.click();
+      await showsOnly(demos.doubleAttack.steps[0]!.text.de, status, name, skip);
+      await page.clock.runFor('01:00');
+      await page.getByRole('button', { name: 'Du bist dran' }).click();
+      await showsOnly('Finde den besten Zug für Weiß', status, name, example);
+    });
+  });
+}
 
 // What is where the button was depends on the window: a number, the link, or nothing at all.
 for (const { width, height, keeps } of [

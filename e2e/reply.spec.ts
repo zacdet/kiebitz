@@ -26,14 +26,14 @@ test('after a wrong move the board shows the reply and what the move costs, then
   await expect(page.getByText('The opponent’s reply')).toBeVisible();
   await board.shows(knightOnEdge);
   expect(await board.drawings()).toEqual(['g3g4']);
-  expect(await colourOfArrow(page), 'the opponent moves').toBe('red');
+  expect(await board.drawings('red'), 'the opponent moves').toEqual(['g3g4']);
   await expect(status).toHaveText('Not solved');
 
   await board.shows(replied);
   await expect(status).toHaveText('Just a missed chance');
   await expect(page.getByText('How it can go on')).toBeVisible();
   expect(await board.drawings()).toEqual(['b5c4']);
-  expect(await colourOfArrow(page), 'the player moves').toBe('blue');
+  expect(await board.drawings('blue'), 'the player moves').toEqual(['b5c4']);
   await page.clock.runFor(3000);
   await board.shows(goesOn);
 
@@ -76,13 +76,6 @@ for (const [way, goOn] of [
     await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPP1/3R1RK1');
   });
 }
-
-/** Arrows are blue for what the player does, and red for the opponent. */
-const colourOfArrow = (page: Page) =>
-  page.locator('.cg-shapes line').evaluate((arrow) => {
-    const [red, , blue] = getComputedStyle(arrow).stroke.match(/\d+/g)!.map(Number);
-    return red! > blue! ? 'red' : 'blue';
-  });
 
 test('if the engine takes too long, the solution comes without a reply', async ({ page }) => {
   const board = await openPuzzle(page, 'fork', 'endgame', 'twoMates');

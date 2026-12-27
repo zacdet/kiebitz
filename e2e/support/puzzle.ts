@@ -54,10 +54,19 @@ export async function openPuzzle(
   page: Page,
   ...names: [keyof typeof known, ...(keyof typeof known)[]]
 ): Promise<ScreenBoard> {
+  return openAt(page, './#puzzle', ...names);
+}
+
+/** The same on another page. */
+export async function openAt(
+  page: Page,
+  address: string,
+  ...names: [keyof typeof known, ...(keyof typeof known)[]]
+): Promise<ScreenBoard> {
   await servePacks(page, () => inOrder(names.map((name) => known[name])));
   await blockEngine(page);
   await page.clock.install();
-  await page.goto('./#puzzle');
+  await page.goto(address);
   const board = new ScreenBoard(page);
   board.bottom = known[names[0]].fen.includes(' w ') ? 'black' : 'white';
   return board;

@@ -80,9 +80,14 @@ export function estimate(results: readonly NewResult[], start: Known = nothingKn
 /** How far the range reaches on either side of the rating. It holds in 19 of 20 cases. */
 export const range = ({ error }: Estimate) => 1.96 * error;
 
-/** The rating as the player gets to see it: with its range, or a dash if nothing is known. */
-export const textOf = (estimate: Estimate): string =>
-  estimate.count > 0 ? `${Math.round(estimate.rating)} ± ${Math.round(range(estimate))}` : '–';
+/** The rating of the easiest puzzles. They cannot tell apart players who are weaker than that. */
+export const LOWEST = 400;
+
+/** Whether a rating is too low to be worth a number. The one that would be shown decides. */
+export const isTooLow = ({ rating }: Estimate): boolean => Math.round(rating) < LOWEST;
+
+/** Whether the player gets to see a number: something is known, and it is not too low. */
+export const hasNumber = (estimate: Estimate): boolean => estimate.count > 0 && !isTooLow(estimate);
 
 /** What these results say about the player. They have to be in the order in which they happened. */
 export function assess(results: readonly NewResult[]): Profile {

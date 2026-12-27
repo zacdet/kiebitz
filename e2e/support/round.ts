@@ -1,8 +1,9 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { Chess } from 'chessops/chess';
 import { makeBoardFen, parseFen } from 'chessops/fen';
 import { parseUci } from 'chessops/util';
 import { areaByThemes } from '../../src/exercise/puzzle';
+import type { Exercise } from '../../src/practice/exercises';
 import { ScreenBoard } from './board';
 import { blockEngine } from './engine';
 import { servePacks, type TestPuzzle } from './packs';
@@ -12,8 +13,8 @@ import { servePacks, type TestPuzzle } from './packs';
  * measure, Black moves another pawn first, always by one square: on its way across two, it would
  * look like another of these puzzles. On strategy it is White's turn, as in the real ones.
  */
-const measured = ['b', 'c', 'd', 'e'].flatMap((file, i) =>
-  ['5PPP', '5PP1', '5P1P', '6PP'].map((pawns, j): TestPuzzle => {
+const measured = ['5PPP', '5PP1', '5P1P', '6PP', '5P2', '6P1'].flatMap((pawns, i) =>
+  ['b', 'c', 'd', 'e'].map((file, j): TestPuzzle => {
     const themes = ['fork short', 'mate long', 'endgame short'][(4 * i + j) % 3]!;
     return {
       id: `measured-${4 * i + j}`,
@@ -45,6 +46,9 @@ function pawnOn(file: string): string {
   return `${before}p${4 - before || ''}ppp`;
 }
 
+/** As many as the placement test needs, and some more. */
+export const forTheTest = { measured: measured.length, strategy: 0 };
+
 /** What is on the board when it is the player's turn. */
 const positions = new Map(
   [...measured, ...strategy].map(({ id, fen, moves }) => {
@@ -56,13 +60,33 @@ const positions = new Map(
 
 /**
  * The app gets to load the puzzles from above, or only the first of them, and a clock of its own,
- * but no engine. Whoever changes the count decides what it loads from then on.
+ * but no engine. Whoever changes the count decides what it loads from then on. Those that measure
+ * are all equally hard, or as hard as it says.
  */
-export async function servePuzzles(page: Page, count = { measured: 16, strategy: 4 }) {
+export async function servePuzzles(
+  page: Page,
+  count = { measured: 16, strategy: 4 },
+  ratingOf?: (index: number) => number,
+) {
   await servePacks(page, () => [
-    ...measured.slice(0, count.measured),
+    ...measured
+      .slice(0, count.measured)
+      .map((puzzle, i) => ({ ...puzzle, rating: ratingOf?.(i) ?? puzzle.rating })),
     ...strategy.slice(0, count.strategy),
   ]);
+  await blockEngine(page);
+  await page.clock.install();
+}
+
+/** The same, but all of them belong to this exercise, whatever it is about. */
+export async function servePuzzlesFor(page: Page, { area, themes }: Exercise) {
+  const puzzles = (area === 'strategy' ? strategy : measured).map((puzzle) => ({
+    ...puzzle,
+    // The opening has no puzzles of its own.
+    area: area === 'opening' ? ('tactics' as const) : area,
+    themes: themes?.[0] ?? puzzle.themes,
+  }));
+  await servePacks(page, () => puzzles);
   await blockEngine(page);
   await page.clock.install();
 }
@@ -75,12 +99,34 @@ export async function openOutcome(page: Page, over: { round: string; count: numb
   await page.reload();
 }
 
-/** Solves the puzzle on the board or fails, once it is the player's turn. Says which one it was. */
-export async function answer(page: Page, solves: (id: string) => boolean): Promise<string> {
-  const board = new ScreenBoard(page);
+/** Waits until it is the player's turn, and says which puzzle is on the board. */
+export async function currentPuzzle(page: Page): Promise<string> {
   // That is how long the opponent takes for the first move.
   await page.clock.fastForward(600);
-  const id = positions.get(await board.showsOneOf([...positions.keys()]))!;
-  await board.drag('a1', solves(id) ? 'a8' : 'a7');
+  return positions.get(await new ScreenBoard(page).showsOneOf([...positions.keys()]))!;
+}
+
+/** Solves the puzzle on the board or fails, once it is the player's turn. Says which one it was. */
+export async function answer(page: Page, solves: (id: string) => boolean): Promise<string> {
+  const id = await currentPuzzle(page);
+  await new ScreenBoard(page).drag('a1', solves(id) ? 'a8' : 'a7');
   return id;
+}
+
+/** Solves the next puzzles or fails, and goes on each time. */
+export async function play(page: Page, solves: boolean[]): Promise<void> {
+  for (const solved of solves) {
+    await answer(page, () => solved);
+    await page.getByRole('button', { name: /Next puzzle|Outcome/ }).click();
+  }
+}
+
+/** Checks the title and everything the page says about the player when a round is over. */
+export async function showsOutcome(
+  page: Page,
+  { title, ...ratings }: Record<string, string>,
+): Promise<void> {
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(title!);
+  await expect(page.getByRole('term')).toHaveText(Object.keys(ratings));
+  await expect(page.getByRole('definition')).toHaveText(Object.values(ratings));
 }

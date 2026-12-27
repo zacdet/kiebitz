@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { NormalMove } from 'chessops/types';
   import { untrack } from 'svelte';
-  import { on } from 'svelte/events';
   import Board from '../board/Board.svelte';
   import Controls from '../board/Controls.svelte';
   import { engine } from '../engine';
@@ -10,10 +9,13 @@
   import enAftermath from '../i18n/en/aftermath';
   import en from '../i18n/en/exercise';
   import { texts } from '../i18n/language.svelte';
+  import { beginPage } from '../page';
   import type { AttemptMade } from '../progress/result';
   import { askAbout, isWorthTheWait, PATIENCE } from '../why/ask';
   import Why from '../why/Why.svelte';
   import { Attempt } from './attempt';
+  import type { Demo } from './demo';
+  import DemoBoard from './DemoBoard.svelte';
   import type { Puzzle } from './puzzle';
 
   interface Props {
@@ -21,6 +23,8 @@
     puzzle: Puzzle;
     /** What it is about, if the player may know that beforehand. */
     about?: string;
+    /** An example of that. The player can ask for it until there is a result. */
+    demo?: Demo;
     /** The themes that the player practises, if any. The app names these first. */
     practised?: readonly string[];
     /** Whether there are results that could not be kept so far, from this puzzle or another. */
@@ -31,7 +35,7 @@
     onnext: () => void;
   }
 
-  let { puzzle, about, practised, notKept, last = false, onresult, onnext }: Props = $props();
+  let { puzzle, about, demo, practised, notKept, last = false, onresult, onnext }: Props = $props();
 
   /** How long the board waits before it goes on by itself, in milliseconds. */
   const pauses: Partial<Record<Attempt['pause'], number>> = {
@@ -63,10 +67,14 @@
     return attempt.solved ? t.solved : t.failed;
   });
 
+  /** When the player asked for the demo. The puzzle waits until it is over. */
+  let asked = $state<number>();
+
   // Only another pause starts it again, so the opponent does not wait for a player who browses.
-  const pause = $derived(
-    attempt.phase === 'waiting' && !isWorthTheWait() ? 0 : pauses[attempt.pause],
-  );
+  const pause = $derived.by(() => {
+    if (asked !== undefined) return undefined;
+    return attempt.phase === 'waiting' && !isWorthTheWait() ? 0 : pauses[attempt.pause];
+  });
 
   $effect(() => {
     if (pause === undefined) return;
@@ -92,6 +100,18 @@
     if (attempt.phase === 'player') begin ??= performance.now();
   });
 
+  function showDemo() {
+    asked = performance.now();
+    beginPage();
+  }
+
+  function goOn() {
+    // The time with the demo does not count.
+    if (begin !== undefined) begin += performance.now() - asked!;
+    asked = undefined;
+    beginPage();
+  }
+
   function play(move: NormalMove) {
     const { solved } = attempt;
     attempt = attempt.play(move);
@@ -106,16 +126,14 @@
       });
     }
   }
-
-  /** The solution waits for a player who draws, with the right button or with shift. */
-  function waitForDrawings(element: HTMLElement) {
-    return on(element, 'pointerdown', ({ button, shiftKey }) => {
-      if (button === 2 || shiftKey) attempt = attempt.stop();
-    });
-  }
 </script>
 
-<div {@attach waitForDrawings}>
+{#if demo && asked !== undefined}
+  <DemoBoard {demo} {about} onleave={goOn} />
+{/if}
+<!-- It stays there even behind the demo, and with it whatever the player has drawn. -->
+<div hidden={asked !== undefined}>
+  <!-- The solution waits for a player who draws. -->
   <Board
     position={attempt.line.position}
     lastMove={attempt.line.lastMove}
@@ -123,33 +141,40 @@
     canMove={attempt.canMove}
     marks={attempt.marks}
     onmove={play}
+    ondraw={() => (attempt = attempt.stop())}
   />
-</div>
-<div class="message">
-  <div class={{ tight: notKept }}>
-    <p
-      role="status"
-      class={{ right: attempt.solved === true, wrong: attempt.solved === false && !gain }}
-    >
-      {message}
-    </p>
-    {#if notKept}
-      <p role="alert">{t.notKept}</p>
+  <div class="message">
+    <div class={{ tight: notKept }}>
+      <p
+        role="status"
+        class={{ right: attempt.solved === true, wrong: attempt.solved === false && !gain }}
+      >
+        {message}
+      </p>
+      {#if notKept}
+        <p role="alert">{t.notKept}</p>
+      {/if}
+    </div>
+    {#if attempt.solved !== undefined}
+      <button class="primary" onclick={onnext}>{last ? t.outcome : t.next}</button>
     {/if}
   </div>
-  {#if attempt.solved !== undefined}
-    <button class="primary" onclick={onnext}>{last ? t.outcome : t.next}</button>
-  {/if}
-</div>
-<div class="bottom">
-  <div class="why">
-    <Why why={attempt.why} before={attempt.shows ? aftermathTexts[attempt.shows] : about} />
+  <div class="bottom">
+    <div class="why">
+      <Why why={attempt.why} before={attempt.shows ? aftermathTexts[attempt.shows] : about} />
+      {#if demo && attempt.solved === undefined}
+        <button onclick={showDemo}>{t.demo}</button>
+      {/if}
+    </div>
+    <!-- Behind the demo, it must not get the keys. -->
+    {#if asked === undefined}
+      <Controls
+        bind:line={() => attempt.line, (line) => (attempt = attempt.browse(line))}
+        onward={attempt.onward}
+        bind:orientation
+      />
+    {/if}
   </div>
-  <Controls
-    bind:line={() => attempt.line, (line) => (attempt = attempt.browse(line))}
-    onward={attempt.onward}
-    bind:orientation
-  />
 </div>
 
 <style>
@@ -202,6 +227,12 @@
   }
 
   .why {
+    display: flex;
     flex: 1 1 16.75rem;
+    justify-content: space-between;
+  }
+
+  .why button {
+    padding: 0 0.5rem;
   }
 </style>

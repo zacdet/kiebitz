@@ -104,7 +104,7 @@ test('whoever returns to a window finds what was solved in the other one', async
   page,
   context,
 }) => {
-  await page.goto('./');
+  await page.goto('./#start');
   await shows(page, { today: 0, total: 0 });
   await solve(await context.newPage());
   await page.evaluate(() => dispatchEvent(new Event('focus')));
@@ -113,7 +113,7 @@ test('whoever returns to a window finds what was solved in the other one', async
 
 test('on a page that stays open, a new day begins by itself', async ({ page }) => {
   await solve(page);
-  await page.goto('./');
+  await page.goto('./#start');
   await shows(page, { today: 1, total: 1 });
   await page.clock.fastForward('24:00:00');
   await shows(page, { today: 0, total: 1 });
@@ -235,7 +235,7 @@ test('whoever has left before a result turns out not to be kept sees it on comin
 
 test('numbers that can no longer be read are not shown any more', async ({ page }) => {
   await solve(page);
-  await page.goto('./');
+  await page.goto('./#start');
   await shows(page, { today: 1, total: 1 });
   await page.evaluate(blockStorage);
   await page.evaluate(() => dispatchEvent(new Event('focus')));

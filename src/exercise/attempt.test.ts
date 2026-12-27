@@ -175,7 +175,8 @@ const arrow = (from: SquareName, to: SquareName) => ({
   from: square(from),
   to: square(to),
 });
-const theirArrow = (from: SquareName, to: SquareName) => ({ ...arrow(from, to), theirs: true });
+/** What the opponent does has another colour. */
+const theirs = (from: SquareName, to: SquareName) => ({ ...arrow(from, to), theirs: true });
 const circle = (name: SquareName) => ({ kind: 'circle', square: square(name) });
 
 test('after a solved puzzle the board plays the whole solution, with an arrow for every move', () => {
@@ -183,7 +184,7 @@ test('after a solved puzzle the board plays the whole solution, with an arrow fo
   const steps = watch(solved);
   expect(steps.map(shown)).toEqual([
     { board: afterOpponent, marks: [arrow('f8', 'd8')] },
-    { board: '3r2k1/1p3ppp/pq1Q1b2/8/8/1P3N2/P4PPP/3R2K1', marks: [theirArrow('d6', 'd8')] },
+    { board: '3r2k1/1p3ppp/pq1Q1b2/8/8/1P3N2/P4PPP/3R2K1', marks: [theirs('d6', 'd8')] },
     { board: '3Q2k1/1p3ppp/pq3b2/8/8/1P3N2/P4PPP/3R2K1', marks: [arrow('f6', 'd8')] },
     { board: '3b2k1/1p3ppp/pq6/8/8/1P3N2/P4PPP/3R2K1', marks: [] },
   ]);
@@ -298,12 +299,12 @@ test('the solution stops where the player starts to browse', () => {
   const forward = start!.browse(start!.line.forward());
   expect(shown(forward)).toEqual({
     board: '3r2k1/1p3ppp/pq1Q1b2/8/8/1P3N2/P4PPP/3R2K1',
-    marks: [theirArrow('d6', 'd8')],
+    marks: [theirs('d6', 'd8')],
   });
   expect(watch(forward)).toEqual([]);
 
   const first = forward.browse(forward.line.first());
-  expect(shown(first)).toEqual({ board: before, marks: [theirArrow('d3', 'd6')] });
+  expect(shown(first)).toEqual({ board: before, marks: [theirs('d3', 'd6')] });
   expect(shown(first.browse(first.line.last())).marks).toEqual([]);
 });
 
@@ -318,7 +319,7 @@ test('from the last move the player goes back into the solution', () => {
   expect(watch(back)).toEqual([]);
   expect(shown(failed.browse(failed.line.first()))).toEqual({
     board: before,
-    marks: [theirArrow('d3', 'd6')],
+    marks: [theirs('d3', 'd6')],
   });
 
   const solved = ready(winsRook).play(move('f8d8')).proceed().play(move('f6d8'));
@@ -360,7 +361,7 @@ test('after a wrong move the board shows the reply, goes back and then plays the
 
   const steps = watch(answered);
   expect(steps.map((step) => ({ phase: step.phase, ...shown(step) })).slice(0, 5)).toEqual([
-    { phase: 'reply', board: afterWrongMove, marks: [theirArrow('d6', 'b6')] },
+    { phase: 'reply', board: afterWrongMove, marks: [theirs('d6', 'b6')] },
     { phase: 'reply', board: afterReply, marks: [arrow('d8', 'b6')] },
     { phase: 'reply', board: afterThat, marks: [] },
     { phase: 'back', board: afterOpponent, marks: [] },
@@ -376,7 +377,7 @@ test('a reply that takes longer is shown as soon as it is there', () => {
   expect(shown(waiting), 'one only sees the wrong move').toEqual(shown(failed));
 
   const answered = waiting.answer(follows(failed, 'd6b6', 'worse'));
-  expect(shown(answered)).toEqual({ board: afterWrongMove, marks: [theirArrow('d6', 'b6')] });
+  expect(shown(answered)).toEqual({ board: afterWrongMove, marks: [theirs('d6', 'b6')] });
   expect(watch(answered)[0]!.line.lastMove).toEqual(move('d6b6'));
 });
 
@@ -457,7 +458,7 @@ test('if there turns out to be more to show, the board goes on from where it is'
   expect(watch(known).map(board).slice(0, 2)).toEqual([afterThat, afterOpponent]);
 
   const wrong = replied!.browse(replied!.line.back()).answer(more);
-  expect(shown(wrong)).toEqual({ board: afterWrongMove, marks: [theirArrow('d6', 'b6')] });
+  expect(shown(wrong)).toEqual({ board: afterWrongMove, marks: [theirs('d6', 'b6')] });
   expect(board(wrong.browse(wrong.line.last()))).toBe(afterThat);
 
   expect(watch(back!.answer(more)).map(shown), 'it does not go back again').toEqual(
@@ -507,12 +508,12 @@ test('the player can go through the reply by hand, and nothing goes on by itself
   expect(shown(answered.browse(answered.line.last()))).toEqual({ board: afterThat, marks: [] });
 
   const wrong = replied.browse(replied.line.back());
-  expect(shown(wrong)).toEqual({ board: afterWrongMove, marks: [theirArrow('d6', 'b6')] });
+  expect(shown(wrong)).toEqual({ board: afterWrongMove, marks: [theirs('d6', 'b6')] });
   expect(wrong.cost, 'the board does not show the reply any more').toBeUndefined();
   const solution = wrong.browse(wrong.line.back());
   expect(shown(solution)).toEqual({ board: afterOpponent, marks: [arrow('f8', 'd8')] });
-  expect(shown(solution.browse(solution.line.forward())).marks).toEqual([theirArrow('d6', 'd8')]);
-  const first = { board: before, marks: [theirArrow('d3', 'd6')] };
+  expect(shown(solution.browse(solution.line.forward())).marks).toEqual([theirs('d6', 'd8')]);
+  const first = { board: before, marks: [theirs('d3', 'd6')] };
   expect(shown(replied.browse(replied.line.first()))).toEqual(first);
 });
 
@@ -526,7 +527,7 @@ test('at the end of the reply the player goes on to where the solution begins', 
   expect(solution.phase).toBe('solution');
   expect(shown(solution)).toEqual({ board: afterOpponent, marks: [arrow('f8', 'd8')] });
   expect(watch(solution)).toEqual([]);
-  expect(shown(solution.browse(solution.line.forward())).marks).toEqual([theirArrow('d6', 'd8')]);
+  expect(shown(solution.browse(solution.line.forward())).marks).toEqual([theirs('d6', 'd8')]);
 
   // Anywhere else the way forward is along the line.
   expect(failed.onward).toBeUndefined();

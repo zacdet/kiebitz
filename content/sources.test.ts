@@ -6,7 +6,9 @@ import { file as engineFile } from '../scripts/engine-file';
 import { sources } from '../src/sources/sources';
 import { packs } from './packs.test-support';
 
-const works = sources.flatMap(({ groups }) => groups.flatMap(({ works }) => works));
+const works = sources
+  .flatMap(({ groups }) => groups.flatMap(({ works }) => works))
+  .filter((work) => 'name' in work);
 
 const readJson = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 

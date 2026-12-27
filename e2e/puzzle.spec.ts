@@ -225,7 +225,7 @@ for (const viewport of [
     test.use({ viewport, locale: 'de-DE' });
 
     test('everything fits, and nothing moves when the puzzle is over', async ({ page }) => {
-      await page.goto('./');
+      await page.goto('./#start');
       const links = ['Gemischte Runde', 'Üben', 'Aufgabe lösen', 'Heute gelöst', 'Quellen'];
       await fits(page, [...links, 'Brett drehen']);
       // Then the links need more rows.

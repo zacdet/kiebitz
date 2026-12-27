@@ -17,14 +17,18 @@
     {#each groups as { topic, works } (topic)}
       <div>
         <dt>{t[topic]}</dt>
-        {#each works as work (work.name)}
-          {const { name, url, by, license, note } = $derived(work)}
+        {#each works as work (work)}
           <dd>
-            {#if url}<a href={url}>{name}</a>{:else}{name}{/if}
-            <span>{[by, license].filter(Boolean).join(', ')}</span>
-            {#if note}<p>{t[note]}</p>{/if}
-            <!-- The text has to go along with the work, unless that is free for any use. -->
-            {#if license && license !== 'CC0-1.0'}<LicenseText {work} />{/if}
+            {#if 'text' in work}
+              {t[work.text]}
+            {:else}
+              {const { name, url, by, license, note } = $derived(work)}
+              {#if url}<a href={url}>{name}</a>{:else}{name}{/if}
+              <span>{[by, license].filter(Boolean).join(', ')}</span>
+              {#if note}<p>{t[note]}</p>{/if}
+              <!-- The text has to go along with the work, unless that is free for any use. -->
+              {#if license && license !== 'CC0-1.0'}<LicenseText {work} />{/if}
+            {/if}
           </dd>
         {/each}
       </div>

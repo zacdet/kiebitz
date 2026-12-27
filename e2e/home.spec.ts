@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { firstFile } from '../src/progress/storage.checks';
 import { lastingStorage, readIn } from './support/progress';
-import { nothingOutside, wideLetters } from './support/window';
+import { everythingFits, wideLetters } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ deviceScaleFactor: 1 });
@@ -23,22 +23,6 @@ async function openHome(page: Page, solved: number, reminder: boolean): Promise<
   await expect(links(page).filter({ hasText: `In total: ${solved}` })).toBeVisible();
   const text = page.getByText('Your browser may delete your progress.');
   await expect(text).toBeVisible({ visible: reminder });
-}
-
-/** Checks that nobody has to scroll on the start page, in all kinds of low and narrow windows. */
-async function everythingFits(page: Page): Promise<void> {
-  for (const [width, height] of [
-    [1280, 720],
-    [1280, 660],
-    [1280, 600],
-    [480, 640],
-    [360, 640],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await expect(() => nothingOutside(page), `${width} x ${height} pixels`).toPass({
-      timeout: 2_000,
-    });
-  }
 }
 
 for (const solved of [4, 1234]) {

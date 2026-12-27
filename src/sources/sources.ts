@@ -18,8 +18,13 @@ export interface Work {
   note?: Text;
 }
 
+/** Something without an author to name. */
+export interface Unnamed {
+  text: Text;
+}
+
 /** What the app consists of, apart from its own code, and what it is based on. */
-export const sources: { title: Text; groups: { topic: Text; works: Work[] }[] }[] = [
+export const sources: { title: Text; groups: { topic: Text; works: (Work | Unnamed)[] }[] }[] = [
   {
     title: 'puzzles',
     groups: [
@@ -46,6 +51,7 @@ export const sources: { title: Text; groups: { topic: Text; works: Work[] }[] }[
           },
         ],
       },
+      { topic: 'demos', works: [{ text: 'own' }, { text: 'opening' }, { text: 'classic' }] },
     ],
   },
   {

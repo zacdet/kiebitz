@@ -2,6 +2,12 @@ export default {
   practise: 'Üben',
   changesNothing: 'Üben ändert deine Wertung nicht.',
 
+  test: 'Test',
+  findsRating: '20 Aufgaben bestimmen deine Wertung.',
+  begin: 'Beginnen',
+  goOnWith: 'Weiter mit Aufgabe',
+  goOn: 'Weitermachen',
+
   mistakes: 'Deine Fehler',
   comesAgain: 'Was du in einer Runde nicht löst, kommt nach drei Tagen wieder.',
   due: 'Fällig',
