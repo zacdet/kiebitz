@@ -4,9 +4,22 @@ An experiment, not a part of the app. The puzzles from Lichess have a measured r
 
 [Maia-2](https://github.com/CSSLab/maia2) may help. This neural network has learned from games on Lichess what people play. For any position it says how often players of a certain strength find a certain move, in eleven classes from below 1100 to 2000 and more. A formula turns that into a rating. Puzzles from Lichess with a known rating show whether it is right.
 
+## Result
+
+Both conditions are met. By the rules below, the experiment has **succeeded**:
+
+1. No group is more than 50 points off. The mean rating of the lowest group is 1633, that of the highest 2152.
+2. On strategy, the mean estimate rises from step to step: 1811, 1895, 1968. Both distances are certain.
+
+But it does not show that the app may compare strategy with the other areas:
+
+- **For a single puzzle, the estimate is only a little better than the mean.** On average it is 244 points off, always naming the mean 276 points. That is 12 % less, and below 10 % it would have been hardly more than the mean. The mean alone would meet the first condition in 78 % of random orders.
+- **The order of the steps is certain, their height is not.** A rating from Lichess counts for the whole solution, but the formula knows only the first move. For solutions with two moves of one's own, the estimate is 35 points too high, for four or more it is 149 points too low. A puzzle on strategy has a single move. So its estimate is probably too high, and these puzzles cannot tell by how much.
+- **For seven in ten puzzles on strategy, it is open whether the formula fits.** Their move is not quiet by the rule below. The check on other first moves was meant to show it, and there the estimate is too low in every group, by 53 to 224 points. But these puzzles have the theme `quietMove` as well. If the first move is not the quiet one, it comes later, and what is hard about the puzzle comes later too. So that check says little about puzzles with one move.
+
 ## Rules
 
-These rules were written down before the first estimate was calculated.
+These rules were written down before the first estimate was calculated. They have not been changed since.
 
 ### Puzzles
 
