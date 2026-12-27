@@ -109,7 +109,7 @@ test('the engine does not fall asleep behind another window', async ({ mac }) =>
   console.log(
     `    A search takes ${inFront.toFixed(1)} s, behind another window ${behind.toFixed(1)} s`,
   );
-  // Without the first line that scripts/engine-file.ts adds, it takes at least eight times as long.
+  // Without the first line that scripts/engine-file.ts adds, it takes at least seven times as long.
   expect(behind).toBeLessThan(5 * inFront);
 });
 
