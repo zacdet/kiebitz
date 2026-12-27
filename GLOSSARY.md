@@ -51,7 +51,7 @@ What the app shows when a round is over: how many of its puzzles were solved, an
 _Avoid_: Result, score
 
 **Suggestion** (Vorschlag):
-The single next round the start page offers, and why.
+The single next thing the start page offers, a round or a game, and why.
 _Avoid_: Recommendation, plan
 
 ### Learning from mistakes
@@ -65,7 +65,7 @@ What the app shows and says after a wrong move, before it shows the solution: th
 _Avoid_: Consequence, analysis
 
 **Reply** (Antwort):
-The best move against a wrong move.
+The best move against a wrong move or a blunder.
 _Avoid_: Refutation, punishment
 
 **Continuation** (so kann es weitergehen):
@@ -73,7 +73,7 @@ The moves the board plays after the reply. They are one way it can go on. Only t
 _Avoid_: Variation, refutation
 
 **Cost** (was er kostet):
-What a wrong move leads to after the reply: mate, lost material, a worse position or only a missed chance. Never an amount.
+What a wrong move or a blunder leads to after the reply: mate, lost material, a worse position or only a missed chance. Never an amount.
 _Avoid_: Loss, penalty
 
 **Missed chance** (verpasste Chance):
@@ -93,12 +93,58 @@ A pattern a fixed rule can prove in a position, such as a fork or a pin.
 _Avoid_: Tactic, theme
 
 **Your mistakes** (Deine Fehler):
-The list of puzzles a player has missed in a round and not solved since, the latest 50 at most. A puzzle is due three days after it was missed. The list is not an exercise.
+The list of puzzles a player has missed in a round and of the blunders from their games, without those they have solved since, the latest 50 at most. Each is due after three days. The list is not an exercise.
 _Avoid_: Review queue, history
 
 **Blunder** (Blunder):
-A move in a game that throws away a large part of the winning chances. Belongs to games, not to puzzles.
+A move in a game that throws away a large part of the winning chances, gives away a piece or lets the opponent give mate, as long as the game is still open. Belongs to games, not to puzzles.
 _Avoid_: Mistake, wrong move
+
+**Hint** (Tipp):
+Shows which piece has to move, but not where it goes.
+_Avoid_: Help, solution
+
+### Playing
+
+**Game** (Partie):
+The moves from a starting position to an end, either against an opponent or read in from a file.
+_Avoid_: Match, session
+
+**Opponent** (Gegner):
+One of the eight strengths the computer plays at, from 1, which beginners can beat, to 8.
+_Avoid_: Level, stage, bot
+
+**Halt** (Halt):
+The moment a game stops after a blunder, so that the player sees the reply and can look for a better move. Only happens in games that were started that way.
+_Avoid_: Pause, interruption
+
+**Blunder check** (Blunder-Prüfung):
+What decides whether a move in a game was a blunder for a player of this strength.
+_Avoid_: Verdict, judgement
+
+**Winning chances** (Gewinnchance):
+How good a position is for one side, from 0 to 100. The same material counts for more the stronger the player is.
+_Avoid_: Evaluation, probability
+
+**Analysis board** (Analysebrett):
+The board on which a player moves both sides freely and sees who is better and what the best moves are.
+_Avoid_: Editor, sandbox
+
+**Review** (Rückblick):
+What the app shows about a finished game: the curve, the accuracy, and every blunder with its reply. The outcome belongs to a round, the review to a game.
+_Avoid_: Analysis, outcome
+
+**Curve** (Kurve):
+The winning chances after every move of a game, from the player's side.
+_Avoid_: Graph, momentum
+
+**Phase** (Phase):
+One of the three parts of a game: opening, middlegame and endgame. The pieces on the board decide where one ends, not the number of moves.
+_Avoid_: Area, stage
+
+**Accuracy** (Genauigkeit):
+How close the moves of a player come to the best ones, from 0 to 100, in a whole game or in one phase. Computed as on Lichess.
+_Avoid_: Precision, score
 
 ### Assessing
 
@@ -111,8 +157,12 @@ The estimated strength at puzzles. It is not the Elo a player has in games. Belo
 _Avoid_: Elo, score
 
 **Range** (Spanne):
-The span around a rating that contains the true strength in 19 of 20 cases.
+The span around a rating or an Elo that contains the true strength in 19 of 20 cases.
 _Avoid_: Error, deviation
+
+**Elo against the computer** (Elo gegen den Computer):
+The estimated strength in games against the opponents. It is kept apart from the rating and says nothing about a club or a website.
+_Avoid_: Rating, level
 
 **Trail** (Verlauf):
 The rating after every round so far, from the first one to today.
@@ -136,14 +186,18 @@ _Avoid_: Dashboard, statistics
 What happened in one attempt at one puzzle. Never changes once recorded.
 _Avoid_: Event, log entry
 
+**Entry** (Eintrag):
+One step in what is kept of a game, such as its beginning, a move, an evaluation, a halt or its end. Never changes once recorded.
+_Avoid_: Event, log entry
+
 **Occasion** (Art):
 What a puzzle was given for: the placement test, a mixed round, an exercise, or none of them when a player solves puzzles freely.
 _Avoid_: Mode, type
 
 **Device** (Gerät):
-A browser or the Mac app, wherever results are recorded. Two browsers on one Mac are two devices.
+A browser or the Mac app, wherever results and games are recorded. Two browsers on one Mac are two devices.
 _Avoid_: Computer, client
 
 **Progress** (Fortschritt):
-All results of a player, from every device.
+All results and games of a player, from every device.
 _Avoid_: Save game, history
