@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { Chess } from 'chessops/chess';
@@ -7,8 +7,13 @@ import { parseUci } from 'chessops/util';
 import type { Pack } from '../../src/exercise/puzzle';
 import { ScreenBoard } from './board';
 
-const pack = join(import.meta.dirname, '../../content/puzzles/lichess.json');
-const { puzzles } = JSON.parse(readFileSync(pack, 'utf8')) as Pack;
+const folder = join(import.meta.dirname, '../../content/puzzles');
+
+/** The puzzles that may come first when somebody just wants to solve some. That one is easy. */
+const puzzles = readdirSync(folder)
+  .filter((file) => file.endsWith('.json'))
+  .flatMap((file) => (JSON.parse(readFileSync(join(folder, file), 'utf8')) as Pack).puzzles)
+  .filter(({ rating }) => rating < 900);
 
 const promotions: Record<string, string> = { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' };
 
@@ -21,7 +26,7 @@ function positionsOf({ fen, moves }: (typeof puzzles)[number]): string[] {
   });
 }
 
-/** Solves the puzzle on the board, whichever of the app's own it is. */
+/** Solves the first of the app's own puzzles on the page for them, whichever it is. */
 export async function solveOwnPuzzle(page: Page): Promise<void> {
   const status = page.getByRole('status');
   const board = new ScreenBoard(page);

@@ -4,10 +4,10 @@ import type { Line } from '../board/line';
 import { balance, ENOUGH, exchange, kept } from './material';
 
 /** What a solution brings. How much material it is, the app does not say. */
-export type Gain = 'mate' | 'newQueen' | 'material' | 'advantage';
+export type Gain = 'mate' | 'newQueen' | 'material' | 'advantage' | 'equality';
 
 /** What the rest of a line brings to a side, from the point on the board to its end. */
-export function gain(line: Line, side: Color): Gain {
+export function gain(line: Line, side: Color): Exclude<Gain, 'equality'> {
   const { position, lastMove } = line.last();
   if (position.isCheckmate() && position.turn !== side) return 'mate';
   if (hasNewQueen(line, side)) return 'newQueen';

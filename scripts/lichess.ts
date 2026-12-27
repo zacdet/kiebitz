@@ -19,6 +19,8 @@ export interface Row {
   /** How often it was played. */
   plays: number;
   themes: string;
+  /** The opening it comes from. Only there if the position is from one of the first 20 moves. */
+  openings: string;
 }
 
 /** Reads the database row by row. Unpacked it would take more than a gigabyte. */
@@ -33,7 +35,7 @@ export async function* readDatabase(file: string): AsyncGenerator<Row> {
   const [id, fen, moves] = [column('PuzzleId'), column('FEN'), column('Moves')];
   const [rating, deviation] = [column('Rating'), column('RatingDeviation')];
   const [popularity, plays] = [column('Popularity'), column('NbPlays')];
-  const themes = column('Themes');
+  const [themes, openings] = [column('Themes'), column('OpeningTags')];
 
   for await (const line of lines) {
     // No field contains a comma, so there are no quotes to deal with.
@@ -53,6 +55,7 @@ export async function* readDatabase(file: string): AsyncGenerator<Row> {
       popularity: number(popularity),
       plays: number(plays),
       themes: fields[themes]!,
+      openings: fields[openings]!,
     };
   }
 }

@@ -2,8 +2,9 @@ import type { Page } from '@playwright/test';
 import { Chess } from 'chessops/chess';
 import { makeBoardFen, parseFen } from 'chessops/fen';
 import { parseUci } from 'chessops/util';
-import type { Pack } from '../../src/exercise/puzzle';
+import { areaByThemes } from '../../src/exercise/puzzle';
 import { ScreenBoard } from './board';
+import { servePacks, type TestPuzzle } from './packs';
 
 /**
  * Puzzles in which White mates with the rook on a8, because pawns block the king in. In those that
@@ -11,22 +12,27 @@ import { ScreenBoard } from './board';
  * look like another of these puzzles. On strategy it is White's turn, as in the real ones.
  */
 const measured = ['b', 'c', 'd', 'e'].flatMap((file, i) =>
-  ['5PPP', '5PP1', '5P1P', '6PP'].map((pawns, j) => ({
-    id: `measured-${4 * i + j}`,
-    fen: `6k1/${pawnOn(file)}/8/8/8/8/${pawns}/R5K1 b - - 0 1`,
-    moves: `${file}7${file}6 a1a8`,
-    rating: 1400,
-    deviation: 80,
-    themes: ['fork short', 'mate long', 'endgame short'][(4 * i + j) % 3]!,
-  })),
+  ['5PPP', '5PP1', '5P1P', '6PP'].map((pawns, j): TestPuzzle => {
+    const themes = ['fork short', 'mate long', 'endgame short'][(4 * i + j) % 3]!;
+    return {
+      id: `measured-${4 * i + j}`,
+      fen: `6k1/${pawnOn(file)}/8/8/8/8/${pawns}/R5K1 b - - 0 1`,
+      moves: `${file}7${file}6 a1a8`,
+      rating: 1400,
+      deviation: 80,
+      themes,
+      area: areaByThemes(themes.split(' ')),
+    };
+  }),
 );
-const strategy = ['b', 'c', 'd', 'e'].map((file, i) => ({
+const strategy = ['b', 'c', 'd', 'e'].map((file, i): TestPuzzle => ({
   id: `strategy-${i}`,
   fen: `6k1/${pawnOn(file)}/8/8/8/8/4PPP1/R5K1 w - - 0 1`,
   moves: 'a1a8',
   rating: 1350,
   deviation: 80,
   themes: 'space',
+  area: 'strategy',
 }));
 
 export const isStrategy = (id: string) => id.startsWith('strategy');
@@ -51,14 +57,10 @@ const positions = new Map(
  * Whoever changes the count decides what it loads from then on.
  */
 export async function servePuzzles(page: Page, count = { measured: 16, strategy: 4 }) {
-  const source = { name: 'Test', url: 'https://example.org', license: 'CC0-1.0', sha256: '' };
-  const packs: Record<string, () => Pack> = {
-    lichess: () => ({ source, puzzles: measured.slice(0, count.measured) }),
-    strategy: () => ({ source, area: 'strategy', puzzles: strategy.slice(0, count.strategy) }),
-  };
-  for (const [name, pack] of Object.entries(packs)) {
-    await page.route(`**/${name}-*.json`, (route) => route.fulfill({ json: pack() }));
-  }
+  await servePacks(page, () => [
+    ...measured.slice(0, count.measured),
+    ...strategy.slice(0, count.strategy),
+  ]);
   await page.clock.install();
 }
 

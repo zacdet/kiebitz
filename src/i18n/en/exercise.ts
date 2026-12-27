@@ -8,6 +8,7 @@ export default {
   newQueen: 'The pawn becomes a queen',
   material: 'This wins material',
   advantage: 'Clear advantage',
+  equality: 'Equality',
   next: 'Next puzzle',
   outcome: 'Outcome',
   notLoaded: 'The puzzles could not be loaded',

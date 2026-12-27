@@ -3,6 +3,7 @@ import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { ScreenBoard } from './support/board';
 import { brightness } from './support/colours';
+import { packs } from './support/packs';
 import {
   blockStorage,
   countResults,
@@ -291,7 +292,7 @@ test('an empty board holds the place while the puzzles are loading', async ({ pa
 
   let load = () => {};
   const loading = new Promise<void>((done) => (load = done));
-  await page.route('**/strategy-*.json', async (route) => {
+  await page.route(packs, async (route) => {
     await loading;
     await route.fallback();
   });
@@ -306,16 +307,29 @@ test('an empty board holds the place while the puzzles are loading', async ({ pa
   await expect(page.getByRole('banner')).not.toContainText('of 10');
 });
 
-test('without any puzzles there is no round, but another try', async ({ page }) => {
-  const count = { measured: 0, strategy: 0 };
-  await servePuzzles(page, count);
+test('the first puzzle waits for one pack, and not for the others', async ({ page }) => {
+  // Without chance, this round begins with tactics. Strategy has only one pack anyway.
+  await page.addInitScript(() => (crypto.getRandomValues = (bytes) => bytes));
   let requests = 0;
-  page.on('request', (request) => (requests += +request.url().includes('/lichess-')));
+  // Only the first one arrives. These are the packs that come with the app.
+  await page.route(packs, (route) => (++requests === 1 ? route.continue() : undefined));
+  await page.goto('./#mixed');
+  await expect(page.getByRole('status')).toHaveText(/^Find the best move/);
+  await expect(page.getByRole('banner')).toContainText('1 of 10');
+});
+
+test('without any puzzles there is no round, but another try', async ({ page }) => {
+  await servePuzzles(page);
+  let [offline, requests] = [true, 0];
+  await page.route(packs, (route) => {
+    requests++;
+    return offline ? route.abort() : route.fallback();
+  });
   await page.goto('./#mixed');
   await expect(page.getByRole('alert')).toHaveText('The puzzles could not be loaded');
   expect(requests).toBe(1);
   await expect(page.getByRole('banner')).not.toContainText('of 10');
-  count.measured = 1;
+  offline = false;
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('banner')).toContainText('1 of 10');
 });

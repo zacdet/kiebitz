@@ -34,8 +34,8 @@ export interface Pack {
     /** The checksum of the file the puzzles were chosen from. */
     sha256: string;
   };
-  /** The area of all its puzzles. Without it, the themes of a puzzle tell its area. */
-  area?: Area;
+  /** The area of all its puzzles. */
+  area: Area;
   puzzles: (Omit<Puzzle, 'moves' | 'area' | 'themes' | 'source'> & {
     moves: string;
     themes: string;
@@ -43,15 +43,8 @@ export interface Pack {
 }
 
 export function readPack({ source, area, puzzles }: Pack): Puzzle[] {
-  return puzzles.map((puzzle) => {
-    const themes = puzzle.themes.split(' ');
-    return {
-      ...puzzle,
-      moves: puzzle.moves.split(' '),
-      area: area ?? areaByThemes(themes),
-      themes,
-      source,
-    };
+  return puzzles.map(({ moves, themes, ...puzzle }) => {
+    return { ...puzzle, moves: moves.split(' '), area, themes: themes.split(' '), source };
   });
 }
 

@@ -3,6 +3,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type BrowserType, type Page } from '@playwright/test';
 import { solveOwnPuzzle } from './support/own-puzzles';
+import { packs } from './support/packs';
 import { test, type Website } from './support/website';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -10,8 +11,8 @@ test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 
 const ready = (page: Page) => page.getByText('Ready offline');
 
-/** The start page does without this file. So only the service worker asks for it. */
-const isPuzzles = (path: string) => path.includes('lichess');
+/** The start page does without such files. So only the service worker asks for them. */
+const isPuzzles = (path: string) => packs.test(path);
 
 /** The commit of the app that is online first. The next one is called "next". */
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
@@ -448,13 +449,15 @@ test('version.json names the commit that is online, whatever the browser has sav
 test.describe('in a browser that saves nothing', () => {
   test.use({ serviceWorkers: 'block' });
 
+  /** Until this is over, nobody gets any puzzles. */
+  const holdPuzzles = ({ files, delays }: Website, until: Promise<void>) =>
+    files.filter(isPuzzles).forEach((file) => delays.set(file, until));
   const missing = (page: Page) => page.getByText('The puzzles could not be loaded');
   const retry = (page: Page) => page.getByRole('button', { name: 'Try again' }).click();
 
   test('trying again gets the new version as soon as there is one', async ({ page, website }) => {
     await page.goto('./');
-    const puzzles = website.files.find(isPuzzles)!;
-    website.delays.set(puzzles, notFound());
+    holdPuzzles(website, notFound());
     await page.getByRole('link', { name: 'Solve a puzzle' }).click();
     await expect(missing(page)).toBeVisible();
     // From now on, the browser might remember which version was online.
@@ -464,7 +467,7 @@ test.describe('in a browser that saves nothing', () => {
     website.publish('dist-e2e-next');
     // Here, the puzzles have the same name in both versions. The old page must not get them.
     const { promise, resolve } = Promise.withResolvers<void>();
-    website.delays.set(puzzles, promise);
+    holdPuzzles(website, promise);
     page.once('domcontentloaded', () => resolve());
     await retry(page);
     await solveOwnPuzzle(page);
@@ -478,7 +481,7 @@ test.describe('in a browser that saves nothing', () => {
   }) => {
     await page.goto('./');
     await page.evaluate(() => (document.documentElement.id = 'same-page'));
-    website.delays.set(website.files.find(isPuzzles)!, notFound());
+    holdPuzzles(website, notFound());
     await page.getByRole('link', { name: 'Solve a puzzle' }).click();
     await expect(missing(page)).toBeVisible();
 

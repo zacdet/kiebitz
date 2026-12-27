@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { firstFile } from '../src/progress/storage.checks';
 import { lastingStorage, readIn } from './support/progress';
-import { nothingOutside } from './support/window';
+import { nothingOutside, wideLetters } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ deviceScaleFactor: 1 });
@@ -50,6 +50,8 @@ for (const solved of [4, 1234]) {
       await everythingFits(page);
       await page.getByRole('button', { name: 'Deutsch' }).click();
       await everythingFits(page);
+      await page.addStyleTag({ content: wideLetters });
+      await everythingFits(page);
     });
   }
 }
@@ -68,8 +70,8 @@ test('the board is as large as with a puzzle where the links fit into one line',
 }) => {
   const board = async () => (await page.locator('cg-board').boundingBox())!;
   await openHome(page, 4, false);
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await expect.poll(async () => (await board()).width).toBe(544);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect.poll(async () => (await board()).width).toBe(720);
   const before = await board();
   await links(page).filter({ hasText: 'Solve a puzzle' }).click();
   await expect(page.getByRole('status')).toContainText('Find the best move');
@@ -92,7 +94,7 @@ test('the board does not stay small when the window becomes larger again', async
     return sizes;
   };
   // Somewhere in between, the links begin to take a second line.
-  const heights = [600, 620, 640, 660, 680, 700, 720, 740];
+  const heights = Array.from({ length: 16 }, (_, i) => 600 + 20 * i);
   const before = await boardIn(heights.toReversed());
   expect(await boardIn(heights)).toEqual(before);
 });

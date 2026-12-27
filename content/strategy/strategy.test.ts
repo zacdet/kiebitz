@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { Chess } from 'chessops/chess';
 import { makeFen, parseFen } from 'chessops/fen';
 import type { NormalMove } from 'chessops/types';
@@ -6,10 +5,9 @@ import { parseUci } from 'chessops/util';
 import { expect, test } from 'vitest';
 import { Attempt } from '../../src/exercise/attempt';
 import { readPack, type Puzzle } from '../../src/exercise/puzzle';
+import { packs } from '../packs.test-support';
 
-const read = (path: string) =>
-  readPack(JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')));
-const puzzles = read('./strategy.json');
+const puzzles = readPack(packs.get('strategy/strategy.json')!);
 
 const position = ({ fen }: Puzzle) => Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
 
@@ -55,7 +53,8 @@ test('there are enough puzzles for players from 1200 to 1800', () => {
 });
 
 test('no name of a theme means something else in the puzzles from Lichess', () => {
-  const lichess = new Set(read('../puzzles/lichess.json').flatMap(({ themes }) => themes));
+  const others = [...packs.values()].filter(({ area }) => area !== 'strategy').flatMap(readPack);
+  const lichess = new Set(others.flatMap(({ themes }) => themes));
   const themes = new Set(puzzles.flatMap(({ themes }) => themes));
   expect(themes.size).toBe(13);
   expect([...themes].filter((theme) => lichess.has(theme))).toEqual([]);
