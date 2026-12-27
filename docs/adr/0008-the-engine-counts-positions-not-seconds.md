@@ -12,6 +12,6 @@ What follows a wrong move comes from the small version of Stockfish.js, which ha
 
 The slower the device, the longer it takes: about one or two seconds on a computer. After five seconds the app goes on without the reply. Then it does not wait again until the engine has been in time once more. The first search does not count for that, because the engine has to be loaded for it.
 
-One million positions are enough to say what a wrong move costs, but not how it has to go on. So only the first move is called the reply. Everything after it is shown as one way it can go on. We drew 300 wrong moves by chance (`pnpm why:measure --seed 14`) and looked again at ten times as many positions: mate still followed in 13 of 13 cases, and material was still lost in 78 of 83.
+One million positions are enough to say what a wrong move costs, but not how it has to go on. So only the first move is called the reply. Everything after it is shown as one way it can go on. We drew 300 wrong moves by chance, only from puzzles that had no part in making the rules, and looked again at ten times as many positions: mate still followed in 13 of 13 cases, and material was still lost in 78 of 83. `pnpm why:measure` does the same with a new sample.
 
 Another version of the engine finds other moves. After an update, the known cases have to be asked again (`pnpm why:cases`).
