@@ -199,6 +199,27 @@ describe('a pawn that would have become a queen', () => {
     };
     expect(saysAbout(late)).toBe('Grund nicht sicher');
   });
+
+  test('is no reason if another pawn becomes one instead', () => {
+    const neighbour = {
+      fen: '8/1K6/8/8/P5k1/6pp/6B1/8 w - - 0 56',
+      last: 'g2c6',
+      solution: 'g3g2 a4a5 g2g1q',
+      wrong: 'g4h4',
+      reply: 'a4a5 g3g2 c6g2 h3g2 a5a6 g2g1q a6a7 g1b1 b7c7',
+    };
+    expect(saysAbout(neighbour)).toBe('Grund nicht sicher');
+  });
+});
+
+test('the way that a piece clears is no reason if the wrong move clears it as well', () => {
+  const kingElsewhere = {
+    fen: '8/7k/3p2pp/3P4/4Q3/2b5/4K1R1/q7 b - - 3 49',
+    last: 'a1b2',
+    solution: 'e2f3 b2g2 f3g2',
+    wrong: 'e2d1',
+  };
+  expect(reasonFor(...linesOf(kingElsewhere))).toBe(undefined);
 });
 
 test('a mate in more than five moves is too far away', () => {
@@ -225,7 +246,19 @@ describe('the opponent gives mate after the wrong move', () => {
     expect(saysAbout(rook)).toBe('Grund nicht sicher');
   });
 
-  test('in six moves: that is too far away', () => {
+  test('in seven moves: then a rook that hangs is not what matters either', () => {
+    const rook = {
+      fen: '1k4r1/p7/1nQ1P3/3r4/4N1Pp/4PP1q/P6P/5RK1 b - - 0 31',
+      last: 'g8g4',
+      solution: 'f3g4 h3e3 e4f2',
+      wrong: 'e4g3',
+      reply: 'h4g3 c6e8 b8b7 e8e7 b7a6 e7a3 b6a4 a3d3 d5d3 h2g3 h3g3 g1h1 g4h4',
+      score: { mate: 7 },
+    };
+    expect(saysAbout(rook)).toBe('Grund nicht sicher');
+  });
+
+  test('in six moves: that weighs no more than a queen', () => {
     const queen = {
       fen: '8/4Q3/5qpp/4pk2/6PP/8/8/7K b - - 0 49',
       last: 'f5e4',
@@ -328,6 +361,16 @@ test('what the solution wins at once is the reason, even if it wins more later o
 });
 
 describe('taking back', () => {
+  test('is no reason if it is only a pawn, because then something bigger is behind it', () => {
+    const pawnBecomesQueen = {
+      fen: '4k3/8/8/7K/5p1P/4p3/5PP1/8 w - - 0 55',
+      last: 'f2e3',
+      solution: 'f4e3',
+      wrong: 'e8e7',
+    };
+    expect(reasonFor(...linesOf(pawnBecomesQueen))).toBe(undefined);
+  });
+
   test('is no reason if it only exchanges pieces', () => {
     const bishops = {
       fen: '8/3b4/1p3k2/p4P2/5P2/3BK3/P7/8 b - - 0 43',

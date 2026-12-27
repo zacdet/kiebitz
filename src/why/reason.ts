@@ -5,7 +5,7 @@ import { Line } from '../board/line';
 import type { Mark } from '../board/marks';
 import type { Finding } from '../engine/engine';
 import { lossesUntilQuiet } from './aftermath';
-import { balance, ENOUGH, exchangeFrom, kept, value } from './material';
+import { balance, ENOUGH, exchangeFrom, kept, value, worth } from './material';
 import { motifs, type Motif } from './motifs';
 import { threatens } from './outcome';
 import { reach, steps } from './steps';
@@ -39,8 +39,11 @@ export interface Reason extends Pick<Motif, 'pieces'> {
   wins: number;
 }
 
-/** A mate that takes longer is too far away to be missed, or to be feared. */
+/** A mate that takes longer is too far away to be missed, or to outweigh any other reason. */
 const LONGEST_MATE = 5;
+
+/** A mate of the opponent that takes no longer still weighs as much as a queen. */
+const LATE_MATE = 8;
 
 /** Whatever the solution wins after so many half-moves is hard to see beforehand. */
 const EARLY = 3;
@@ -101,6 +104,8 @@ function canTakeBack(wrong: Line, better: Line): boolean {
 function takingBack(better: Line): Reason | undefined {
   const { from, to } = better.rest[0]!;
   const wins = value(better.position, to);
+  // Whoever takes back a pawn mostly wants something bigger, such as a new queen.
+  if (wins < ENOUGH) return undefined;
   // If pieces are only exchanged there, the solution is about something else.
   if (exchangeFrom(better.position, from, to) <= 0 || isSecondary(better, wins)) return undefined;
   return {
@@ -127,13 +132,18 @@ function chance(wrong: Line, solution: Line): Reason | undefined {
   // Whoever takes the same piece with another one has not missed it.
   if (wrong.lastMove!.to === about) return undefined;
   const first = better.rest[0]!;
-  const isFirst = (mark: Mark) =>
-    mark.kind === 'arrow' && mark.from === first.from && mark.to === first.to;
+  const marks = motif.marks.filter(
+    (mark) => mark.kind !== 'arrow' || mark.from !== first.from || mark.to !== first.to,
+  );
+  // If the wrong move clears the same way, something else makes the difference.
+  const isClear = (mark: Mark) =>
+    mark.kind === 'arrow' && reach(wrong.position, mark.from).has(mark.to);
+  if (motif.says === 'clearsTheWay' && marks.some(isClear)) return undefined;
   return {
     kind: 'chance',
     says,
     pieces: motif.pieces,
-    marks: motif.marks.filter((mark) => !isFirst(mark)),
+    marks,
     about,
     // As long as it has not paid off in the line, nobody can count it there.
     wins: motif.paysOff ? total : Math.max(total, motif.value),
@@ -185,29 +195,24 @@ function isSecondary(better: Line, worth: number): boolean {
 export function holds(reason: Reason, wrong: Line, { score, moves }: Finding): boolean {
   if (reason.kind === 'mate') return true;
   const line = wrong.followedBy(moves);
-  const about = reason.about!;
-  const mated = 'mate' in score && score.mate > 0 && score.mate <= LONGEST_MATE;
-  if (mated) return false;
+  const mate = 'mate' in score && score.mate > 0 ? score.mate : Infinity;
+  if (mate <= LONGEST_MATE) return false;
   const { position } = wrong.back();
   const player = position.turn;
-  const comesAnyway = position.board[player].has(about) ? promotes : falls;
-  if (comesAnyway(line, about)) return false;
+  const about = reason.about!;
+  if (position.board[player].has(about) ? promotes(line) : falls(line, about)) return false;
   // If the player loses more than that, the wrong move is wrong for another reason.
   const atEnd = balance(position, player) - balance(line.last().position, player);
-  const loss = lossesUntilQuiet(line)?.at(-1) ?? atEnd;
+  const loss = Math.max(
+    lossesUntilQuiet(line)?.at(-1) ?? atEnd,
+    mate <= LATE_MATE ? worth.queen : 0,
+  );
   return loss - reason.wins < ENOUGH;
 }
 
-/** Whether the player's pawn on this square before the wrong move becomes a new piece anyway. */
-function promotes(line: Line, square: Square): boolean {
-  let at = square;
-  for (const { from, to, taken, promotion } of steps(line.back())) {
-    if (taken === at) return false;
-    if (from !== at) continue;
-    if (promotion) return true;
-    at = to;
-  }
-  return false;
+/** Whether the player gets a new piece anyway, with the wrong move or after it. */
+function promotes(line: Line): boolean {
+  return steps(line.back()).some(({ side, promotion }) => side !== line.position.turn && promotion);
 }
 
 /** Whether the player soon takes the piece on this square anyway. */
