@@ -14,9 +14,11 @@ test('there is a demo for every exercise', () => {
 });
 
 describe.each(Object.entries(demos))('the demo for %s', (_, demo) => {
-  test('has three to eight steps', () => {
-    expect(demo.steps.length).toBeGreaterThanOrEqual(3);
-    expect(demo.steps.length).toBeLessThanOrEqual(8);
+  test('has three to eight steps, and the last one is a question', () => {
+    const shown = [...demo.steps.map(({ text }) => text), demo.question];
+    expect(shown.length).toBeGreaterThanOrEqual(3);
+    expect(shown.length).toBeLessThanOrEqual(8);
+    for (const words of Object.values(demo.question)) expect(words).toContain('?');
   });
 
   test('only has moves that follow the rules, and White makes the first one', () => {
@@ -26,7 +28,7 @@ describe.each(Object.entries(demos))('the demo for %s', (_, demo) => {
   });
 
   test('has at most 12 words in a step, and names no squares, in every language', () => {
-    for (const { text } of demo.steps) {
+    for (const text of [...demo.steps.map(({ text }) => text), demo.question]) {
       expect(Object.keys(text).sort()).toEqual(Object.keys(languages).sort());
       for (const words of Object.values(text)) {
         expect(words.trim(), words).not.toBe('');

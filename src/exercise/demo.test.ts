@@ -12,6 +12,7 @@ const demo: Demo = {
     { move: 'e6e7', text: { de: 'Vor', en: 'On' } },
     { move: 'e8f7', marks: 'f7e8 d6d7', text: { de: 'Weg', en: 'Away' } },
   ],
+  question: { de: 'Wer muss ziehen?', en: 'Who has to move?' },
 };
 
 /** What there is to see and to read: the pieces, the marks and the text. */
@@ -40,16 +41,21 @@ const away = [
   ] satisfies Mark[],
   'Away',
 ];
+/** What to ask oneself, while everything stays on the board. */
+const question = [...away.slice(0, 2), 'Who has to move?'];
 
-test('a demo goes through its steps by itself and stays at the last one', () => {
+test('a demo goes through its steps by itself and ends with the question', () => {
   const start = Playback.of(demo);
   expect(shown(start)).toEqual(goal);
   expect(start.runs).toBe(true);
   const second = start.proceed();
   expect(shown(second)).toEqual(on);
   expect(second.runs).toBe(true);
-  const last = second.proceed();
-  expect(shown(last)).toEqual(away);
+  const third = second.proceed();
+  expect(shown(third)).toEqual(away);
+  expect(third.runs).toBe(true);
+  const last = third.proceed();
+  expect(shown(last)).toEqual(question);
   expect(last.runs).toBe(false);
   expect(last.proceed()).toBe(last);
 });
@@ -60,11 +66,11 @@ test('whoever goes back or on by themselves stops it', () => {
   expect(shown(second)).toEqual(on);
   expect(second.runs).toBe(false);
   expect(second.proceed()).toBe(second);
-  const last = second.forward();
-  expect(shown(last)).toEqual(away);
-  expect(shown(last.back())).toEqual(on);
+  const last = second.forward().forward();
+  expect(shown(last)).toEqual(question);
+  expect(shown(last.back())).toEqual(away);
   expect(last.back().runs).toBe(false);
-  expect(shown(last.back().back())).toEqual(goal);
+  expect(shown(last.back().back().back())).toEqual(goal);
 
   expect(last.forward(), 'there is nothing after it').toBe(last);
   expect(start.back(), 'there is nothing before it').toBe(start);

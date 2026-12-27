@@ -17,7 +17,8 @@ test.describe('on a narrow screen, with wide letters', () => {
     test(`the demo for ${key} fits, comes by itself the first time and later when asked for`, async ({
       page,
     }) => {
-      const texts = demos[key]!.steps.map(({ text }) => text.de);
+      const { steps, question } = demos[key];
+      const texts = [...steps.map(({ text }) => text.de), question.de];
       await servePuzzlesFor(page, exercise);
       await page.goto(`./#practice/${key}`);
       await page.addStyleTag({ content: wideLetters });
@@ -56,10 +57,11 @@ test('the demo goes on by itself until the player takes over, and again when tol
   const board = await openAt(page, './#practice/removeDefender', 'deflection');
   board.bottom = 'white';
   const status = page.getByRole('status');
-  const [first, second, third] = demos.removeDefender!.steps.map(({ text }) => text.en);
+  const [first, second, third] = demos.removeDefender.steps.map(({ text }) => text.en);
   await expect(status).toHaveText(first!);
   await board.shows('3r2k1/ppp2qp1/8/8/2Q5/1P4P1/P4PK1/7R');
-  expect(await board.drawings()).toEqual(['c4f7', 'g8f7']);
+  expect(await board.drawings('blue'), 'what the player does').toEqual(['c4f7']);
+  expect(await board.drawings('red'), 'what the opponent does').toEqual(['g8f7']);
   await page.clock.runFor(4000);
   await expect(status).toHaveText(first!);
   await page.clock.runFor(4000);
@@ -99,10 +101,12 @@ test('in the middle of a puzzle, the player can ask for the demo and loses nothi
 
   // The opponent is about to answer, but there is time for the demo.
   await page.getByRole('button', { name: 'Example' }).click();
-  const { steps } = demos.removeDefender!;
+  const { steps, question } = demos.removeDefender;
   await expect(status).toHaveText(steps[0]!.text.en);
+  // This starts the demo again. The puzzle would go back to its first position.
+  await page.keyboard.press('ArrowUp');
   await page.clock.runFor('01:00');
-  await expect(status).toHaveText(steps.at(-1)!.text.en);
+  await expect(status).toHaveText(question.en);
   await page.getByRole('button', { name: 'Your turn' }).click();
 
   await expect(status).toHaveText('Find the best move for Black');
@@ -135,7 +139,7 @@ for (const viewport of [
     };
 
     for (const button of ['Skip', 'Your turn']) {
-      const { steps } = demos.removeDefender!;
+      const { steps } = demos.removeDefender;
       await expect(status).toHaveText(steps[0]!.text.en);
       if (button === 'Your turn') await page.clock.runFor('01:00');
       await page.getByRole('button', { name: button }).click();
@@ -147,6 +151,6 @@ for (const viewport of [
       await page.getByRole('button', { name: 'Example' }).click();
       await secondClick();
     }
-    await expect(status).toHaveText(demos.removeDefender!.steps[0]!.text.en);
+    await expect(status).toHaveText(demos.removeDefender.steps[0]!.text.en);
   });
 }

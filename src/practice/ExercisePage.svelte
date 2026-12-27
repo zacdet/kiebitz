@@ -38,7 +38,7 @@
 
 <Loaded load={hasNoResult}>
   {#snippet children(isNew)}
-    {#if isNew && demo && !isShown}
+    {#if isNew && !isShown}
       <DemoBoard {demo} about={name} onover={() => (isShown = true)} />
     {:else}
       <RoundPage begin={(id) => exerciseRound(exercise, id)} about={name} {demo}>

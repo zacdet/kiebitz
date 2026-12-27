@@ -16,6 +16,11 @@ export interface Demo {
    */
   source: 'own' | 'opening' | 'classic';
   steps: readonly Step[];
+  /**
+   * What players can ask themselves at every puzzle of the exercise. The demo ends with it, but it
+   * makes sense without the demo as well, and says nothing about a single puzzle.
+   */
+  question: Record<Language, string>;
 }
 
 /** What there is to see and to read for a while. */
@@ -43,13 +48,14 @@ export class Playback {
     private readonly stopped = false,
   ) {}
 
-  static of({ fen, steps }: Demo): Playback {
+  static of({ fen, steps, question }: Demo): Playback {
     let line = Line.from(Chess.fromSetup(parseFen(fen).unwrap()).unwrap());
     const views = steps.map(({ move, marks = '', text }) => {
       if (move) line = line.play(parseUci(move) as NormalMove);
       return { line, marks: marks.split(' ').filter(Boolean).map(markOn(line)), text };
     });
-    return new Playback(views);
+    // The last position stays, with everything on it.
+    return new Playback([...views, { ...views.at(-1)!, text: question }]);
   }
 
   get line(): Line {

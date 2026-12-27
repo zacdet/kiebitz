@@ -5,6 +5,8 @@ export const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 export type Point = { x: number; y: number };
 export type Box = Point & { width: number; height: number };
 
+const colours = ['red', 'green', 'blue'] as const;
+
 /** Opens the board to try things out on. */
 export async function openBoard(page: Page): Promise<ScreenBoard> {
   await page.goto('./');
@@ -73,8 +75,11 @@ export class ScreenBoard {
     await this.nextFrame();
   }
 
-  /** What is drawn on the board: a circle as "e4", an arrow as "g1f3", a sign as "e4✓". */
-  async drawings(): Promise<string[]> {
+  /**
+   * What is drawn on the board: a circle as "e4", an arrow as "g1f3", a sign as "e4✓". With a
+   * colour, only what looks more like it than like the other two.
+   */
+  async drawings(colour?: (typeof colours)[number]): Promise<string[]> {
     await this.nextFrame();
     const drawn = await this.page
       .locator('.cg-shapes :is(circle, line), .cg-custom-svgs text')
@@ -85,15 +90,17 @@ export class ScreenBoard {
             const inside = [x, y].map((name) => Number(shape.getAttribute(name)));
             return new DOMPoint(...inside).matrixTransform(toScreen).toJSON() as Point;
           };
-          if (shape.matches('circle')) return { points: [point('cx', 'cy')], sign: '' };
+          const parts = getComputedStyle(shape).stroke.match(/\d+/g)?.map(Number) ?? [];
+          if (shape.matches('circle')) return { points: [point('cx', 'cy')], sign: '', parts };
           if (shape.matches('line')) {
-            return { points: [point('x1', 'y1'), point('x2', 'y2')], sign: '' };
+            return { points: [point('x1', 'y1'), point('x2', 'y2')], sign: '', parts };
           }
-          return { points: [point('x', 'y')], sign: shape.textContent };
+          return { points: [point('x', 'y')], sign: shape.textContent, parts };
         }),
       );
     const box = await this.box();
     return drawn
+      .filter(({ parts }) => !colour || colours[parts.indexOf(Math.max(...parts))] === colour)
       .map(({ points, sign }) => points.map((at) => this.squareAt(at, box)).join('') + sign)
       .sort();
   }
