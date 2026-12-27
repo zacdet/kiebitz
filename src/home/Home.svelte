@@ -65,7 +65,7 @@
   /* As wide as the board, unless a low window makes that very small. In such a narrow column, the
      texts would take so many lines that even the smallest board leaves no room for them. */
   .below {
-    --width: max(100%, min(36rem, 100vw - 2rem));
+    --width: max(100%, min(42rem, 100vw - 2rem));
     width: var(--width);
     margin-left: calc((100% - var(--width)) / 2);
     text-align: center;
@@ -105,11 +105,14 @@
     color: var(--quiet);
   }
 
+  /* As wide as the button above. So all four fit side by side on a phone as well. */
   nav {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    column-gap: 1.75rem;
+    justify-content: space-between;
+    column-gap: 0.5rem;
+    max-width: 20rem;
+    margin: auto;
   }
 
   nav a {

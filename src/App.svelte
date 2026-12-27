@@ -62,11 +62,10 @@
 
   /**
    * Makes the board of the start page as large as the window allows. Nobody can know that size
-   * beforehand: how many lines the links and the reminder take depends on how wide the page is, on
-   * the language and on the numbers. So whenever something changes, it starts with the largest board
-   * and makes it smaller until there is room for the rest. The sizes in between never show. What does
-   * show is a board that gets smaller because the numbers or the reminder come later than the page
-   * and need another line.
+   * beforehand: how many lines the links and the reminder take depends on how wide the page is and on
+   * the language. So whenever something changes, it starts with the largest board and makes it smaller
+   * until there is room for the rest. The sizes in between never show. What does show is a board that
+   * gets smaller because the reminder comes later than the page.
    */
   function fit(page: HTMLElement) {
     let around = 0;
