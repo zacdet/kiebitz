@@ -5,11 +5,16 @@ import { standing } from './standing';
 const occasion = { kind: 'exercise', round: 'a', exercise: 'punish' } as const;
 
 test('says how many were solved, how the latest went and when the last one was', () => {
-  const results = [true, false, true].map((solved, i) => attempt(`${i}`, solved, i, { occasion }));
+  // The last one was missed, and two of them were the same puzzle.
+  const results = [
+    attempt('a', true, 0, { occasion }),
+    attempt('b', true, 1, { occasion }),
+    attempt('a', false, 2, { occasion }),
+  ];
   expect(standing('punish', results)).toEqual({
     tried: 3,
     solved: 2,
-    latest: [true, false, true],
+    latest: [true, true, false],
     last: START + 2 * DAY,
   });
 });

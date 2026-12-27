@@ -17,6 +17,8 @@
     puzzle: Puzzle;
     /** What it is about, if the player may know that beforehand. */
     about?: string;
+    /** The themes that the player practises, if any. The app names these first. */
+    practised?: readonly string[];
     /** Whether there are results that could not be kept so far, from this puzzle or another. */
     notKept: boolean;
     /** Whether the outcome of the round comes next, and not another puzzle. */
@@ -25,7 +27,7 @@
     onnext: () => void;
   }
 
-  let { puzzle, about, notKept, last = false, onresult, onnext }: Props = $props();
+  let { puzzle, about, practised, notKept, last = false, onresult, onnext }: Props = $props();
 
   /** How long the board waits before it goes on by itself, in milliseconds. */
   const pauses: Partial<Record<Attempt['phase'], number>> = {
@@ -38,7 +40,7 @@
 
   const t = $derived(texts({ de, en }));
 
-  let attempt = $state.raw(untrack(() => Attempt.at(puzzle)));
+  let attempt = $state.raw(untrack(() => Attempt.at(puzzle, practised)));
   let orientation = $state(untrack(() => attempt.player));
 
   /** What the solution brings, as soon as it is on the board. */

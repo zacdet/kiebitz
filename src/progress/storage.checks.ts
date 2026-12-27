@@ -269,6 +269,9 @@ function* brokenFiles(): Generator<string> {
     { ...good, id: '' },
     { ...good, id: 4 },
     { ...good, time: '2026-12-26' },
+    // No date is that late, and the other one is on a day that not every time zone has.
+    { ...good, time: 9e15 },
+    { ...good, time: -8.64e15 },
     { ...good, kind: 'other' },
     { ...good, puzzle: { ...good.puzzle, rating: '1410' } },
     { ...good, puzzle: { ...good.puzzle, area: 'other' } },

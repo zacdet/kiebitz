@@ -31,7 +31,8 @@ const strategy = ['b', 'c', 'd', 'e'].map((file, i): TestPuzzle => ({
   moves: 'a1a8',
   rating: 1350,
   deviation: 80,
-  themes: 'space',
+  // The first one says most.
+  themes: 'space kingSafety',
   area: 'strategy',
 }));
 

@@ -83,6 +83,19 @@ test('chooses the same puzzles whatever the order of the database', async () => 
   expect(await chosenOf(all.toReversed())).toEqual(chosen);
 });
 
+test('of a position in two steps, it is always the same step that gets it', async () => {
+  const easy = rows(30);
+  const hard = easy.map((row) => ({ ...row, id: `twin of ${row.id}`, rating: 1600 }));
+  for (const all of [
+    [...easy, ...hard],
+    [...hard, ...easy],
+  ]) {
+    const ratings = (await chosenOf(all)).map(({ rating }) => rating);
+    // The easier one comes first and takes as many as it needs.
+    expect(ratings).toEqual([...Array(20).fill(1500), ...Array(10).fill(1600)]);
+  }
+});
+
 test.each([{ popularity: 89 }, { plays: 999 }, { deviation: 91 }])(
   'leaves out a puzzle with %o',
   async (flaw) => {

@@ -28,7 +28,7 @@
     </span>
     <span class="quiet">
       {standing.solved}
-      {t.solved}, {ago(standing.last, now, language.current)}
+      {t.solved}, <span class="last">{t.last} {ago(standing.last, now, language.current)}</span>
     </span>
     <span class="quiet">{right} {t.of} {standing.latest.length}</span>
   {/if}
@@ -54,6 +54,11 @@
     font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
     color: var(--quiet);
+  }
+
+  /* If there is no room for all of it in one line, this moves to the next one as a whole. */
+  .last {
+    display: inline-block;
   }
 
   .latest {

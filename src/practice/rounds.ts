@@ -16,6 +16,8 @@ export function exerciseRound(exercise: Exercise, id: string): Round {
   return {
     occasion: { kind: 'exercise', round: id, exercise: exercise.key },
     length: LENGTH,
+    // "pawnEndgame" and the like only name the material, which explains nothing.
+    practised: exercise.themes?.filter((theme) => !theme.endsWith('Endgame')),
     next(results, supply) {
       const wish = {
         ...suitable(strengthAt(exercise, results), id, solved),

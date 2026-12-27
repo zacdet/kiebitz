@@ -44,6 +44,7 @@ export default {
   openingTactics: 'Tactics from the opening',
 
   solved: 'solved',
+  last: 'last tried',
   of: 'of',
   again: 'Another round',
   all: 'All exercises',
