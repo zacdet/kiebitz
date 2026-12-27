@@ -143,58 +143,54 @@
     onmove={play}
     ondraw={() => (attempt = attempt.stop())}
   />
-  <div class="message">
-    <div class={{ tight: notKept }}>
-      <p
-        role="status"
-        class={{ right: attempt.solved === true, wrong: attempt.solved === false && !gain }}
-      >
-        {message}
-      </p>
-      {#if notKept}
-        <p role="alert">{t.notKept}</p>
+  <div class="rows">
+    <div class="message">
+      <div class={{ tight: notKept }}>
+        <p
+          role="status"
+          class={{ right: attempt.solved === true, wrong: attempt.solved === false && !gain }}
+        >
+          {message}
+        </p>
+        {#if notKept}
+          <p role="alert">{t.notKept}</p>
+        {/if}
+      </div>
+      {#if attempt.solved !== undefined}
+        <button class="primary" onclick={onnext}>{last ? t.outcome : t.next}</button>
       {/if}
     </div>
-    {#if attempt.solved !== undefined}
-      <button class="primary" onclick={onnext}>{last ? t.outcome : t.next}</button>
-    {/if}
-  </div>
-  <div class="bottom">
-    <div class="why">
-      <Why why={attempt.why} before={attempt.shows ? aftermathTexts[attempt.shows] : about} />
-      {#if demo && attempt.solved === undefined}
-        <button onclick={showDemo}>{t.demo}</button>
+    <div class="bottom">
+      <div class="why">
+        <Why why={attempt.why} before={attempt.shows ? aftermathTexts[attempt.shows] : about} />
+        {#if demo && attempt.solved === undefined}
+          <button onclick={showDemo}>{t.demo}</button>
+        {/if}
+      </div>
+      <!-- Behind the demo, it must not get the keys. -->
+      {#if asked === undefined}
+        <Controls
+          bind:line={() => attempt.line, (line) => (attempt = attempt.browse(line))}
+          onward={attempt.onward}
+          bind:orientation
+        />
       {/if}
     </div>
-    <!-- Behind the demo, it must not get the keys. -->
-    {#if asked === undefined}
-      <Controls
-        bind:line={() => attempt.line, (line) => (attempt = attempt.browse(line))}
-        onward={attempt.onward}
-        bind:orientation
-      />
-    {/if}
   </div>
 </div>
 
 <style>
-  /* So high that nothing moves when the button and a second line of text appear. The button only
-     goes below the text where that would have no room for a word next to it. */
+  /* So high that nothing moves when the button and a second line of text appear. */
   .message {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: space-between;
     gap: 0.5rem;
     min-height: 3rem;
     margin-top: 0.5rem;
     /* The second click of a double click would mark a word of the next puzzle. */
     -webkit-user-select: none;
     user-select: none;
-  }
-
-  .message > div {
-    flex: 1 1 6rem;
   }
 
   p {
@@ -234,13 +230,11 @@
 
   .why {
     display: flex;
-    flex-wrap: wrap;
     flex: 1 1 16.75rem;
-    justify-content: flex-end;
+    justify-content: space-between;
   }
 
   .why > :global(p) {
-    flex: 1 1 8rem;
     /* With large letters, two lines may not be enough. */
     height: auto;
     min-height: 2lh;
@@ -248,5 +242,59 @@
 
   .why button {
     padding: 0 0.5rem;
+  }
+
+  /* On a phone with large letters, the button gets a row of its own, below the text. The one for the
+     demo stands in that row until there is a result, so nothing moves here either. */
+  @container (width < 18rem) {
+    .rows {
+      display: grid;
+      grid-template:
+        'message' minmax(2.5rem, auto)
+        'button' 2.75rem
+        'why' auto
+        'steps' auto / minmax(0, 1fr);
+      align-items: center;
+    }
+
+    .message,
+    .bottom,
+    .why {
+      display: contents;
+    }
+
+    .message > div {
+      grid-area: message;
+      padding: 0.5rem 0;
+    }
+
+    .rows button {
+      grid-area: button;
+      justify-self: end;
+    }
+
+    .why > :global(p) {
+      grid-area: why;
+    }
+
+    .bottom > :global(div) {
+      grid-area: steps;
+      justify-self: end;
+      max-width: calc(100% + 0.5rem);
+    }
+  }
+
+  /* Then the longest message needs two lines … */
+  @container (width < 17rem) {
+    .rows {
+      grid-template-rows: minmax(4rem, auto) 2.75rem;
+    }
+  }
+
+  /* … and then most reasons need three. */
+  @container (width < 12rem) {
+    .why > :global(p) {
+      min-height: 3lh;
+    }
   }
 </style>

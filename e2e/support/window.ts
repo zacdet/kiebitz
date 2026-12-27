@@ -36,18 +36,22 @@ export async function largeLettersFit(page: Page): Promise<void> {
 }
 
 /**
- * Sets letters twice as large, in Chromium the way a player does it: in the browser itself. Returns
- * the way back.
+ * Sets letters that many times as large, in Chromium the way a player does it: in the browser
+ * itself. Returns the way back.
  */
-export async function enlargeLetters(page: Page): Promise<() => Promise<void>> {
+export async function enlargeLetters(page: Page, times = 2): Promise<() => Promise<void>> {
+  const size = 16 * times;
+  const letters = page.locator('html');
   const context = page.context();
   if (context.browser()?.browserType().name() === 'chromium') {
     const session = await context.newCDPSession(page);
-    await session.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
+    await session.send('Page.setFontSizes', { fontSizes: { standard: size } });
+    await expect(letters).toHaveCSS('font-size', `${size}px`);
     return () => session.detach();
   }
   // Conditions in the styles that compare the window with the letters do not notice this.
-  const style = await page.addStyleTag({ content: ':root { font-size: 200% }' });
+  const style = await page.addStyleTag({ content: `:root { font-size: ${size}px }` });
+  await expect(letters).toHaveCSS('font-size', `${size}px`);
   return () => style.evaluate((element) => (element as HTMLElement).remove());
 }
 
@@ -64,11 +68,7 @@ function misplaced(): string[] {
   for (const node of document.querySelectorAll('button, a, summary')) {
     if (node.closest('.frame')) continue;
     const name = node.ariaLabel ?? node.textContent!.trim();
-    const boxes = [...node.getClientRects()];
-    things.push({ node, name, boxes });
-    if (boxes.some(({ left, right }) => left < -0.5 || right > clientWidth + 0.5)) {
-      found.push(`${name} sticks out`);
-    }
+    things.push({ node, name, boxes: [...node.getClientRects()] });
   }
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
@@ -79,6 +79,9 @@ function misplaced(): string[] {
     things.push({ node, name, boxes: [...range.getClientRects()] });
   }
   for (const [i, one] of things.entries()) {
+    if (one.boxes.some(({ left, right }) => left < -0.5 || right > clientWidth + 0.5)) {
+      found.push(`${one.name} sticks out`);
+    }
     for (const other of things.slice(i + 1)) {
       if (one.node.contains(other.node) || other.node.contains(one.node)) continue;
       const share = one.boxes.some((a) =>

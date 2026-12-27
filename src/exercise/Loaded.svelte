@@ -48,4 +48,12 @@
     aspect-ratio: 1;
     background: url('../board/squares.svg') 0 0 / 25% 25%;
   }
+
+  /* With large letters, the text needs a second line on a phone. */
+  button,
+  button:hover:enabled {
+    padding-block: 0.75rem;
+    line-height: 1.25;
+    white-space: normal;
+  }
 </style>
