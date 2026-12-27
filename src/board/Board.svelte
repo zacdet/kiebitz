@@ -183,6 +183,13 @@
     background: url('./squares.svg') 0 0 / 25% 25%;
   }
 
+  /* The layers for drawings are as large as the board. Even while one is empty, the browser keeps a
+     picture of it in memory. */
+  .board :global(cg-container > svg:not(:has(g > *))),
+  .board :global(cg-auto-pieces:empty) {
+    display: none;
+  }
+
   /* The coordinates go into the corners of the squares along the right and the lower edge. */
   .board :global(coords) {
     font:

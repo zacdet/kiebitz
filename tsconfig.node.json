@@ -5,6 +5,6 @@
     // Scripts that Node runs as they are name the files they import in full.
     "allowImportingTsExtensions": true
   },
-  "include": ["*.config.ts", "content", "e2e", "scripts"],
-  "exclude": ["e2e/pages"]
+  "include": ["*.config.ts", "content", "e2e", "mac", "scripts"],
+  "exclude": ["e2e/pages", "mac/check/pages"]
 }
