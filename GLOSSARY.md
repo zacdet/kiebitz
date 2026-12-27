@@ -65,7 +65,7 @@ The best move against a wrong move.
 _Avoid_: Refutation, punishment
 
 **Continuation** (so kann es weitergehen):
-The moves the board plays after the reply. They are likely, but only the reply itself is certain.
+The moves the board plays after the reply. They are one way it can go on. Only the reply itself is reliable.
 _Avoid_: Variation, refutation
 
 **Cost** (was er kostet):
