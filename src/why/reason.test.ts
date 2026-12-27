@@ -120,6 +120,76 @@ describe('the marks show what the better move is about', () => {
   });
 });
 
+// Games at Lichess in which the obvious reason would be wrong. The solution is what the engine takes
+// for best if it looks at eight million positions.
+describe('says nothing rather than something wrong', () => {
+  test.each([
+    {
+      name: '3Am2nDHS#16, the pawn threatened nothing before the bishop came next to the knight',
+      fen: 'rnbqkb1r/ppp2ppp/5n2/3PN3/2p1P3/2N5/PP3PPP/R1BQKB1R w KQkq - 1 8',
+      last: 'e5f3',
+      solution:
+        'c8g4 e4e5 f6d7 d1d4 g4f3 g2f3 b8a6 c1f4 d8h4 e1c1 f8c5 d4d2 h4f2 d2f2 c5f2 c3e4 f2h4 f1c4 a6c5 e4c5 d7c5 c4b5 c7c6',
+      wrong: 'f8d6',
+      findings: [
+        {
+          cp: 590,
+          moves:
+            'e4e5 d8e7 d1e2 e8g8 e5d6 e7d6 e2c4 b8d7 f1e2 d7b6 c4d3 b6d5 c3d5 f6d5 f3g5 f8e8 d3h7 g8f8 h7h8 f8e7 h8g7',
+        },
+        {
+          cp: 590,
+          moves:
+            'e4e5 d8e7 d1e2 e8g8 e5d6 e7d6 e2c4 b8d7 f1e2 d7b6 c4d3 b6d5 c3d5 f6d5 f3g5 f8e8 d3h7 g8f8 h7h8 f8e7 h8g7',
+        },
+      ],
+    },
+    {
+      name: '774DoY4x#16, the knight covered a pawn, and not the queen',
+      fen: 'r2qkbnr/pp3ppp/2n5/3Np3/2B3b1/5N2/PPPP1PPP/R1BQ1RK1 w kq - 1 8',
+      last: 'd2d3',
+      solution:
+        'd8d6 d5e3 g4h5 c2c3 e8c8 e3f5 d6f6 f5g3 h5f3 d1f3 f6f3 g2f3 f7f6 f3f4 c8b8 c4b5 f8d6 f4e5 c6e5 d3d4 e5f3 g1h1 g7g5 b5e2 f3h4 a2a4 g8e7 a4a5 e7g6 a5a6 b7b6',
+      wrong: 'c6d4',
+      findings: [
+        {
+          cp: 586,
+          moves:
+            'd1e1 f8e7 f3d4 e5d4 e1e5 e8f8 e5f4 h7h5 d5e7 d8e7 f4d4 g8f6 c1f4 e7d7 d4d7 g4d7 a1e1 b7b5 c4b3 h5h4 h2h3',
+        },
+        {
+          cp: 576,
+          moves:
+            'd1e1 f8e7 f3d4 e5d4 e1e5 e8f8 d5e7 g8e7 c1g5 h7h6 g5e7 d8e7 e5d4 e7d7 d4f4 h6h5 f1e1 h8h6 e1e5 g4e6 c4e6 h6e6 e5h5 a8e8 h5h8 f8e7 f4g5 e7d6 h8e8 d7e8 g5f4 d6d7 f4d4 d7c8',
+        },
+      ],
+    },
+    {
+      name: 'vw2A7QOy#21, it is the pawns that fall now, the bishops are only exchanged',
+      fen: 'rnb1k1nr/ppppq2p/6pb/5p2/3P2P1/5P2/PPP2K1P/RNBQ1BNR b kq - 0 10',
+      last: 'f5g4',
+      solution:
+        'b1c3 h6c1 d1c1 b8c6 h2h3 g4g3 f2g2 c6d4 c1d2 d4e6 c3d5 e7c5 a1e1 g8e7 d5e7 e8e7 h3h4 b7b6 g1h3 c8b7 d2g5 e7f8 g5c5',
+      wrong: 'f3g4',
+      findings: [
+        {
+          cp: 462,
+          moves:
+            'e7h4 f2g2 h6c1 h2h3 c1b2 g1f3 h4f6 b1d2 b2a1 d2e4 f6g7 f1c4 g8e7 h1f1 d7d5 d1a1 d5c4 f3g5 e7f5 a1c3 e8g8 c3c4 g8h8 g5h7 g7h7',
+        },
+        {
+          cp: 482,
+          moves:
+            'e7h4 f2g2 h6c1 h2h3 c1b2 g1f3 h4f6 b1d2 b2a1 d2e4 f6g7 f1c4 g8e7 h1f1 d7d5 d1a1 d5c4 f3g5 e7f5 g2h2 e8g8 g4f5 g6f5 h2h1',
+        },
+      ],
+    },
+  ])('$name', ({ findings, ...example }) => {
+    const [wrong, solution] = linesOf(example);
+    expect(says(wrong, solution, findings.map(readFinding))).toBe('Grund nicht sicher');
+  });
+});
+
 describe('a pawn that would have become a queen', () => {
   test('is no reason if it becomes one anyway, one move later', () => {
     const late = {

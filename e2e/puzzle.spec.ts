@@ -43,7 +43,9 @@ test('a puzzle solved right: the opponent moves and answers, then the solution i
   expect(await board.drawings()).toEqual([]);
 });
 
-test('a puzzle solved wrong: the solution is played from the motif on', async ({ page }) => {
+test('a puzzle solved wrong: the solution goes on from the position before the wrong move', async ({
+  page,
+}) => {
   const board = await openPuzzle(page, 'fork');
   await board.shows(fork[0]);
   await board.drag('f4', 'e2');
@@ -54,8 +56,6 @@ test('a puzzle solved wrong: the solution is played from the motif on', async ({
   expect(await board.drawings()).toEqual(['d4✗']);
   await expect(page.getByRole('status')).toHaveText('Not solved');
 
-  await board.shows(fork[1]);
-  await page.clock.runFor(3000);
   await board.shows(fork[2]);
   expect(await board.drawings()).toEqual(['e2g3']);
   await board.shows(fork[3]);

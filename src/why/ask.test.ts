@@ -83,7 +83,7 @@ describe('whether the reason still stands', () => {
 
     const fen = makeFen(wrong.position.toSetup());
     expect(searches.slice(1)).toMatchObject([{ fen, nodes: 2 * NODES }]);
-    await searches[1]!.end(readFinding(one.deeper!));
+    await searches[1]!.end(readFinding(one.deeper));
     expect(told[1]).toEqual({ ...told[0], isSure: true });
     expect(searches).toHaveLength(2);
   });
@@ -98,7 +98,7 @@ describe('whether the reason still stands', () => {
     expect(told).toMatchObject([{ cost: undefined }, { cost: one.cost }]);
 
     expect(searches.slice(2)).toMatchObject([{ nodes: 2 * NODES }]);
-    await searches[2]!.end(readFinding(one.deeper!));
+    await searches[2]!.end(readFinding(one.deeper));
     expect(told[2]).toEqual({ ...told[1], isSure: true });
   });
 
@@ -136,7 +136,7 @@ describe('whether the reason still stands', () => {
     await searches[0]!.end(readFinding(one.after));
     abort();
     expect(searches[1]!.signal!.aborted).toBe(true);
-    await searches[1]!.end(readFinding(one.deeper!));
+    await searches[1]!.end(readFinding(one.deeper));
     expect(told).toHaveLength(1);
   });
 });

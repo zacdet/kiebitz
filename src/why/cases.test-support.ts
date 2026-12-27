@@ -20,7 +20,7 @@ export interface Case {
   /** The same at the start of the puzzle. */
   start: WrittenFinding;
   /** What it finds after the wrong move if it looks at twice as many positions. */
-  deeper?: WrittenFinding;
+  deeper: WrittenFinding;
 }
 
 type WrittenFinding = Score & { moves: string };
@@ -47,7 +47,7 @@ export const readFinding = ({ moves, ...score }: WrittenFinding): Finding => ({
 export function reasonOf(example: Case): Reason | undefined {
   const wrong = gameUpTo(example);
   const reason = reasonFor(wrong, solutionOf(example));
-  const { after, deeper = after } = example;
+  const { after, deeper } = example;
   const isSure = reason && [after, deeper].every((one) => holds(reason, wrong, readFinding(one)));
   return isSure ? reason : undefined;
 }
