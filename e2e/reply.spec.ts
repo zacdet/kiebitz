@@ -71,7 +71,7 @@ test('if the engine takes too long, the solution comes without a reply', async (
 
   // But whoever has waited in vain even then does not have to wait any more.
   await next.click();
-  await board.shows('7r/1p1k1pb1/pP1P4/P2Pp1p1/4P1q1/4Q3/6Br/R5K1');
+  await board.shows('7r/1pR2pb1/pP1k4/P2Pp1p1/4P1q1/4Q3/6Br/R5K1');
   await board.drag('e3', 'e2');
   await stopAfterWrongMove(page);
   await page.clock.runFor(100);
