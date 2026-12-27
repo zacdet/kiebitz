@@ -3,7 +3,7 @@ import { measuredAreas } from '../src/exercise/puzzle';
 import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { packs } from './support/packs';
-import { blockStorage, countResults, keepStorageBusy, readIn, save } from './support/progress';
+import { blockStorage, countResults, keepStorageBusy, readIn } from './support/progress';
 import {
   answer,
   currentPuzzle,
@@ -12,7 +12,7 @@ import {
   servePuzzles,
   showsOutcome,
 } from './support/round';
-import { everythingFits, wideLetters } from './support/window';
+import { everythingFits, putIntoDock, wideLetters } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -255,37 +255,37 @@ test('without a place to keep results, the test goes on until the app starts aga
   await expect(question(page)).toBeVisible();
 });
 
-test.describe('in a wide window', () => {
-  // Where the window is wide enough, the size of the board decides how wide the header is. This one
-  // has room for all links of the start page in one line, so that they do not change that size.
-  test.use({ viewport: { width: 1280, height: 900 } });
+test('nobody sees the wrong page while the results are still being read', async ({
+  page,
+  context,
+}) => {
+  const mixedRound = (window: Page) => window.getByRole('link', { name: 'Mixed round' });
+  /** Opens the app and checks that nothing is there until this comes. */
+  const opensWith = async (first: (window: Page) => Locator): Promise<Page> => {
+    const storage = await page.evaluateHandle(keepStorageBusy);
+    const window = await context.newPage();
+    await window.goto('./');
+    await expect(window.locator('#app')).toHaveText('', { useInnerText: true });
+    await storage.evaluate(({ release }) => release());
+    await expect(first(window)).toBeVisible();
+    return window;
+  };
+  await page.goto('./#progress');
+  await opensWith(question);
+  await readIn(page, begun(20));
+  await expect(page.getByRole('status')).toHaveText('New results: 20');
+  const window = await opensWith(mixedRound);
 
-  test('nobody sees the wrong page while the results are still being read', async ({
-    page,
-    context,
-  }) => {
-    /** Opens the app and checks that only the header is there until this comes. */
-    const opensWith = async (first: (window: Page) => Locator) => {
-      const storage = await page.evaluateHandle(keepStorageBusy);
-      const other = await context.newPage();
-      await other.goto('./');
-      const header = other.getByRole('banner');
-      await expect(header).toContainText('Freibauer');
-      await expect(other.getByRole('main')).toBeEmpty();
-      const place = await header.boundingBox();
-      await storage.evaluate(({ release }) => release());
-      await expect(first(other)).toBeVisible();
-      // The header has not moved.
-      expect(await header.boundingBox()).toEqual(place);
-    };
-    await page.goto('./#progress');
-    await opensWith(question);
-    await readIn(page, begun(20));
-    await expect(page.getByRole('status')).toHaveText('New results: 20');
-    // Whoever has just saved is not reminded of it, which would need room as well.
-    await save(page);
-    await opensWith((window) => window.getByRole('link', { name: 'Mixed round' }));
-  });
+  // On the way back, the page before stays until then.
+  await mixedRound(window).click();
+  const header = window.getByRole('banner');
+  await expect(header).toContainText('1 of 10');
+  const storage = await page.evaluateHandle(keepStorageBusy);
+  await window.goBack();
+  await window.evaluate(() => new Promise(requestAnimationFrame));
+  await expect(header).toContainText('1 of 10');
+  await storage.evaluate(({ release }) => release());
+  await expect(mixedRound(window)).toBeVisible();
 });
 
 test.describe('in German', () => {
@@ -296,6 +296,8 @@ test.describe('in German', () => {
 
   test('nobody has to scroll, neither for the question nor in the test', async ({ page }) => {
     await servePuzzles(page, forTheTest);
+    // There the question needs the most room, because something else stands below it.
+    await putIntoDock(page);
     /** With usual letters and with wide ones, which make everything need more lines */
     const fits = async () => {
       await everythingFits(page);
@@ -304,7 +306,7 @@ test.describe('in German', () => {
       await style.evaluate((element) => (element as HTMLElement).remove());
     };
     await page.goto('./');
-    await expect(page.getByRole('link', { name: 'Test überspringen' })).toBeVisible();
+    await expect(page.getByText('Schon im Browser geübt?')).toBeVisible();
     await fits();
     await start(page);
     await currentPuzzle(page);

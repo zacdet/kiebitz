@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { firstFile } from '../src/progress/storage.checks';
 import { solveOwnPuzzle } from './support/own-puzzles';
 import { lastingStorage, readIn, save } from './support/progress';
-import { nothingOutside } from './support/window';
+import { putIntoDock } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -117,16 +117,11 @@ test('without progress, there is nothing to remind of and nothing to ask for', a
 
 test('an app in the Dock that has no progress yet offers to read it in', async ({ page }) => {
   await lastingStorage(page, true);
-  await page.addInitScript(() => {
-    const matchMedia = window.matchMedia.bind(window);
-    window.matchMedia = (query) =>
-      matchMedia(query === '(display-mode: standalone)' ? 'all' : query);
-  });
+  await putIntoDock(page);
   // The first thing to see there is the question before the test.
   await page.goto('./');
   await expect(page.getByRole('link', { name: 'Skip the test' })).toBeVisible();
   await expect(offer(page)).toBeVisible();
-  await nothingOutside(page);
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await expect(page.getByRole('link', { name: 'In total: 0' })).toBeVisible();
   await offer(page).getByRole('link').click();

@@ -31,8 +31,6 @@
   /** What there is to see without any address, as soon as that is clear. */
   let first = $state.raw<Component>();
   const Page = $derived(address ? (pages[name] ?? Home) : first);
-  /** Until it is clear, the header already looks like that of the start page. */
-  const isHome = $derived(!Page || Page === Home);
 
   const t = $derived(texts({ de, en }));
   /** Where the link at the top leads: from an exercise to all of them, otherwise to the start. */
@@ -50,7 +48,6 @@
    * where a test has just ended, its outcome stays.
    */
   async function decide() {
-    first = undefined;
     const results = await progress.resultsKeptOrNot();
     first = hasJustEnded() || isTestDue(results) ? TestPage : Home;
   }
@@ -92,9 +89,10 @@
     };
   }
 
-  function changePage() {
+  async function changePage() {
+    // Until it is clear what comes, the page before stays.
+    if (!location.hash) await decide();
     address = location.hash;
-    if (!address) void decide();
     // Every page starts at its top, wherever the last one was.
     scrollTo(0, 0);
   }
@@ -102,10 +100,12 @@
 
 <svelte:window onhashchange={changePage} />
 
-<div class="page" {@attach Page === Home && fit}>
+<!-- Until it is clear which page comes, nobody can know how wide its header is. So all of it comes at
+     once. -->
+<div class="page" hidden={!Page} {@attach Page === Home && fit}>
   <header>
     <h1>
-      {#if isHome}
+      {#if Page === Home}
         Freibauer
       {:else}
         <a href={up.address}>
