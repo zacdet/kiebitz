@@ -26,7 +26,13 @@ export function why(
 ): Why {
   const theme = mainTheme(themes);
   if (area === 'strategy') return { theme };
-  return { gain: gain(solution, side), motif: best(motifs(solution, side)), theme };
+  return { gain: gainOf(solution, side, themes), motif: best(motifs(solution, side)), theme };
+}
+
+/** Without mate and material, only the database can tell a clear advantage from an equal position. */
+function gainOf(solution: Line, side: Color, themes: string[]): Gain {
+  const counted = gain(solution, side);
+  return counted === 'advantage' && themes.includes('equality') ? 'equality' : counted;
 }
 
 /**

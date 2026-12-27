@@ -1,4 +1,5 @@
 import { measuredAreas, type Puzzle } from '../exercise/puzzle';
+import type { Supply, Wish } from '../exercise/supply';
 import type { Area, NewResult, Occasion } from '../progress/result';
 import { measures, strengthIn } from '../rating/rating';
 import { lot } from './lot';
@@ -16,7 +17,7 @@ export interface Round {
    * they happened, on the puzzles there are and on the id of the round. So a round that was
    * interrupted goes on with the same puzzle.
    */
-  next: (results: readonly NewResult[], puzzles: readonly Puzzle[]) => Puzzle | undefined;
+  next: (results: readonly NewResult[], supply: Supply) => Promise<Puzzle | undefined>;
 }
 
 /** A puzzle of a round, and which one it is, counted from 1. */
@@ -29,13 +30,13 @@ export interface Step {
  * What comes next in a round. Nothing, if it is over: it has all its puzzles, or none is left. If
  * there has not been any, it is not over but cannot begin, and that is an error.
  */
-export function following(
+export async function following(
   round: Round,
   results: readonly NewResult[],
-  puzzles: readonly Puzzle[],
-): Step | undefined {
+  supply: Supply,
+): Promise<Step | undefined> {
   const place = results.filter(isFrom(round.occasion.round)).length + 1;
-  const puzzle = place <= round.length ? round.next(results, puzzles) : undefined;
+  const puzzle = place <= round.length ? await round.next(results, supply) : undefined;
   if (!puzzle && place === 1) throw new Error('There are no puzzles for this round');
   return puzzle && { puzzle, place };
 }
@@ -45,12 +46,6 @@ export const strategyRatings = { from: 1200, to: 1800 };
 
 /** How many of the ten puzzles in a mixed round are on strategy. */
 const STRATEGY = 2;
-
-/** How much easier than their own strength a puzzle is for players who solve it in 6 of 10 cases. */
-const EASIER = 400 * Math.log10(6 / 4);
-
-/** Puzzles whose ratings are this far apart are about equally hard. */
-const ALIKE = 50;
 
 /**
  * Ten puzzles without a word about their themes beforehand: from tactics, calculation and endgame in
@@ -64,63 +59,60 @@ export function mixedRound(id: string): Round {
   return {
     occasion: { kind: 'mixed', round: id },
     length: places.length,
-    next(results, puzzles) {
+    async next(results, supply) {
       const mine = results.filter(isMine);
-      const fresh = untried(puzzles, results);
-      const pick = (area: Area, from: readonly Puzzle[]) =>
-        suitable(from.filter(isIn(area)), strengthIn(area, results).rating, id);
+      const pick = (area: Area, tried: readonly NewResult[]) =>
+        supply.closest({
+          ...suitable(strengthIn(area, results).rating, id),
+          areas: { [area]: 0 },
+          fits: untried(tried),
+        });
 
-      if (drawn.includes(mine.length) && fresh.some(isIn('strategy'))) {
+      if (drawn.includes(mine.length)) {
         // The rating before the round decides. Otherwise its make-up could change halfway.
         const { rating } = profileWithout(id, results).overall;
         if (rating >= strategyRatings.from && rating <= strategyRatings.to) {
-          return pick('strategy', fresh);
+          const puzzle = await pick('strategy', results);
+          if (puzzle) return puzzle;
         }
       }
       // Once all have been tried, they come again, but only once in a round.
-      const left = areasOf(fresh).length > 0 ? fresh : untried(puzzles, mine);
-      const area = longestAgo(areasOf(left), results);
-      return area && pick(area, left);
+      for (const tried of [results, mine]) {
+        for (const area of longestAgo(measuredAreas, results)) {
+          const puzzle = await pick(area, tried);
+          if (puzzle) return puzzle;
+        }
+      }
+      return undefined;
     },
   };
 }
 
-/** The puzzles that are not among these results yet, whatever they were given for. */
-export function untried(puzzles: readonly Puzzle[], results: readonly NewResult[]): Puzzle[] {
+/** Whether a puzzle is not among these results yet, whatever it was given for. */
+export function untried(results: readonly NewResult[]): (puzzle: Puzzle) => boolean {
   const tried = new Set(results.map(({ puzzle }) => puzzle.id));
-  return puzzles.filter(({ id }) => !tried.has(id));
+  return ({ id }) => !tried.has(id);
 }
 
-const isIn =
-  (area: Area) =>
-  (puzzle: Puzzle): boolean =>
-    puzzle.area === area;
-
-/** Those of the measured areas that have puzzles here. */
-const areasOf = (puzzles: readonly Puzzle[]) =>
-  measuredAreas.filter((area) => puzzles.some(isIn(area)));
-
-/** The area whose turn was the longest time ago. Practice is no turn. */
-function longestAgo<A extends Area>(areas: readonly A[], results: readonly NewResult[]) {
+/** These areas, first the one whose turn was the longest time ago. Practice is no turn. */
+function longestAgo<A extends Area>(areas: readonly A[], results: readonly NewResult[]): A[] {
   const latest = (area: Area) =>
     results.findLastIndex((result) => result.puzzle.area === area && measures(result));
-  return areas.toSorted((a, b) => latest(a) - latest(b))[0];
+  return areas.toSorted((a, b) => latest(a) - latest(b));
 }
 
 /**
- * One of the puzzles that players of this strength solve in about 6 of 10 cases. The id of the round
- * decides which one, so that it is the same after an interruption.
+ * What to look for so that players of this strength solve the puzzle in about 6 of 10 cases, or in
+ * another share of them. The id of the round draws between those that are about equally hard, so
+ * that it is the same one after an interruption.
  */
 export function suitable(
-  puzzles: readonly Puzzle[],
   strength: number,
   id: string,
-): Puzzle | undefined {
-  let [best, least]: [Puzzle | undefined, number] = [undefined, Infinity];
-  for (const puzzle of puzzles) {
-    const distance =
-      Math.abs(puzzle.rating - (strength - EASIER)) + ALIKE * lot(`${id} ${puzzle.id}`);
-    if (distance < least) [best, least] = [puzzle, distance];
-  }
-  return best;
+  solved = 0.6,
+): Pick<Wish, 'rating' | 'draw'> {
+  return {
+    rating: strength - 400 * Math.log10(solved / (1 - solved)),
+    draw: (puzzle) => lot(`${id} ${puzzle.id}`),
+  };
 }

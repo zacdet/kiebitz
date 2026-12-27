@@ -1,15 +1,17 @@
 import { expect, test } from 'vitest';
-import lichessPack from '../../content/puzzles/lichess.json?raw';
-import strategyPack from '../../content/strategy/strategy.json?raw';
-import { readPack, type Puzzle } from '../exercise/puzzle';
+import { puzzles } from '../../content/packs.test-support';
+import type { Puzzle } from '../exercise/puzzle';
+import type { Supply } from '../exercise/supply';
+import { supplyOf } from '../exercise/supply.test-support';
 import type { Area, NewResult } from '../progress/result';
 import { assess } from '../rating/rating';
 import { randomNumbers, solves } from '../rating/simulated-player';
 import { following, mixedRound, suitable, untried, type Round, type Step } from './round';
 
 /** The puzzles that come with the app. */
-const lichess = readPack(JSON.parse(lichessPack));
-const stock = [...lichess, ...readPack(JSON.parse(strategyPack))];
+const stock = supplyOf(puzzles);
+/** Those of them that measure. */
+const measuring = supplyOf(puzzles.filter(({ area }) => area !== 'strategy'));
 
 /** A player who solves every puzzle up to this rating, and none above. */
 const upTo =
@@ -30,15 +32,15 @@ const resultOf = (round: Round, puzzle: Puzzle, solved: boolean): NewResult => (
 });
 
 /** Plays a round to its end. The results come after those that are there already. */
-function play(
+async function play(
   round: Round,
   solved: (puzzle: Puzzle) => boolean,
   results: NewResult[] = [],
-  puzzles = stock,
-): NewResult[] {
+  supply = stock,
+): Promise<NewResult[]> {
   const all = [...results];
   let step: Step | undefined;
-  while ((step = following(round, all, puzzles))) {
+  while ((step = await following(round, all, supply))) {
     all.push(resultOf(round, step.puzzle, solved(step.puzzle)));
   }
   return all.slice(results.length);
@@ -69,11 +71,11 @@ test.each([
   ['from 1200 on', 1250, 2],
   ['up to 1800', 1750, 2],
   ['above 1800', 1850, 0],
-])('what a mixed round is made of: %s', (_, rating, strategy) => {
+])('what a mixed round is made of: %s', async (_, rating, strategy) => {
   const before = strength(rating);
   expect(Math.abs(assess(before).overall.rating - rating)).toBeLessThan(10);
   for (let i = 0; i < 20; i++) {
-    const round = play(mixedRound(`${i}`), upTo(rating), before);
+    const round = await play(mixedRound(`${i}`), upTo(rating), before);
     expect(round).toHaveLength(10);
     expect(new Set(ids(round)).size, 'no puzzle comes twice').toBe(10);
     expect(count(round, 'strategy')).toBe(strategy);
@@ -91,32 +93,28 @@ test.each([
   ['above 1800', 1810, false, 0],
 ])(
   'what happens in a round does not change what it is made of: %s',
-  (_, rating, solved, strategy) => {
+  async (_, rating, solved, strategy) => {
     const before = strength(rating);
     for (let i = 0; i < 20; i++) {
-      expect(
-        count(
-          play(mixedRound(`${i}`), () => solved, before),
-          'strategy',
-        ),
-      ).toBe(strategy);
+      const round = await play(mixedRound(`${i}`), () => solved, before);
+      expect(count(round, 'strategy')).toBe(strategy);
     }
   },
 );
 
 const areas = (results: NewResult[]) => results.map(({ puzzle }) => puzzle.area);
 
-test('tactics, calculation and endgame take turns, also from one round to the next', () => {
-  const first = play(mixedRound('first'), upTo(1500));
-  const second = play(mixedRound('second'), upTo(1500), first);
+test('tactics, calculation and endgame take turns, also from one round to the next', async () => {
+  const first = await play(mixedRound('first'), upTo(1500));
+  const second = await play(mixedRound('second'), upTo(1500), first);
   const turns = areas([...first, ...second]).filter((area) => area !== 'strategy');
   expect(turns).toEqual(
     turns.map((_, i) => (['tactics', 'calculation', 'endgame'] as const)[i % 3]),
   );
 });
 
-test('practice in between does not disturb the turns', () => {
-  const first = play(mixedRound('first'), upTo(1150), strength(1150));
+test('practice in between does not disturb the turns', async () => {
+  const first = await play(mixedRound('first'), upTo(1150), strength(1150));
   const practice = first.map(({ puzzle, solved, duration }): NewResult => ({
     kind: 'exercise',
     round: 'an exercise',
@@ -127,74 +125,93 @@ test('practice in between does not disturb the turns', () => {
   }));
   const results = [...strength(1150), ...first, ...practice];
   // Four of the ten were on tactics, the first one and the last one.
-  expect(areas(play(mixedRound('second'), upTo(1150), results)).slice(0, 3)).toEqual([
-    'calculation',
-    'endgame',
-    'tactics',
-  ]);
+  const second = await play(mixedRound('second'), upTo(1150), results);
+  expect(areas(second).slice(0, 3)).toEqual(['calculation', 'endgame', 'tactics']);
 });
 
-test('puzzles on strategy come at any place', () => {
-  // The puzzles do not matter for that, so a tenth of them will do.
-  const puzzles = stock.filter((_, i) => i % 10 === 0);
-  const places = Array.from({ length: 200 }, (_, i) =>
-    areas(play(mixedRound(`${i}`), upTo(1500), [], puzzles)).flatMap((area, place) =>
-      area === 'strategy' ? [place] : [],
-    ),
+test('puzzles on strategy come at any place', async () => {
+  const rounds = await Promise.all(
+    Array.from({ length: 200 }, (_, i) => play(mixedRound(`${i}`), upTo(1500))),
+  );
+  const places = rounds.flatMap((round) =>
+    areas(round).flatMap((area, place) => (area === 'strategy' ? [place] : [])),
   );
   for (let place = 0; place < 10; place++) {
     // 40 of 200, if chance is fair
-    const often = places.flat().filter((other) => other === place).length;
+    const often = places.filter((other) => other === place).length;
     expect(often, `place ${place}`).toBeGreaterThan(20);
     expect(often, `place ${place}`).toBeLessThan(60);
   }
 });
 
-test('the same round leads to the same puzzles, another one to others', () => {
-  const round = (id: string) => ids(play(mixedRound(id), upTo(1500)));
-  expect(round('a')).toEqual(round('a'));
-  const first = Array.from({ length: 50 }, (_, i) => mixedRound(`${i}`).next([], stock)!.id);
+test('the same round leads to the same puzzles, another one to others', async () => {
+  const round = async (id: string) => ids(await play(mixedRound(id), upTo(1500)));
+  expect(await round('a')).toEqual(await round('a'));
+  const first = await Promise.all(
+    Array.from({ length: 50 }, (_, i) => mixedRound(`${i}`).next([], stock)),
+  );
   expect(new Set(first).size, 'not always the same one to begin with').toBeGreaterThan(5);
 });
 
-test('a round that was interrupted goes on with the same puzzle', () => {
+test('a round that was interrupted goes on with the same puzzle', async () => {
   const before = strength(1500);
-  const round = play(mixedRound('a'), upTo(1500), before);
+  const round = await play(mixedRound('a'), upTo(1500), before);
   for (let done = 0; done < 10; done++) {
-    // As if the app had started again
-    const next = mixedRound('a').next([...before, ...round.slice(0, done)], stock);
+    // As if the app had started again, without any pack
+    const results = [...before, ...round.slice(0, done)];
+    const next = await mixedRound('a').next(results, supplyOf(puzzles));
     expect(next?.id).toBe(round[done]!.puzzle.id);
   }
 });
 
 /** Plays rounds one after the other as a player with these strengths would, by chance. */
-function playAsPlayer(strengths: Record<string, number>, rounds: number, seed: number) {
+async function playAsPlayer(
+  strengths: Record<string, number>,
+  rounds: number,
+  seed: number,
+  supply = measuring,
+) {
   const random = randomNumbers(seed);
   const solved = (puzzle: Puzzle) =>
     solves(strengths[puzzle.area] ?? strengths.all!, puzzle, random);
   let results: NewResult[] = [];
   for (let i = 0; i < rounds; i++) {
-    results = [...results, ...play(mixedRound(`${seed} ${i}`), solved, results, lichess)];
+    results = [...results, ...(await play(mixedRound(`${seed} ${i}`), solved, results, supply))];
   }
   return results;
 }
 
+/** Several players of the same strengths. Each has luck of their own. */
+const players = (count: number, ...[strengths, rounds, supply]: SamePlayers) =>
+  Promise.all(
+    Array.from({ length: count }, (_, seed) => playAsPlayer(strengths, rounds, seed, supply)),
+  );
+type SamePlayers = [strengths: Record<string, number>, rounds: number, supply?: Supply];
+
 const share = (results: NewResult[]) =>
   results.filter(({ solved }) => solved).length / results.length;
 
-test.each([1000, 1500, 2000])('a player of %i solves about 6 out of 10', (all) => {
-  const players = Array.from({ length: 15 }, (_, i) => playAsPlayer({ all }, 12, i));
+test.each([1000, 1500, 2000])('a player of %i solves about 6 out of 10', async (all) => {
   // Not those of the first two rounds, which have to find out how strong the player is.
-  const solved = share(players.flatMap((results) => results.slice(20)));
+  const solved = share((await players(15, { all }, 12)).flatMap((results) => results.slice(20)));
   expect(solved).toBeGreaterThan(0.55);
   expect(solved).toBeLessThan(0.65);
 });
 
-test('puzzles get easier in an area where the player is weaker', () => {
-  const players = Array.from({ length: 10 }, (_, i) =>
-    playAsPlayer({ all: 1600, endgame: 1200 }, 20, i),
-  );
-  const late = players.flatMap((results) => results.slice(100));
+test.each([800, 1000, 1200, 1500, 2000])(
+  'after 50 rounds, there still are enough puzzles that suit a player of %i',
+  async (all) => {
+    const results = await players(6, { all }, 75, stock);
+    const late = results.flatMap((results) => results.slice(500));
+    expect(late).toHaveLength(6 * 250);
+    expect(share(late)).toBeGreaterThan(0.5);
+    expect(share(late)).toBeLessThan(0.7);
+  },
+);
+
+test('puzzles get easier in an area where the player is weaker', async () => {
+  const results = await players(10, { all: 1600, endgame: 1200 }, 20);
+  const late = results.flatMap((results) => results.slice(100));
   const mean = (area: Area) => {
     const ratings = late.flatMap(({ puzzle }) => (puzzle.area === area ? [puzzle.rating] : []));
     return ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length;
@@ -203,44 +220,52 @@ test('puzzles get easier in an area where the player is weaker', () => {
   expect(share(late.filter(({ puzzle }) => puzzle.area === 'endgame'))).toBeGreaterThan(0.5);
 });
 
-test('any round can choose puzzles that players of a strength solve in 6 of 10 cases', () => {
-  const chosen = Array.from({ length: 100 }, (_, i) => suitable(lichess, 1600, `${i}`)!);
+test('any round can choose puzzles that players of a strength solve in 6 of 10 cases', async () => {
+  const wish = { areas: { tactics: 0 }, fits: () => true };
+  const chosen = await Promise.all(
+    Array.from({ length: 100 }, (_, i) => stock.closest({ ...wish, ...suitable(1600, `${i}`) })),
+  );
   // A puzzle that is 70 points easier gives a chance of 1 / (1 + 10 ** (-70 / 400)) = 0.6.
-  for (const { rating } of chosen) expect(Math.abs(rating - 1530)).toBeLessThan(60);
+  for (const puzzle of chosen) expect(Math.abs(puzzle!.rating - 1530)).toBeLessThan(60);
   expect(new Set(chosen).size, 'not the same one in every round').toBeGreaterThan(10);
-  expect(suitable([], 1600, 'a')).toBeUndefined();
+  // 1 / (1 + 10 ** (147 / 400)) = 0.3
+  expect(suitable(1600, 'a', 0.3).rating).toBeCloseTo(1747, 0);
 });
 
 test('any round can leave out the puzzles that were tried before', () => {
-  const [first, second, third] = lichess as [Puzzle, Puzzle, Puzzle];
+  const [first, second, third] = puzzles as [Puzzle, Puzzle, Puzzle];
   const results = [resultOf(mixedRound('a'), first, true), resultOf(mixedRound('b'), third, false)];
-  expect(untried([first, second, third], results)).toEqual([second]);
+  expect([first, second, third].filter(untried(results))).toEqual([second]);
 });
 
 /** The first puzzles of these areas, this many of each. */
 const some = (count: number, ...from: Area[]) =>
-  from.flatMap((area) => stock.filter((puzzle) => puzzle.area === area).slice(0, count));
+  supplyOf(
+    from.flatMap((area) => puzzles.filter((puzzle) => puzzle.area === area).slice(0, count)),
+  );
 
-test('no puzzle comes twice as long as there are new ones, whatever they were given for', () => {
-  // Every fourth puzzle. The first few hundred would all be too easy to ever come for this player.
-  const practised = stock.filter((_, i) => i % 4 === 0);
-  const practice = practised.map(({ id, rating, deviation, area }, i): NewResult => ({
-    ...(i % 2 ? { kind: 'free' } : { kind: 'exercise', round: 'x', exercise: 'fork' }),
-    puzzle: { id, rating, deviation, area },
-    solved: true,
-    duration: 5000,
-  }));
+test('no puzzle comes twice as long as there are new ones, whatever they were given for', async () => {
+  // Every second puzzle
+  const practice = puzzles
+    .filter((_, i) => i % 2 === 0)
+    .map(({ id, rating, deviation, area }, i): NewResult => ({
+      ...(i % 2 ? { kind: 'free' } : { kind: 'exercise', round: 'x', exercise: 'fork' }),
+      puzzle: { id, rating, deviation, area },
+      solved: true,
+      duration: 5000,
+    }));
   let results = practice;
   for (let i = 0; i < 20; i++) {
-    results = [...results, ...play(mixedRound(`${i}`), upTo(1500), results)];
+    results = [...results, ...(await play(mixedRound(`${i}`), upTo(1500), results))];
   }
   expect(results).toHaveLength(practice.length + 200);
   expect(new Set(ids(results)).size).toBe(results.length);
 });
 
-test('an area without new puzzles leaves its turn to the others', () => {
-  const puzzles = [...some(1, 'tactics'), ...some(10, 'calculation', 'endgame')];
-  const round = play(mixedRound('a'), upTo(1500), [], puzzles);
+test('an area without new puzzles leaves its turn to the others', async () => {
+  const tactics = puzzles.filter(({ area }) => area === 'tactics').slice(0, 1);
+  const others = puzzles.filter(({ area }) => area === 'calculation' || area === 'endgame');
+  const round = await play(mixedRound('a'), upTo(1500), [], supplyOf([...tactics, ...others]));
   expect(areas(round)).toEqual([
     'tactics',
     ...Array.from({ length: 4 }, () => ['calculation', 'endgame']).flat(),
@@ -248,11 +273,11 @@ test('an area without new puzzles leaves its turn to the others', () => {
   ]);
 });
 
-test('once all puzzles were tried, they come again, but not in the same round', () => {
-  const puzzles = some(5, 'tactics', 'calculation', 'endgame', 'strategy');
-  const first = play(mixedRound('first'), upTo(1500), [], puzzles);
-  const second = play(mixedRound('second'), upTo(1500), first, puzzles);
-  const third = play(mixedRound('third'), upTo(1500), [...first, ...second], puzzles);
+test('once all puzzles were tried, they come again, but not in the same round', async () => {
+  const supply = some(5, 'tactics', 'calculation', 'endgame', 'strategy');
+  const first = await play(mixedRound('first'), upTo(1500), [], supply);
+  const second = await play(mixedRound('second'), upTo(1500), first, supply);
+  const third = await play(mixedRound('third'), upTo(1500), [...first, ...second], supply);
   // 15 to measure and 5 on strategy, so the second round has the last 7 and the first repeats.
   expect(new Set(ids([...first, ...second])).size).toBe(19);
   for (const round of [first, second, third]) {
@@ -262,22 +287,25 @@ test('once all puzzles were tried, they come again, but not in the same round', 
   }
 });
 
-test('without enough puzzles, the round is over sooner', () => {
-  expect(play(mixedRound('a'), upTo(1500), [], some(2, 'tactics', 'endgame'))).toHaveLength(4);
-  expect(mixedRound('a').next([], [])).toBeUndefined();
+const none = supplyOf([]);
+
+test('without enough puzzles, the round is over sooner', async () => {
+  const round = await play(mixedRound('a'), upTo(1500), [], some(2, 'tactics', 'endgame'));
+  expect(round).toHaveLength(4);
+  expect(await mixedRound('a').next([], none)).toBeUndefined();
 });
 
-test('a round that is over stays over after a restart', () => {
+test('a round that is over stays over after a restart', async () => {
   const before = strength(1500);
-  for (const puzzles of [stock, some(1, 'tactics')]) {
-    const results = [...before, ...play(mixedRound('a'), upTo(1500), before, puzzles)];
-    expect(following(mixedRound('a'), results, puzzles)).toBeUndefined();
-    expect(following(mixedRound('a'), results, [])).toBeUndefined();
+  for (const supply of [stock, some(1, 'tactics')]) {
+    const results = [...before, ...(await play(mixedRound('a'), upTo(1500), before, supply))];
+    expect(await following(mixedRound('a'), results, supply)).toBeUndefined();
+    expect(await following(mixedRound('a'), results, none)).toBeUndefined();
   }
 });
 
-test('without a single puzzle there is no round that could be over', () => {
+test('without a single puzzle there is no round that could be over', async () => {
   for (const before of [[], strength(1500)]) {
-    expect(() => following(mixedRound('a'), before, [])).toThrow('no puzzles');
+    await expect(following(mixedRound('a'), before, none)).rejects.toThrow('no puzzles');
   }
 });

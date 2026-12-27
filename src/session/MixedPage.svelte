@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { loadPuzzles, loadStrategy } from '../exercise/load';
   import { progress } from '../progress';
   import { newId } from '../progress/id';
   import type { NewResult } from '../progress/result';
@@ -7,8 +6,6 @@
   import Outcome from './Outcome.svelte';
   import { outcomeOf } from './played';
   import { mixedRound } from './round';
-
-  const load = async () => (await Promise.all([loadPuzzles(), loadStrategy()])).flat();
 
   let round = $state.raw(mixedRound(newId()));
   /** What the round has led to, as soon as it is over. */
@@ -51,6 +48,6 @@
   {#if outcome}
     <Outcome {outcome} notKept={progress.notKept} onagain={again} />
   {:else}
-    <Flow {round} {load} onlast={remember} onover={finish} />
+    <Flow {round} onlast={remember} onover={finish} />
   {/if}
 {/await}
