@@ -2,6 +2,7 @@
   import de from '../i18n/de/progress';
   import en from '../i18n/en/progress';
   import { texts } from '../i18n/language.svelte';
+  import { isWebsite } from '../platform';
   import { progress } from '.';
   import { remindInAWeek } from './reminder';
   import type { Flaw } from './result';
@@ -38,7 +39,7 @@
 
 <h2>{t.progress}</h2>
 <p><Solved bind:this={numbers} /></p>
-<p>{t.explanation}</p>
+<p>{isWebsite ? t.inBrowser : t.onMac} {t.readingIn}</p>
 <button class="primary" onclick={() => show(save())}>{t.save}</button>
 <button onclick={() => show(progress.readIn())}>{t.readIn}</button>
 <p role="status">{message}</p>

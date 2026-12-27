@@ -1,0 +1,12 @@
+# What Maia-2 0.11.0 needs. It asks for Python 3.10 to 3.12 and torch 2.8. These are the closest
+# versions for Python 3.14, which can unpack the database of Lichess by itself.
+chess==1.11.2
+einops==0.8.2
+gdown==5.2.2
+numpy==2.3.5
+pandas==2.3.3
+pyyaml==6.0.3
+pyzstd==0.19.1
+requests==2.33.0
+torch==2.9.1
+tqdm==4.67.3

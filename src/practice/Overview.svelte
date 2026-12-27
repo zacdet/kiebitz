@@ -12,6 +12,13 @@
   import { standing } from './standing';
   import Standing from './Standing.svelte';
 
+  interface Props {
+    /** The area whose exercises the player has come for, if any. */
+    area?: string;
+  }
+
+  let { area: wanted }: Props = $props();
+
   const t = $derived(texts({ de, en }));
 
   const areas = Map.groupBy(exercises, ({ area }) => area);
@@ -28,6 +35,8 @@
   }
 
   void refresh();
+
+  const show = (section: HTMLElement) => section.scrollIntoView();
 </script>
 
 <svelte:window onfocus={refresh} />
@@ -54,6 +63,11 @@
     </section>
   {/if}
   <section class="offer">
+    <h3>{t.mixed}</h3>
+    <p>{t.allKinds}</p>
+    <a class="quiet" href="#mixed">{t.play}</a>
+  </section>
+  <section class="offer">
     <h3>{t.mistakes}</h3>
     {#if due > 0}
       <p>{t.due}: {due}</p>
@@ -63,7 +77,7 @@
     {/if}
   </section>
   {#each areas as [area, exercises] (area)}
-    <section>
+    <section {@attach area === wanted && show}>
       <h3>{t[area]}</h3>
       {#if area === 'strategy' && misfit}
         <p>{t[misfit]}</p>
@@ -116,8 +130,9 @@
     grid-area: 1 / 2 / 3;
   }
 
-  /* Whoever has skipped the test has decided against it. So this is no button, unlike the link to the
-     mistakes that are due. */
+  /* Whoever has skipped the test has decided against it, and a mixed round is on the start page
+     whenever it is time for one. So these are no buttons, unlike the link to the mistakes that are
+     due. */
   .quiet {
     align-content: center;
     min-height: 2.75rem;

@@ -10,8 +10,9 @@ export interface ProgressStorage {
    */
   read(known?: Ids): Promise<Entry[]>;
   /**
-   * Adds results: all of them or, if something goes wrong, none. One that is there already stays
-   * as it is, and that is no mistake: another window may have added it.
+   * Adds results: all of them or none. If this fails, they may be there after all, for example
+   * because only the answer came too late. One that is there already stays as it is, and that is no
+   * mistake: another window may have added it, or an earlier try.
    */
   add(results: readonly Result[]): Promise<void>;
 }

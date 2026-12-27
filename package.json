@@ -19,6 +19,8 @@
     "size": "playwright test -c playwright.size.config.ts",
     "puzzles": "node scripts/puzzles.ts",
     "strategy": "node scripts/strategy.ts",
+    "mac:check": "playwright test -c playwright.mac.config.ts",
+    "mac:install": "node mac/install.ts",
     "why:cases": "node scripts/run.ts scripts/why-cases.ts",
     "why:measure": "node scripts/run.ts scripts/why-measure.ts",
     "why:sample": "node scripts/run.ts scripts/why-sample.ts"

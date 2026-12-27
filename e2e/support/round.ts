@@ -109,7 +109,7 @@ export async function openOutcome(page: Page, over: { round: string; count: numb
 export async function currentPuzzle(page: Page): Promise<string> {
   // That is how long the opponent takes for the first move.
   await page.clock.fastForward(600);
-  return positions.get(await new ScreenBoard(page).showsOneOf([...positions.keys()]))!;
+  return positions.get(await new ScreenBoard(page).showsOneOf(positions))!;
 }
 
 /** Solves the puzzle on the board or fails, once it is the player's turn. Says which one it was. */

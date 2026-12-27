@@ -1,6 +1,6 @@
 # Freibauer
 
-A chess trainer. So far it finds out in a short test how strong you are, plays mixed rounds with you that keep your rating up to date, and tells you which parts of your game are weaker or stronger than the rest. It lets you practise one theme at a time, and brings back what you have missed. It also gives you puzzles to solve, from easy to hard, shows why their solutions work and what follows a wrong move, counts what you have solved, and has a board to try things out on.
+A chess trainer. So far it finds out in a short test how strong you are, plays mixed rounds with you that keep your rating up to date, and tells you which parts of your game are weaker or stronger than the rest. It lets you practise one theme at a time, and brings back what you have missed. The start page always names the one round to do next, and says why. It also gives you puzzles to solve, from easy to hard, shows why their solutions work, what follows a wrong move and why it was wrong, counts what you have solved, and has a board to try things out on.
 
 ## Start
 
@@ -47,6 +47,20 @@ Before the first puzzle, the board shows what the exercise is about: a position,
 
 Whatever you miss in a round comes again after three days under “Your mistakes”, until you solve it. That list keeps the latest 50 and begins with the easiest. What you miss outside of rounds does not count, because those puzzles are for everybody and many may be far too hard for you.
 
+## What is next
+
+The start page names one round and says in a sentence why it is next. While the placement test is due, that is the test. After practice it is a mixed round, and after the test or a mixed round it is practice. Rounds that you have chosen yourself count as well.
+
+Every second practice is “Your mistakes”, as soon as five of them are due. Otherwise it is an exercise from tactics, calculation or endgame, whichever looks weakest, and within the area the one with the fewest attempts. There are three exceptions:
+
+- As long as one of the three has fewer than six results, chance would decide which one looks weakest, so it is tactics.
+- Once there are enough results, every third exercise is on strategy, at a rating from 1200 to 1800. It has a scale of its own, so it can never look weakest.
+- If your last two exercises from the three were both from the area that would be next, and you have solved two more puzzles than expected, usually 14 of 20, another area has a turn. You are probably better by then than your rating says, which takes a while to follow.
+
+An exercise on the opening never comes up by itself. The sentence claims no more than the profile does: as long as its boxes are pale, an area “may be” your weakest, after that it “probably” is, and only a weakness is called one.
+
+`src/home/suggestion.ts` holds the rule. It needs the results, the time and the puzzles there are, and nothing is stored or left to chance. `pnpm test` checks it with fixed lists of results, and plays 40 rounds with each of four simulated players who do what it says.
+
 ## Why a solution works
 
 After a puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves; only whether a puzzle ends in a clear advantage or in equality comes from its themes. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md). On strategy there is nothing to prove, so there it only ever names the theme. An exercise names one of its own themes before any other, unless that is only the material, as in pawn endgames.
@@ -73,7 +87,7 @@ Then the solution goes on, and the app says [why it works](#why-a-solution-works
 
 ## Progress
 
-What you solve stays in your browser, in a database called `freibauer`. The page behind the numbers on the start page saves it as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
+What you solve stays on your device: on the website in the browser, in a database called `freibauer`, and in the Mac app in `~/Library/Application Support/Freibauer/progress.jsonl`, [a file that only grows](docs/adr/0006-on-the-mac-progress-is-a-file-that-only-grows.md). The two do not see each other. If you want to put another file in that place, such as an older copy, quit the app first. The page behind the numbers on the profile saves progress as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
 
 `src/progress/index.ts` says where progress is kept. Any other place has to pass the checks in `src/progress/storage.checks.ts` as well.
 
@@ -93,13 +107,28 @@ The workflow `deploy.yml` publishes every merge into `main` on GitHub Pages once
 
 `version.json` on the website names the commit that is online. The app never saves it. After a deployment, browsers may go on showing the last one for up to ten minutes. Which version somebody is using stands at the end of the page of sources.
 
+## Mac app
+
+```sh
+pnpm mac:install
+```
+
+This builds the app and puts it into the folder “Applications”, or into another one: `pnpm mac:install ~/Desktop`. Building it takes Apple's Command Line Tools with Swift 6 (`xcode-select --install`), but not Xcode. The app runs on macOS 14.4 or newer. For a new version, quit the app and run the command again. Your progress stays.
+
+Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the file with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
+
+If something goes wrong in the window, Safari shows its console in the menu “Develop”.
+
 ## Checks
 
-| Command      | What it checks                                                                                                                                     |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check` | types and style (`pnpm format` corrects the style)                                                                                                 |
-| `pnpm test`  | rounds, exercises, demos, rating, profile and progress, why solutions work, why moves are wrong and what they cost, all puzzles, sources and texts |
-| `pnpm e2e`   | the whole app in Chromium and WebKit                                                                                                               |
-| `pnpm size`  | the app starts with at most 150 kB of JavaScript, packed with gzip                                                                                 |
+| Command          | What it checks                                                                                                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`     | types and style (`pnpm format` corrects the style)                                                                                                               |
+| `pnpm test`      | what is next, rounds, exercises, demos, rating, profile and progress, why solutions work, why moves are wrong and what they cost, all puzzles, sources and texts |
+| `pnpm e2e`       | the whole app in Chromium and WebKit                                                                                                                             |
+| `pnpm size`      | the app starts with at most 150 kB of JavaScript, packed with gzip                                                                                               |
+| `pnpm mac:check` | the Mac app: progress, crashes, the chess engine, connections to the outside, memory (only on a Mac)                                                             |
 
-The last two need browsers, once per machine: `pnpm exec playwright install chromium webkit`.
+The last three need browsers, once per machine: `pnpm exec playwright install chromium webkit`.
+
+`pnpm mac:check` takes about ten minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make the measurements at the end fail. The checks on GitHub do without a Mac, so the output of this one belongs into every pull request that changes `mac/`, `src/progress/` or the chess engine.

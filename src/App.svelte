@@ -7,6 +7,7 @@
   import { language, languages, texts } from './i18n/language.svelte';
   import OfflineReady from './offline/OfflineReady.svelte';
   import { beginPage, ignoreRest } from './page';
+  import { hasExercises } from './practice/exercises';
   import PracticePage from './practice/PracticePage.svelte';
   import ProfilePage from './profile/ProfilePage.svelte';
   import { progress } from './progress';
@@ -29,7 +30,7 @@
   };
 
   let address = $state(location.hash);
-  /** What comes after a slash is up to the page, like the exercise in "#practice/zugzwang". */
+  /** After a slash, there may be an exercise as in "#practice/zugzwang", or an area. */
   const [name = '', part] = $derived(address.split('/'));
   /** What there is to see without any address, as soon as that is clear. */
   let first = $state.raw<Component>();
@@ -38,7 +39,9 @@
   const t = $derived(texts({ de, en }));
   /** Where the link at the top leads: from an exercise to all of them, otherwise to the start. */
   const up = $derived(
-    part ? { address: '#practice', name: t.practise } : { address: '#start', name: 'Freibauer' },
+    part && !hasExercises(part)
+      ? { address: '#practice', name: t.practise }
+      : { address: '#start', name: 'Freibauer' },
   );
   const other = $derived(language.current === 'de' ? 'en' : 'de');
 
@@ -59,11 +62,10 @@
 
   /**
    * Makes the board of the start page as large as the window allows. Nobody can know that size
-   * beforehand: how many lines the links and the reminder take depends on how wide the page is, on
-   * the language and on the numbers. So whenever something changes, it starts with the largest board
-   * and makes it smaller until there is room for the rest. The sizes in between never show. What does
-   * show is a board that gets smaller because the numbers or the reminder come later than the page
-   * and need another line.
+   * beforehand: how many lines the links and the reminder take depends on how wide the page is and on
+   * the language. So whenever something changes, it starts with the largest board and makes it smaller
+   * until there is room for the rest. The sizes in between never show. What does show is a board that
+   * gets smaller because the reminder comes later than the page.
    */
   function fit(page: HTMLElement) {
     let around = 0;
