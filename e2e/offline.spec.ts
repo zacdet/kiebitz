@@ -11,7 +11,7 @@ import { engineFiles } from './support/engine';
 import { missedAgain, missedAt, openHome, suggests } from './support/home';
 import { solveOwnPuzzle } from './support/own-puzzles';
 import { inOrder, packs, replacePacks } from './support/packs';
-import { fillStorage } from './support/progress';
+import { countResults, fillStorage } from './support/progress';
 import { test, type Website } from './support/website';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -505,6 +505,7 @@ test('a new version comes with the next visit and leaves a puzzle alone that has
   await expect(ready(visit)).toBeVisible();
   expect(await gets(page, files)).toEqual(files);
   await solveOwnPuzzle(page);
+  await expect.poll(() => page.evaluate(countResults)).toBe(1);
   await page.reload();
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await page.getByRole('link', { name: 'Profile' }).click();
