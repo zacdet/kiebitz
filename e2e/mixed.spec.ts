@@ -375,7 +375,16 @@ for (const { width, height, keeps } of [
       await page.mouse.down({ clickCount: 2 });
       await page.mouse.up({ clickCount: 2 });
       expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
-      await expect(title).toHaveText('10 von 10 gelöst');
+
+      // In other windows it is right on the link, and that must not lead away. A new click does.
+      const link = page.getByRole('link', { name: 'Profil' });
+      const { x, y, width, height } = (await link.boundingBox())!;
+      await page.mouse.move(x + width / 2, y + height / 2);
+      await page.mouse.down({ clickCount: 2 });
+      await page.mouse.up({ clickCount: 2 });
+      expect(await page.evaluate(() => location.hash)).toBe('#mixed');
+      await link.click();
+      await expect(title).toHaveText('Profil');
     });
   });
 }

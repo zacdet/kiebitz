@@ -39,7 +39,7 @@ export function* play(
   for (let count = 20; count <= 604; count += 8) {
     while (results.length < count) {
       const area = measuredAreas[results.length % 3]!;
-      // The app looks at the strength again after every puzzle. Later on, that changes nothing.
+      // The app looks at the strength again after every puzzle. Later on, that hardly matters.
       const strength = count > 60 ? profile[area] : strengthIn(area, results);
       const rating = strength.rating - 70 + 50 * (random() - 0.5);
       const puzzle = { id: `${results.length}`, rating, deviation: 80, area };

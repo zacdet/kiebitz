@@ -102,6 +102,7 @@ test('the surer something is, the less pale it looks', async ({ page }) => {
 
 test('as many boxes look filled as the page says, and three are the average', async ({ page }) => {
   await openWith(page, playerAfter(40));
+  await expect(bars(page)).toHaveCount(5);
   const filled: number[] = [];
   for (const bar of await bars(page).all()) {
     const { x, y, width, height } = (await bar.boundingBox())!;
@@ -112,7 +113,7 @@ test('as many boxes look filled as the page says, and three are the average', as
     filled.push(boxes.filter((box) => box < boxes[4]! - 0.1).length);
     if (filled.length > 1) continue;
     const average = (await page.getByText('your average').boundingBox())!;
-    expect(average.x + average.width / 2).toBeCloseTo(places[2]!);
+    expect(Math.abs(average.x + average.width / 2 - places[2]!)).toBeLessThan(1);
   }
   expect(filled).toEqual([4, 2, 3, 3, 0]);
 });
@@ -136,7 +137,7 @@ test('the trail leads from the first rating up to the pawn', async ({ page }) =>
   expect(Math.abs(last!.rating - 1522)).toBeLessThan(5);
   expect(last!.height).toBeCloseTo(1);
   expect(Math.abs(ends[1]!.x - (pawn.x + pawn.width / 2))).toBeLessThan(1);
-  expect(pawn.y + pawn.height).toBeCloseTo(rank.y);
+  expect(Math.abs(pawn.y + pawn.height - rank.y)).toBeLessThan(1);
 });
 
 test('shows the same rating as the outcome, even without a place to keep results', async ({

@@ -107,7 +107,7 @@
 
   /* Over the third box */
   .legend span {
-    text-align: center;
+    justify-self: center;
   }
 
   .areas > div {
