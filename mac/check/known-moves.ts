@@ -5,13 +5,16 @@ import { cases } from '../../e2e/support/cases';
 import { playSolution } from '../../e2e/support/own-puzzles';
 import { areaByThemes } from '../../src/exercise/puzzle';
 import texts from '../../src/i18n/en/aftermath';
+import reasons from '../../src/i18n/en/why';
 import { toFile } from '../../src/progress/file';
-import { gameUpTo, readFinding, type Case } from '../../src/why/cases.test-support';
+import { gameUpTo, readFinding, saidAbout, type Case } from '../../src/why/cases.test-support';
+import { sentence } from '../../src/why/sentence';
 import type { App, Mac } from './app';
 
 /**
  * Wrong moves of which it is known what follows them, at puzzles that the app has itself. The
- * easiest one comes first, as in “Your mistakes”.
+ * easiest one comes first, as in “Your mistakes”. The first one has a reason that is certain, the
+ * other one has none.
  */
 const knownMoves = ['W5U35', 'MW8M6'].map((id) => cases.find(({ puzzle }) => puzzle.id === id)!);
 
@@ -59,7 +62,12 @@ export async function playUpTo(app: App, known: Case) {
     async seesReply() {
       await app.shows(texts.reply);
       await player.sees(makeBoardFen(failed.play(reply!).position.board));
-      await app.shows(texts[cost]);
+      await app.shows(texts[cost!]);
+    },
+    /** Waits until the board is back before the wrong move, and for what the app says there. */
+    async seesReason() {
+      await player.sees(makeBoardFen(position.board));
+      await app.shows(sentence(saidAbout(known), reasons));
     },
   };
 }
