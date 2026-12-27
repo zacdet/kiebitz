@@ -46,6 +46,12 @@ function pawnOn(file: string): string {
   return `${before}p${4 - before || ''}ppp`;
 }
 
+/** What the engine finds after the rook went to a7 instead of a8, and then before it all. */
+export const afterRook = [
+  'score cp -600 nodes 1 pv g8f8 g1f1',
+  'score cp -600 nodes 1 pv g8f8 g1f1',
+];
+
 /** As many as the placement test needs, and some more. */
 export const forTheTest = { measured: measured.length, strategy: 0 };
 
