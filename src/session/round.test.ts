@@ -6,7 +6,16 @@ import { supplyOf } from '../exercise/supply.test-support';
 import type { Area, NewResult } from '../progress/result';
 import { assess } from '../rating/rating';
 import { randomNumbers, solves } from '../rating/simulated-player';
-import { ids, play, resultOf, share, fullSupply, strength, upTo } from './play.test-support';
+import {
+  fullSupply,
+  ids,
+  play,
+  playBefore,
+  resultOf,
+  share,
+  strength,
+  upTo,
+} from './play.test-support';
 import { following, mixedRound, suitable, untried } from './round';
 
 /** Those of the puzzles that measure. */
@@ -57,6 +66,19 @@ test('tactics, calculation and endgame take turns, also from one round to the ne
   const first = await play(mixedRound('first'), upTo(1500));
   const second = await play(mixedRound('second'), upTo(1500), first);
   const turns = areas([...first, ...second]).filter((area) => area !== 'strategy');
+  expect(turns).toEqual(
+    turns.map((_, i) => (['tactics', 'calculation', 'endgame'] as const)[i % 3]),
+  );
+});
+
+test.each([
+  ['the first three puzzles of the round', 3, 'first'],
+  ['the whole round before', 10, 'second'],
+])('they still take turns if the clock was ahead for %s', async (_, ahead, id) => {
+  const last = (await play(mixedRound('first'), upTo(1500))).slice(0, ahead);
+  const turns = areas([...last, ...(await playBefore(last, mixedRound(id)))]).filter(
+    (area) => area !== 'strategy',
+  );
   expect(turns).toEqual(
     turns.map((_, i) => (['tactics', 'calculation', 'endgame'] as const)[i % 3]),
   );

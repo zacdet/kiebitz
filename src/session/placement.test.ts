@@ -5,7 +5,7 @@ import { supplyOf } from '../exercise/supply.test-support';
 import type { NewResult, Occasion } from '../progress/result';
 import { randomNumbers } from '../rating/simulated-player';
 import { isTestDue, placementTest, testSoFar } from './placement';
-import { fullSupply, ids, play, resultOf, upTo } from './play.test-support';
+import { fullSupply, ids, play, playBefore, resultOf, upTo } from './play.test-support';
 import { following } from './round';
 
 test('the test has 20 puzzles: tactics, calculation and endgame take turns', async () => {
@@ -15,6 +15,17 @@ test('the test has 20 puzzles: tactics, calculation and endgame take turns', asy
   );
   expect(new Set(ids(results)).size, 'no puzzle comes twice').toBe(20);
 });
+
+test.each([1, 2, 5, 10])(
+  'they still take turns if the clock was ahead for the first %i puzzles',
+  async (ahead) => {
+    const first = (await play(placementTest('a'), upTo(1500))).slice(0, ahead);
+    const results = [...first, ...(await playBefore(first, placementTest('a')))];
+    expect(results.map(({ puzzle }) => puzzle.area)).toEqual(
+      Array.from({ length: 20 }, (_, i) => measuredAreas[i % 3]),
+    );
+  },
+);
 
 test.each([
   ['is at 900 by their own account', 830, 900],

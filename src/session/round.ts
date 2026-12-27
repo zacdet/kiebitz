@@ -90,7 +90,7 @@ export function nextInTurn(
   start?: Known,
 ): Promise<Puzzle | undefined> {
   return newFirst(id, results, async (isNew) => {
-    for (const area of longestAgo(measuredAreas, results)) {
+    for (const area of inTurn(id, results)) {
       const puzzle = await closestIn(area, id, results, supply, isNew, start);
       if (puzzle) return puzzle;
     }
@@ -132,11 +132,21 @@ export async function newFirst(
   return (await look(untried(results))) ?? look(untried(results.filter(isFrom(id))));
 }
 
-/** These areas, first the one whose turn was the longest time ago. Practice is no turn. */
-function longestAgo<A extends Area>(areas: readonly A[], results: readonly NewResult[]): A[] {
+/**
+ * The areas that measure, first the one with the fewest puzzles in the round with this id. Between
+ * equal ones, the other rounds decide: first the one whose turn was the longest time ago there.
+ * Practice is no turn. Inside the round only the numbers count, because the order may be wrong:
+ * results from a clock that was ahead stay the last ones, whatever comes after them.
+ */
+function inTurn(id: string, results: readonly NewResult[]) {
+  const isOwn = isFrom(id);
+  const count = (area: Area) =>
+    results.filter((result) => result.puzzle.area === area && isOwn(result)).length;
   const latest = (area: Area) =>
-    results.findLastIndex((result) => result.puzzle.area === area && measures(result));
-  return areas.toSorted((a, b) => latest(a) - latest(b));
+    results.findLastIndex(
+      (result) => result.puzzle.area === area && measures(result) && !isOwn(result),
+    );
+  return measuredAreas.toSorted((a, b) => count(a) - count(b) || latest(a) - latest(b));
 }
 
 /**
