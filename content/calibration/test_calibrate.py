@@ -204,12 +204,14 @@ RATINGS = list(range(1400, 2400, 5))
 
 
 class ReportTest(unittest.TestCase):
-    def report(self, *weights, known=None, steps=(-200, 0, 200)) -> str:
+    def report(self, *weights, known=None, tuning=None, steps=(-200, 0, 200)) -> str:
+        tuning = tuning or sample([1395, 1400] * 100, [0] * 200)
         known = known or sample(RATINGS, [rating - 1800 for rating in RATINGS])
+        others = sample(RATINGS, [rating - 1900 for rating in RATINGS])
         ratings = [1350] * 4 + [1650] * 4 + [1900] * 2 + [2100] * 2
         levels = [step + spread for step in steps for spread in (-10, 10, -10, 10)]
         with redirect_stdout(io.StringIO()) as output:
-            check(Formula("level", weights), known, known, known, sample(ratings, levels))
+            check(Formula("level", weights), tuning, known, others, sample(ratings, levels))
         return output.getvalue()
 
     def test_it_succeeds_if_groups_are_close_and_steps_rise(self):
@@ -219,9 +221,23 @@ class ReportTest(unittest.TestCase):
         self.assertTrue(report.endswith("\nRESULT: succeeded\n"), report)
 
     def test_it_does_not_succeed_if_a_group_is_too_far_away(self):
-        report = self.report(1880, 100)
-        self.assertIn("largest difference 80.0, allowed 75: not met\n", report)
+        self.assertTrue(self.report(1874.9, 100).endswith("\nRESULT: succeeded\n"))
+        report = self.report(1875.1, 100)
+        self.assertIn("largest difference 75.1, allowed 75: not met\n", report)
         self.assertTrue(report.endswith("\nRESULT: not succeeded\n"), report)
+
+    def test_other_first_moves_have_no_influence_on_the_result(self):
+        report = self.report(1800, 100)
+        first, _, transfer = report.partition("HOW FAR THIS CARRIES OVER TO STRATEGY")
+        self.assertIn("largest difference 0.0, allowed 75: met\n", first)
+        self.assertIn("largest difference 100.0\n", transfer)
+        self.assertTrue(report.endswith("\nRESULT: succeeded\n"), report)
+
+    def test_the_mean_to_compare_with_comes_from_the_puzzles_for_tuning(self):
+        # It is 1397.5. All ratings are above it, and their own mean is 1897.5.
+        first, _, transfer = self.report(1800, 100).partition("HOW FAR")
+        self.assertIn("puzzle 0, or 500 for always naming the mean 1398: 100% smaller\n", first)
+        self.assertIn("puzzle 100, or 500 for always naming the mean 1398: 80% smaller\n", transfer)
 
     def test_it_does_not_succeed_if_a_step_is_lower_than_the_one_before(self):
         report = self.report(1800, 100, steps=(-200, 200, 0))
@@ -231,7 +247,7 @@ class ReportTest(unittest.TestCase):
     def test_the_result_says_so_if_the_estimate_is_hardly_more_than_the_mean(self):
         # In both groups, half of the puzzles have 1500 and half have 2100.
         known = sample([1500, 2100] * 100, [number / 10 for number in range(200)])
-        report = self.report(1800, 1, known=known)
+        report = self.report(1800, 1, known=known, tuning=known)
         self.assertIn("allowed 75: met\n", report)
         self.assertTrue(
             report.endswith(
@@ -249,10 +265,12 @@ class ReportTest(unittest.TestCase):
 
 class RunTest(unittest.TestCase):
     def setUp(self):
-        levels = [rating - 1800 + (-1) ** number * 50 for number, rating in enumerate(RATINGS)]
-        self.known = sample(RATINGS, levels)
+        ratings = RATINGS * 2
+        levels = [rating - 1800 + (-1) ** number * 50 for number, rating in enumerate(ratings)]
+        self.known = sample(ratings, levels)
         strategy = sample(sorted([1350, 1650, 1900, 2100] * 4), [0] * 16).puzzles
-        self.drawn = {name: list(self.known.puzzles) for name in ("tuning", "checking", "others")}
+        sizes = {"tuning": 400, "checking": 300, "others": 200}
+        self.drawn = {name: self.known.puzzles[:size] for name, size in sizes.items()}
         self.asked = []
         self.arguments = (self.drawn, strategy, self.ask)
 
@@ -279,6 +297,10 @@ class RunTest(unittest.TestCase):
         with patch("calibrate.FORMULA", settled), redirect_stdout(io.StringIO()) as output:
             run(*self.arguments)
         self.assertEqual(self.asked, ["tuning", "checking", "others", "strategy"])
+        self.assertIn("\nFORMULA, from 400 quiet first moves", output.getvalue())
+        self.assertIn("\nCONDITION 1, 300 quiet first moves", output.getvalue())
+        self.assertIn("\nCONDITION 2, 16 puzzles on strategy\n", output.getvalue())
+        self.assertIn("\n  200 other first moves", output.getvalue())
         self.assertIn("\nRESULT: ", output.getvalue())
 
 
