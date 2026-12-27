@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { playedAt } from '../src/home/played.test-support';
+import { toFile } from '../src/progress/file';
 import { firstFile } from '../src/progress/storage.checks';
+import { goodStart, suggests, suggestsSomething } from './support/home';
 import { solveOwnPuzzle } from './support/own-puzzles';
 import { lastingStorage, readIn, save } from './support/progress';
 import { putIntoDock } from './support/window';
@@ -17,12 +20,12 @@ test('without lasting storage, the start page reminds of saving now and then', a
   await page.clock.install();
   await page.goto('./#progress');
   await readIn(page, firstFile);
-  await backToStart(page, 4);
+  await backToStart(page);
   await expect(reminder(page)).toBeVisible();
 
   // It does not nag.
   await page.reload();
-  await showsOnStart(page, 4);
+  await suggestsSomething(page);
   await expect(reminder(page)).toBeHidden();
   await page.clock.fastForward(8 * DAY);
   await page.reload();
@@ -33,7 +36,7 @@ test('without lasting storage, the start page reminds of saving now and then', a
   await reminder(page).getByRole('link').click();
   await save(page);
   await page.clock.fastForward(6 * DAY);
-  await backToStart(page, 4);
+  await backToStart(page);
   await expect(reminder(page)).toBeHidden();
   await page.clock.fastForward(2 * DAY);
   await page.reload();
@@ -45,7 +48,7 @@ test('a clock that was wrong once does not silence it', async ({ page }) => {
   await page.clock.install({ time: '2036-01-01' });
   await page.goto('./#progress');
   await readIn(page, firstFile);
-  await backToStart(page, 4);
+  await backToStart(page);
   await expect(reminder(page)).toBeVisible();
   await page.clock.setSystemTime('2026-01-01');
   await page.reload();
@@ -56,15 +59,17 @@ test('the reminder stays while somebody solves puzzles in another window', async
   await lastingStorage(page, false);
   await page.goto('./#progress');
   await readIn(page, firstFile);
-  await backToStart(page, 4);
+  await backToStart(page);
   await expect(reminder(page)).toBeVisible();
 
   const other = await page.context().newPage();
   await other.goto('./#progress');
-  await readIn(other, firstFile.replace('"id":"a1"', '"id":"b1"'));
+  // The last one in the first file was an exercise. After this, something else is next.
+  const round = playedAt(Date.now(), { kind: 'mixed', round: 'mixed' }, { tactics: [1, 1] });
+  await readIn(other, toFile(round));
   await expect(other.getByRole('status')).toHaveText('New results: 1');
   await page.evaluate(() => dispatchEvent(new Event('focus')));
-  await showsOnStart(page, 5);
+  await suggests(page, ...goodStart);
   await expect(reminder(page)).toBeVisible();
 });
 
@@ -72,11 +77,11 @@ test('with lasting storage, it does not', async ({ page }) => {
   await lastingStorage(page, true);
   await page.goto('./#progress');
   await readIn(page, firstFile);
-  await backToStart(page, 4);
+  await backToStart(page);
   await expect.poll(() => asked(page)).toBe(1);
   await expect(reminder(page)).toBeHidden();
   await page.reload();
-  await showsOnStart(page, 4);
+  await suggestsSomething(page);
   await expect(reminder(page)).toBeHidden();
 });
 
@@ -93,9 +98,11 @@ test('the browser is asked for it with the first result, and once a week at most
   await page.reload();
   await solveOwnPuzzle(page);
   await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.getByRole('link', { name: 'Profile' }).click();
   await expect(page.getByText('Solved today: 2')).toBeVisible();
   expect(await asked(page)).toBe(0);
   await page.clock.fastForward(8 * DAY);
+  await page.getByRole('link', { name: 'Freibauer' }).click();
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await solveOwnPuzzle(page);
   await expect.poll(() => asked(page)).toBe(1);
@@ -109,7 +116,7 @@ test('without progress, there is nothing to remind of and nothing to ask for', a
   await page.goto('./#progress');
   await readIn(page, JSON.stringify({ ...JSON.parse(firstFile), results: [] }));
   await expect(page.getByRole('status')).toHaveText('Nothing new in this file');
-  await backToStart(page, 0);
+  await backToStart(page);
   await expect(reminder(page)).toBeHidden();
   await expect(offer(page)).toBeHidden();
   expect(await asked(page)).toBe(0);
@@ -122,14 +129,13 @@ test('an app in the Dock that has no progress yet offers to read it in', async (
   await page.goto('./');
   await expect(page.getByRole('link', { name: 'Skip the test' })).toBeVisible();
   await expect(offer(page)).toBeVisible();
-  await page.getByRole('link', { name: 'Freibauer' }).click();
-  await expect(page.getByRole('link', { name: 'In total: 0' })).toBeVisible();
+  await backToStart(page);
   await offer(page).getByRole('link').click();
   // Without a round, the question still comes first after that.
   const file = JSON.parse(firstFile);
   const results = file.results.filter(({ kind }: { kind: string }) => kind === 'free');
   await readIn(page, JSON.stringify({ ...file, results }));
-  await backToStart(page, 2);
+  await backToStart(page);
   await expect(offer(page)).toBeHidden();
   await page.goto('./');
   await expect(page.getByRole('link', { name: 'Skip the test' })).toBeVisible();
@@ -155,12 +161,8 @@ test('put into the Dock, the website is an app of its own', async ({ page }) => 
 const asked = (page: Page) =>
   page.evaluate(() => (globalThis as unknown as { asked: number }).asked);
 
-/** Goes to the start page. As soon as it shows how much was solved, it has had a look at it. */
-async function backToStart(page: Page, solved: number): Promise<void> {
+/** Goes to the start page and waits until it has had a look at the progress. */
+async function backToStart(page: Page): Promise<void> {
   await page.getByRole('link', { name: 'Freibauer' }).click();
-  await showsOnStart(page, solved);
+  await suggestsSomething(page);
 }
-
-/** Only on the start page, the numbers are a link. */
-const showsOnStart = (page: Page, solved: number) =>
-  expect(page.getByRole('link', { name: `In total: ${solved}` })).toBeVisible();

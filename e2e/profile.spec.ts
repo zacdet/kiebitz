@@ -232,6 +232,27 @@ test('counts what another window has added, and shows the old numbers until then
   await expect(page.getByText('probably weaker')).toBeVisible();
 });
 
+test('a weaker area leads straight to its exercises, and any other leads nowhere', async ({
+  page,
+}) => {
+  const links = page.getByRole('term').getByRole('link');
+  await openWith(page, playerAfter(4));
+  await expect(bars(page)).toHaveCount(5);
+  await expect(links).toHaveCount(0);
+
+  await openWith(page, playerAfter(12));
+  await expect(links).toHaveText(['Calculation']);
+  await links.click();
+  // Its exercises are the first thing to see there.
+  const area = page.getByRole('heading', { name: 'Calculation' });
+  await expect(area).toBeVisible();
+  await expect.poll(async () => Math.abs((await area.boundingBox())!.y)).toBeLessThan(2);
+  await expect(page.getByRole('link', { name: 'Long lines' })).toBeInViewport({ ratio: 1 });
+  // This is no exercise, so the link at the top does not lead to all of them.
+  await page.getByRole('banner').getByRole('link', { name: 'Freibauer' }).click();
+  await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
+});
+
 for (const viewport of [
   { width: 360, height: 640 },
   { width: 1280, height: 720 },

@@ -22,8 +22,10 @@ test('a whole round, and after a restart the rating is still the same', async ({
   // Ten puzzles take a while.
   test.slow();
   await servePuzzles(page);
+  // The start page offers it when it is time for one. Whoever wants one now finds it here.
   await page.goto('./#start');
-  await page.getByRole('link', { name: 'Mixed round' }).click();
+  await page.getByRole('link', { name: 'Practise' }).click();
+  await page.getByRole('link', { name: 'Play', exact: true }).click();
   const header = page.getByRole('banner');
   const played: string[] = [];
   for (let place = 1; place <= 10; place++) {
@@ -212,8 +214,7 @@ test('works without a place to keep results, and says so', async ({ page }) => {
   await page.addInitScript(blockStorage);
   const count = { measured: 1, strategy: 0 };
   await servePuzzles(page, count);
-  await page.goto('./#start');
-  await page.getByRole('link', { name: 'Mixed round' }).click();
+  await page.goto('./#mixed');
   const first = await answer(page, () => true);
   await page.getByRole('button', { name: 'Outcome' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 of 1 solved');
@@ -241,7 +242,7 @@ test('works without a place to keep results, and says so', async ({ page }) => {
   await showsOutcome(page, outcome);
   await expect(page.getByRole('alert')).toHaveText('Not saved');
   await page.getByRole('link', { name: 'Freibauer' }).click();
-  await expect(page.getByRole('link', { name: 'Mixed round' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
   await page.goBack();
   await showsOutcome(page, outcome);
 });
@@ -284,7 +285,7 @@ test('where no room is left, every round still counts until the app starts again
   // As soon as there is room, all of it is kept, and that changes nothing.
   await storage.evaluate(({ makeRoom }) => makeRoom());
   await page.getByRole('link', { name: 'Freibauer' }).click();
-  await expect(page.getByRole('link', { name: 'Mixed round' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
   await page.goBack();
   await showsOutcome(page, outcome);
   await expect(warning).toBeHidden();
@@ -375,15 +376,15 @@ test('without any puzzles there is no round, but another try', async ({ page }) 
 
 test('whoever does not wait for the outcome is left alone on the next page', async ({ page }) => {
   await servePuzzles(page, { measured: 2, strategy: 0 });
-  await page.goto('./#start');
-  await page.getByRole('link', { name: 'Mixed round' }).click();
+  await page.goto('./#mixed');
   await answer(page, () => true);
   await page.getByRole('button', { name: 'Next puzzle' }).click();
   const storage = await page.evaluateHandle(keepStorageBusy);
   await answer(page, () => true);
   await page.getByRole('button', { name: 'Outcome' }).click();
   await page.getByRole('link', { name: 'Freibauer' }).click();
-  await page.getByRole('link', { name: 'Mixed round' }).click();
+  await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
+  await page.goto('./#mixed');
   await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeHidden();
   // So low that the page can be scrolled
   await page.setViewportSize({ width: 640, height: 320 });
@@ -431,9 +432,7 @@ for (const viewport of [
       await answer(page, () => true);
       await page.getByRole('button', { name: 'Auswertung' }).click();
       await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 von 1 gelöst');
-      await expect(page.getByRole('button', { name: 'Noch eine Runde' })).toBeInViewport({
-        ratio: 1,
-      });
+      await expect(page.getByRole('link', { name: 'Weiter' })).toBeInViewport({ ratio: 1 });
       await nothingOutside(page);
       await largeLettersFit(page);
     });

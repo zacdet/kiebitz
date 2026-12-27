@@ -1,47 +1,71 @@
 import { expect, test, type Page } from '@playwright/test';
-import { firstFile } from '../src/progress/storage.checks';
-import { lastingStorage, readIn } from './support/progress';
-import { everythingFits, wideLetters } from './support/window';
+import { playedAt } from '../src/home/played.test-support';
+import type { Occasion } from '../src/progress/result';
+import * as home from './support/home';
+import { keepStorageBusy, lastingStorage } from './support/progress';
+import { everythingFits, putIntoDock, wideLetters } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ deviceScaleFactor: 1 });
 
 const links = (page: Page) => page.getByRole('navigation').getByRole('link');
 
-/** Opens the start page after so many puzzles were solved. */
-async function openHome(page: Page, solved: number, reminder: boolean): Promise<void> {
+const hoursAgo = (hours: number) => Date.now() - hours * 60 * 60 * 1000;
+const practised = (exercise: string): Occasion => ({ kind: 'exercise', round: exercise, exercise });
+
+/** Results for which the button and the sentence below it need about as much room as they ever do. */
+const longest = () => [
+  ...playedAt(hoursAgo(5), practised('longLines'), { calculation: [1, 1] }),
+  ...playedAt(hoursAgo(4), practised('quietMoves'), { calculation: [1, 1] }),
+  ...playedAt(hoursAgo(3), practised('pawnEndgames'), { endgame: [10, 10] }),
+  ...playedAt(hoursAgo(2), practised('rookEndgames'), { endgame: [10, 10] }),
+  ...playedAt(
+    hoursAgo(1),
+    { kind: 'mixed', round: 'mixed' },
+    { tactics: [16, 24], calculation: [14, 24], endgame: [4, 24] },
+    2000,
+  ),
+];
+
+/** Opens the start page with these results. */
+async function openHome(page: Page, reminder: boolean): Promise<void> {
   await lastingStorage(page, !reminder);
-  await page.goto('./#progress');
-  const file = JSON.parse(firstFile);
-  const results = Array.from({ length: solved }, (_, i) => ({
-    ...file.results[0],
-    id: `result-${i}`,
-    solved: true,
-  }));
-  await readIn(page, JSON.stringify({ ...file, results }));
-  await page.getByRole('link', { name: 'Freibauer' }).click();
-  await expect(links(page).filter({ hasText: `In total: ${solved}` })).toBeVisible();
+  await home.openHome(page, longest());
+  await home.suggests(
+    page,
+    'Calculation: Hard positions without a hint',
+    'Endgame went well lately, so now it is something else.',
+  );
   const text = page.getByText('Your browser may delete your progress.');
   await expect(text).toBeVisible({ visible: reminder });
 }
 
-for (const solved of [4, 1234]) {
-  for (const reminder of [false, true]) {
-    test(`everything fits after ${solved} puzzles, ${reminder ? 'with' : 'without'} a reminder`, async ({
-      page,
-    }) => {
-      await openHome(page, solved, reminder);
-      await everythingFits(page);
-      await page.getByRole('button', { name: 'Deutsch' }).click();
-      await everythingFits(page);
-      await page.addStyleTag({ content: wideLetters });
-      await everythingFits(page);
-    });
-  }
+/** Checks that nobody has to scroll, whatever the language and the letters are. */
+async function fits(page: Page): Promise<void> {
+  await everythingFits(page);
+  await page.getByRole('button', { name: 'Deutsch' }).click();
+  await everythingFits(page);
+  await page.addStyleTag({ content: wideLetters });
+  await everythingFits(page);
 }
 
+for (const reminder of [false, true]) {
+  test(`everything fits, ${reminder ? 'with' : 'without'} a reminder`, async ({ page }) => {
+    await openHome(page, reminder);
+    await fits(page);
+  });
+}
+
+test('everything fits for a new player who has opened the app from the Dock', async ({ page }) => {
+  await putIntoDock(page);
+  await page.goto('./#start');
+  await home.suggestsSomething(page);
+  await expect(page.getByText('Already practised in the browser?')).toBeVisible();
+  await fits(page);
+});
+
 test('everything fits with two more links', async ({ page }) => {
-  await openHome(page, 1234, false);
+  await openHome(page, false);
   await page.evaluate(() => {
     const links = document.querySelector('nav')!;
     links.append(...[...links.children].slice(-2).map((link) => link.cloneNode(true)));
@@ -49,13 +73,44 @@ test('everything fits with two more links', async ({ page }) => {
   await everythingFits(page);
 });
 
-test('the board is as large as with a puzzle where the links fit into one line', async ({
-  page,
-}) => {
+for (const viewport of [
+  { width: 360, height: 640 },
+  { width: 1280, height: 720 },
+]) {
+  test(`nothing moves when the suggestion comes: ${viewport.width} x ${viewport.height} pixels`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openHome(page, false);
+    await page.getByRole('button', { name: 'Deutsch' }).click();
+    await page.addStyleTag({ content: wideLetters });
+    await links(page).filter({ hasText: 'Quellen' }).click();
+    const storage = await page.evaluateHandle(keepStorageBusy);
+    await page.getByRole('link', { name: 'Freibauer' }).click();
+    const places = async () => [
+      await page.locator('cg-board').boundingBox(),
+      await page.getByRole('navigation').boundingBox(),
+    ];
+    // A large board becomes smaller in the first frame.
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    const before = await places();
+    await expect(links(page)).toHaveCount(4);
+    await expect(page.getByRole('main').getByRole('link')).toHaveCount(4);
+    await storage.evaluate(({ release }) => release());
+    await home.suggests(
+      page,
+      'Rechnen: Schwere Stellungen ohne Hinweis',
+      'Endspiel lief zuletzt gut, jetzt ist etwas anderes dran.',
+    );
+    expect(await places()).toEqual(before);
+  });
+}
+
+test('the board is as large as with a puzzle where the window is high enough', async ({ page }) => {
   const board = async () => (await page.locator('cg-board').boundingBox())!;
-  await openHome(page, 4, false);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await expect.poll(async () => (await board()).width).toBe(720);
+  await openHome(page, false);
+  await page.setViewportSize({ width: 1280, height: 1080 });
+  await expect.poll(async () => (await board()).width).toBe(768);
   const before = await board();
   await links(page).filter({ hasText: 'Solve a puzzle' }).click();
   await expect(page.getByRole('status')).toContainText('Find the best move');
@@ -63,25 +118,35 @@ test('the board is as large as with a puzzle where the links fit into one line',
 });
 
 test('the board does not stay small when the window becomes larger again', async ({ page }) => {
-  // It has to start with links in a single line, and in wide letters they need a large window.
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await openHome(page, 4, false);
-  /** How large the board is in each of these windows, one after the other */
+  await openHome(page, false);
+  // Two boxes that stand side by side only where the board is wide enough
+  await page.evaluate(() => {
+    const box = document.createElement('span');
+    box.style.cssText = 'display: inline-block; width: 22rem; height: 2rem';
+    document.querySelector('nav')!.after(box, box.cloneNode());
+  });
+  /** How large the board is in each of these windows, one after the other, and where the boxes are */
   const boardIn = async (heights: number[]) => {
-    const sizes: Record<number, number> = {};
+    const sizes: Record<number, { board: number; sideBySide: boolean }> = {};
     for (const height of heights) {
       await page.setViewportSize({ width: 1280, height });
       sizes[height] = await page.evaluate(async () => {
         // By the second frame, everything has found its place.
         for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
-        return document.querySelector('cg-board')!.clientWidth;
+        const [one, other] = document.querySelectorAll<HTMLElement>('nav ~ span');
+        return {
+          board: document.querySelector('cg-board')!.clientWidth,
+          sideBySide: one!.offsetTop === other!.offsetTop,
+        };
       });
     }
     return sizes;
   };
-  // Somewhere in between, the links begin to take a second line.
-  const heights = Array.from({ length: 16 }, (_, i) => 600 + 20 * i);
+  const heights = Array.from({ length: 16 }, (_, i) => 800 + 20 * i);
   const before = await boardIn(heights.toReversed());
+  // Somewhere in between, they begin to need a second line.
+  const boxes = Object.values(before).map(({ sideBySide }) => sideBySide);
+  expect(new Set(boxes)).toEqual(new Set([true, false]));
   expect(await boardIn(heights)).toEqual(before);
 });
 
@@ -91,7 +156,7 @@ test('the browser finds nothing wrong with a board that changes its size', async
     Object.assign(globalThis, { errors });
     addEventListener('error', ({ message }) => errors.push(message));
   });
-  await openHome(page, 1234, true);
+  await openHome(page, true);
   await everythingFits(page);
   const errors = await page.evaluate(() => (globalThis as unknown as { errors: string[] }).errors);
   expect(errors).toEqual([]);
@@ -99,7 +164,7 @@ test('the browser finds nothing wrong with a board that changes its size', async
 
 test('a puzzle has the whole window, however much the start page needs', async ({ page }) => {
   const width = async () => (await page.locator('cg-board').boundingBox())!.width;
-  await openHome(page, 1234, true);
+  await openHome(page, true);
   await page.setViewportSize({ width: 1280, height: 600 });
   await expect.poll(width).toBeLessThan(400);
   await links(page).filter({ hasText: 'Solve a puzzle' }).click();

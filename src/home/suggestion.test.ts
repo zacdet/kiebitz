@@ -6,6 +6,7 @@ import type { Recorded } from '../progress/progress';
 import { barsOf, fromWeakest } from '../profile/bars';
 import type { Area, Occasion } from '../progress/result';
 import { assess } from '../rating/rating';
+import { playedAt, type Score } from './played.test-support';
 import { suggest } from './suggestion';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -13,25 +14,13 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Any point in time. */
 const START = Date.UTC(2026, 0, 1, 20);
 
-/** How many puzzles were solved, and out of how many. */
-type Score = [solved: number, count: number];
-
 /** The results of a round, played this many days after the start. */
-function round(occasion: Occasion, day: number, scores: Partial<Record<Area, Score>>): Recorded[] {
-  const results = Object.entries(scores).flatMap(([area, [solved, count]]) =>
-    Array.from({ length: count }, (_, i) => ({ area: area as Area, solved: i < solved })),
-  );
-  const name = 'round' in occasion ? occasion.round : 'free';
-  return results.map(({ area, solved }, i) => ({
-    ...occasion,
-    version: 1,
-    id: `${name} ${i}`,
-    time: START + day * DAY + i,
-    puzzle: { id: `${name} ${i}`, rating: 1500, deviation: 80, area },
-    solved,
-    duration: 5000,
-  }));
-}
+const round = (
+  occasion: Occasion,
+  day: number,
+  scores: Partial<Record<Area, Score>>,
+  rating?: number,
+) => playedAt(START + day * DAY, occasion, scores, rating);
 
 /** What the app suggests some days after the start. If nothing else is said, it knows no puzzles. */
 const after = (days: number, results: Recorded[], supply = supplyOf([])) =>
@@ -78,8 +67,8 @@ test('of two rounds in two windows, the one that was played last counts', async 
 });
 
 /** A mixed round, or as many as it takes for that many puzzles. */
-const mixed = (day: number, scores: Partial<Record<Area, Score>>) =>
-  round({ kind: 'mixed', round: `mixed on day ${day}` }, day, scores);
+const mixed = (day: number, scores: Partial<Record<Area, Score>>, rating?: number) =>
+  round({ kind: 'mixed', round: `mixed on day ${day}` }, day, scores, rating);
 
 /** What the profile says about the area that looks weakest. */
 const wordOnWeakest = (results: Recorded[]) => {
@@ -118,10 +107,7 @@ test('if it is probably weaker or a weakness, the app says the same as the profi
  * rating is about this.
  */
 const measured = (day: number, rating: number) =>
-  mixed(day, { tactics: [16, 24], calculation: [14, 24], endgame: [4, 24] }).map((result) => ({
-    ...result,
-    puzzle: { ...result.puzzle, rating },
-  }));
+  mixed(day, { tactics: [16, 24], calculation: [14, 24], endgame: [4, 24] }, rating);
 
 test('within the area, it is the exercise with the fewest attempts', async () => {
   // Above 1800, there are no exercises on strategy in between.
@@ -228,12 +214,12 @@ test('two exercises that went well in another area change nothing', async () => 
 
 test('without a hint, fewer puzzles are to be solved, so fewer are enough for a break', async () => {
   // Calculation is the weakness here.
-  const weak = mixed(9, { tactics: [16, 24], calculation: [4, 24], endgame: [14, 24] });
+  const weak = mixed(9, { tactics: [16, 24], calculation: [4, 24], endgame: [14, 24] }, 2000);
   const next = (lines: number, noHint: number) =>
     after(9, [
       ...exercise('longLines', 1, lines, 'calculation'),
       ...exercise('noHint', 2, noHint, 'calculation'),
-      ...weak.map((result) => ({ ...result, puzzle: { ...result.puzzle, rating: 2000 } })),
+      ...weak,
     ]);
   // Six and three are to be expected.
   expect(await next(7, 4)).toMatchObject({ area: 'endgame', why: 'change', from: 'calculation' });
@@ -273,7 +259,7 @@ describe('“Your mistakes”', () => {
   });
 
   test('take turns with the other exercises, whoever has chosen them', async () => {
-    const results = missed(8);
+    const results: Recorded[] = missed(8);
     const again = { kind: 'mistakes', due: 8 };
     expect(await after(4, results, knowing(results))).toEqual(again);
     /** What comes after this exercise and a mixed round without any mistake. */
