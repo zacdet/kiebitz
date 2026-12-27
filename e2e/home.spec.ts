@@ -79,6 +79,8 @@ test('the board is as large as with a puzzle where the links fit into one line',
 });
 
 test('the board does not stay small when the window becomes larger again', async ({ page }) => {
+  // It has to start with links in a single line, and in wide letters they need a large window.
+  await page.setViewportSize({ width: 1280, height: 900 });
   await openHome(page, 4, false);
   /** How large the board is in each of these windows, one after the other */
   const boardIn = async (heights: number[]) => {
