@@ -243,6 +243,27 @@ test('it is still true after some time on other websites', async ({
   expect(await gets(page, website.files)).toEqual(website.files);
 });
 
+test('it looks again when the back button brings the page back', async ({ page }) => {
+  // Browsers keep a page as it was for this button, but not when Playwright runs them. So this only
+  // tells the page what it would get to know then.
+  const comeBack = () =>
+    page.evaluate(() => {
+      dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+  await page.goto('./');
+  await expect(ready(page)).toBeVisible();
+  await comeBack();
+  await expect(ready(page)).toBeVisible();
+
+  // Once there is a newer version, the page may have lost its files. In WebKit it then still turns
+  // to the service worker it had before. That one is gone and does not answer.
+  await page.evaluate(() => {
+    ServiceWorker.prototype.postMessage = () => {};
+  });
+  await comeBack();
+  await expect(ready(page)).toBeHidden();
+});
+
 test('if the browser cannot get at what it has saved, the website still comes from the server', async ({
   page,
   browserName,

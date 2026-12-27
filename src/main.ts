@@ -6,5 +6,6 @@ import { isWebsite } from './platform';
 
 mount(App, { target: document.getElementById('app')! });
 
-// Only a build has a service worker. It may take what it needs once the page has everything.
-if (isWebsite && import.meta.env.PROD) addEventListener('load', keepApp);
+// Only a build has a service worker. It may take what it needs once the page has everything. If the
+// back button brings the page back later, its files may be gone. So this comes again then.
+if (isWebsite && import.meta.env.PROD) addEventListener('pageshow', keepApp);
