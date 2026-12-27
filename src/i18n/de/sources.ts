@@ -7,7 +7,7 @@ export default {
   pieces: 'Figuren',
   rules: 'Schachregeln',
   engine: 'Schach-Engine',
-  changedEngine: 'Eine Datei ist geändert, damit sie auch im Hintergrund rechnet',
+  changedEngine: 'Eine Datei ist geändert. Was genau, steht an ihrem Anfang',
   interface: 'Oberfläche',
   books: 'Bücher als Grundlage',
   tactics: 'Taktik',

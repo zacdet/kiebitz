@@ -31,6 +31,3 @@ export async function replaceEngine(page: Page, ...findings: string[]) {
   });
   return () => told.jsonValue();
 }
-
-/** From now on, it is the real one. */
-export const letEngineStart = (page: Page) => page.unroute(engineFiles);
