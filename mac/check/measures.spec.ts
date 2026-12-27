@@ -6,17 +6,28 @@ import type { Search } from '../../e2e/pages/engine';
 import texts from '../../src/i18n/en/placement';
 import { expect, test, type App } from './app';
 
-/** What the app may take, together with all that WebKit starts for it. */
-const limits = {
-  /** Megabytes, a few seconds after there was something new to see */
-  atRest: 150,
-  /** Megabytes at any moment */
-  atMost: 250,
-  /** The same two from the first wrong move on. That one starts the chess engine. */
-  withEngine: { atRest: 250, atMost: 350 },
-  /** Percent of one processor while nobody does anything */
-  processor: 1,
-};
+/**
+ * How many megabytes the app may take, together with all that WebKit starts for it: at rest, which
+ * is a few seconds after there was something new to see, and at any moment. The first wrong move
+ * starts the chess engine.
+ */
+const windows = [
+  {
+    name: 'as large as at the first start',
+    withoutEngine: { atRest: 150, atMost: 250 },
+    withEngine: { atRest: 250, atMost: 350 },
+  },
+  {
+    // WebKit needs more to draw a larger window, even if the board in it is not larger.
+    name: 'that fills the screen of a MacBook',
+    frame: '{{0, 0}, {1470, 923}}',
+    withoutEngine: { atRest: 150, atMost: 300 },
+    withEngine: { atRest: 250, atMost: 400 },
+  },
+];
+
+/** What it may take of one processor while nobody does anything, in percent. */
+const processor = 1;
 
 /** How long the app is watched while nobody does anything, in seconds. */
 const idle = 30;
@@ -24,64 +35,68 @@ const idle = 30;
 // If other programs keep the Mac busy, only the memory says something about the app.
 test.beforeEach(() => console.log(`    Load of this Mac: ${loadavg()[0]!.toFixed(1)}`));
 
-test('the app needs little and connects to nobody', async ({ mac }) => {
-  // Most of it is waiting and two whole rounds.
-  test.setTimeout(600_000);
-  const starts: string[] = [];
-  const start = async () => {
-    const begin = performance.now();
-    const app = await mac.start();
-    // Until there is something to see. The app first has to find out with which page it begins.
-    await app.evaluate(async () => {
-      do await new Promise((next) => requestAnimationFrame(next));
-      while (!document.body.innerText);
+for (const { name, frame, ...limits } of windows) {
+  test(`in a window ${name}, the app needs little and connects to nobody`, async ({ mac }) => {
+    // Most of it is waiting and two whole rounds.
+    test.setTimeout(600_000);
+    const starts: string[] = [];
+    const start = async () => {
+      const begin = performance.now();
+      const app = await mac.start();
+      // Until there is something to see. The app first has to find out with which page it begins.
+      await app.evaluate(async () => {
+        do await new Promise((next) => requestAnimationFrame(next));
+        while (!document.body.innerText);
+      });
+      starts.push(((performance.now() - begin) / 1000).toFixed(2));
+      return app;
+    };
+    // The app begins with the test until there is a result of a round, then with the start page.
+    const first = await start();
+    await first.click(texts.skip);
+    await first.solvePuzzle();
+    await first.quit();
+    await (await start()).quit();
+    const app = await start();
+    if (frame) await app.move(frame);
+    console.log(`    In a window ${name}:`);
+    console.log(`    Start: ${starts.join(' s, ')} s`);
+
+    // WebKit gives back what it needed for drawing.
+    await wait(10_000);
+    const onStartPage = memory(app, 'now');
+    console.log(`    Memory on the start page: ${onStartPage.text}`);
+
+    await app.click('Practise');
+    await app.click('Play');
+    await playRound(app, () => app.solvePuzzle());
+    console.log('    After a whole round:');
+    const withoutEngine = await needsSoFar(app);
+
+    // The first wrong move loads the engine. That takes the most right after something has moved on
+    // the board, because WebKit still has all that it needs for drawing.
+    let replies = 0;
+    await playRound(app, async (place) => {
+      if (place === 1) await app.solvePuzzle();
+      else if (await app.missPuzzle()) replies++;
     });
-    starts.push(((performance.now() - begin) / 1000).toFixed(2));
-    return app;
-  };
-  // The app begins with the test until there is a result of a round, then with the start page.
-  const first = await start();
-  await first.click(texts.skip);
-  await first.solvePuzzle();
-  await first.quit();
-  await (await start()).quit();
-  const app = await start();
-  console.log(`    Start: ${starts.join(' s, ')} s`);
+    console.log(`    After another one with 9 wrong moves and ${replies} replies from the engine:`);
+    const withEngine = await needsSoFar(app);
 
-  // WebKit gives back what it needed for drawing.
-  await wait(10_000);
-  const onStartPage = memory(app, 'now');
-  console.log(`    Memory on the start page: ${onStartPage.text}`);
-
-  await app.click('Practise');
-  await app.click('Play');
-  await playRound(app, () => app.solvePuzzle());
-  console.log('    After a whole round:');
-  const withoutEngine = await needsSoFar(app);
-
-  // The first wrong move loads the engine. That takes the most right after something has moved on
-  // the board, because WebKit still has all that it needs for drawing.
-  let replies = 0;
-  await playRound(app, async (place) => {
-    if (place === 1) await app.solvePuzzle();
-    else if (await app.missPuzzle()) replies++;
+    const connections = spawnSync('lsof', ['-wnP', '-a', '-i', '-p', idsOf(app).join()], {
+      encoding: 'utf8',
+    });
+    expect(connections).toMatchObject({ stdout: '', stderr: '' });
+    expect(onStartPage.total).toBeLessThan(limits.withoutEngine.atRest);
+    expect(withoutEngine.atMost).toBeLessThan(limits.withoutEngine.atMost);
+    expect(withoutEngine.atRest).toBeLessThan(limits.withoutEngine.atRest);
+    expect(withoutEngine.processor).toBeLessThan(processor);
+    expect(replies).toBeGreaterThan(0);
+    expect(withEngine.atMost).toBeLessThan(limits.withEngine.atMost);
+    expect(withEngine.atRest).toBeLessThan(limits.withEngine.atRest);
+    expect(withEngine.processor).toBeLessThan(processor);
   });
-  console.log(`    After another one with 9 wrong moves and ${replies} replies from the engine:`);
-  const withEngine = await needsSoFar(app);
-
-  const connections = spawnSync('lsof', ['-wnP', '-a', '-i', '-p', idsOf(app).join()], {
-    encoding: 'utf8',
-  });
-  expect(connections).toMatchObject({ stdout: '', stderr: '' });
-  expect(onStartPage.total).toBeLessThan(limits.atRest);
-  expect(withoutEngine.atMost).toBeLessThan(limits.atMost);
-  expect(withoutEngine.atRest).toBeLessThan(limits.atRest);
-  expect(withoutEngine.processor).toBeLessThan(limits.processor);
-  expect(replies).toBeGreaterThan(0);
-  expect(withEngine.atMost).toBeLessThan(limits.withEngine.atMost);
-  expect(withEngine.atRest).toBeLessThan(limits.withEngine.atRest);
-  expect(withEngine.processor).toBeLessThan(limits.processor);
-});
+}
 
 test('the engine does not fall asleep behind another window', async ({ mac }) => {
   // Most of it is waiting.
@@ -118,11 +133,11 @@ async function needsSoFar(app: App) {
   const before = processorTime(ids);
   const begin = performance.now();
   await wait(idle * 1000);
-  const processor = ((processorTime(ids) - before) / (performance.now() - begin)) * 100_000;
-  console.log(`      Processor while idle: ${processor.toFixed(2)} % over ${idle} s`);
+  const percent = ((processorTime(ids) - before) / (performance.now() - begin)) * 100_000;
+  console.log(`      Processor while idle: ${percent.toFixed(2)} % over ${idle} s`);
   const atRest = memory(app, 'now');
   console.log(`      Memory with a puzzle on the board: ${atRest.text}`);
-  return { atMost: atMost.total, atRest: atRest.total, processor };
+  return { atMost: atMost.total, atRest: atRest.total, processor: percent };
 }
 
 /**

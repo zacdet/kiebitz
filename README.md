@@ -121,4 +121,4 @@ If something goes wrong in the window, Safari shows its console in the menu “D
 
 The last three need browsers, once per machine: `pnpm exec playwright install chromium webkit`.
 
-`pnpm mac:check` takes about eight minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make the measurements at the end fail. The checks on GitHub do without a Mac, so the output of this one belongs into every pull request that changes `mac/`, `src/progress/` or the chess engine.
+`pnpm mac:check` takes about eleven minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make the measurements at the end fail. The checks on GitHub do without a Mac, so the output of this one belongs into every pull request that changes `mac/`, `src/progress/` or the chess engine.
