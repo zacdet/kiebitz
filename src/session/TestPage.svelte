@@ -10,9 +10,11 @@
   import de from '../i18n/de/placement';
   import en from '../i18n/en/placement';
   import { texts } from '../i18n/language.svelte';
+  import { isWebsite } from '../platform';
   import { progress } from '../progress';
   import { newId } from '../progress/id';
   import type { Recorded } from '../progress/progress';
+  import Reminder from '../progress/Reminder.svelte';
   import Flow from './Flow.svelte';
   import Outcome from './Outcome.svelte';
   import { placementTest, selfAssessments, testSoFar } from './placement';
@@ -25,10 +27,13 @@
   let round = $state.raw<Round>();
   /** The results, as soon as the test is over. */
   let over = $state.raw<Recorded[]>();
+  /** Whether nothing has been solved here so far, not even freely. */
+  let isNew = $state(false);
 
   /** A test goes on where it was left, and one that is over stays over. */
   async function find() {
     const results = await progress.resultsKeptOrNot();
+    isNew = results.length === 0;
     const test = testSoFar(results);
     round ??= test?.round;
     if (test?.isOver) over = results;
@@ -83,6 +88,8 @@
       {/each}
       <a href="#mixed">{t.skip}</a>
     </div>
+    <!-- Whoever opens the app for the first time sees this page and not the start page. -->
+    {#if isWebsite && isNew}<Reminder hasProgress={false} />{/if}
   {/if}
 {/await}
 
