@@ -12,7 +12,13 @@ import {
   servePuzzles,
   showsOutcome,
 } from './support/round';
-import { everythingFits, largeLettersFit, putIntoDock, wideLetters } from './support/window';
+import {
+  everythingFits,
+  largeLettersFit,
+  nothingOutside,
+  putIntoDock,
+  wideLetters,
+} from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -330,8 +336,11 @@ test.describe('in German', () => {
   for (const viewport of [
     { width: 360, height: 640 },
     { width: 1280, height: 720 },
+    // Here the board is so narrow that the reason stands above the arrows.
+    { width: 1280, height: 680 },
+    { width: 1280, height: 600 },
   ]) {
-    test(`the way out stays where it is in a window of ${viewport.width} x ${viewport.height} pixels`, async ({
+    test(`everything fits, and the way out stays where it is: ${viewport.width} x ${viewport.height} pixels`, async ({
       page,
     }) => {
       await page.setViewportSize(viewport);
@@ -350,15 +359,20 @@ test.describe('in German', () => {
       await expect(page.getByRole('button', { name: 'Weiß nicht' })).toBeHidden();
       await expect(skip).toBeInViewport({ ratio: 1 });
       const place = await skip.boundingBox();
+      const isUnchanged = async () => {
+        await nothingOutside(page);
+        expect(await skip.boundingBox()).toEqual(place);
+      };
+      await isUnchanged();
       load();
       await expect(page.getByText('1 von 20')).toBeInViewport({ ratio: 1 });
       await expect(page.getByRole('status')).toHaveText('Finde den besten Zug für Weiß');
-      expect(await skip.boundingBox()).toEqual(place);
+      await isUnchanged();
       await answer(page, () => false);
       await expect(page.getByRole('button', { name: 'Nächste Aufgabe' })).toBeInViewport({
         ratio: 1,
       });
-      expect(await skip.boundingBox()).toEqual(place);
+      await isUnchanged();
     });
   }
 });
