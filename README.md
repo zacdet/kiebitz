@@ -1,6 +1,6 @@
 # Freibauer
 
-A chess trainer. So far it plays mixed rounds with you and tells you your rating, lets you practise one theme at a time, and brings back what you have missed. It also gives you puzzles to solve, from easy to hard, shows why their solutions work, counts what you have solved, and has a board to try things out on.
+A chess trainer. So far it plays mixed rounds with you and tells you your rating, and which parts of your game are weaker or stronger than the rest. It lets you practise one theme at a time, and brings back what you have missed. It also gives you puzzles to solve, from easy to hard, shows why their solutions work, counts what you have solved, and has a board to try things out on.
 
 ## Start
 
@@ -29,6 +29,14 @@ Your rating is the strength that makes your last 200 results the most likely. It
 
 Nothing of this is stored. `src/rating/rating.ts` calculates it from the list of results, and the same list always leads to the same numbers. `src/session/round.ts` says which puzzle comes next. That depends only on the results so far, the puzzles there are and the id of the round. `src/session/Flow.svelte` plays any round that is described this way.
 
+## Profile
+
+The profile shows your rating, the way it has come so far, and five boxes for every area of the game. The rating stands on a rank of the board, from 600 to 2200. If its range reaches beyond that, the numbers in the squares move along. Three filled boxes are your own average, and each one more or less stands for 100 points. The less is known about an area, the closer it stays to the average.
+
+At first the boxes are pale. When an area seems to differ from the others, the page says that you are probably weaker or stronger there, and only when chance has become an unlikely reason, it calls that a weakness or a strength. If later results no longer support a word, the page goes back a step. Tactics, calculation and endgame are compared with each other, once there are 20 results in each of them. Strategy has a scale of its own, and the opening will need games, so the app never calls these two a weakness or a strength. If strategy is empty because your rating is below 1200 or above 1800, the page says so.
+
+`src/profile/bars.ts` holds the rule. Its limits are set with simulated players, 2,000 for every case, and the tests look at the words after every round until there are 200 results in each area. A player who is equally strong everywhere ever gets a verdict in at most 10 % of all cases. An area that is 200 points behind becomes a weakness in at least 95 %, and one that is 100 points behind in at least 55 %.
+
 ## Practice
 
 There are 23 exercises in five areas. `src/practice/exercises.ts` says which puzzles belong to each. A round has ten of them, and you can stop at any time. They get as hard as suits you at this very exercise. The puzzles on strategy hardly go below 1200 or above 1800, so the list says if they are hard or easy for you. Practice never changes your rating, because the name of an exercise gives half of the solution away.
@@ -47,13 +55,29 @@ What you solve stays in your browser, in a database called `freibauer`. The page
 
 `src/progress/index.ts` says where progress is kept. Any other place has to pass the checks in `src/progress/storage.checks.ts` as well.
 
+## Website
+
+The website works without the internet. On the first visit the browser saves everything that belongs to the app, and as soon as all of it is there, the start page says “Ready offline”. It takes only a few files at a time, so whoever starts at once does not have to wait for all of them. Nobody has to keep a list for that: `scripts/service-worker.ts` takes every file the build has. A new version is loaded in the background and is there on the next visit. A page that is open stays as it is, so nobody is thrown out of a puzzle. Should such a page need puzzles that are gone by then, for example because the browser saves nothing, “Try again” loads the new version.
+
+This is the work of `sw.js`, which stays with everyone who has been on the website. Browsers look for a newer one at the same address. So that address must never change, and a mistake in there is repaired by publishing a correct one. Only one kind of mistake keeps the correction out: a script that leaves requests without any answer.
+
+If the website is ever to do without `sw.js`, the file still has to stay online for good, as a script that takes itself away: it calls `skipWaiting()` when it is installed, and then deletes what was saved and calls `registration.unregister()`. Without the first, an open window goes on showing the old version. And if the file were gone, everyone who has not been back in time would keep the old version for good.
+
+`pnpm dev` does without it. To try it out, run `pnpm build` and `pnpm exec vite preview --port 4180`. The browser then keeps the app at that address too, so choose a port no other project needs.
+
+### Deployment
+
+The workflow `deploy.yml` publishes every merge into `main` on GitHub Pages once all checks have passed. It can also be started by hand. Only its job `deploy` puts anything online, so a green job `build` alone does not mean that the website is up to date. On pull requests, and as long as this repository is private, `deploy` is skipped.
+
+`version.json` on the website names the commit that is online. The app never saves it. After a deployment, browsers may go on showing the last one for up to ten minutes. Which version somebody is using stands at the end of the page of sources.
+
 ## Checks
 
-| Command      | What it checks                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------------- |
-| `pnpm check` | types and style (`pnpm format` corrects the style)                                                |
-| `pnpm test`  | rounds, exercises, demos, rating and progress, why solutions work, all puzzles, sources and texts |
-| `pnpm e2e`   | the whole app in Chromium and WebKit                                                              |
-| `pnpm size`  | the start page loads at most 150 kB of JavaScript, packed with gzip                               |
+| Command      | What it checks                                                                                             |
+| ------------ | ---------------------------------------------------------------------------------------------------------- |
+| `pnpm check` | types and style (`pnpm format` corrects the style)                                                         |
+| `pnpm test`  | rounds, exercises, demos, rating, profile and progress, why solutions work, all puzzles, sources and texts |
+| `pnpm e2e`   | the whole app in Chromium and WebKit                                                                       |
+| `pnpm size`  | the start page loads at most 150 kB of JavaScript, packed with gzip                                        |
 
 The last two need browsers, once per machine: `pnpm exec playwright install chromium webkit`.

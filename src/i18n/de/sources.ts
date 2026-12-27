@@ -15,4 +15,7 @@ export default {
   tactics: 'Taktik',
   strategy: 'Strategie',
   endgame: 'Endspiel',
+  licenseText: 'Lizenztext',
+  notLoaded: 'Der Text lässt sich nicht laden',
+  version: 'Diese Version und ihr Quelltext',
 };

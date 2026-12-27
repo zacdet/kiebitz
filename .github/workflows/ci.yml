@@ -1,14 +1,17 @@
 name: CI
 
-on: pull_request
+on:
+  pull_request:
+  # On `main`, deploy.yml calls it.
+  workflow_call:
 
 permissions:
   contents: read
 
-# A new push makes the run for the one before it pointless.
+# On a pull request, a new push makes the run for the one before it pointless. On `main` it does not.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:

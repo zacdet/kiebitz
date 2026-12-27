@@ -28,6 +28,21 @@ export async function openDialog(page: Page): Promise<(content: string) => Promi
     });
 }
 
+/** From the next page on, the browser gives this answer when it is asked to keep things for good. */
+export async function lastingStorage(page: Page, answer: boolean): Promise<void> {
+  await page.addInitScript((answer) => {
+    const window = globalThis as unknown as { asked: number };
+    window.asked = 0;
+    StorageManager.prototype.persist = async () => {
+      window.asked++;
+      if (answer) sessionStorage.setItem('lasting', 'yes');
+      return answer;
+    };
+    // Without being asked, it promises nothing. Its promise outlasts the page.
+    StorageManager.prototype.persisted = async () => sessionStorage.getItem('lasting') === 'yes';
+  }, answer);
+}
+
 /** Runs in the page: the storage is there, but nobody else gets to write until it is released. */
 export function keepStorageBusy(): Promise<{ release: () => void }> {
   return new Promise((done, fail) => {

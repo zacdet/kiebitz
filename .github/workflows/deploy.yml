@@ -1,0 +1,67 @@
+name: Deploy
+
+# Puts the website online after every merge into `main`. Only the job `deploy` does that. On a pull
+# request, and as long as the repository is private, the website is built and that job is skipped.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One after the other, so that the newest version is the last to go online. Only if two merges are
+# seconds apart, GitHub may mix them up. By default only the last one would wait, and the commits in
+# between would never be checked.
+concurrency:
+  group: deploy-${{ github.ref }}
+  queue: max
+
+jobs:
+  # Only what has passed every check goes online. A pull request has them in a run of its own, and
+  # while nothing goes online, they would only cost minutes.
+  checks:
+    if: github.event_name != 'pull_request' && !github.event.repository.private
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # This is how one can tell which commit is online.
+      - run: test "$(jq --raw-output .commit dist/version.json)" = "$GITHUB_SHA"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: [checks, build]
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      # Running an old deployment again would put its old version online.
+      - if: github.run_attempt > 1
+        run: |
+          latest=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "::error::By now, main is at $latest. To publish that, start this workflow by hand."
+            exit 1
+          fi
+      - id: deploy
+        uses: actions/deploy-pages@v5

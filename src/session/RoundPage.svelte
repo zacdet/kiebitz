@@ -15,6 +15,7 @@
   import { untrack, type Snippet } from 'svelte';
   import type { Demo } from '../exercise/demo';
   import Loaded from '../exercise/Loaded.svelte';
+  import { beginPage } from '../page';
   import { progress } from '../progress';
   import { newId } from '../progress/id';
   import Flow from './Flow.svelte';
@@ -63,14 +64,14 @@
 
   function finish(results: Recorded[]) {
     over = Promise.resolve({ round: id, results, again });
-    // Like every page, it starts at its top. The button was at the bottom of the last one.
-    scrollTo(0, 0);
+    beginPage();
   }
 
   function again() {
     history.replaceState(null, '');
     id = newId();
     over = Promise.resolve(undefined);
+    beginPage();
   }
 </script>
 

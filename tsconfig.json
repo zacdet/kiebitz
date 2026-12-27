@@ -13,5 +13,7 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "e2e/pages"]
+  "include": ["src", "e2e/pages"],
+  // Has tsconfig.worker.json
+  "exclude": ["src/offline/service-worker.ts"]
 }

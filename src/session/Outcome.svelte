@@ -2,7 +2,9 @@
   import de from '../i18n/de/session';
   import en from '../i18n/en/session';
   import { texts } from '../i18n/language.svelte';
-  import { range } from '../rating/rating';
+  import Meaning from '../rating/Meaning.svelte';
+  import { textOf } from '../rating/rating';
+  import { scaleFor } from '../rating/scale';
   import Scale from '../rating/Scale.svelte';
   import type { Outcome } from './played';
 
@@ -17,7 +19,8 @@
 
   const t = $derived(texts({ de, en }));
 
-  const rows = ['overall', 'tactics', 'calculation', 'endgame', 'strategy'] as const;
+  const areas = ['tactics', 'calculation', 'endgame', 'strategy'] as const;
+  const rows = ['overall', ...areas] as const;
 
   /** What the round has changed, as the difference between the numbers the player gets to see. */
   function change(key: (typeof rows)[number]): string {
@@ -29,28 +32,36 @@
 
   /** Whether there is a column for changes. The very first round has nothing to compare with. */
   const hasChanges = $derived(rows.some(change));
+
+  /** The rating decides where every row begins, so that a number has the same place in all of them. */
+  const { start, fits } = $derived(scaleFor(outcome.after.overall));
 </script>
 
 <h2>{outcome.solved} {t.of} {outcome.count} {t.solved}</h2>
 {#if notKept}
   <p role="alert">{t.notKept}</p>
 {/if}
+<dl>{@render row('overall')}</dl>
+{#if fits}<Meaning />{/if}
 <dl>
-  {#each rows as key (key)}
-    {const estimate = $derived(outcome.after[key])}
-    <div class={key}>
-      <dt>{t[key]}</dt>
-      <dd>
-        {estimate.count > 0
-          ? `${Math.round(estimate.rating)} ± ${Math.round(range(estimate))}`
-          : '–'}
-        {#if hasChanges}<span>{change(key)}</span>{/if}
-      </dd>
-      <dd aria-hidden="true"><Scale {estimate} board={key === 'overall'} /></dd>
-    </div>
-  {/each}
+  {#each areas as area (area)}{@render row(area)}{/each}
 </dl>
-<button class="primary" onclick={onagain}>{t.again}</button>
+<div class="next">
+  <button class="primary" onclick={onagain}>{t.again}</button>
+  <a href="#profile">{t.profile}</a>
+</div>
+
+{#snippet row(key: (typeof rows)[number])}
+  {const estimate = $derived(outcome.after[key])}
+  <div class={key}>
+    <dt>{t[key]}</dt>
+    <dd>
+      {textOf(estimate)}
+      {#if hasChanges}<span>{change(key)}</span>{/if}
+    </dd>
+    <dd aria-hidden="true"><Scale {estimate} {start} board={key === 'overall'} /></dd>
+  </div>
+{/snippet}
 
 <style>
   [role='alert'] {
@@ -61,14 +72,14 @@
   dl {
     display: grid;
     gap: 1rem;
-    margin: 1rem 0 1.5rem;
+    margin: 1rem 0 0;
   }
 
   dl > div {
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: baseline;
-    row-gap: 0.25rem;
+    gap: 0.25rem 0.5rem;
   }
 
   dt {
@@ -97,6 +108,19 @@
     display: inline-block;
     min-width: 3.5em;
     text-align: right;
+    color: var(--quiet);
+  }
+
+  .next {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1.5rem;
+  }
+
+  a {
+    line-height: 2.75rem;
     color: var(--quiet);
   }
 </style>
