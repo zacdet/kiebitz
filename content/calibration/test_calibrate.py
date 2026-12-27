@@ -251,7 +251,7 @@ class RunTest(unittest.TestCase):
     def setUp(self):
         levels = [rating - 1800 + (-1) ** number * 50 for number, rating in enumerate(RATINGS)]
         self.known = sample(RATINGS, levels)
-        strategy = sample([1350, 1650, 1900, 2100] * 4, [0] * 16).puzzles
+        strategy = sample(sorted([1350, 1650, 1900, 2100] * 4), [0] * 16).puzzles
         self.drawn = {name: list(self.known.puzzles) for name in ("tuning", "checking", "others")}
         self.asked = []
         self.arguments = (self.drawn, strategy, self.ask)
