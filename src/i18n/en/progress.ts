@@ -11,5 +11,5 @@ export default {
   nothingNew: 'Nothing new in this file',
   broken: 'The file is damaged or not from Freibauer. Nothing has changed.',
   newer: 'This file needs a newer version of Freibauer. Nothing has changed.',
-  error: 'That did not work. Nothing has changed.',
+  error: 'That did not work. Please try again.',
 };

@@ -12,5 +12,5 @@ export default {
   nothingNew: 'Nichts Neues in dieser Datei',
   broken: 'Die Datei ist beschädigt oder nicht von Freibauer. Nichts wurde geändert.',
   newer: 'Diese Datei braucht eine neuere Version von Freibauer. Nichts wurde geändert.',
-  error: 'Das hat nicht geklappt. Nichts wurde geändert.',
+  error: 'Das hat nicht geklappt. Versuch es bitte noch einmal.',
 };
