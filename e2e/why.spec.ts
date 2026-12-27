@@ -9,7 +9,7 @@ import type { Motif } from '../src/why/motifs';
 import type { Reason } from '../src/why/reason';
 import { sentence } from '../src/why/sentence';
 import { replaceEngine } from './support/engine';
-import { afterKnight, openPuzzle } from './support/puzzle';
+import { afterKnight, openPuzzle, stopAfterWrongMove } from './support/puzzle';
 import { wideLetters } from './support/window';
 
 test('the solution stops where the board shows why it works', async ({ page }) => {
@@ -57,6 +57,26 @@ test('what the board cannot prove only has a name', async ({ page }) => {
   }
   await expect(status).toHaveText('This wins material');
   await expect(page.getByText('Theme: Deflection')).toBeVisible();
+});
+
+test('next to the better move nobody reads that the opponent gives mate', async ({ page }) => {
+  const board = await openPuzzle(page, 'laterPin');
+  await replaceEngine(page, 'score mate 2 nodes 1 pv g1h2 h4g4 a6c8');
+  const mate = page.getByText('After your move, the opponent gives mate.');
+  const pin = page.getByText('Pin: The enemy queen cannot leave, its king stands behind it.');
+  const beforeMove = '3r4/p1p2k2/b1p2pRQ/1p6/1P2N3/5BK1/P1P4P/3r2q1';
+  await board.shows(beforeMove);
+  await board.drag('g3', 'h4');
+  // From now on the clock only goes on step by step, so that nothing is over before it is seen.
+  await stopAfterWrongMove(page);
+  await expect(page.getByText('The opponent’s reply')).toBeVisible();
+
+  await board.watchUntil(() => mate.isVisible());
+  await board.shows(beforeMove);
+  const betterMove = '3r4/p1p2k2/b1p2pRQ/1p6/1P2NK2/5B2/P1P4P/3r2q1';
+  await board.watchUntil((seen) => seen.at(-1) === betterMove);
+  await expect(mate).toBeHidden();
+  await board.watchUntil(() => pin.isVisible());
 });
 
 for (const viewport of [
