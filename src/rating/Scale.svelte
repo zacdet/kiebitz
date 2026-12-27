@@ -31,9 +31,11 @@
 </div>
 
 <style>
+  /* It is a picture, so no system may replace its colours. */
   .rank,
   .line {
     position: relative;
+    forced-color-adjust: none;
   }
 
   .range,

@@ -72,13 +72,14 @@
     let frame = 0;
     const observer = new ResizeObserver(() => {
       const before = around;
+      const board = page.querySelector('.board')!;
       let needed = 0;
       do {
         around = needed;
         page.style.setProperty('--measured', `${around}px`);
-        const { width, height } = page.getBoundingClientRect();
-        // The board is a square, so this is what stands above and below it.
-        needed = Math.ceil(height - width);
+        const [all, square] = [page, board].map((box) => box.getBoundingClientRect().height);
+        // This is what stands above and below the board.
+        needed = Math.ceil(all! - square!);
       } while (needed > around);
       if (around === before) return;
       // So the page itself has another size now. If that happens while a browser is watching, it
@@ -122,9 +123,11 @@
         </a>
       {/if}
     </h1>
-    {#if Page === Home}<OfflineReady />{/if}
     <RoundCounter />
-    <button lang={other} onclick={() => (language.current = other)}>{languages[other]}</button>
+    <div class="end">
+      {#if Page === Home}<OfflineReady />{/if}
+      <button lang={other} onclick={() => (language.current = other)}>{languages[other]}</button>
+    </div>
   </header>
   <main>
     {#if Page === PracticePage}<PracticePage {part} />{:else}<Page />{/if}
@@ -133,15 +136,33 @@
 
 <style>
   /* As wide as the board, which leaves room for what stands above and below it. In a low window
-     the page scrolls before the board becomes too small to use. The second width leaves eight
-     squares of whole pixels; older browsers cannot round and stay with the first. */
+     the page scrolls before the board becomes too small to use. The texts need more width than that
+     when the letters are large. Then the board stands in the middle of the page. */
   .page {
     --header: 3.5rem;
     /* This is enough for a puzzle. What the start page needs is measured. */
-    --around: max(11rem, var(--measured, 0px));
-    width: min(100% - 1rem, max(20rem, 100dvh - var(--around)), 48rem);
-    width: round(down, min(100% - 1rem, max(20rem, 100dvh - var(--around)), 48rem), 8px);
+    --puzzle: 11rem;
+    --around: max(var(--puzzle), var(--measured, 0px));
+    --board: max(320px, 100dvh - var(--around));
+    width: min(100% - 1rem, max(20rem, var(--board)), 48rem);
     margin: auto;
+    container-type: inline-size;
+  }
+
+  /* This leaves eight squares of whole pixels. Browsers that cannot round must not even see it: for
+     them, a width with a variable in it would be none at all, and not the one from above. */
+  @supports (width: round(down, 1px, 1px)) {
+    .page {
+      --board: round(down, max(320px, 100dvh - var(--around)), 8px);
+      width: round(down, min(100% - 1rem, max(20rem, var(--board)), 48rem), 8px);
+    }
+  }
+
+  /* In a lower window the board is so narrow that the reason stands above the arrows. */
+  @media (height < 42rem) {
+    .page {
+      --puzzle: 12.5rem;
+    }
   }
 
   /* The test has a row of its own at the bottom. What stands around the board is always the same
@@ -150,22 +171,40 @@
     --around: 14rem;
   }
 
-  /* In a lower window the board is so narrow that the reason stands above the arrows. */
+  /* The same as above, but it already happens in a higher window. */
   @media (height < 45rem) {
     .page:has(:global(.test)) {
       --around: 15rem;
     }
   }
 
-  header {
+  /* On a phone with large letters, even a single word may be too long. */
+  @container (width < 18rem) {
+    main {
+      hyphens: auto;
+      overflow-wrap: break-word;
+    }
+  }
+
+  /* There, the title needs a line of its own as well. */
+  header,
+  .end {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    height: var(--header);
+  }
+
+  header {
+    min-height: var(--header);
+  }
+
+  .end {
+    justify-content: flex-end;
+    margin-left: auto;
   }
 
   h1 {
-    margin: 0;
+    margin: 0 auto 0 0;
     font-size: 1.25rem;
     font-weight: 600;
   }

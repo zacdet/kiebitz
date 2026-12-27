@@ -9,7 +9,7 @@ import { engineFiles, replaceEngine } from './support/engine';
 import { readIn, save } from './support/progress';
 import { afterKnight, openAt, stopAfterWrongMove } from './support/puzzle';
 import { answer, servePuzzlesFor } from './support/round';
-import { nothingOutside, wideLetters } from './support/window';
+import { largeLettersFit, nothingOutside, wideLetters } from './support/window';
 
 test.describe('with wide letters', () => {
   // WebKit takes much longer to draw a large board. German has the longer words.
@@ -57,6 +57,10 @@ test.describe('with wide letters', () => {
       await expect(status).toHaveText('Finde den besten Zug für Weiß');
       await page.getByRole('button', { name: 'Beispiel' }).click();
       await expect(status).toHaveText(texts[0]!);
+      await largeLettersFit(page);
+      await page.clock.runFor('01:00');
+      await expect(status).toHaveText(texts.at(-1)!);
+      await largeLettersFit(page);
     });
   }
 });

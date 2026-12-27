@@ -13,7 +13,7 @@ import {
   readIn,
 } from './support/progress';
 import { answer, isStrategy, openOutcome, servePuzzles, showsOutcome } from './support/round';
-import { largeLettersFit, nothingOutside } from './support/window';
+import { everythingFits, largeLettersFit, nothingOutside, wideLetters } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -424,6 +424,9 @@ for (const viewport of [
       await expect(page.getByRole('status')).toHaveText(/^Finde den besten Zug/);
       await expect(page.getByText('1 von 10')).toBeInViewport({ ratio: 1 });
       await nothingOutside(page);
+      await page.addStyleTag({ content: wideLetters });
+      await everythingFits(page);
+      await largeLettersFit(page);
     });
 
     test('everything fits when the round is over', async ({ page }) => {

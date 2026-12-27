@@ -178,17 +178,23 @@
 </div>
 
 <style>
-  /* So high that nothing moves when the button and a second line of text appear. */
+  /* So high that nothing moves when the button and a second line of text appear. The button only
+     goes below the text where that would have no room for a word next to it. */
   .message {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 0.5rem;
     min-height: 3rem;
     margin-top: 0.5rem;
     /* The second click of a double click would mark a word of the next puzzle. */
     -webkit-user-select: none;
     user-select: none;
+  }
+
+  .message > div {
+    flex: 1 1 6rem;
   }
 
   p {
@@ -228,8 +234,16 @@
 
   .why {
     display: flex;
+    flex-wrap: wrap;
     flex: 1 1 16.75rem;
-    justify-content: space-between;
+    justify-content: flex-end;
+  }
+
+  .why > :global(p) {
+    flex: 1 1 8rem;
+    /* With large letters, two lines may not be enough. */
+    height: auto;
+    min-height: 2lh;
   }
 
   .why button {

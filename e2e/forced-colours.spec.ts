@@ -1,0 +1,102 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { playedAt } from '../src/home/played.test-support';
+import { toFile } from '../src/progress/file';
+import type { Result } from '../src/progress/result';
+import { contrast, contrastBetween } from './support/colours';
+import { progressAfter } from './support/profile';
+import { readIn } from './support/progress';
+import { openPuzzle } from './support/puzzle';
+import { openOutcome } from './support/round';
+
+// Whoever needs strong contrasts can tell Windows to replace the colours of all pages by a few of
+// its own. Of the browsers in these tests, only Chromium can imitate that.
+test.skip(({ browserName }) => browserName !== 'chromium');
+test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
+
+const player = progressAfter(12, { tactics: 1560, calculation: 1380, endgame: 1540 }, 281);
+
+test('the board and the scales are pictures, so they stay as they are', async ({ page }) => {
+  await keep(page, player);
+  await page.goto('./#profile');
+  await staysAsItIs(page, page.locator('.rank'));
+  await staysAsItIs(page, page.getByRole('img', { name: 'Start' }));
+  const board = await openPuzzle(page, 'fork');
+  // The squares of the last move have a colour of their own.
+  await expect.poll(() => board.highlights('last-move')).toEqual(['a5', 'c6']);
+  await staysAsItIs(page, page.locator('cg-container'));
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`in the ${colorScheme}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.emulateMedia({ colorScheme, forcedColors: 'active' });
+    });
+
+    test('what only its ground shows to be a button gets an edge', async ({ page }) => {
+      await page.goto('./');
+      await hasEdge(page, page.getByRole('button', { name: 'I play in a club' }));
+      await page.goto('./#start');
+      await hasEdge(page, page.getByRole('link', { name: 'Begin the test' }));
+      await page.goto('./#progress');
+      await hasEdge(page, page.getByRole('button', { name: 'Save as a file' }));
+    });
+
+    test('small drawings can still be read, on the list and on the outcome', async ({ page }) => {
+      const occasion = { kind: 'exercise', round: 'fork', exercise: 'doubleAttack' } as const;
+      const practised = playedAt(Date.now() - 60_000, occasion, { tactics: [5, 10] });
+      await keep(page, [...player, ...practised]);
+      await page.goto('./#practice');
+      const squares = page.locator('.latest i');
+      await expect(squares).toHaveCount(10);
+      const [solved, missed] = await Promise.all(
+        ['.solved', ':not(.solved)'].map((kind) =>
+          middle(page.locator(`.latest i${kind}`).first()),
+        ),
+      );
+      expect(await contrastBetween(page, solved!, missed!)).toBeGreaterThan(3);
+      // The edge of one that was missed
+      expect(
+        await contrast(page, { x: missed!.x - 5, y: missed!.y, width: 5, height: 2 }),
+      ).toBeGreaterThan(3);
+
+      await openOutcome(page, { round: '12', count: 10 });
+      const lines = page.locator('.line');
+      await expect(lines).toHaveCount(4);
+      expect(await contrast(page, (await lines.first().boundingBox())!)).toBeGreaterThan(3);
+    });
+  });
+}
+
+/** Reads a file with these results in. */
+async function keep(page: Page, results: Result[]): Promise<void> {
+  await page.goto('./#progress');
+  await readIn(page, toFile(results));
+  await expect(page.getByRole('status')).toHaveText(`New results: ${results.length}`);
+}
+
+/** Checks that a part of the page looks the same with the colours of the system. */
+async function staysAsItIs(page: Page, part: Locator): Promise<void> {
+  const box = (await part.boundingBox())!;
+  // Pixels at the edge may show something of the page as well.
+  const [left, top] = [Math.ceil(box.x), Math.ceil(box.y)];
+  const [right, bottom] = [box.x + box.width, box.y + box.height].map(Math.floor);
+  const clip = { x: left, y: top, width: right! - left, height: bottom! - top };
+  await page.emulateMedia({ forcedColors: 'none' });
+  const before = await page.screenshot({ clip });
+  await page.emulateMedia({ forcedColors: 'active' });
+  expect((await page.screenshot({ clip })).equals(before)).toBe(true);
+}
+
+/** Checks that something ends in a line, or that its ground is another one than that of the page. */
+async function hasEdge(page: Page, element: Locator): Promise<void> {
+  const { x, y, height } = (await element.boundingBox())!;
+  // From the outside to the inside, where there is no text yet
+  const side = { x: Math.floor(x) - 3, y: Math.floor(y + height / 2), width: 8, height: 2 };
+  expect(await contrast(page, side)).toBeGreaterThan(3);
+}
+
+/** The spot in the middle of something small. */
+async function middle(element: Locator): Promise<{ x: number; y: number }> {
+  const { x, y, width, height } = (await element.boundingBox())!;
+  return { x: x + width / 2 - 1, y: y + height / 2 - 1 };
+}

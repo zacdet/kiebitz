@@ -42,6 +42,13 @@
     align-items: center;
   }
 
+  /* On a phone with large letters, one stands below the other. */
+  @container (width < 18rem) {
+    .standing {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   /* Where all of it is a link, the name looks like one. */
   :global(a) .name {
     text-decoration: underline;
@@ -65,6 +72,8 @@
     display: grid;
     grid-template-columns: repeat(10, 0.4375rem);
     gap: 0.125rem;
+    /* Even where a system replaces all other colours */
+    forced-color-adjust: none;
   }
 
   i {

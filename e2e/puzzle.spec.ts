@@ -10,7 +10,7 @@ import { engineFiles } from './support/engine';
 import { packs } from './support/packs';
 import { blockStorage } from './support/progress';
 import { openPuzzle } from './support/puzzle';
-import { nothingOutside, wideLetters } from './support/window';
+import { everythingFits, largeLettersFit, nothingOutside, wideLetters } from './support/window';
 
 /** The fork, move by move. The opponent has already made the first move. */
 const fork = [
@@ -243,6 +243,10 @@ for (const viewport of [
       await expect(status).toHaveText('Nicht gelöst');
       await fits(page, ['Freibauer', 'Nächste Aufgabe', 'Zum Anfang', 'Brett drehen']);
       expect(await flip.boundingBox()).toEqual(before);
+
+      await expect(status).toHaveText('Lösung: Das gewinnt Material');
+      await everythingFits(page);
+      await largeLettersFit(page);
     });
 
     test('if a result cannot be kept, the player sees it, and nothing moves', async ({ page }) => {

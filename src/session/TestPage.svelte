@@ -117,6 +117,13 @@
     background: var(--press);
   }
 
+  /* Where a system replaces the colours, there is no such ground. */
+  @media (forced-colors: active) {
+    button {
+      border: 1px solid;
+    }
+  }
+
   a {
     align-content: center;
     justify-self: center;

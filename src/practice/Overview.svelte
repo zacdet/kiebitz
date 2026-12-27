@@ -130,6 +130,18 @@
     grid-area: 1 / 2 / 3;
   }
 
+  /* On a phone with large letters, it goes below them. */
+  @container (width < 18rem) {
+    .offer {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .offer a {
+      grid-area: auto;
+      justify-self: start;
+    }
+  }
+
   /* Whoever has skipped the test has decided against it, and a mixed round is on the start page
      whenever it is time for one. So these are no buttons, unlike the link to the mistakes that are
      due. */

@@ -156,8 +156,13 @@
 </div>
 
 <style>
+  /* The page may be wider than the height of the window allows the board to be. A system that
+     replaces the colours of all pages leaves pictures alone, and the board is one. */
   .frame {
     position: relative;
+    max-width: var(--board);
+    margin: auto;
+    forced-color-adjust: none;
   }
 
   .board {

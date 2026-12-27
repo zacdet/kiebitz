@@ -80,6 +80,15 @@ button:disabled {
   opacity: 0.85;
 }
 
+/* Some systems replace the colours of all pages by a few of their own, for more contrast. Without
+   its ground, it needs an edge. */
+@media (forced-colors: active) {
+  .primary,
+  .primary:hover:enabled {
+    border: 1px solid;
+  }
+}
+
 /* On the button itself, the ring could hardly be seen. */
 .primary:focus-visible {
   outline-offset: 2px;

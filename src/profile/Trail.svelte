@@ -46,6 +46,7 @@
 <style>
   .trail {
     position: relative;
+    forced-color-adjust: none;
     aspect-ratio: 8 / 3;
     container-type: inline-size;
     background: url('../board/squares.svg') 0 100% / 25% calc(200% / 3);
