@@ -51,11 +51,11 @@ Whatever you miss in a round comes again after three days under “Your mistakes
 
 The start page names one round and says in a sentence why it is next. While the placement test is due, that is the test. After practice it is a mixed round, and after the test or a mixed round it is practice. Rounds that you have chosen yourself count as well.
 
-Every second practice is “Your mistakes”, as soon as five of them are due. Otherwise it is an exercise from the area that looks weakest, and of these the one with the fewest attempts. There are three exceptions:
+Every second practice is “Your mistakes”, as soon as five of them are due. Otherwise it is an exercise from tactics, calculation or endgame, whichever looks weakest, and within the area the one with the fewest attempts. There are three exceptions:
 
-- As long as one of tactics, calculation and endgame has fewer than six results, nobody can compare them, so it is tactics.
-- At a rating from 1200 to 1800, every third exercise is on strategy, which has a scale of its own and cannot be compared either.
-- If your last two exercises were from the weakest area and you have solved two more puzzles than expected, usually 14 of 20, the second weakest has a turn. You are probably better by then than your rating says, which takes a while to follow.
+- As long as one of the three has fewer than six results, chance would decide which one looks weakest, so it is tactics.
+- Once there are enough results, every third exercise is on strategy, at a rating from 1200 to 1800. It has a scale of its own, so it can never look weakest.
+- If your last two exercises from the three were both from the area that would be next, and you have solved two more puzzles than expected, usually 14 of 20, another area has a turn. You are probably better by then than your rating says, which takes a while to follow.
 
 An exercise on the opening never comes up by itself. The sentence claims no more than the profile does: as long as its boxes are pale, an area “may be” your weakest, after that it “probably” is, and only a weakness is called one.
 

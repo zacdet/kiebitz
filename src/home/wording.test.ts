@@ -1,17 +1,18 @@
 import { expect, test } from 'vitest';
+import { measuredAreas } from '../exercise/puzzle';
 import deHome from '../i18n/de/home';
 import dePractice from '../i18n/de/practice';
 import enHome from '../i18n/en/home';
 import enPractice from '../i18n/en/practice';
-import { measuredAreas } from '../exercise/puzzle';
 import { exercises } from '../practice/exercises';
+import { isCompared } from '../profile/bars';
 import type { Suggestion } from './suggestion';
 import { wordingFor } from './wording';
 
 const german = (suggestion: Suggestion) => wordingFor(suggestion, deHome, dePractice);
 const english = (suggestion: Suggestion) => wordingFor(suggestion, enHome, enPractice);
 
-const compared = exercises.filter(({ area }) => measuredAreas.some((other) => other === area));
+const compared = exercises.filter(({ area }) => isCompared(area));
 
 /** Everything the app can suggest. */
 const all: Suggestion[] = [

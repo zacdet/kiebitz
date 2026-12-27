@@ -1,12 +1,12 @@
 import { measuredAreas } from '../exercise/puzzle';
 import type { Supply } from '../exercise/supply';
-import type { Recorded } from '../progress/progress';
-import type { Area } from '../progress/result';
 import { exercises, type ExerciseKey } from '../practice/exercises';
 import { dueNow, mistakes, type Mistake } from '../practice/mistakes';
-import { expectedIn, mistakesRound } from '../practice/rounds';
+import { expectedShare, mistakesRound } from '../practice/rounds';
 import { standing } from '../practice/standing';
-import { barsOf, fromWeakest, isWeaker, type Compared } from '../profile/bars';
+import { barsOf, fromWeakest, isCompared, isWeaker, type Compared } from '../profile/bars';
+import type { Recorded } from '../progress/progress';
+import type { Area } from '../progress/result';
 import { assess, type Profile } from '../rating/rating';
 import { isTestDue, testSoFar } from '../session/placement';
 import { playedRounds } from '../session/played';
@@ -36,7 +36,7 @@ type Focus = { area: Area } & (
         | 'probablyWeaker'
         | 'weakness';
     }
-  /** It comes second, but this one looks weakest and went well twice. */
+  /** This one would be next, but it went well twice. */
   | { why: 'change'; from: Compared }
 );
 
@@ -44,7 +44,7 @@ type Focus = { area: Area } & (
 interface Practised {
   /** Not there if only a newer version of the app knows the exercise. */
   area?: Area;
-  /** How many more of its puzzles were solved than was to be expected. */
+  /** How many more of the puzzles that were played were solved than was to be expected. */
   extra: number;
 }
 
@@ -89,7 +89,7 @@ export async function suggest(
       const exercise = exercises.find(({ key }) => key === name);
       if (!exercise) return { extra: 0 };
       const solved = results.filter(({ solved }) => solved).length;
-      return { area: exercise.area, extra: solved - expectedIn(exercise) };
+      return { area: exercise.area, extra: solved - results.length * expectedShare(exercise) };
     });
   const focus = focusFor(assess(results), others);
   return { kind: 'exercise', exercise: leastPractised(focus.area, results), ...focus };
@@ -103,18 +103,20 @@ const canRepeat = (due: readonly Mistake['puzzle'][], supply: Supply): Promise<b
   mistakesRound(due, 'any', supply).then(Boolean, () => false);
 
 function focusFor(profile: Profile, practised: readonly Practised[]): Focus {
-  if (measuredAreas.some((area) => profile[area].count < ENOUGH)) {
-    return { area: 'tactics', why: 'fewResults' };
-  }
+  const canCompare = measuredAreas.every((area) => profile[area].count >= ENOUGH);
   const [last, lastButOne] = practised.toReversed();
   const isThird = lastButOne && last?.area !== 'strategy' && lastButOne.area !== 'strategy';
-  if (isThird && !strategyMisfit(profile.overall.rating)) {
+  if (canCompare && isThird && !strategyMisfit(profile.overall.rating)) {
     return { area: 'strategy', why: 'strategy' };
   }
-  const [weakest, second] = fromWeakest(profile);
-  if (weakest === wentWell(practised)) return { area: second!, why: 'change', from: weakest! };
-  const { word } = barsOf(profile)[weakest!];
-  return { area: weakest!, why: isWeaker(word) ? word : 'looksWeakest' };
+  const areas = fromWeakest(profile);
+  const next = canCompare ? areas[0]! : 'tactics';
+  if (next === wentWell(practised)) {
+    return { area: areas.find((area) => area !== next)!, why: 'change', from: next };
+  }
+  if (!canCompare) return { area: next, why: 'fewResults' };
+  const { word } = barsOf(profile)[next];
+  return { area: next, why: isWeaker(word) ? word : 'looksWeakest' };
 }
 
 /**
@@ -122,9 +124,7 @@ function focusFor(profile: Profile, practised: readonly Practised[]): Focus {
  * from areas that can look weakest count: the others have a turn of their own in between.
  */
 function wentWell(practised: readonly Practised[]): Area | undefined {
-  const [last, lastButOne] = practised
-    .filter(({ area }) => measuredAreas.some((measured) => measured === area))
-    .toReversed();
+  const [last, lastButOne] = practised.filter(({ area }) => isCompared(area)).toReversed();
   if (!last || !lastButOne || last.area !== lastButOne.area) return undefined;
   return last.extra + lastButOne.extra >= EXTRA ? last.area : undefined;
 }

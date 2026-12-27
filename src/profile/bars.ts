@@ -37,6 +37,9 @@ const ENOUGH = 20;
 /** An area that can be compared, because its puzzles are rated on the same scale as the others. */
 export type Compared = (typeof measuredAreas)[number];
 
+export const isCompared = (area: Area | undefined): area is Compared =>
+  measuredAreas.some((measured) => measured === area);
+
 export function barsOf(profile: Profile): Record<Area, Bar> {
   const compared = measuredAreas.map((area) => profile[area]).filter(({ count }) => count > 0);
   // Where nothing else is known, strategy is all there is, and so it is the average.

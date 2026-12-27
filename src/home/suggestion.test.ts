@@ -2,25 +2,21 @@ import { describe, expect, test } from 'vitest';
 import type { Puzzle } from '../exercise/puzzle';
 import { Supply } from '../exercise/supply';
 import { supplyOf } from '../exercise/supply.test-support';
-import type { Recorded } from '../progress/progress';
+import { DAY, START } from '../practice/results.test-support';
 import { barsOf, fromWeakest } from '../profile/bars';
+import type { Recorded } from '../progress/progress';
 import type { Area, Occasion } from '../progress/result';
 import { assess } from '../rating/rating';
-import { playedAt, type Score } from './played.test-support';
+import { playedAt, type Solved } from './played.test-support';
 import { suggest } from './suggestion';
-
-const DAY = 24 * 60 * 60 * 1000;
-
-/** Any point in time. */
-const START = Date.UTC(2026, 0, 1, 20);
 
 /** The results of a round, played this many days after the start. */
 const round = (
   occasion: Occasion,
   day: number,
-  scores: Partial<Record<Area, Score>>,
+  areas: Partial<Record<Area, Solved>>,
   rating?: number,
-) => playedAt(START + day * DAY, occasion, scores, rating);
+) => playedAt(START + day * DAY, occasion, areas, rating);
 
 /** What the app suggests some days after the start. If nothing else is said, it knows no puzzles. */
 const after = (days: number, results: Recorded[], supply = supplyOf([])) =>
@@ -47,10 +43,10 @@ const wholeTest = round({ kind: 'test', round: 'test' }, 0, {
   endgame: [3, 6],
 });
 
-/** An exercise with ten puzzles. */
-const exercise = (key: string, day: number, solved = 6, area: Area = 'tactics') =>
+/** An exercise. If there were fewer than ten puzzles, the player has given it up. */
+const exercise = (key: string, day: number, solved = 6, area: Area = 'tactics', count = 10) =>
   round({ kind: 'exercise', round: `${key} on day ${day}`, exercise: key }, day, {
-    [area]: [solved, 10],
+    [area]: [solved, count],
   });
 
 test('after an exercise, it is a mixed round', async () => {
@@ -67,8 +63,8 @@ test('of two rounds in two windows, the one that was played last counts', async 
 });
 
 /** A mixed round, or as many as it takes for that many puzzles. */
-const mixed = (day: number, scores: Partial<Record<Area, Score>>, rating?: number) =>
-  round({ kind: 'mixed', round: `mixed on day ${day}` }, day, scores, rating);
+const mixed = (day: number, areas: Partial<Record<Area, Solved>>, rating?: number) =>
+  round({ kind: 'mixed', round: `mixed on day ${day}` }, day, areas, rating);
 
 /** What the profile says about the area that looks weakest. */
 const wordOnWeakest = (results: Recorded[]) => {
@@ -92,7 +88,7 @@ test('after the test, it is an exercise from the area that looks weakest', async
 });
 
 test('if it is probably weaker or a weakness, the app says the same as the profile', async () => {
-  const others: Partial<Record<Area, Score>> = { tactics: [15, 24], calculation: [15, 24] };
+  const others: Partial<Record<Area, Solved>> = { tactics: [15, 24], calculation: [15, 24] };
   const probably = mixed(1, { ...others, endgame: [8, 24] });
   expect(wordOnWeakest(probably)).toBe('probablyWeaker');
   expect(await after(1, probably)).toMatchObject({ area: 'endgame', why: 'probablyWeaker' });
@@ -172,6 +168,8 @@ test('an exercise on strategy the player has chosen counts as well', async () =>
   const next = (...practised: Recorded[][]) =>
     after(9, [...practised.flat(), ...measured(9, 1500)]);
   expect(await next(...chosen)).toMatchObject({ area: 'endgame' });
+  // “Your mistakes” come in between and do not count.
+  expect(await next(...chosen, exercise('mistakes', 2.5))).toMatchObject({ area: 'endgame' });
   // It was the last one of its area, so another one comes next there.
   const more = exercise('rookEndgames', 3, 3, 'endgame');
   expect(await next(...chosen, more)).toEqual({
@@ -202,6 +200,33 @@ test('after two exercises that went well, the area takes a break once', async ()
   expect(await next(pawns(7), rooks(7), lines)).toMatchObject(weakness);
   const queens = exercise('queenEndgames', 4, 7, 'endgame');
   expect(await next(lines, queens)).toMatchObject(weakness);
+});
+
+test('in a round that was given up, only the puzzles that were played count', async () => {
+  const next = (pawns: Solved, rooks: Solved) =>
+    after(9, [
+      ...exercise('pawnEndgames', 1, pawns[0], 'endgame', pawns[1]),
+      ...exercise('rookEndgames', 2, rooks[0], 'endgame', rooks[1]),
+      ...measured(9, 2000),
+    ]);
+  expect(await next([10, 10], [3, 3])).toMatchObject({ area: 'calculation', why: 'change' });
+  // Six of seven is less than two more than was to be expected.
+  expect(await next([3, 3], [3, 4])).toMatchObject({ area: 'endgame', why: 'weakness' });
+});
+
+test('with too few results to compare the areas, tactics take a break as well', async () => {
+  // Somebody has skipped the test and practises tactics.
+  const few = mixed(9, { tactics: [2, 3], calculation: [1, 3], endgame: [2, 2] });
+  const next = (punish: number, fork: number) =>
+    after(9, [...exercise('punish', 1, punish), ...exercise('doubleAttack', 2, fork), ...few]);
+  expect(await next(7, 7)).toEqual({
+    kind: 'exercise',
+    exercise: 'longLines',
+    area: 'calculation',
+    why: 'change',
+    from: 'tactics',
+  });
+  expect(await next(7, 6)).toMatchObject({ area: 'tactics', why: 'fewResults' });
 });
 
 test('two exercises that went well in another area change nothing', async () => {
@@ -258,7 +283,7 @@ describe('“Your mistakes”', () => {
     expect(await after(3.01, five, knowing(five))).toEqual({ kind: 'mistakes', due: 5 });
   });
 
-  test('take turns with the other exercises, whoever has chosen them', async () => {
+  test('take turns with the exercises, whoever has chosen them', async () => {
     const results: Recorded[] = missed(8);
     const again = { kind: 'mistakes', due: 8 };
     expect(await after(4, results, knowing(results))).toEqual(again);

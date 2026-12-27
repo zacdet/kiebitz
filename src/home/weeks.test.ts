@@ -19,13 +19,8 @@ const even = player(1500);
 const beginner = player(1000, 'calculation', 150);
 
 /** What the start page suggests in 40 rounds. */
-async function suggestionsFor(strength: Strength): Promise<Suggestion[]> {
-  const suggestions: Suggestion[] = [];
-  for await (const { suggestion } of playWeeks(strength, 40, randomNumbers(1), fullSupply)) {
-    suggestions.push(suggestion);
-  }
-  return suggestions;
-}
+const suggestionsFor = (strength: Strength) =>
+  playWeeks(strength, 40, randomNumbers(1), fullSupply);
 
 const isExercise = (suggestion: Suggestion) => suggestion.kind === 'exercise';
 

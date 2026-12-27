@@ -2,7 +2,7 @@
 import type { Area, Occasion, Result } from '../progress/result';
 
 /** How many puzzles were solved, and out of how many. */
-export type Score = [solved: number, count: number];
+export type Solved = [solved: number, count: number];
 
 /**
  * The results of a round that began at this time. All puzzles are equally hard, and in every area the
@@ -11,11 +11,11 @@ export type Score = [solved: number, count: number];
 export function playedAt(
   time: number,
   occasion: Occasion,
-  scores: Partial<Record<Area, Score>>,
+  areas: Partial<Record<Area, Solved>>,
   rating = 1500,
 ): Result[] {
   const name = 'round' in occasion ? occasion.round : 'free';
-  return Object.entries(scores)
+  return Object.entries(areas)
     .flatMap(([area, [solved, count]]) =>
       Array.from({ length: count }, (_, i) => ({ area: area as Area, solved: i < solved })),
     )

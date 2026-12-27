@@ -10,10 +10,10 @@ import { belongsTo, isFor, type Exercise } from './exercises';
 const LENGTH = 10;
 
 /**
- * How many of the puzzles in a round of this exercise a player should solve. That decides how hard
- * they are. Without a hint, three of ten are solved instead of six.
+ * The share of its puzzles that a player should solve in an exercise. That decides how hard they are.
+ * Without a hint, three of ten are solved instead of six.
  */
-export const expectedIn = ({ themes }: Exercise): number => LENGTH * (themes ? 0.6 : 0.3);
+export const expectedShare = ({ themes }: Exercise): number => (themes ? 0.6 : 0.3);
 
 /** Ten puzzles that belong to an exercise and suit the player. */
 export function exerciseRound(exercise: Exercise, id: string): Round {
@@ -24,7 +24,7 @@ export function exerciseRound(exercise: Exercise, id: string): Round {
     practised: exercise.themes?.filter((theme) => !theme.endsWith('Endgame')),
     next(results, supply) {
       const wish = {
-        ...suitable(strengthAt(exercise, results), id, expectedIn(exercise) / LENGTH),
+        ...suitable(strengthAt(exercise, results), id, expectedShare(exercise)),
         areas: areasFor(exercise),
       };
       return newFirst(id, results, (isNew) =>
