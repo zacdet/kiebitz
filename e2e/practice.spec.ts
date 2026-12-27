@@ -293,7 +293,9 @@ test('the list fits on a narrow screen, even with many results, long ago, in wid
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./#practice');
   await page.addStyleTag({ content: wideLetters });
-  await expect(page.getByText('100 solved, last tried 11 months ago')).toHaveCount(exercises.length);
+  await expect(page.getByText('100 solved, last tried 11 months ago')).toHaveCount(
+    exercises.length,
+  );
   await expect(page.getByRole('link', { name: 'Repeat' })).toBeVisible();
   expect(await tooWide(page)).toBe(0);
   await page.getByRole('button', { name: 'Deutsch' }).click();

@@ -46,7 +46,7 @@ test.describe('with wide letters', () => {
       };
       await nothingMoves(texts.toReversed(), 'ArrowLeft');
       // From this width on, the button stands next to the text and leaves the least room for it.
-      await page.setViewportSize({ width: 496, height: 656 });
+      await page.setViewportSize({ width: 496, height: 720 });
       await expect.poll(async () => (await board.box()).width).toBe(480);
       await nothingMoves(texts, 'ArrowRight');
 
