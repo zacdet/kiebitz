@@ -3,6 +3,7 @@ export default {
   profile: 'Profile',
   solve: 'Solve a puzzle',
   sources: 'Sources',
+  notKept: 'Not saved',
 
   // What is next, unless it has a name among the exercises
   beginTest: 'Begin the test',

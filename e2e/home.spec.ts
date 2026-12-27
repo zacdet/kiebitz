@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { playedAt } from '../src/home/played.test-support';
 import type { Occasion } from '../src/progress/result';
-import * as home from './support/home';
+import { openHome, suggests, suggestsSomething } from './support/home';
 import { keepStorageBusy, lastingStorage } from './support/progress';
 import { everythingFits, putIntoDock, wideLetters } from './support/window';
 
@@ -28,10 +28,10 @@ const longest = () => [
 ];
 
 /** Opens the start page with these results. */
-async function openHome(page: Page, reminder: boolean): Promise<void> {
+async function openLongest(page: Page, reminder: boolean): Promise<void> {
   await lastingStorage(page, !reminder);
-  await home.openHome(page, longest());
-  await home.suggests(
+  await openHome(page, longest());
+  await suggests(
     page,
     'Calculation: Hard positions without a hint',
     'Endgame went well lately, so now it is something else.',
@@ -51,7 +51,7 @@ async function fits(page: Page): Promise<void> {
 
 for (const reminder of [false, true]) {
   test(`everything fits, ${reminder ? 'with' : 'without'} a reminder`, async ({ page }) => {
-    await openHome(page, reminder);
+    await openLongest(page, reminder);
     await fits(page);
   });
 }
@@ -59,13 +59,13 @@ for (const reminder of [false, true]) {
 test('everything fits for a new player who has opened the app from the Dock', async ({ page }) => {
   await putIntoDock(page);
   await page.goto('./#start');
-  await home.suggestsSomething(page);
+  await suggestsSomething(page);
   await expect(page.getByText('Already practised in the browser?')).toBeVisible();
   await fits(page);
 });
 
 test('everything fits with two more links', async ({ page }) => {
-  await openHome(page, false);
+  await openLongest(page, false);
   await page.evaluate(() => {
     const links = document.querySelector('nav')!;
     links.append(...[...links.children].slice(-2).map((link) => link.cloneNode(true)));
@@ -81,7 +81,7 @@ for (const viewport of [
     page,
   }) => {
     await page.setViewportSize(viewport);
-    await openHome(page, false);
+    await openLongest(page, false);
     await page.getByRole('button', { name: 'Deutsch' }).click();
     await page.addStyleTag({ content: wideLetters });
     await links(page).filter({ hasText: 'Quellen' }).click();
@@ -91,13 +91,13 @@ for (const viewport of [
       await page.locator('cg-board').boundingBox(),
       await page.getByRole('navigation').boundingBox(),
     ];
-    // A large board becomes smaller in the first frame.
+    // As soon as the page is there, a large board becomes smaller in the first frame.
+    await expect(links(page)).toHaveCount(4);
     await page.evaluate(() => new Promise(requestAnimationFrame));
     const before = await places();
-    await expect(links(page)).toHaveCount(4);
     await expect(page.getByRole('main').getByRole('link')).toHaveCount(4);
     await storage.evaluate(({ release }) => release());
-    await home.suggests(
+    await suggests(
       page,
       'Rechnen: Schwere Stellungen ohne Hinweis',
       'Endspiel lief zuletzt gut, jetzt ist etwas anderes dran.',
@@ -108,7 +108,7 @@ for (const viewport of [
 
 test('the board is as large as with a puzzle where the window is high enough', async ({ page }) => {
   const board = async () => (await page.locator('cg-board').boundingBox())!;
-  await openHome(page, false);
+  await openLongest(page, false);
   await page.setViewportSize({ width: 1280, height: 1080 });
   await expect.poll(async () => (await board()).width).toBe(768);
   const before = await board();
@@ -118,7 +118,7 @@ test('the board is as large as with a puzzle where the window is high enough', a
 });
 
 test('the board does not stay small when the window becomes larger again', async ({ page }) => {
-  await openHome(page, false);
+  await openLongest(page, false);
   // Two boxes that stand side by side only where the board is wide enough
   await page.evaluate(() => {
     const box = document.createElement('span');
@@ -156,7 +156,7 @@ test('the browser finds nothing wrong with a board that changes its size', async
     Object.assign(globalThis, { errors });
     addEventListener('error', ({ message }) => errors.push(message));
   });
-  await openHome(page, true);
+  await openLongest(page, true);
   await everythingFits(page);
   const errors = await page.evaluate(() => (globalThis as unknown as { errors: string[] }).errors);
   expect(errors).toEqual([]);
@@ -164,7 +164,7 @@ test('the browser finds nothing wrong with a board that changes its size', async
 
 test('a puzzle has the whole window, however much the start page needs', async ({ page }) => {
   const width = async () => (await page.locator('cg-board').boundingBox())!.width;
-  await openHome(page, true);
+  await openLongest(page, true);
   await page.setViewportSize({ width: 1280, height: 600 });
   await expect.poll(width).toBeLessThan(400);
   await links(page).filter({ hasText: 'Solve a puzzle' }).click();

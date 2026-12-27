@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { playedAt } from '../src/home/played.test-support';
 import type { Result } from '../src/progress/result';
+import { skipDemo } from './support/demo';
 import { goodStart, missedAgain, missedAt, openHome, suggests } from './support/home';
 import { packs } from './support/packs';
 import { blockStorage, lastingStorage } from './support/progress';
@@ -32,7 +33,7 @@ const practised: Result[] = [
   ),
 ];
 
-for (const { name, results, suggestion, puzzles, title } of [
+for (const { name, results, suggestion, puzzles, title, isNew } of [
   {
     name: 'after an exercise',
     results: practised,
@@ -51,6 +52,8 @@ for (const { name, results, suggestion, puzzles, title } of [
     suggestion: ['Endgame: Pawns', 'Endgame is your weakness.'],
     puzzles: 10,
     title: 'Endgame: Pawns',
+    // The player has never done this exercise, so its demo comes first.
+    isNew: true,
   },
   {
     name: 'with mistakes that are due',
@@ -74,6 +77,7 @@ for (const { name, results, suggestion, puzzles, title } of [
     await expect(page.getByRole('main').getByRole('link')).toHaveText([round, ...others]);
 
     await button.click();
+    if (isNew) await skipDemo(page);
     await expect(page.getByRole('banner')).toContainText(`1 of ${puzzles}`);
     if (title) await expect(page.getByText(title, { exact: true })).toBeVisible();
     await expect(page.getByRole('status')).toHaveText(/^Find the best move/);
@@ -84,6 +88,7 @@ test('from every outcome, the player goes on with what is next', async ({ page }
   // Its theme is a fork, so it belongs to this exercise.
   await servePuzzles(page, { measured: 1, strategy: 0 });
   await page.goto('./#practice/doubleAttack');
+  await skipDemo(page);
   const playTheOnlyPuzzle = async () => {
     await answer(page, () => true);
     await page.getByRole('button', { name: 'Outcome' }).click();
@@ -116,6 +121,9 @@ test('without a place to keep results, there is a suggestion as well', async ({ 
   await answer(page, () => true);
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await suggests(page, ...goodStart);
+  // Nobody can save in a file what was not kept, so this is no time to remind the player of that.
+  await expect(page.getByRole('alert')).toHaveText('Not saved');
+  await expect(page.getByText('Your browser may delete your progress.')).toBeHidden();
 });
 
 test.describe('if the mistakes that are due', () => {

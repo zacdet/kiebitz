@@ -19,6 +19,7 @@
 
   let results = $state.raw<Recorded[]>();
   let suggestion = $state.raw<Suggestion>();
+  let notKept = $state(false);
 
   /**
    * How long the app looks for the mistakes that are due, in milliseconds. If the internet is that
@@ -29,6 +30,7 @@
   /** Has a new look at the results. Meanwhile, more may have come from another window. */
   async function refresh() {
     const latest = (results = await progress.resultsKeptOrNot());
+    notKept = progress.notKept;
     const now = Date.now();
     const tooLate = new Promise<undefined>((done) => setTimeout(done, PATIENCE));
     const next =
@@ -58,7 +60,11 @@
     <a href="#puzzle">{t.solve}</a>
     <a href="#sources">{t.sources}</a>
   </nav>
-  {#if isWebsite && results}<Reminder hasProgress={results.length > 0} />{/if}
+  {#if notKept}
+    <p role="alert">{t.notKept}</p>
+  {:else if isWebsite && results}
+    <Reminder hasProgress={results.length > 0} />
+  {/if}
 </div>
 
 <style>
@@ -103,6 +109,11 @@
     /* No word stands alone in a second line. */
     text-wrap: balance;
     color: var(--quiet);
+  }
+
+  [role='alert'] {
+    margin-top: 0.5rem;
+    color: var(--wrong);
   }
 
   /* As wide as the button above. So all four fit side by side on a phone as well. */

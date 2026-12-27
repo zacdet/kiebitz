@@ -3,6 +3,7 @@ export default {
   profile: 'Profil',
   solve: 'Aufgabe lösen',
   sources: 'Quellen',
+  notKept: 'Nicht gespeichert',
 
   // What is next, unless it has a name among the exercises
   beginTest: 'Test beginnen',
