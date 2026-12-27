@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { greenPart } from './support/colours';
-import { pointsOf, progressAfter } from './support/profile';
+import { pointsOf, progressAfter, progressOf } from './support/profile';
 import { readIn } from './support/progress';
 import { openOutcome } from './support/round';
 import { nothingOutside } from './support/window';
@@ -65,6 +65,29 @@ for (const player of players) {
   });
 }
 
+test('whoever misses every puzzle reads no number, and the range is everything from 0 to 400', async ({
+  page,
+}) => {
+  // Even these are about the easiest there are.
+  await keep(page, progressOf(Array(20).fill(-420), Array(10).fill(-420)));
+  await page.goto('./#profile');
+  await showsRangeFrom0();
+  const trail = page.getByRole('img', { name: 'Start' });
+  await expect(trail).toHaveAccessibleName('Start: below 400');
+  await openOutcome(page, { round: '1', count: 10 });
+  await showsRangeFrom0();
+
+  async function showsRangeFrom0() {
+    await expect(page.getByRole('definition').first()).toHaveText('below 400');
+    await expect(page.getByText(meaning)).toBeVisible();
+    await expect(squares(page)).toHaveText([0, 200, 400, 600, 800, 1000, 1200, 1400].map(String));
+    const { left, ratingAt, pawn, strip } = await lookAtRank(page);
+    expect(Math.abs(pawn.x - left)).toBeLessThan(1);
+    expect(Math.abs(ratingAt(strip.from))).toBeLessThan(10);
+    expect(Math.abs(ratingAt(strip.to) - 400)).toBeLessThan(10);
+  }
+});
+
 test('nothing is said about a range that is longer than the scale', async ({ page }) => {
   // One puzzle that is far too easy says next to nothing.
   const [first] = players[0]!.results;
@@ -98,7 +121,24 @@ async function keep(page: Page, results: Result[]): Promise<void> {
 }
 
 /** The squares of the rank that the pawn stands on. Nothing else is just a number. */
-const squares = (page: Page) => page.getByText(/^-?\d+$/);
+const squares = (page: Page) => page.getByText(/^\d+$/);
+
+/**
+ * Where the rank begins on the screen, where the pawn is on it and from where to where it is green.
+ * Going by the numbers in the squares, `ratingAt` says which rating a place stands for.
+ */
+async function lookAtRank(page: Page) {
+  const [first, last] = [squares(page).first(), squares(page).last()];
+  const { x: left } = (await first.boundingBox())!;
+  const right = (await last.boundingBox())!;
+  const width = right.x + right.width - left;
+  const start = Number(await first.textContent());
+  const pawn = (await page.locator('piece.pawn').boundingBox())!;
+  // Along the upper edge of the rank, there is neither a number nor the pawn.
+  const edge = { x: Math.ceil(left), y: Math.ceil(pawn.y), width: Math.floor(width), height: 2 };
+  const strip = await greenPart(page, edge);
+  return { left, pawn, strip, ratingAt: (x: number) => start + (1600 * (x - left)) / width };
+}
 
 /**
  * Checks the numbers on the rank, and that the pawn and the whole green strip are where these
@@ -109,16 +149,8 @@ async function showsRange(page: Page, player: (typeof players)[number]) {
   await expect(page.getByRole('definition').first()).toContainText(`${rating} ± ${range}`);
   await expect(page.getByText(meaning)).toBeVisible();
   await expect(squares(page)).toHaveText(numbers.map(String));
-  const left = (await squares(page).first().boundingBox())!;
-  const right = (await squares(page).last().boundingBox())!;
-  const width = right.x + right.width - left.x;
-  const ratingAt = (x: number) => numbers[0]! + (1600 * (x - left.x)) / width;
-
-  const pawn = (await page.locator('piece.pawn').boundingBox())!;
+  const { ratingAt, pawn, strip } = await lookAtRank(page);
   expect(Math.abs(ratingAt(pawn.x + pawn.width / 2) - rating)).toBeLessThan(5);
-  // Along the upper edge of the rank, there is neither a number nor the pawn.
-  const edge = { x: Math.ceil(left.x), y: Math.ceil(pawn.y), width: Math.floor(width), height: 2 };
-  const strip = await greenPart(page, edge);
   // Every pixel is worth five points.
   expect(Math.abs(ratingAt(strip.from) - (rating - range))).toBeLessThan(10);
   expect(Math.abs(ratingAt(strip.to) - (rating + range))).toBeLessThan(10);

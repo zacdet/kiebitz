@@ -27,13 +27,13 @@ When you open the app for the first time, it asks how well you play and then giv
 
 A mixed round has ten puzzles and does not name their themes beforehand. Eight come from tactics, calculation and endgame in turn, two are on strategy. Below a rating of 1200 and above 1800, too few puzzles on strategy would suit you, so all ten come from the other three. The puzzles are chosen so that you solve about six of ten.
 
-Your rating is the strength that makes your last 200 results the most likely. It comes with a range that holds in 19 of 20 cases. Only the first attempt at a puzzle counts, and only in the test and in mixed rounds. Strategy has a scale of its own and does not change the rating.
+Your rating is the strength that makes your last 200 results the most likely. It comes with a range that holds in 19 of 20 cases. The easiest puzzles have a rating of 400, so if yours is lower than that, the app says no more than “below 400”. Only the first attempt at a puzzle counts, and only in the test and in mixed rounds. Strategy has a scale of its own and does not change the rating.
 
 Nothing of this is stored. `src/rating/rating.ts` calculates it from the list of results, and the same list always leads to the same numbers. `src/session/round.ts` says which puzzle comes next. That depends only on the results so far, the puzzles there are, the id of the round and, in the test, your self-assessment. `src/session/Flow.svelte` plays any round that is described this way.
 
 ## Profile
 
-The profile shows your rating, the way it has come so far, and five boxes for every area of the game. The rating stands on a rank of the board, from 600 to 2200. If its range reaches beyond that, the numbers in the squares move along. Three filled boxes are your own average, and each one more or less stands for 100 points. The less is known about an area, the closer it stays to the average.
+The profile shows your rating, the way it has come so far, and five boxes for every area of the game. The rating stands on a rank of the board, from 600 to 2200. If its range reaches beyond that, the numbers in the squares move along, but never below 0. Three filled boxes are your own average, and each one more or less stands for 100 points. The less is known about an area, the closer it stays to the average.
 
 At first the boxes are pale. When an area seems to differ from the others, the page says that you are probably weaker or stronger there, and only when chance has become an unlikely reason, it calls that a weakness or a strength. If later results no longer support a word, the page goes back a step. Tactics, calculation and endgame are compared with each other, once there are 20 results in each of them. Strategy has a scale of its own, and the opening will need games, so the app never calls these two a weakness or a strength. If strategy is empty because your rating is below 1200 or above 1800, the page says so.
 

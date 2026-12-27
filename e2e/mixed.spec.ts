@@ -4,6 +4,7 @@ import type { Result } from '../src/progress/result';
 import { ScreenBoard } from './support/board';
 import { brightness } from './support/colours';
 import { packs } from './support/packs';
+import { progressOf } from './support/profile';
 import {
   blockStorage,
   countResults,
@@ -116,6 +117,45 @@ test('shows a change in strategy, even if nothing else was known before', async 
   });
   await expect(page.getByText(meaning)).toBeHidden();
 });
+
+// A change is the difference between two numbers. Another program has found these ones, by a search
+// for the most likely strength.
+for (const { name, rounds, outcome } of [
+  {
+    name: 'from below 400 up to a number',
+    rounds: [Array<number>(10).fill(-420), Array<number>(10).fill(700)],
+    outcome: {
+      title: '10 of 10 solved',
+      Rating: '587 ± 165',
+      Tactics: '560 ± 272',
+      Calculation: '707 ± 281',
+      Endgame: '644 ± 296',
+      'Strategy (its own scale)': '–',
+    },
+  },
+  {
+    name: 'from a number down to below 400',
+    rounds: [Array.from({ length: 20 }, (_, i) => (i % 2 ? -500 : 500)), Array(10).fill(-440)],
+    outcome: {
+      title: '0 of 10 solved',
+      Rating: 'below 400',
+      // Here, there is a number before and after.
+      Tactics: '464 ± 221 −159',
+      Calculation: 'below 400',
+      Endgame: 'below 400',
+      'Strategy (its own scale)': '–',
+    },
+  },
+]) {
+  test(`shows no change ${name}`, async ({ page }) => {
+    const results = progressOf(...rounds);
+    await page.goto('./#progress');
+    await readIn(page, toFile(results));
+    await expect(page.getByRole('status')).toHaveText(`New results: ${results.length}`);
+    await openOutcome(page, { round: '1', count: 10 });
+    await showsOutcome(page, outcome);
+  });
+}
 
 test('counts what another window has added during the round, as after a restart', async ({
   page,

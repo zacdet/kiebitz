@@ -2,8 +2,9 @@
   import de from '../i18n/de/profile';
   import en from '../i18n/en/profile';
   import { texts } from '../i18n/language.svelte';
-  import { textOf, type Estimate } from '../rating/rating';
+  import type { Estimate } from '../rating/rating';
   import { placesOn } from '../rating/scale';
+  import { textOf } from '../rating/text';
 
   interface Props {
     /** The rating after every round, from the first one to today. It takes two to have a trail. */

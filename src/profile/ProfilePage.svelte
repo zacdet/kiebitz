@@ -6,9 +6,10 @@
   import { progress } from '../progress';
   import type { Area, NewResult } from '../progress/result';
   import Meaning from '../rating/Meaning.svelte';
-  import { assess, textOf, trailOf } from '../rating/rating';
+  import { assess, trailOf } from '../rating/rating';
   import { scaleFor } from '../rating/scale';
   import Scale from '../rating/Scale.svelte';
+  import { textOf } from '../rating/text';
   import { strategyMisfit, strategyRatings } from '../session/round';
   import { barsOf, type Bar } from './bars';
   import Trail from './Trail.svelte';

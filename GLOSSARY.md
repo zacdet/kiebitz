@@ -99,7 +99,7 @@ One of the five parts of the game a player is assessed in: tactics, calculation,
 _Avoid_: Category, skill
 
 **Rating** (Wertung):
-The estimated strength at puzzles. It is not the Elo a player has in games.
+The estimated strength at puzzles. It is not the Elo a player has in games. Below the easiest puzzles, there is no number, only “below 400”.
 _Avoid_: Elo, score
 
 **Range** (Spanne):
