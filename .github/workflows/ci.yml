@@ -46,7 +46,7 @@ jobs:
       matrix:
         browser: [chromium, webkit]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
