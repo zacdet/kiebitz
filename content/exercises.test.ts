@@ -76,19 +76,41 @@ test('every theme of an exercise is one that puzzles have', () => {
 /** There is no name for what the player practises, such as that a solution is long. */
 const nameless: ExerciseKey[] = ['matePatterns', 'longLines', 'openingTactics'];
 
-test.each(exercises)('$key names a theme of its own after a puzzle, if it has any', (exercise) => {
-  const { key, area } = exercise;
-  const { practised } = exerciseRound(exercise, 'a round');
-  const isOwn = (theme: string) => wanted[key]({ area, themes: [theme] });
-  const nameable = puzzles
-    .filter(wanted[key])
-    .filter(({ themes }) => themes.some((theme) => theme in names && isOwn(theme)));
-  expect(nameable.length > 0).toBe(!nameless.includes(key));
-  const wrong = nameable.filter(({ themes }) => {
-    const theme = mainTheme(themes, practised)!;
-    return !themes.includes(theme) || !isOwn(theme);
-  });
-  expect(ids(wrong)).toEqual([]);
-});
+/** Their own theme only names the material, and that explains nothing. */
+const onMaterial: ExerciseKey[] = [
+  'pawnEndgames',
+  'rookEndgames',
+  'minorPieceEndgames',
+  'queenEndgames',
+];
+
+test.each(exercises.filter(({ key }) => !onMaterial.includes(key)))(
+  '$key names a theme of its own after a puzzle, if it has any',
+  (exercise) => {
+    const { key, area } = exercise;
+    const { practised } = exerciseRound(exercise, 'a round');
+    const isOwn = (theme: string) => wanted[key]({ area, themes: [theme] });
+    const nameable = puzzles
+      .filter(wanted[key])
+      .filter(({ themes }) => themes.some((theme) => theme in names && isOwn(theme)));
+    expect(nameable.length > 0).toBe(!nameless.includes(key));
+    const wrong = nameable.filter(({ themes }) => {
+      const theme = mainTheme(themes, practised)!;
+      return !themes.includes(theme) || !isOwn(theme);
+    });
+    expect(ids(wrong)).toEqual([]);
+  },
+);
+
+test.each(exercises.filter(({ key }) => onMaterial.includes(key)))(
+  '$key names the theme that says most after a puzzle, and not the material',
+  (exercise) => {
+    const { practised } = exerciseRound(exercise, 'a round');
+    const wrong = puzzles
+      .filter(wanted[exercise.key])
+      .filter(({ themes }) => mainTheme(themes, practised) !== mainTheme(themes));
+    expect(ids(wrong)).toEqual([]);
+  },
+);
 
 const ids = (puzzles: readonly Puzzle[]) => puzzles.map(({ id }) => id);

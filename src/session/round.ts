@@ -12,8 +12,8 @@ export interface Round {
   /** How many puzzles it has. */
   length: number;
   /**
-   * The themes that the player practises in it, if any. After a puzzle, the app names one of these
-   * before any other.
+   * The themes that the player practises in it, as far as they explain anything. After a puzzle,
+   * the app names one of these before any other.
    */
   practised?: readonly string[];
   /**
