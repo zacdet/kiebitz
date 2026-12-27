@@ -218,8 +218,8 @@ test.each<{ reason: Parameters<typeof sentence>[0]; de: string; en: string }>([
   },
   {
     reason: { says: 'couldNotTakeBack', pieces: ['pawn'] },
-    de: 'Der gegnerische Bauer war gefesselt und konnte nicht zurückschlagen.',
-    en: 'The enemy pawn was pinned and could not take back.',
+    de: 'Fesselung: Der gegnerische Bauer durfte nicht zurückschlagen.',
+    en: 'Pin: The enemy pawn was not allowed to take back.',
   },
   {
     reason: { says: 'couldNotLeave', pieces: ['queen'] },

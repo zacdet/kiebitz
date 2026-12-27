@@ -19,6 +19,7 @@ test('the solution stops where the board shows why it works', async ({ page }) =
   await board.drag('f4', 'h5');
   await expect(status).toHaveText('Not solved');
   await expect(status).toHaveText('Solution: This wins material');
+  await expect(page.getByText('Reason not certain')).toBeVisible();
   await expect(reason).toBeHidden();
 
   await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPP1/3R1RK1');
@@ -88,10 +89,10 @@ for (const viewport of [
       await says('Nicht gelöst', 'Antwort des Gegners');
       await says('Nur eine Chance verpasst', 'So kann es weitergehen');
       await page.clock.runFor(5000);
-      await says(
-        'Lösung: Das gewinnt Material',
-        'Gabel: Dein Springer greift König und Dame des Gegners an.',
-      );
+      const solution = 'Lösung: Das gewinnt Material';
+      await says(solution, 'Gabel: Dein Springer greift König und Dame an.');
+      await page.clock.runFor(3000);
+      await says(solution, 'Gabel: Dein Springer greift König und Dame des Gegners an.');
     });
   });
 }
@@ -146,7 +147,7 @@ function allReasons(t: typeof enWhy): string[] {
     if (!text.includes('{')) return `${t.theme}: ${text}`;
     const says = key as Sentence;
     return pieces.flatMap((a) =>
-      pieces.flatMap((b) => pieces.map((c) => sentence({ says, pieces: [a, b, c] }, t))),
+      pieces.flatMap((b) => pieces.map((c) => sentence({ says, pieces: [a, b, c], moves: 5 }, t))),
     );
   });
   return [...new Set(texts)];

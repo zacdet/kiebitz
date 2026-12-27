@@ -39,10 +39,14 @@ const known = {
   },
 };
 
-/** What the engine finds after the knight of the fork went to h5, and then before it all. */
+/**
+ * What the engine finds after the knight of the fork went to h5, then before it all, and once more
+ * after the knight went there.
+ */
 export const afterKnight = [
   'score cp 518 nodes 1 pv g3g4 b5c4 b3c4 f6f7 h3h4 e8f8 g1h1 g7h7',
   'score cp 439 nodes 1 pv f1e1 d6d5',
+  'score cp 523 nodes 1 pv g3g4 b5c4 b3c4 e8f8',
 ];
 
 /**

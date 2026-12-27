@@ -30,7 +30,7 @@ export default {
   wouldGetThrough: 'Your pawn would have become a queen.',
   wouldClearTheWay: 'Discovered attack: Your {1} opens your {2}’s way to the {3}.',
   wouldHaveToMove: 'Skewer: The {1} has to move, and the {2} behind it falls.',
-  couldNotTakeBack: 'The enemy {1} was pinned and could not take back.',
+  couldNotTakeBack: 'Pin: The enemy {1} was not allowed to take back.',
   couldNotLeave: 'The enemy {1} was pinned and could not get away.',
   wouldAttackBoth: 'Fork: Your {1} attacks the {2} and the {3}.',
 

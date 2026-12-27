@@ -31,7 +31,7 @@ export default {
   wouldGetThrough: 'Dein Bauer wäre zur Dame geworden.',
   wouldClearTheWay: 'Abzug: Dein{1:|e} {1} gibt dein{2:em|er} {2} den Weg z{3:um|ur} {3} frei.',
   wouldHaveToMove: 'Spieß: D{1:er|ie} {1} muss weichen, dahinter fällt d{2:er|ie} {2}.',
-  couldNotTakeBack: 'D{1:er|ie} gegnerische {1} war gefesselt und konnte nicht zurückschlagen.',
+  couldNotTakeBack: 'Fesselung: D{1:er|ie} gegnerische {1} durfte nicht zurückschlagen.',
   couldNotLeave: 'D{1:er|ie} gegnerische {1} war gefesselt und konnte nicht weg.',
   wouldAttackBoth: 'Gabel: Dein{1:|e} {1} greift {2} und {3} an.',
 
