@@ -14,6 +14,8 @@ export async function nothingOutside(page: Page): Promise<void> {
  * header, which is the same on every page, does not fit into 360 pixels yet and is left out.
  */
 export async function largeLettersFit(page: Page): Promise<void> {
+  // High enough for any page, because in some browsers a scroll bar takes from the width
+  await page.setViewportSize({ width: 360, height: 2000 });
   // As if they were set in the browser
   await page.addStyleTag({ content: ':root { font-size: 200% }' });
   const main = page.getByRole('main');

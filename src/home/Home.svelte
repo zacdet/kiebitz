@@ -24,7 +24,8 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem 1rem;
+    /* A low window has no room for a second row. Where letters are wide, the links move closer. */
+    gap: 0.5rem 0.375rem;
     min-height: 3rem;
     margin-top: 0.5rem;
   }

@@ -177,8 +177,6 @@ for (const viewport of [
 }
 
 test('with large letters, the average still runs through all the boxes', async ({ page }) => {
-  // High enough for all of them
-  await page.setViewportSize({ width: 360, height: 1500 });
   await openWith(page, playerAfter(12));
   await expect(bars(page)).toHaveCount(5);
   await largeLettersFit(page);
