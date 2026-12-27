@@ -135,8 +135,12 @@ test('the engine starts with the first wrong move, and stops when the player goe
   expect(page.workers()).toHaveLength(1);
 });
 
-// The engine takes a while to start, so each of these tests plays several of them.
-const groups = [0, 1, 2, 3].map((group) => cases.filter((_, i) => i % 4 === group));
+// The engine takes a while to start, so each of these tests plays several of them. But they stay so
+// short that slow computers keep up.
+const GROUPS = 8;
+const groups = Array.from({ length: GROUPS }, (_, group) =>
+  cases.filter((_, i) => i % GROUPS === group),
+);
 
 for (const group of groups) {
   test(`the real engine finds the reply to ${group.map(({ puzzle }) => puzzle.id).join(', ')}`, async ({

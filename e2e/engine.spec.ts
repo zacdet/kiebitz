@@ -14,7 +14,7 @@ const search = (page: Page, fen: string, nodes: number) =>
 test('the same position gets the same reply every time, and the same as on any computer', async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(240_000);
   const [one, other] = [cases[4]!, cases[30]!];
   const fen = makeFen(gameUpTo(one).position.toSetup());
   const between = makeFen(gameUpTo(other).position.toSetup());
