@@ -6,6 +6,7 @@ import { parseUci } from 'chessops/util';
 import type { Pack } from '../src/exercise/puzzle';
 import { openBoard } from './support/board';
 import { contrast } from './support/colours';
+import { engineFiles } from './support/engine';
 import { packs } from './support/packs';
 import { blockStorage } from './support/progress';
 import { openPuzzle } from './support/puzzle';
@@ -173,12 +174,12 @@ test('a double click on that button marks nothing in the next puzzle', async ({ 
   expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
 });
 
-test('the start page can be used before any puzzle is there, and does not ask for one', async ({
+test('the start page can be used before any puzzle or the engine is there, and asks for neither', async ({
   page,
 }) => {
   let requests = 0;
   // None of them ever arrives.
-  await page.route(packs, () => void requests++);
+  for (const files of [packs, engineFiles]) await page.route(files, () => void requests++);
   const board = await openBoard(page);
   await board.play('e2e4');
   await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');

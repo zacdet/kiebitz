@@ -60,12 +60,16 @@ _Avoid_: Error, blunder
 The best move against a wrong move.
 _Avoid_: Refutation, punishment
 
+**Continuation** (so kann es weitergehen):
+The moves the board plays after the reply. They are likely, but only the reply itself is certain.
+_Avoid_: Variation, refutation
+
 **Cost** (was er kostet):
 What a wrong move leads to after the reply: mate, lost material, a worse position or only a missed chance. Never an amount.
 _Avoid_: Loss, penalty
 
 **Missed chance** (verpasste Chance):
-The cost of a wrong move that leaves the player about as well off as before the opponent's last move.
+The cost of a wrong move that leaves the player about as well off as at the start of the puzzle.
 _Avoid_: Inaccuracy
 
 **Gain** (was sie bringt):

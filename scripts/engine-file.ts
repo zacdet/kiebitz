@@ -9,10 +9,11 @@ const { version } = JSON.parse(readFileSync(resolve('stockfish/package.json'), '
 
 /** The licence of the engine demands to say so if it was changed, and when. */
 const notice = `/*
- * Changed for Freibauer on 2026-12-27: the line below this comment was added.
+ * Changed for Freibauer on 2026-12-27: the two lines below this comment were added.
  *
  * Browsers slow down the timers of windows that nobody looks at. The engine waits for one every
- * few milliseconds, so there it would almost stand still. With this line, it goes on without them.
+ * few milliseconds, so there it would almost stand still. With the first line, it goes on without
+ * them. With the second line, whoever has started it learns if the rest of it cannot be loaded.
  *
  * Everything after it is the file ${basename(file)} as it is in version ${version} of the npm
  * package "stockfish".
@@ -20,6 +21,7 @@ const notice = `/*
 `;
 
 const change = `{ const c = new MessageChannel(), q = []; c.port1.onmessage = () => { const f = q.shift(); f && f(); }; const z = self.setTimeout; self.setTimeout = (f, t, ...a) => t ? z.call(self, f, t, ...a) : (q.push(() => f(...a)), c.port2.postMessage(0), 0); }
+self.onunhandledrejection = ({ reason }) => { throw reason; };
 `;
 
 /**

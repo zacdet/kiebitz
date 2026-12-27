@@ -4,8 +4,10 @@ import { join } from 'node:path';
 import { expect, type BrowserType, type Page } from '@playwright/test';
 import en from '../src/i18n/en/practice';
 import { exercises } from '../src/practice/exercises';
+import { cases, puzzlesOf, showsWhatFollows } from './support/cases';
+import { engineFiles } from './support/engine';
 import { solveOwnPuzzle } from './support/own-puzzles';
-import { packs } from './support/packs';
+import { packs, replacePacks } from './support/packs';
 import { fillStorage } from './support/progress';
 import { test, type Website } from './support/website';
 
@@ -130,6 +132,31 @@ test('without the internet, every exercise and every other way to get puzzles st
     await expect(status).toHaveText(begun);
   }
 });
+
+for (const internet of ['with', 'without']) {
+  test(`from the second visit on, the engine comes from what was saved, ${internet} the internet`, async ({
+    page,
+    website,
+  }) => {
+    test.setTimeout(90_000);
+    website.cacheControl = 'no-store';
+    const costly = cases.find(({ cost }) => cost === 'material')!;
+    const missed = cases.find(({ cost }) => cost === 'missed')!;
+    await replacePacks(page, puzzlesOf([costly, missed]));
+    await page.goto('./');
+    await expect(ready(page)).toBeVisible();
+    if (internet === 'without') await website.stop();
+    website.asked.clear();
+    await page.clock.install();
+    await page.reload();
+    await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+    await showsWhatFollows(page, costly);
+    await page.clock.resume();
+    await page.getByRole('button', { name: 'Next puzzle' }).click();
+    await showsWhatFollows(page, missed);
+    expect([...website.asked].filter((path) => engineFiles.test(`/${path}`))).toEqual([]);
+  });
+}
 
 test('whoever starts at once gets a puzzle, however long it takes to save the app', async ({
   page,

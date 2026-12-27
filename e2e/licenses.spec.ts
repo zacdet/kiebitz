@@ -58,5 +58,7 @@ test('the engine says when and how it was changed, as its licence demands', asyn
   const added = text.slice(0, -original.length);
   expect(added).toMatch(/^\/\*\n \* Changed for Freibauer on \d{4}-\d\d-\d\d\b/);
   // Without this, it would almost stand still in windows that nobody looks at.
-  expect(added).toMatch(/\*\/\n\{ const c = new MessageChannel\(\).* self\.setTimeout = .*\}\n$/);
+  expect(added).toMatch(
+    /\*\/\n\{ const c = new MessageChannel\(\).* self\.setTimeout = .*\}\nself\.onunhandledrejection = .*\n$/,
+  );
 });

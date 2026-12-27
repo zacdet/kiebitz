@@ -2,6 +2,7 @@ import { makeBoardFen } from 'chessops/fen';
 import type { NormalMove, SquareName } from 'chessops/types';
 import { parseSquare, parseUci } from 'chessops/util';
 import { expect, test } from 'vitest';
+import type { Cost, Reply } from '../why/reply';
 import { Attempt } from './attempt';
 
 const move = (uci: string) => parseUci(uci) as NormalMove;
@@ -74,7 +75,7 @@ test('a puzzle can also begin with the player’s move', () => {
   expect(start.canMove).toBe(true);
   expect(start.proceed(), 'the player begins').toBe(start);
 
-  const failed = start.play(move('a1a7'));
+  const failed = start.play(move('a1a7')).answer();
   expect(failed.solved).toBe(false);
   for (const over of [failed, start.play(move('a1a8'))]) {
     expect(watch(over).map(shown)).toEqual([
@@ -174,6 +175,7 @@ const arrow = (from: SquareName, to: SquareName) => ({
   from: square(from),
   to: square(to),
 });
+const theirArrow = (from: SquareName, to: SquareName) => ({ ...arrow(from, to), theirs: true });
 const circle = (name: SquareName) => ({ kind: 'circle', square: square(name) });
 
 test('after a solved puzzle the board plays the whole solution, with an arrow for every move', () => {
@@ -181,7 +183,7 @@ test('after a solved puzzle the board plays the whole solution, with an arrow fo
   const steps = watch(solved);
   expect(steps.map(shown)).toEqual([
     { board: afterOpponent, marks: [arrow('f8', 'd8')] },
-    { board: '3r2k1/1p3ppp/pq1Q1b2/8/8/1P3N2/P4PPP/3R2K1', marks: [arrow('d6', 'd8')] },
+    { board: '3r2k1/1p3ppp/pq1Q1b2/8/8/1P3N2/P4PPP/3R2K1', marks: [theirArrow('d6', 'd8')] },
     { board: '3Q2k1/1p3ppp/pq3b2/8/8/1P3N2/P4PPP/3R2K1', marks: [arrow('f6', 'd8')] },
     { board: '3b2k1/1p3ppp/pq6/8/8/1P3N2/P4PPP/3R2K1', marks: [] },
   ]);
@@ -189,7 +191,7 @@ test('after a solved puzzle the board plays the whole solution, with an arrow fo
 });
 
 test('after a wrong move the solution goes on from the position before it', () => {
-  const failed = ready(winsRook).play(move('f8d8')).proceed().play(move('b6d8'));
+  const failed = ready(winsRook).play(move('f8d8')).proceed().play(move('b6d8')).answer();
   expect(failed.solved).toBe(false);
   const steps = watch(failed);
   expect(steps.map(shown)).toEqual([
@@ -246,7 +248,7 @@ test('what it brings is said from the start of the solution, the motif from wher
 });
 
 test('after a wrong move the solution begins no later than where one can see why it works', () => {
-  const failed = ready(fork).play(move('f4e2')).proceed().play(move('e2d4'));
+  const failed = ready(fork).play(move('f4e2')).proceed().play(move('e2d4')).answer();
   expect(watch(failed).map(({ marks }) => marks)).toEqual([forked, [arrow('e2', 'g3')], []]);
 });
 
@@ -258,13 +260,15 @@ test('a strategy puzzle shows the better move and its theme, but no reason', () 
     area: 'strategy',
     themes: ['kingSafety'],
   });
-  const steps = watch(start.play(move('f4h5')));
+  const failed = start.play(move('f4h5'));
+  expect(failed.question, 'whether a quiet move loses anything, nobody can say').toBeUndefined();
+  const steps = watch(failed);
   expect(steps.map(({ marks }) => marks)).toEqual([[arrow('f4', 'e2')], []]);
   expect(steps.map(({ why }) => why)).toEqual([{ theme: 'kingSafety' }, { theme: 'kingSafety' }]);
 });
 
 test('the arrow for castling ends where the king ends up', () => {
-  const [start] = watch(ready(castles).play(move('a2a3')));
+  const [start] = watch(ready(castles).play(move('a2a3')).answer());
   expect(start!.marks).toEqual([arrow('e1', 'c1')]);
 });
 
@@ -290,16 +294,16 @@ test('the opponent answers in the latest position, wherever the player is lookin
 });
 
 test('the solution stops where the player starts to browse', () => {
-  const [start] = watch(ready(winsRook).play(move('f6d8')));
+  const [start] = watch(ready(winsRook).play(move('f6d8')).answer());
   const forward = start!.browse(start!.line.forward());
   expect(shown(forward)).toEqual({
     board: '3r2k1/1p3ppp/pq1Q1b2/8/8/1P3N2/P4PPP/3R2K1',
-    marks: [arrow('d6', 'd8')],
+    marks: [theirArrow('d6', 'd8')],
   });
   expect(watch(forward)).toEqual([]);
 
   const first = forward.browse(forward.line.first());
-  expect(shown(first)).toEqual({ board: before, marks: [arrow('d3', 'd6')] });
+  expect(shown(first)).toEqual({ board: before, marks: [theirArrow('d3', 'd6')] });
   expect(shown(first.browse(first.line.last())).marks).toEqual([]);
 });
 
@@ -314,7 +318,7 @@ test('from the last move the player goes back into the solution', () => {
   expect(watch(back)).toEqual([]);
   expect(shown(failed.browse(failed.line.first()))).toEqual({
     board: before,
-    marks: [arrow('d3', 'd6')],
+    marks: [theirArrow('d3', 'd6')],
   });
 
   const solved = ready(winsRook).play(move('f8d8')).proceed().play(move('f6d8'));
@@ -322,14 +326,14 @@ test('from the last move the player goes back into the solution', () => {
 });
 
 test('nothing changes where there is nothing to browse', () => {
-  const failed = ready(winsRook).play(move('f6d8'));
+  const failed = ready(winsRook).play(move('f6d8')).answer();
   for (const attempt of [Attempt.at(winsRook), ready(winsRook), failed, ...watch(failed)]) {
     expect(attempt.browse(attempt.line)).toBe(attempt);
   }
 });
 
 test('the solution waits for the player, but the opponent does not', () => {
-  const failed = ready(winsRook).play(move('f6d8'));
+  const failed = ready(winsRook).play(move('f6d8')).answer();
   for (const attempt of [failed, failed.proceed()]) {
     const waiting = attempt.stop();
     expect(shown(waiting)).toEqual(shown(attempt));
@@ -337,4 +341,206 @@ test('the solution waits for the player, but the opponent does not', () => {
   }
   const played = ready(winsRook).play(move('f8d8'));
   expect(board(played.stop().proceed())).toBe('3Q2k1/1p3ppp/pq3b2/8/8/1P3N2/P4PPP/3R2K1');
+});
+
+/** What the engine says about the wrong move: these moves follow. */
+function replies(failed: Attempt, moves: string, cost?: Cost): Reply {
+  const wrong = failed.question!;
+  let line = moves.split(' ').reduce((line, uci) => line.play(move(uci)), wrong);
+  while (line.ply > wrong.ply) line = line.back();
+  return { line, cost };
+}
+
+const afterWrongMove = '3b1rk1/1p3ppp/pq1Q4/8/8/1P3N2/P4PPP/3R2K1';
+const afterReply = '3b1rk1/1p3ppp/pQ6/8/8/1P3N2/P4PPP/3R2K1';
+const afterThat = '5rk1/1p3ppp/pb6/8/8/1P3N2/P4PPP/3R2K1';
+
+test('after a wrong move the board shows the reply, goes back and then plays the solution', () => {
+  const failed = ready(winsRook).play(move('f6d8'));
+  const answered = failed.answer(replies(failed, 'd6b6 d8b6', 'worse'));
+  expect(shown(answered), 'the wrong move stays for a moment').toEqual(shown(failed));
+
+  const steps = watch(answered);
+  expect(steps.map((step) => ({ phase: step.phase, ...shown(step) })).slice(0, 5)).toEqual([
+    { phase: 'reply', board: afterWrongMove, marks: [theirArrow('d6', 'b6')] },
+    { phase: 'reply', board: afterReply, marks: [arrow('d8', 'b6')] },
+    { phase: 'reply', board: afterThat, marks: [] },
+    { phase: 'back', board: afterOpponent, marks: [] },
+    { phase: 'solution', board: afterOpponent, marks: [arrow('f8', 'd8')] },
+  ]);
+  expect(steps.every(({ solved, canMove }) => solved === false && !canMove)).toBe(true);
+});
+
+test('a reply that takes longer is shown as soon as it is there', () => {
+  const failed = ready(winsRook).play(move('f6d8'));
+  const waiting = failed.proceed();
+  expect(waiting.phase).toBe('waiting');
+  expect(shown(waiting), 'one only sees the wrong move').toEqual(shown(failed));
+
+  const answered = waiting.answer(replies(failed, 'd6b6', 'worse'));
+  expect(shown(answered)).toEqual({ board: afterWrongMove, marks: [theirArrow('d6', 'b6')] });
+  expect(watch(answered)[0]!.line.lastMove).toEqual(move('d6b6'));
+});
+
+test('without a reply, the solution follows the wrong move', () => {
+  const failed = ready(winsRook).play(move('f6d8'));
+  const solution = { board: afterOpponent, marks: [arrow('f8', 'd8')] };
+  expect(shown(failed.answer().proceed()), 'there is none').toEqual(solution);
+  expect(shown(failed.proceed().answer()), 'it turns out later that there is none').toEqual(
+    solution,
+  );
+  const tooSlow = failed.proceed().proceed();
+  expect(shown(tooSlow), 'it takes too long').toEqual(solution);
+  expect(tooSlow.question, 'then the next one will not wait for it').toBe(failed.question);
+  const late = tooSlow.answer(replies(failed, 'd6b6'));
+  expect(watch(late).map(shown)).toEqual(watch(tooSlow).map(shown));
+  expect(late.question).toBeUndefined();
+});
+
+test('nothing can follow a stalemate, so the solution does', () => {
+  const start = Attempt.at({
+    fen: '7k/8/5K2/6Q1/8/8/8/8 w - - 0 1',
+    moves: ['g5g7'],
+    area: 'endgame',
+    themes: [],
+  });
+  const failed = start.play(move('g5g6'));
+  expect(failed.solved).toBe(false);
+  expect(failed.question).toBeUndefined();
+  expect(watch(failed).map(board)).toEqual(['7k/8/5K2/6Q1/8/8/8/8', '7k/6Q1/5K2/8/8/8/8/8']);
+});
+
+test('what the wrong move costs is said once the reply is on the board, and until the solution', () => {
+  const failed = ready(winsRook).play(move('f6d8'));
+  const answered = failed.answer(replies(failed, 'd6b6 d8b6', 'worse'));
+  expect(answered.cost).toBeUndefined();
+  expect(watch(answered).map(({ phase, cost }) => [phase, cost])).toEqual([
+    ['reply', undefined],
+    ['reply', 'worse'],
+    ['reply', 'worse'],
+    ['back', 'worse'],
+    ['solution', undefined],
+    ['solution', undefined],
+    ['solution', undefined],
+    ['solution', undefined],
+  ]);
+});
+
+test('the board shows the reply even before it is known what the wrong move costs', () => {
+  const failed = ready(winsRook).play(move('f6d8'));
+  const answered = failed.answer(replies(failed, 'd6b6 d8b6'));
+  expect(answered.question, 'that is still open').toBe(failed.question);
+  const [, replied, , back, solution] = watch(answered);
+  for (const attempt of [replied!, back!]) {
+    expect(attempt.cost).toBeUndefined();
+    const known = attempt.answer(replies(failed, 'd6b6 d8b6', 'worse'));
+    expect(known.cost).toBe('worse');
+    expect(known.line, 'what the player has drawn stays').toBe(attempt.line);
+    expect(known.question).toBeUndefined();
+
+    const unknown = attempt.answer();
+    expect(unknown.cost).toBeUndefined();
+    expect(unknown.question).toBeUndefined();
+    expect(watch(unknown).map(shown)).toEqual(watch(attempt).map(shown));
+  }
+  const late = solution!.answer(replies(failed, 'd6b6 d8b6', 'worse'));
+  expect(shown(late), 'by then nobody wants to know any more').toEqual(shown(solution!));
+  expect(late.cost).toBeUndefined();
+});
+
+test('only the first move is the reply, the others show how it can go on', () => {
+  const failed = ready(winsRook).play(move('f6d8'));
+  const longer = failed.answer(replies(failed, 'd6b6 d8b6', 'worse'));
+  // An arrow is about the move that comes next.
+  expect(watch(longer).map(({ shows }) => shows)).toEqual([
+    'reply',
+    'continuation',
+    'continuation',
+    ...Array(5).fill(undefined),
+  ]);
+  const shorter = failed.answer(replies(failed, 'd6b6', 'worse'));
+  expect(watch(shorter).map(({ shows }) => shows)).toEqual([
+    'reply',
+    'reply',
+    ...Array(5).fill(undefined),
+  ]);
+});
+
+test('there is more time where there is something to read, and as much as it needs to appear', () => {
+  const failed = ready(winsRook).play(move('f6d8'));
+  const pauses = (attempt: Attempt) => watch(attempt).map(({ pause }) => pause);
+  expect(failed.pause).toBe('over');
+  const known = failed.answer(replies(failed, 'd6b6 d8b6', 'worse'));
+  expect(pauses(known).slice(0, 5)).toEqual(['reply', 'reading', 'reply', 'back', 'solution']);
+  const open = failed.answer(replies(failed, 'd6b6 d8b6'));
+  expect(pauses(open).slice(0, 5)).toEqual(['reply', 'waiting', 'reply', 'back', 'solution']);
+  expect(pauses(open.answer()).slice(0, 3)).toEqual(['reply', 'reply', 'reply']);
+
+  const forks = watch(ready(fork).play(move('f4h5')).answer());
+  expect(forks.map(({ pause }) => pause)).toEqual(['solution', 'reading', 'solution', 'solution']);
+});
+
+test('the player can go through the reply by hand, and nothing goes on by itself then', () => {
+  const failed = ready(winsRook).play(move('f6d8'));
+  const answered = failed.answer(replies(failed, 'd6b6 d8b6', 'worse'));
+  const replied = answered.browse(answered.line.forward());
+  expect(shown(replied)).toEqual({ board: afterReply, marks: [arrow('d8', 'b6')] });
+  expect(replied.cost).toBe('worse');
+  expect(watch(replied)).toEqual([]);
+  expect(shown(answered.browse(answered.line.last()))).toEqual({ board: afterThat, marks: [] });
+
+  const wrong = replied.browse(replied.line.back());
+  expect(shown(wrong)).toEqual({ board: afterWrongMove, marks: [theirArrow('d6', 'b6')] });
+  expect(wrong.cost, 'the board does not show the reply any more').toBeUndefined();
+  const solution = wrong.browse(wrong.line.back());
+  expect(shown(solution)).toEqual({ board: afterOpponent, marks: [arrow('f8', 'd8')] });
+  expect(shown(solution.browse(solution.line.forward())).marks).toEqual([theirArrow('d6', 'd8')]);
+  const first = { board: before, marks: [theirArrow('d3', 'd6')] };
+  expect(shown(replied.browse(replied.line.first()))).toEqual(first);
+});
+
+test('from the position before the wrong move the player goes on into the solution', () => {
+  const failed = ready(winsRook).play(move('f6d8'));
+  const back = watch(failed.answer(replies(failed, 'd6b6', 'worse'))).find(
+    ({ phase }) => phase === 'back',
+  )!;
+  const solution = back.browse(back.line.forward());
+  expect(solution.phase).toBe('solution');
+  expect(board(solution)).toBe('3r2k1/1p3ppp/pq1Q1b2/8/8/1P3N2/P4PPP/3R2K1');
+  expect(watch(solution)).toEqual([]);
+});
+
+test('while the player has a closer look at the wrong move, the reply waits as well', () => {
+  const failed = ready(winsRook).play(move('f6d8'));
+  for (const attempt of [failed, failed.proceed()]) {
+    const stopped = attempt.stop();
+    const answered = stopped.answer(replies(failed, 'd6b6', 'worse'));
+    expect(shown(answered)).toEqual(shown(failed));
+    expect(answered.line.position, 'what the player has drawn stays').toBe(failed.line.position);
+    expect(watch(answered)).toEqual([]);
+    expect(shown(answered.browse(answered.line.forward())).board).toBe(afterReply);
+    expect(watch(stopped.answer())).toEqual([]);
+  }
+});
+
+test('it knows what the wrong move was, and where in the solution it came', () => {
+  expect(ready(winsRook).wrongMove).toBeUndefined();
+  expect(ready(winsRook).play(move('f8d8')).wrongMove).toBeUndefined();
+  const failed = ready(winsRook).play(move('f8d8')).proceed().play(move('b6d8'));
+  expect(failed.wrongMove).toEqual({ ply: 3, move: 'b6d8' });
+  const solved = ready(winsRook).play(move('f8d8')).proceed().play(move('f6d8'));
+  expect(solved.wrongMove).toBeUndefined();
+});
+
+test('it writes the wrong move as everybody else does', () => {
+  // Castling is no solution here, and neither is a rook where a queen is needed.
+  const other = { ...castles, moves: ['c8a6', 'a1b1'] };
+  expect(ready(other).play(move('e1a1')).wrongMove).toEqual({ ply: 1, move: 'e1c1' });
+  const promotes = Attempt.at({
+    fen: '8/P6k/8/8/8/8/7P/7K w - - 0 1',
+    moves: ['a7a8q'],
+    area: 'endgame',
+    themes: [],
+  });
+  expect(promotes.play(move('a7a8r')).wrongMove).toEqual({ ply: 0, move: 'a7a8r' });
 });

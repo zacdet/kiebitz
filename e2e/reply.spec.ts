@@ -1,0 +1,149 @@
+import { expect, test, type Page } from '@playwright/test';
+import { cases, puzzlesOf, showsWhatFollows } from './support/cases';
+import { engineFiles, replaceEngine } from './support/engine';
+import { servePacks } from './support/packs';
+import { afterKnight, openPuzzle } from './support/puzzle';
+
+/** The fork, and what happens if the knight goes to the edge instead. */
+const beforeKnight = '4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1';
+const knightOnEdge = '4r3/2p3k1/p1Nppqpp/1p5n/2P1p3/PP4QP/5PP1/3R1RK1';
+const replied = '4r3/2p3k1/p1Nppqpp/1p5n/2P1p1Q1/PP5P/5PP1/3R1RK1';
+const goesOn = '4r3/2p3k1/p1Nppqpp/7n/2p1p1Q1/PP5P/5PP1/3R1RK1';
+
+test('after a wrong move the board shows the reply and what the move costs, then the solution', async ({
+  page,
+}) => {
+  const board = await openPuzzle(page, 'fork');
+  await replaceEngine(page, ...afterKnight);
+  const status = page.getByRole('status');
+  await board.shows(beforeKnight);
+  await board.drag('f4', 'h5');
+  expect(await board.drawings()).toEqual(['h5✗']);
+  await expect(status).toHaveText('Not solved');
+
+  // First comes the arrow. Nothing is said about the reply before it is on the board.
+  await expect(page.getByText('The opponent’s reply')).toBeVisible();
+  await board.shows(knightOnEdge);
+  expect(await board.drawings()).toEqual(['g3g4']);
+  expect(await colourOfArrow(page), 'the opponent moves').toBe('red');
+  await expect(status).toHaveText('Not solved');
+
+  await board.shows(replied);
+  await expect(status).toHaveText('Just a missed chance');
+  await expect(page.getByText('How it can go on')).toBeVisible();
+  expect(await board.drawings()).toEqual(['b5c4']);
+  expect(await colourOfArrow(page), 'the player moves').toBe('blue');
+  await page.clock.runFor(3000);
+  await board.shows(goesOn);
+
+  // Then the board goes back, and the solution comes as it always has.
+  await page.clock.runFor(2400);
+  await board.shows(beforeKnight);
+  expect(await board.drawings()).toEqual([]);
+  await expect(status).toHaveText('Just a missed chance');
+  await expect(status).toHaveText('Solution: This wins material');
+  expect(await board.drawings()).toEqual(['f4e2']);
+});
+
+/** Arrows are blue for what the player does, and red for the opponent. */
+const colourOfArrow = (page: Page) =>
+  page.locator('.cg-shapes line').evaluate((arrow) => {
+    const [red, , blue] = getComputedStyle(arrow).stroke.match(/\d+/g)!.map(Number);
+    return red! > blue! ? 'red' : 'blue';
+  });
+
+test('if the engine takes too long, the solution comes without a reply', async ({ page }) => {
+  const board = await openPuzzle(page, 'fork', 'endgame');
+  const told = await replaceEngine(page);
+  const status = page.getByRole('status');
+  await board.shows(beforeKnight);
+  await board.drag('f4', 'h5');
+  await expect.poll(told).toContain('go nodes 1000000');
+  // It is not there yet, but still may come.
+  await stopAfterWrongMove(page);
+  await page.clock.runFor(3000);
+  await expect(status).toHaveText('Not solved');
+  await page.clock.runFor(2000);
+  await expect(status).toHaveText('Solution: This wins material');
+
+  // Whoever has waited in vain does not have to wait again.
+  await page.clock.resume();
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  board.bottom = 'white';
+  await board.shows('7k/1R6/5N2/p7/1p2P3/2p2K2/3q4/8');
+  await board.drag('b7', 'b8');
+  await stopAfterWrongMove(page);
+  await page.clock.runFor(100);
+  await expect(status).toHaveText('Solution: Mate');
+});
+
+/** Lets the wrong move stay for as long as it always does, and then the clock stands still. */
+const stopAfterWrongMove = async (page: Page) =>
+  page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+
+for (const [part, files] of [
+  ['the engine', engineFiles],
+  ['the larger part of the engine', /\/stockfish-[^/]*\.wasm$/],
+] as const) {
+  test(`if ${part} cannot be loaded, the solution comes without a gap`, async ({ page }) => {
+    const board = await openPuzzle(page, 'fork');
+    await page.unroute(engineFiles);
+    await page.route(files, (route) => route.abort());
+    await board.shows(beforeKnight);
+    await board.drag('f4', 'h5');
+    // Whatever comes from then on has not waited any longer for the engine.
+    await stopAfterWrongMove(page);
+    await expect(page.getByRole('status')).toHaveText('Solution: This wins material');
+  });
+}
+
+test('the engine starts with the first wrong move, and stops when the player goes on', async ({
+  page,
+}) => {
+  const board = await openPuzzle(page, 'fork', 'endgame', 'twoMates');
+  const told = await replaceEngine(page);
+  let requests = 0;
+  page.on('request', (request) => engineFiles.test(request.url()) && requests++);
+  const next = page.getByRole('button', { name: 'Next puzzle' });
+  await board.shows(beforeKnight);
+  await board.drag('f4', 'e2');
+  await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPPK/3R1R2');
+  expect(page.workers()).toEqual([]);
+  expect(requests).toBe(0);
+
+  await board.drag('e2', 'd4');
+  await expect.poll(told).toContain('go nodes 1000000');
+  expect(page.workers()).toHaveLength(1);
+  expect(await told()).not.toContain('stop');
+  await next.click();
+  await expect.poll(told).toContain('stop');
+
+  // It stays, so that it does not have to start again for the next one.
+  board.bottom = 'white';
+  await board.shows('7k/1R6/5N2/p7/1p2P3/2p2K2/3q4/8');
+  await board.drag('b7', 'b8');
+  const searches = async () => (await told()).filter((command) => command.startsWith('go'));
+  await expect.poll(searches).toHaveLength(2);
+  expect(page.workers()).toHaveLength(1);
+});
+
+// The engine takes a while to start, so each of these tests plays several of them.
+const groups = [0, 1, 2, 3].map((group) => cases.filter((_, i) => i % 4 === group));
+
+for (const group of groups) {
+  test(`the real engine finds the reply to ${group.map(({ puzzle }) => puzzle.id).join(', ')}`, async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await servePacks(page, () => puzzlesOf(group));
+    await page.clock.install();
+    await page.goto('./#puzzle');
+    for (const example of group) {
+      await test.step(example.puzzle.id, async () => {
+        await showsWhatFollows(page, example);
+        await page.clock.resume();
+        await page.getByRole('button', { name: 'Next puzzle' }).click();
+      });
+    }
+  });
+}

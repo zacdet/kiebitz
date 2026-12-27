@@ -4,6 +4,7 @@ import { makeBoardFen, parseFen } from 'chessops/fen';
 import { parseUci } from 'chessops/util';
 import { areaByThemes } from '../../src/exercise/puzzle';
 import { ScreenBoard } from './board';
+import { blockEngine } from './engine';
 import { servePacks, type TestPuzzle } from './packs';
 
 /**
@@ -54,14 +55,15 @@ const positions = new Map(
 );
 
 /**
- * The app gets to load the puzzles from above, or only the first of them, and a clock of its own.
- * Whoever changes the count decides what it loads from then on.
+ * The app gets to load the puzzles from above, or only the first of them, and a clock of its own,
+ * but no engine. Whoever changes the count decides what it loads from then on.
  */
 export async function servePuzzles(page: Page, count = { measured: 16, strategy: 4 }) {
   await servePacks(page, () => [
     ...measured.slice(0, count.measured),
     ...strategy.slice(0, count.strategy),
   ]);
+  await blockEngine(page);
   await page.clock.install();
 }
 

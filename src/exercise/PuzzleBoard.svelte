@@ -4,10 +4,14 @@
   import { on } from 'svelte/events';
   import Board from '../board/Board.svelte';
   import Controls from '../board/Controls.svelte';
+  import { engine } from '../engine';
   import de from '../i18n/de/exercise';
+  import deReply from '../i18n/de/reply';
   import en from '../i18n/en/exercise';
+  import enReply from '../i18n/en/reply';
   import { texts } from '../i18n/language.svelte';
   import type { AttemptMade } from '../progress/result';
+  import { askAbout, isWorthTheWait, PATIENCE } from '../why/ask';
   import Why from '../why/Why.svelte';
   import { Attempt } from './attempt';
   import type { Puzzle } from './puzzle';
@@ -30,15 +34,19 @@
   let { puzzle, about, practised, notKept, last = false, onresult, onnext }: Props = $props();
 
   /** How long the board waits before it goes on by itself, in milliseconds. */
-  const pauses: Partial<Record<Attempt['phase'], number>> = {
+  const pauses: Partial<Record<Attempt['pause'], number>> = {
     opponent: 600,
     over: 1000,
+    // On top of the second before
+    waiting: PATIENCE - 1000,
+    reply: 1200,
+    back: 1000,
     solution: 1200,
+    reading: 3000,
   };
-  /** The same where it shows why the solution works: there is more to look at, and to read. */
-  const pauseForMotif = 3000;
 
   const t = $derived(texts({ de, en }));
+  const replyTexts = $derived(texts({ de: deReply, en: enReply }));
 
   let attempt = $state.raw(untrack(() => Attempt.at(puzzle, practised)));
   let orientation = $state(untrack(() => attempt.player));
@@ -50,17 +58,31 @@
     if (attempt.solved === undefined) {
       return attempt.player === 'white' ? t.findForWhite : t.findForBlack;
     }
+    if (attempt.cost) return replyTexts[attempt.cost];
     if (gain) return attempt.solved ? t[gain] : `${t.solution}: ${t[gain]}`;
     return attempt.solved ? t.solved : t.failed;
   });
 
   // Only another pause starts it again, so the opponent does not wait for a player who browses.
-  const pause = $derived(attempt.motif ? pauseForMotif : pauses[attempt.phase]);
+  const pause = $derived(
+    attempt.phase === 'waiting' && !isWorthTheWait() ? 0 : pauses[attempt.pause],
+  );
 
   $effect(() => {
     if (pause === undefined) return;
     const timer = setInterval(() => (attempt = attempt.proceed()), pause);
     return () => clearInterval(timer);
+  });
+
+  const question = $derived(attempt.question);
+
+  $effect(() => {
+    if (!question) return;
+    const nobodyWaits = new AbortController();
+    void askAbout(question, engine, nobodyWaits.signal, (reply) => {
+      attempt = attempt.answer(reply);
+    });
+    return () => nobodyWaits.abort();
   });
 
   /** When it became the player's turn for the first time. */
@@ -75,10 +97,12 @@
     attempt = attempt.play(move);
     if (solved === undefined && attempt.solved !== undefined) {
       const { id, rating, deviation, area } = puzzle;
+      const { wrongMove } = attempt;
       onresult({
         puzzle: { id, rating, deviation, area },
         solved: attempt.solved,
         duration: Math.round(performance.now() - begin!),
+        ...(wrongMove && { wrongMove }),
       });
     }
   }
@@ -118,7 +142,9 @@
   {/if}
 </div>
 <div class="bottom">
-  <div class="why"><Why why={attempt.why} before={about} /></div>
+  <div class="why">
+    <Why why={attempt.why} before={attempt.shows ? replyTexts[attempt.shows] : about} />
+  </div>
   <Controls
     bind:line={() => attempt.line, (line) => (attempt = attempt.browse(line))}
     bind:orientation

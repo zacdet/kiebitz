@@ -18,14 +18,36 @@ const names = readdirSync('content/puzzles')
  * is only decided when the app asks for it.
  */
 export async function servePacks(page: Page, puzzles: () => TestPuzzle[]): Promise<void> {
-  const source = { name: 'Test', url: 'https://example.org', license: 'CC0-1.0', sha256: '' };
-  await page.route(packs, (route) => {
-    const [, name, from = '0'] = packs.exec(route.request().url())!;
-    const area = name as Area;
-    const isHere = (puzzle: TestPuzzle) => puzzle.area === area && startOf(puzzle) === Number(from);
-    const json: Pack = { source, area, puzzles: puzzles().filter(isHere) };
-    return route.fulfill({ json });
+  await page.route(packs, (route) =>
+    route.fulfill({ json: packAt(route.request().url(), puzzles()) }),
+  );
+}
+
+/**
+ * The same if the service worker answers for all files of the app. What the page asks for does not
+ * even get out of the browser then.
+ */
+export async function replacePacks(page: Page, puzzles: TestPuzzle[]): Promise<void> {
+  await page.exposeFunction('packAt', (address: string) =>
+    packs.test(address) ? packAt(address, puzzles) : undefined,
+  );
+  await page.addInitScript(() => {
+    const { packAt } = window as unknown as { packAt: (address: string) => Promise<unknown> };
+    const get = window.fetch;
+    window.fetch = async (...request) => {
+      const pack = await packAt(String(request[0]));
+      return pack ? Response.json(pack) : get(...request);
+    };
   });
+}
+
+/** What the app gets from the address of a pack. */
+function packAt(address: string, puzzles: TestPuzzle[]): Pack {
+  const [, name, from = '0'] = packs.exec(address)!;
+  const area = name as Area;
+  const isHere = (puzzle: TestPuzzle) => puzzle.area === area && startOf(puzzle) === Number(from);
+  const source = { name: 'Test', url: 'https://example.org', license: 'CC0-1.0', sha256: '' };
+  return { source, area, puzzles: puzzles.filter(isHere) };
 }
 
 /** Where the ratings of the pack begin in which a puzzle belongs. */
