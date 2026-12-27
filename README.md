@@ -39,7 +39,7 @@ What you solve stays in your browser, in a database called `freibauer`. The page
 
 ## Website
 
-The website works without the internet. On the first visit the browser saves everything that belongs to the app, and as soon as all of it is there, the start page says “Ready offline”. Nobody has to keep a list for that: `scripts/service-worker.ts` takes every file the build has. A new version is loaded in the background and is there on the next visit. A page that is open stays as it is, so nobody is thrown out of a puzzle. Only where the browser saves nothing can such a page run out of puzzles, because those of its version are no longer online. “Try again” then loads the new version.
+The website works without the internet. On the first visit the browser saves everything that belongs to the app, and as soon as all of it is there, the start page says “Ready offline”. Nobody has to keep a list for that: `scripts/service-worker.ts` takes every file the build has. A new version is loaded in the background and is there on the next visit. A page that is open stays as it is, so nobody is thrown out of a puzzle. Should such a page need puzzles that are gone by then, for example because the browser saves nothing, “Try again” loads the new version.
 
 This is the work of `sw.js`, which stays with everyone who has been on the website. Browsers look for a newer one at the same address. So that address must never change, and a mistake in there is repaired by publishing a correct one. Only one kind of mistake keeps the correction out: a script that leaves requests without any answer.
 
