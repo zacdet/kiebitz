@@ -48,7 +48,7 @@ test('takes the pictures for the README', async ({ page }) => {
   await photograph('next');
 
   await page.getByRole('link', { name: 'Profile' }).click();
-  await expect(page.getByText('Endgame').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
   await photograph('profile');
 
   await servePacks(page, () => [fork]);
