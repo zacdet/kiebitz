@@ -8,11 +8,13 @@
 
   interface Props {
     line: Line;
+    /** Where the way forward leads from here, if not along the line. */
+    onward?: Line;
     /** The side at the bottom of the board. */
     orientation: Color;
   }
 
-  let { line = $bindable(), orientation = $bindable() }: Props = $props();
+  let { line = $bindable(), onward, orientation = $bindable() }: Props = $props();
 
   const t = $derived(texts({ de, en }));
 
@@ -20,8 +22,8 @@
   const steps = $derived([
     { key: 'ArrowUp', label: t.first, to: line.first(), icon: 'M6 5v14M18 6l-8 6 8 6z' },
     { key: 'ArrowLeft', label: t.back, to: line.back(), icon: 'M16 6l-8 6 8 6z' },
-    { key: 'ArrowRight', label: t.forward, to: line.forward(), icon: 'M8 6l8 6-8 6z' },
-    { key: 'ArrowDown', label: t.last, to: line.last(), icon: 'M18 5v14M6 6l8 6-8 6z' },
+    { key: 'ArrowRight', label: t.forward, to: onward ?? line.forward(), icon: 'M8 6l8 6-8 6z' },
+    { key: 'ArrowDown', label: t.last, to: onward ?? line.last(), icon: 'M18 5v14M6 6l8 6-8 6z' },
   ]);
 
   function onkeydown(event: KeyboardEvent) {

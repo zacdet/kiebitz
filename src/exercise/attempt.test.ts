@@ -516,6 +516,35 @@ test('the player can go through the reply by hand, and nothing goes on by itself
   expect(shown(replied.browse(replied.line.first()))).toEqual(first);
 });
 
+test('at the end of the reply the player goes on to where the solution begins', () => {
+  const failed = ready(winsRook).play(move('f6d8'));
+  const more = follows(failed, 'd6b6 d8b6', 'worse');
+  const answered = failed.answer(more);
+  const end = answered.browse(answered.line.last());
+  expect(watch(end), 'whoever reads is not interrupted').toEqual([]);
+  const solution = end.browse(end.onward!);
+  expect(solution.phase).toBe('solution');
+  expect(shown(solution)).toEqual({ board: afterOpponent, marks: [arrow('f8', 'd8')] });
+  expect(watch(solution)).toEqual([]);
+  expect(shown(solution.browse(solution.line.forward())).marks).toEqual([theirArrow('d6', 'd8')]);
+
+  // Anywhere else the way forward is along the line.
+  expect(failed.onward).toBeUndefined();
+  expect(answered.onward).toBeUndefined();
+  expect(watch(answered).map(({ onward }) => onward)).toEqual([
+    undefined,
+    undefined,
+    end.onward,
+    ...Array(5).fill(undefined),
+  ]);
+
+  const open = failed.answer(follows(failed, 'd6b6'));
+  const replied = open.browse(open.line.last());
+  expect(replied.question, 'it is not known yet what the move costs').toBe(failed.question);
+  expect(shown(replied.browse(replied.onward!))).toEqual(shown(solution));
+  expect(replied.answer(more).onward, 'by now there is more to see first').toBeUndefined();
+});
+
 test('from the position before the wrong move the player goes on into the solution', () => {
   const failed = ready(winsRook).play(move('f6d8'));
   const back = watch(failed.answer(follows(failed, 'd6b6', 'worse'))).find(

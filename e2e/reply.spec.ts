@@ -9,6 +9,7 @@ const beforeKnight = '4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1';
 const knightOnEdge = '4r3/2p3k1/p1Nppqpp/1p5n/2P1p3/PP4QP/5PP1/3R1RK1';
 const replied = '4r3/2p3k1/p1Nppqpp/1p5n/2P1p1Q1/PP5P/5PP1/3R1RK1';
 const goesOn = '4r3/2p3k1/p1Nppqpp/7n/2p1p1Q1/PP5P/5PP1/3R1RK1';
+const ends = '4r3/2p3k1/p1Nppqpp/7n/2P1p1Q1/P6P/5PP1/3R1RK1';
 
 test('after a wrong move the board shows the reply and what the move costs, then the solution', async ({
   page,
@@ -44,6 +45,37 @@ test('after a wrong move the board shows the reply and what the move costs, then
   await expect(status).toHaveText('Solution: This wins material');
   expect(await board.drawings()).toEqual(['f4e2']);
 });
+
+for (const [way, goOn] of [
+  ['button', (page: Page) => page.getByRole('button', { name: 'Forward' }).click()],
+  ['key', (page: Page) => page.keyboard.press('ArrowDown')],
+] as const) {
+  test(`at the end of the reply the ${way} leads into the solution`, async ({ page }) => {
+    const board = await openPuzzle(page, 'fork');
+    await replaceEngine(page, ...afterKnight);
+    await board.shows(beforeKnight);
+    await board.drag('f4', 'h5');
+    await stopAfterWrongMove(page);
+    await expect(page.getByText('The opponent’s reply')).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.clock.resume();
+    await board.shows(ends);
+    await page.clock.runFor(5000);
+    await board.shows(ends);
+    for (const name of ['Forward', 'To the end']) {
+      await expect(page.getByRole('button', { name })).toBeEnabled();
+    }
+
+    await goOn(page);
+    await board.shows(beforeKnight);
+    expect(await board.drawings()).toEqual(['f4e2']);
+    await expect(page.getByRole('status')).toHaveText('Solution: This wins material');
+    await page.clock.runFor(5000);
+    await board.shows(beforeKnight);
+    await page.keyboard.press('ArrowRight');
+    await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPP1/3R1RK1');
+  });
+}
 
 /** Arrows are blue for what the player does, and red for the opponent. */
 const colourOfArrow = (page: Page) =>

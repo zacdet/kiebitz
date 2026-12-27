@@ -147,6 +147,7 @@
   </div>
   <Controls
     bind:line={() => attempt.line, (line) => (attempt = attempt.browse(line))}
+    onward={attempt.onward}
     bind:orientation
   />
 </div>

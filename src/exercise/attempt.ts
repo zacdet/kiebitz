@@ -132,6 +132,14 @@ export class Attempt {
     return this.sinceWrongMove + next === 1 ? 'reply' : 'continuation';
   }
 
+  /**
+   * Where the way forward leads when there is nothing more to see of the reply: to the position
+   * before the wrong move, where the solution begins.
+   */
+  get onward(): Line | undefined {
+    return this.phase === 'reply' && this.isLatest ? this.state.solution : undefined;
+  }
+
   /** What the wrong move costs. That is said once the board has shown the reply. */
   get cost(): Cost | undefined {
     const shown = this.phase === 'back' || (this.phase === 'reply' && this.sinceWrongMove > 0);
