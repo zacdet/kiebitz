@@ -1,7 +1,7 @@
 import { Chess } from 'chessops/chess';
 import { makeFen, parseFen } from 'chessops/fen';
 import type { NormalMove } from 'chessops/types';
-import { parseUci } from 'chessops/util';
+import { makeUci, parseUci } from 'chessops/util';
 import { expect, test } from 'vitest';
 import { Line } from './line';
 
@@ -95,4 +95,23 @@ test('knows the move that led to the position on the board', () => {
   expect(line.lastMove).toEqual(move('e7e5'));
   expect(line.back().lastMove).toEqual(move('e2e4'));
   expect(line.first().lastMove).toBeUndefined();
+});
+
+test('a line can go on with other moves, while the board stays where it is', () => {
+  const opened = lineOf('e2e4 e7e5 g1f3').back();
+  const quiet = opened.followedBy(['b1c3', 'g8f6'].map(move));
+  expect(quiet.position).toBe(opened.position);
+  expect(quiet.rest.map(makeUci)).toEqual(['b1c3', 'g8f6']);
+
+  const longer = opened.first().followedBy(['e2e4', 'e7e5', 'g1f3', 'b8c6'].map(move));
+  expect(longer.rest).toHaveLength(4);
+  expect(longer.at(2).position, 'it keeps what it has in common').toBe(opened.position);
+  expect(longer.last().rest).toEqual([]);
+});
+
+test('the board can go to any point in the line, and nowhere else', () => {
+  const line = lineOf('e2e4 e7e5 g1f3');
+  expect(line.at(1).lastMove).toEqual(move('e2e4'));
+  expect(line.at(1).at(3).lastMove).toEqual(move('g1f3'));
+  for (const ply of [-1, 3, 4]) expect(line.at(ply)).toBe(line);
 });

@@ -1,11 +1,14 @@
 import { expect, test, type Locator } from '@playwright/test';
+import deAftermath from '../src/i18n/de/aftermath';
 import deExercise from '../src/i18n/de/exercise';
 import deWhy from '../src/i18n/de/why';
+import enAftermath from '../src/i18n/en/aftermath';
 import enExercise from '../src/i18n/en/exercise';
 import enWhy from '../src/i18n/en/why';
 import type { Sentence } from '../src/why/motifs';
 import { sentence } from '../src/why/sentence';
-import { openPuzzle } from './support/puzzle';
+import { replaceEngine } from './support/engine';
+import { afterKnight, openPuzzle } from './support/puzzle';
 import { wideLetters } from './support/window';
 
 test('the solution stops where the board shows why it works', async ({ page }) => {
@@ -65,6 +68,7 @@ for (const viewport of [
 
     test('nothing moves when there is something to say', async ({ page }) => {
       const board = await openPuzzle(page, 'fork');
+      await replaceEngine(page, ...afterKnight);
       await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
       const flip = page.getByRole('button', { name: 'Brett drehen' });
       const next = page.getByRole('button', { name: 'Nächste Aufgabe' });
@@ -75,27 +79,35 @@ for (const viewport of [
       const button = await next.boundingBox();
       expect([await board.box(), await flip.boundingBox()]).toEqual(before);
 
-      await expect(page.getByRole('status')).toHaveText('Lösung: Das gewinnt Material');
-      const reason = page.getByText('Gabel: Dein Springer greift König und Dame des Gegners an.');
-      await expect(reason).toBeInViewport({ ratio: 1 });
-      expect(await next.boundingBox()).toEqual(button);
-      expect([await board.box(), await flip.boundingBox()]).toEqual(before);
+      const says = async (message: string, reason: string) => {
+        await expect(page.getByText(reason)).toBeInViewport({ ratio: 1 });
+        await expect(page.getByRole('status')).toHaveText(message);
+        expect(await next.boundingBox()).toEqual(button);
+        expect([await board.box(), await flip.boundingBox()]).toEqual(before);
+      };
+      await says('Nicht gelöst', 'Antwort des Gegners');
+      await says('Nur eine Chance verpasst', 'So kann es weitergehen');
+      await page.clock.runFor(5000);
+      await says(
+        'Lösung: Das gewinnt Material',
+        'Gabel: Dein Springer greift König und Dame des Gegners an.',
+      );
     });
   });
 }
 
-for (const { locale, failed, exercise, why } of [
-  { locale: 'de-DE', failed: 'Nicht gelöst', exercise: deExercise, why: deWhy },
-  { locale: 'en-GB', failed: 'Not solved', exercise: enExercise, why: enWhy },
+for (const { locale, exercise, aftermath, why } of [
+  { locale: 'de-DE', exercise: deExercise, aftermath: deAftermath, why: deWhy },
+  { locale: 'en-GB', exercise: enExercise, aftermath: enAftermath, why: enWhy },
 ]) {
   test.describe(`in a browser that speaks ${locale}`, () => {
     test.use({ locale });
 
-    test('nothing the app says about a solution needs more than two lines', async ({ page }) => {
+    test('nothing the app says after a puzzle needs more than two lines', async ({ page }) => {
       const board = await openPuzzle(page, 'fork');
       await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
       await board.drag('f4', 'h5');
-      const { solution, mate, newQueen, material, advantage, equality } = exercise;
+      const { failed, solution, mate, newQueen, material, advantage, equality } = exercise;
       const status = page.getByRole('status');
       await expect(status).toHaveText(failed);
       await expect(status).toHaveText(`${solution}: ${material}`);
@@ -104,11 +116,14 @@ for (const { locale, failed, exercise, why } of [
       await page.setViewportSize({ width: 360, height: 1000 });
       const all = [mate, newQueen, material, advantage, equality];
       const gains = all.map((gain) => `${solution}: ${gain}`);
-      expect(await tooLong(status, gains)).toEqual([]);
+      // The sign in front of it is not there any more.
+      const { reply, continuation, ...costs } = aftermath;
+      const losses = Object.values(costs).map((cost) => `✗ ${cost}`);
+      expect(await tooLong(status, [...gains, ...losses])).toEqual([]);
 
       // The narrower the page, the less room is next to the arrows. Then it stands above them.
       const reason = page.locator('p[aria-live]');
-      const reasons = allReasons(why);
+      const reasons = [...allReasons(why), reply, continuation];
       const room = async () => (await reason.boundingBox())!.width;
       let width = 560;
       let before = Infinity;

@@ -60,16 +60,24 @@ _Avoid_: Recommendation, plan
 A move that does not solve the puzzle. It either loses something or only misses something.
 _Avoid_: Error, blunder
 
+**Aftermath** (was folgt):
+What the app shows and says after a wrong move, before it shows the solution: the reply, the continuation and the cost.
+_Avoid_: Consequence, analysis
+
 **Reply** (Antwort):
 The best move against a wrong move.
 _Avoid_: Refutation, punishment
+
+**Continuation** (so kann es weitergehen):
+The moves the board plays after the reply. They are one way it can go on. Only the reply itself is reliable.
+_Avoid_: Variation, refutation
 
 **Cost** (was er kostet):
 What a wrong move leads to after the reply: mate, lost material, a worse position or only a missed chance. Never an amount.
 _Avoid_: Loss, penalty
 
 **Missed chance** (verpasste Chance):
-The cost of a wrong move that leaves the player about as well off as before the opponent's last move.
+The cost of a wrong move that leaves the player about as well off as at the start of the puzzle.
 _Avoid_: Inaccuracy
 
 **Gain** (was sie bringt):

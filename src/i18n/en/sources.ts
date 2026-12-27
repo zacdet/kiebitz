@@ -10,6 +10,8 @@ export default {
   board: 'Board',
   pieces: 'Pieces',
   rules: 'Rules of chess',
+  engine: 'Chess engine',
+  changedEngine: 'One file was changed. How, it says at its beginning',
   interface: 'Interface',
   books: 'Books it is based on',
   tactics: 'Tactics',

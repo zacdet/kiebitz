@@ -1,6 +1,6 @@
 # Freibauer
 
-A chess trainer. So far it finds out in a short test how strong you are, plays mixed rounds with you that keep your rating up to date, and tells you which parts of your game are weaker or stronger than the rest. It lets you practise one theme at a time, and brings back what you have missed. It also gives you puzzles to solve, from easy to hard, shows why their solutions work, counts what you have solved, and has a board to try things out on.
+A chess trainer. So far it finds out in a short test how strong you are, plays mixed rounds with you that keep your rating up to date, and tells you which parts of your game are weaker or stronger than the rest. It lets you practise one theme at a time, and brings back what you have missed. It also gives you puzzles to solve, from easy to hard, shows why their solutions work and what follows a wrong move, counts what you have solved, and has a board to try things out on.
 
 ## Start
 
@@ -51,6 +51,16 @@ Whatever you miss in a round comes again after three days under “Your mistakes
 
 After a puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves; only whether a puzzle ends in a clear advantage or in equality comes from its themes. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md). On strategy there is nothing to prove, so there it only ever names the theme. An exercise names one of its own themes before any other, unless that is only the material, as in pawn endgames.
 
+## What a wrong move costs
+
+After a wrong move the board plays the best reply, and the app says what the move costs: it leads to mate, it costs material, your position gets worse, or you have just missed a chance. Then the board goes back and shows the solution. `src/why/aftermath.ts` says when it is which, and how far the board plays on. On strategy there is only the solution, because nobody can say for sure what a quiet move loses.
+
+The reply comes from [Stockfish](https://stockfishchess.org), in the small version of [Stockfish.js](https://github.com/nmrugg/stockfish.js) that runs in every browser. It starts with the first wrong move and stops when you go on. Each search looks at [the same number of positions everywhere](docs/adr/0008-the-engine-counts-positions-not-seconds.md), so the same move gets the same reply on every device. If it takes too long or does not work at all, the solution comes without the reply.
+
+In the app, only `src/engine/` knows Stockfish. `scripts/engine-file.ts` changes one of its files a little and says why. `src/why/cases.json` holds wrong moves with a known cost and what the engine finds there. After a new version of the engine, `pnpm why:cases` asks it again, and `pnpm test` shows whether the costs are still the same.
+
+`pnpm why:measure` shows how often the app is right. It draws wrong moves by chance, asks the engine the way the app does, and has it look again at ten times as many positions wherever the app speaks of mate or material. It takes about 25 minutes for 300 moves.
+
 ## Progress
 
 What you solve stays in your browser, in a database called `freibauer`. The page behind the numbers on the start page saves it as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
@@ -75,11 +85,11 @@ The workflow `deploy.yml` publishes every merge into `main` on GitHub Pages once
 
 ## Checks
 
-| Command      | What it checks                                                                                             |
-| ------------ | ---------------------------------------------------------------------------------------------------------- |
-| `pnpm check` | types and style (`pnpm format` corrects the style)                                                         |
-| `pnpm test`  | rounds, exercises, demos, rating, profile and progress, why solutions work, all puzzles, sources and texts |
-| `pnpm e2e`   | the whole app in Chromium and WebKit                                                                       |
-| `pnpm size`  | the app starts with at most 150 kB of JavaScript, packed with gzip                                         |
+| Command      | What it checks                                                                                                                    |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check` | types and style (`pnpm format` corrects the style)                                                                                |
+| `pnpm test`  | rounds, exercises, demos, rating, profile and progress, why solutions work, what wrong moves cost, all puzzles, sources and texts |
+| `pnpm e2e`   | the whole app in Chromium and WebKit                                                                                              |
+| `pnpm size`  | the app starts with at most 150 kB of JavaScript, packed with gzip                                                                |
 
 The last two need browsers, once per machine: `pnpm exec playwright install chromium webkit`.
