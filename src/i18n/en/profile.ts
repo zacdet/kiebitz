@@ -16,6 +16,8 @@ export default {
   probablyStronger: 'probably stronger',
   strength: 'Strength',
   ownScale: 'its own scale',
+  fromRating: 'starts at a rating of',
+  upToRating: 'only up to a rating of',
   fromGames: 'will come from your own games',
   of: 'of',
   empty: 'still empty',

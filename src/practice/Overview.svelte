@@ -5,7 +5,7 @@
   import { progress } from '../progress';
   import type { Recorded } from '../progress/progress';
   import { assess } from '../rating/rating';
-  import { strategyRatings } from '../session/round';
+  import { strategyMisfit } from '../session/round';
   import { exercises } from './exercises';
   import { dueNow, mistakes } from './mistakes';
   import { standing } from './standing';
@@ -27,14 +27,6 @@
   }
 
   void refresh();
-
-  /** How the puzzles on strategy miss the strength of the player, if they do. */
-  function strategyMisfit(results: Recorded[]): 'hard' | 'easy' | undefined {
-    const { rating } = assess(results).overall;
-    if (rating < strategyRatings.from) return 'hard';
-    if (rating > strategyRatings.to) return 'easy';
-    return undefined;
-  }
 </script>
 
 <svelte:window onfocus={refresh} />
@@ -43,7 +35,7 @@
 <p>{t.changesNothing}</p>
 {#if results}
   {const due = $derived(dueNow(mistakes(results), now.getTime()).length)}
-  {const misfit = $derived(strategyMisfit(results))}
+  {const misfit = $derived(strategyMisfit(assess(results).overall.rating))}
   {#if notKept}
     <p role="alert">{t.notKept}</p>
   {/if}

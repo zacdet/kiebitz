@@ -9,7 +9,8 @@
   import { assess, textOf, trailOf } from '../rating/rating';
   import { scaleFor } from '../rating/scale';
   import Scale from '../rating/Scale.svelte';
-  import { barsOf } from './bars';
+  import { strategyMisfit, strategyRatings } from '../session/round';
+  import { barsOf, type Bar } from './bars';
   import Trail from './Trail.svelte';
 
   const t = $derived(texts({ de, en }));
@@ -17,12 +18,6 @@
   const areas = [...measuredAreas, 'strategy', 'opening'] as const;
 
   const isCompared = (area: Area) => (measuredAreas as readonly Area[]).includes(area);
-
-  /** What there is to say about an area that is never compared with others. */
-  const notes: Partial<Record<Area, 'ownScale' | 'fromGames'>> = {
-    strategy: 'ownScale',
-    opening: 'fromGames',
-  };
 
   function lookAt(results: NewResult[]) {
     const profile = assess(results);
@@ -39,6 +34,17 @@
   }
 
   void refresh();
+
+  /** What there is to say about an area of a player with this rating, if anything. */
+  function noteOn(area: Area, { boxes, word }: Bar, rating: number): string | undefined {
+    if (area === 'opening') return t.fromGames;
+    if (area !== 'strategy') return word && t[word];
+    // It stays empty for a player whom its puzzles do not suit, and nobody could guess that.
+    const misfit = boxes === 0 ? strategyMisfit(rating) : undefined;
+    if (misfit === 'hard') return `${t.fromRating} ${strategyRatings.from}`;
+    if (misfit === 'easy') return `${t.upToRating} ${strategyRatings.to}`;
+    return t.ownScale;
+  }
 </script>
 
 <svelte:window onfocus={refresh} />
@@ -67,7 +73,7 @@
   <dl class="areas">
     {#each areas as area (area)}
       {const { boxes, word } = $derived(bars[area])}
-      {const note = $derived(word ?? notes[area])}
+      {const note = $derived(noteOn(area, bars[area], overall.rating))}
       <div class={[area, word, { compared: overall.count > 0 && isCompared(area) }]}>
         <dt>{t[area]}</dt>
         <dd class="bar">
@@ -75,7 +81,7 @@
             {#each { length: 5 }, i}<span class={{ filled: i < boxes }}></span>{/each}
           </div>
         </dd>
-        {#if note}<dd class="note">{t[note]}</dd>{/if}
+        {#if note}<dd class="note">{note}</dd>{/if}
       </div>
     {/each}
   </dl>

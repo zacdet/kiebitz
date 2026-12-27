@@ -69,6 +69,43 @@ for (const { name, results, rating, areas } of players) {
   });
 }
 
+// Below 1200 and above 1800, a mixed round has no puzzles on strategy.
+for (const { name, results, rating, strategy } of [
+  {
+    name: 'who is too weak for strategy',
+    results: progressAfter(4, { tactics: 1000, calculation: 1000, endgame: 1000 }, 3),
+    rating: '1011 ± 94',
+    strategy: ['still empty', 'starts at a rating of 1200'],
+  },
+  {
+    name: 'who is too strong for strategy',
+    results: progressAfter(4, { tactics: 2000, calculation: 2000, endgame: 2000 }, 19),
+    rating: '2014 ± 94',
+    strategy: ['still empty', 'only up to a rating of 1800'],
+  },
+  {
+    name: 'who is too strong for strategy by now',
+    results: progressAfter(
+      4,
+      { tactics: 2000, calculation: 2000, endgame: 2000, strategy: 1750 },
+      3,
+    ),
+    rating: '2012 ± 101',
+    strategy: ['2 of 5', 'its own scale'],
+  },
+]) {
+  test(`shows a player ${name}`, async ({ page }) => {
+    await openWith(page, results);
+    await shows(page, rating, {
+      Tactics: ['3 of 5'],
+      Calculation: ['3 of 5'],
+      Endgame: ['3 of 5'],
+      Strategy: strategy,
+      Opening: ['still empty', fromGames],
+    });
+  });
+}
+
 test('shows how to begin as long as there is nothing to see', async ({ page }, testInfo) => {
   await openWith(page, []);
   await shows(page, '–', {

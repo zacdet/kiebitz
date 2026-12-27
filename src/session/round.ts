@@ -49,6 +49,13 @@ export async function following(
 /** Only from this rating up to that one, there are enough puzzles on strategy that suit a player. */
 export const strategyRatings = { from: 1200, to: 1800 };
 
+/** How the puzzles on strategy miss a player with this rating, if they do. */
+export function strategyMisfit(rating: number): 'hard' | 'easy' | undefined {
+  if (rating < strategyRatings.from) return 'hard';
+  if (rating > strategyRatings.to) return 'easy';
+  return undefined;
+}
+
 /** How many of the ten puzzles in a mixed round are on strategy. */
 const STRATEGY = 2;
 
@@ -73,8 +80,7 @@ export function mixedRound(id: string): Round {
 
       if (drawn.includes(results.filter(isFrom(id)).length)) {
         // The rating before the round decides. Otherwise its make-up could change halfway.
-        const { rating } = profileWithout(id, results).overall;
-        if (rating >= strategyRatings.from && rating <= strategyRatings.to) {
+        if (!strategyMisfit(profileWithout(id, results).overall.rating)) {
           const puzzle = await pick('strategy', untried(results));
           if (puzzle) return puzzle;
         }

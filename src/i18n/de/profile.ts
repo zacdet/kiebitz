@@ -16,6 +16,8 @@ export default {
   probablyStronger: 'wahrscheinlich stärker',
   strength: 'Stärke',
   ownScale: 'eigene Skala',
+  fromRating: 'kommt ab Wertung',
+  upToRating: 'nur bis Wertung',
   fromGames: 'kommt später aus deinen Partien',
   of: 'von',
   empty: 'noch leer',
