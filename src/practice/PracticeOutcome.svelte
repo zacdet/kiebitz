@@ -48,9 +48,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    column-gap: 0.5rem;
-    max-width: 24rem;
+    /* On a phone, all three fit side by side only like this. */
+    column-gap: min(1.5rem, 4vw);
   }
 
   .quiet {
