@@ -14,6 +14,8 @@ export interface Work {
   license?: string;
   /** Where the text of the licence is. Only what is not a package has to say so. */
   licenseFile?: string;
+  /** What else there is to say about it. */
+  note?: Text;
 }
 
 /** Something without an author to name. */
@@ -92,6 +94,26 @@ export const sources: { title: Text; groups: { topic: Text; works: (Work | Unnam
             by: 'Badrap',
             url: 'https://github.com/badrap/result',
             license: 'MIT',
+          },
+        ],
+      },
+      {
+        topic: 'engine',
+        works: [
+          {
+            name: 'stockfish',
+            // The first two as in its package.json, the others as at the beginning of its file
+            by: 'Nathan Rugg, Chess.com, T. Romstad, M. Costalba, J. Kiiski, G. Linscott',
+            url: 'https://github.com/nmrugg/stockfish.js/tree/v19.0.2',
+            license: 'GPL-3.0',
+            note: 'changedEngine',
+          },
+          {
+            // What the engine judges positions with. It is inside the engine.
+            name: 'nn-61e7af4bb97d',
+            by: 'Chris Bao (sscg13)',
+            url: 'https://tests.stockfishchess.org/nns?network_name=nn-61e7af4bb97d',
+            license: 'CC0-1.0',
           },
         ],
       },

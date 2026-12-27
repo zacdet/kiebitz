@@ -22,11 +22,12 @@
             {#if 'text' in work}
               {t[work.text]}
             {:else}
-              {const { name, url, by, license } = $derived(work)}
+              {const { name, url, by, license, note } = $derived(work)}
               {#if url}<a href={url}>{name}</a>{:else}{name}{/if}
               <span>{[by, license].filter(Boolean).join(', ')}</span>
-              <!-- The text has to go along with the work. Only what is free for any use names no maker. -->
-              {#if by && license}<LicenseText {work} />{/if}
+              {#if note}<p>{t[note]}</p>{/if}
+              <!-- The text has to go along with the work, unless that is free for any use. -->
+              {#if license && license !== 'CC0-1.0'}<LicenseText {work} />{/if}
             {/if}
           </dd>
         {/each}
@@ -72,6 +73,10 @@
 
   dd {
     margin: 0.25rem 0 0;
+  }
+
+  p {
+    margin: 0;
   }
 
   a {

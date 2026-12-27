@@ -25,6 +25,18 @@ test('a result that could not be read later is refused', async () => {
   expect(await storage.read()).toEqual([]);
 });
 
+test('a result can say what the wrong move was, but only in a way that can be read later', async () => {
+  const progress = new Progress(new BrowserStorage('wrong move'), noDialogs);
+  const wrongMove = { ply: 3, move: 'b2f6' };
+  const failed = { ...solved, solved: false, wrongMove };
+  await progress.record(failed);
+  expect(await progress.results()).toMatchObject([{ solved: false, wrongMove }]);
+  for (const broken of [{ ...wrongMove, ply: -1 }, { ...wrongMove, move: '' }, 'b2f6']) {
+    const result = { ...failed, wrongMove: broken } as NewResult;
+    await expect(progress.record(result), JSON.stringify(broken)).rejects.toThrow('not a result');
+  }
+});
+
 test('whoever asks waits for everything that is being recorded, not only for the latest', async () => {
   const storage = new BrowserStorage('several');
   const add = storage.add.bind(storage);

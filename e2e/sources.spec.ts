@@ -15,6 +15,10 @@ test('the start page leads to the sources, and their page leads back', async ({ 
   await expect(works.filter({ hasText: 'Made for this app' })).toBeVisible();
   await expect(works.filter({ hasText: 'chessground' })).toContainText('GPL-3.0-or-later');
   await expect(works.filter({ hasText: 'The Woodpecker Method' })).toContainText('Axel Smith');
+  await expect(works.filter({ hasText: 'stockfish' })).toContainText(
+    'GPL-3.0 One file was changed. How, it says at its beginning',
+  );
+  await expect(works.filter({ hasText: 'nn-61e7af4bb97d' })).toContainText('sscg13), CC0-1.0');
 
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();

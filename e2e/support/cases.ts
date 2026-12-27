@@ -1,0 +1,62 @@
+import { readFileSync } from 'node:fs';
+import { expect, type Page } from '@playwright/test';
+import { makeBoardFen } from 'chessops/fen';
+import type { Line } from '../../src/board/line';
+import texts from '../../src/i18n/en/aftermath';
+import { gameUpTo, readFinding, type Case } from '../../src/why/cases.test-support';
+import { play } from '../../src/why/play.test-support';
+import { ScreenBoard } from './board';
+import { stopAfterWrongMove } from './puzzle';
+
+/** Wrong moves of which it is known what follows them. */
+export const cases: Case[] = JSON.parse(readFileSync('src/why/cases.json', 'utf8'));
+
+/**
+ * Plays the wrong move with the puzzle on the board, and checks what the board shows and what the
+ * app says from then on. The clock of the page stands still in the end. Returns how many moves the
+ * board has shown after the wrong one.
+ */
+export async function showsWhatFollows(page: Page, example: Case): Promise<number> {
+  const { puzzle, ply, wrong, cost } = example;
+  const status = page.getByRole('status');
+  const board = new ScreenBoard(page);
+  const failed = gameUpTo(example);
+  const solution = play(puzzle.fen, puzzle.moves);
+  board.bottom = failed.back().position.turn;
+  for (const [i, move] of puzzle.moves.split(' ').slice(0, ply).entries()) {
+    // The opponent begins.
+    if (i % 2 === 1) await board.play(move);
+    else await page.clock.runFor(1000);
+    await board.shows(positions(solution)[i + 1]!);
+  }
+  await board.play(wrong);
+  await expect(status).toHaveText('Not solved');
+
+  // From now on the clock stands still, so that slow computers find the same as fast ones.
+  await stopAfterWrongMove(page);
+  const slowly = { timeout: 60_000 };
+  await expect(page.getByText(texts.reply)).toBeVisible(slowly);
+  await expect(status).toHaveText('Not solved');
+  await page.clock.runFor(1200);
+  await expect(status).toHaveText(texts[cost], slowly);
+
+  const isSolution = async () => /^Solution: /.test((await status.textContent())!);
+  const before = positions(solution)[ply]!;
+  const seen = await board.watchUntil(isSolution);
+  // First come the moves that the engine has found, the reply at least, and then the way back.
+  const found = positions(failed.followedBy(readFinding(example.after).moves).last());
+  const shown = Math.max(1, seen.length - 1);
+  expect(seen).toEqual([...found.slice(failed.ply + 1).slice(0, shown), before]);
+  // The solution begins there, or at an earlier point that shows why it works.
+  const last = positions(solution).at(-1)!;
+  const solved = await board.watchUntil((seen) => seen.at(-1) === last);
+  expect(solved).toEqual(positions(solution).slice(-solved.length));
+  expect(solved).toContain(before);
+  return shown;
+}
+
+/** The positions of a line, from its first one to that on the board. */
+const positions = (line: Line): string[] => [
+  ...(line === line.first() ? [] : positions(line.back())),
+  makeBoardFen(line.position.board),
+];

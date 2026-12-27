@@ -5,8 +5,9 @@ import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { ScreenBoard } from './support/board';
 import { skipDemo } from './support/demo';
+import { engineFiles, replaceEngine } from './support/engine';
 import { readIn, save } from './support/progress';
-import { openAt } from './support/puzzle';
+import { afterKnight, openAt, stopAfterWrongMove } from './support/puzzle';
 import { answer, servePuzzlesFor } from './support/round';
 import { nothingOutside, wideLetters } from './support/window';
 
@@ -165,6 +166,35 @@ test('in the middle of a puzzle, the player can ask for the demo and loses nothi
   await page.goto('./#progress');
   const [result] = JSON.parse((await save(page)).content).results;
   expect(result.duration, 'the time with the demo does not count').toBeLessThan(60_000);
+});
+
+test('from a wrong move on, nobody can ask for the demo, so nothing gets in the way of the reply', async ({
+  page,
+}) => {
+  const board = await openAt(page, './#practice/doubleAttack', 'fork');
+  await replaceEngine(page, ...afterKnight);
+  // Until the engine has arrived, the reply is still being looked for.
+  const arrival = Promise.withResolvers<void>();
+  await page.route(engineFiles, async (route) => {
+    await arrival.promise;
+    await route.fallback();
+  });
+  await skipDemo(page);
+  const status = page.getByRole('status');
+  const example = page.getByRole('button', { name: 'Example' });
+  await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
+  await expect(example).toBeVisible();
+
+  await board.drag('f4', 'h5');
+  await expect(status).toHaveText('Not solved');
+  await stopAfterWrongMove(page);
+  await expect(example, 'while the reply is being looked for').toBeHidden();
+  arrival.resolve();
+  await expect(page.getByText('The opponent’s reply')).toBeVisible();
+  await expect(example, 'while it is on the board').toBeHidden();
+  await page.clock.runFor(1200);
+  await expect(status).toHaveText('Just a missed chance');
+  await expect(example).toBeHidden();
 });
 
 const solvedElsewhere: Result = {

@@ -79,6 +79,7 @@ test('every attempt is recorded once, with its puzzle and the time it took', asy
       ...always,
       puzzle: { id: 'y0Utw', rating: 700, deviation: 86, area: 'tactics' },
       solved: false,
+      wrongMove: { ply: 3, move: 'e2d4' },
       duration: 20,
     },
     {

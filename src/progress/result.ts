@@ -24,6 +24,15 @@ export interface AttemptMade {
   solved: boolean;
   /** How long the player took, in milliseconds. */
   duration: number;
+  /** What the player played instead of the solution. Results from before it was kept lack it. */
+  wrongMove?: WrongMove;
+}
+
+export interface WrongMove {
+  /** How many moves of the puzzle came before it. */
+  ply: number;
+  /** The way chess programs write it, such as e2e4 or a7a8q. Castling is a move of the king. */
+  move: string;
 }
 
 /**
@@ -67,7 +76,8 @@ export function isRecord(value: unknown): value is Fields {
   return typeof value === 'object' && value !== null;
 }
 
-function isComplete({ id, device, time, puzzle, solved, duration, ...occasion }: Fields): boolean {
+function isComplete(value: Fields): boolean {
+  const { id, device, time, puzzle, solved, duration, wrongMove, ...occasion } = value;
   return (
     isText(id) &&
     isText(device) &&
@@ -80,8 +90,15 @@ function isComplete({ id, device, time, puzzle, solved, duration, ...occasion }:
     areas.some((area) => area === puzzle.area) &&
     typeof solved === 'boolean' &&
     isNumber(duration) &&
-    duration >= 0
+    duration >= 0 &&
+    (wrongMove === undefined || isWrongMove(wrongMove))
   );
+}
+
+function isWrongMove(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { ply, move } = value;
+  return isNumber(ply) && Number.isInteger(ply) && ply >= 0 && isText(move);
 }
 
 function isOccasion({ kind, round, exercise, selfAssessment }: Fields): boolean {

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import { areaByThemes } from '../../src/exercise/puzzle';
 import { ScreenBoard } from './board';
-import { servePacks } from './packs';
+import { blockEngine } from './engine';
+import { inOrder, servePacks } from './packs';
 
 /** Puzzles from Lichess, so that the tests know what to play. */
 const known = {
@@ -39,9 +39,16 @@ const known = {
   },
 };
 
+/** What the engine finds after the knight of the fork went to h5, and then before it all. */
+export const afterKnight = [
+  'score cp 518 nodes 1 pv g3g4 b5c4 b3c4 f6f7 h3h4 e8f8 g1h1 g7h7',
+  'score cp 439 nodes 1 pv f1e1 d6d5',
+];
+
 /**
- * Opens the page for puzzles with only these, at the first of them. Tests can turn its clock
- * forward. With that clock WebKit also draws twice as often, so that slow computers keep up.
+ * Opens the page for puzzles with only these, at the first of them, and without the engine. Tests
+ * can turn its clock forward. With that clock WebKit also draws twice as often, so that slow
+ * computers keep up.
  */
 export async function openPuzzle(
   page: Page,
@@ -56,16 +63,15 @@ export async function openAt(
   address: string,
   ...names: [keyof typeof known, ...(keyof typeof known)[]]
 ): Promise<ScreenBoard> {
-  const puzzles = names.map((name, i) => ({
-    ...known[name],
-    area: areaByThemes(known[name].themes.split(' ')),
-    // From easy to hard is the order in which the app shows them.
-    rating: 700 + 200 * i,
-  }));
-  await servePacks(page, () => puzzles);
+  await servePacks(page, () => inOrder(names.map((name) => known[name])));
+  await blockEngine(page);
   await page.clock.install();
   await page.goto(address);
   const board = new ScreenBoard(page);
   board.bottom = known[names[0]].fen.includes(' w ') ? 'black' : 'white';
   return board;
 }
+
+/** Lets a wrong move stay for as long as it always does, and then the clock stands still. */
+export const stopAfterWrongMove = async (page: Page) =>
+  page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));

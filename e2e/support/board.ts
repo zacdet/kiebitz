@@ -38,6 +38,24 @@ export class ScreenBoard {
     return pieces;
   }
 
+  /**
+   * Turns the clock of the page forward until something is so, and says which positions the board
+   * has shown up to then. Each of them has to stay for a second at least.
+   */
+  async watchUntil(isSo: (seen: string[]) => boolean | Promise<boolean>): Promise<string[]> {
+    const seen: string[] = [];
+    let before = '';
+    for (let step = 0; !(await isSo(seen)); step++) {
+      expect(step, 'it takes no longer than two minutes').toBeLessThan(300);
+      await this.page.clock.runFor(400);
+      const pieces = await this.pieces();
+      // Pieces that were on their way are somewhere else by now.
+      if (pieces === before && pieces !== seen.at(-1)) seen.push(pieces);
+      before = pieces;
+    }
+    return seen;
+  }
+
   /** Plays moves like "e2e4 e7e5". */
   async play(moves: string): Promise<void> {
     for (const move of moves.split(' ')) await this.drag(move.slice(0, 2), move.slice(2));

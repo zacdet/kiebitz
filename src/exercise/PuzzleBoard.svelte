@@ -3,11 +3,15 @@
   import { untrack } from 'svelte';
   import Board from '../board/Board.svelte';
   import Controls from '../board/Controls.svelte';
+  import { engine } from '../engine';
+  import deAftermath from '../i18n/de/aftermath';
   import de from '../i18n/de/exercise';
+  import enAftermath from '../i18n/en/aftermath';
   import en from '../i18n/en/exercise';
   import { texts } from '../i18n/language.svelte';
   import { beginPage } from '../page';
   import type { AttemptMade } from '../progress/result';
+  import { askAbout, isWorthTheWait, PATIENCE } from '../why/ask';
   import Why from '../why/Why.svelte';
   import { Attempt } from './attempt';
   import type { Demo } from './demo';
@@ -34,15 +38,19 @@
   let { puzzle, about, demo, practised, notKept, last = false, onresult, onnext }: Props = $props();
 
   /** How long the board waits before it goes on by itself, in milliseconds. */
-  const pauses: Partial<Record<Attempt['phase'], number>> = {
+  const pauses: Partial<Record<Attempt['pause'], number>> = {
     opponent: 600,
     over: 1000,
+    // For the reply, on top of the second before. And then for what the move costs.
+    waiting: PATIENCE - 1000,
+    reply: 1200,
+    back: 1000,
     solution: 1200,
+    reading: 3000,
   };
-  /** The same where it shows why the solution works: there is more to look at, and to read. */
-  const pauseForMotif = 3000;
 
   const t = $derived(texts({ de, en }));
+  const aftermathTexts = $derived(texts({ de: deAftermath, en: enAftermath }));
 
   let attempt = $state.raw(untrack(() => Attempt.at(puzzle, practised)));
   let orientation = $state(untrack(() => attempt.player));
@@ -54,6 +62,7 @@
     if (attempt.solved === undefined) {
       return attempt.player === 'white' ? t.findForWhite : t.findForBlack;
     }
+    if (attempt.cost) return aftermathTexts[attempt.cost];
     if (gain) return attempt.solved ? t[gain] : `${t.solution}: ${t[gain]}`;
     return attempt.solved ? t.solved : t.failed;
   });
@@ -64,13 +73,24 @@
   // Only another pause starts it again, so the opponent does not wait for a player who browses.
   const pause = $derived.by(() => {
     if (asked !== undefined) return undefined;
-    return attempt.motif ? pauseForMotif : pauses[attempt.phase];
+    return attempt.phase === 'waiting' && !isWorthTheWait() ? 0 : pauses[attempt.pause];
   });
 
   $effect(() => {
     if (pause === undefined) return;
     const timer = setInterval(() => (attempt = attempt.proceed()), pause);
     return () => clearInterval(timer);
+  });
+
+  const question = $derived(attempt.question);
+
+  $effect(() => {
+    if (!question) return;
+    const nobodyWaits = new AbortController();
+    void askAbout(question, engine, nobodyWaits.signal, (aftermath) => {
+      attempt = attempt.answer(aftermath);
+    });
+    return () => nobodyWaits.abort();
   });
 
   /** When it became the player's turn for the first time. */
@@ -97,10 +117,12 @@
     attempt = attempt.play(move);
     if (solved === undefined && attempt.solved !== undefined) {
       const { id, rating, deviation, area } = puzzle;
+      const { wrongMove } = attempt;
       onresult({
         puzzle: { id, rating, deviation, area },
         solved: attempt.solved,
         duration: Math.round(performance.now() - begin!),
+        ...(wrongMove && { wrongMove }),
       });
     }
   }
@@ -139,7 +161,7 @@
   </div>
   <div class="bottom">
     <div class="why">
-      <Why why={attempt.why} before={about} />
+      <Why why={attempt.why} before={attempt.shows ? aftermathTexts[attempt.shows] : about} />
       {#if demo && attempt.solved === undefined}
         <button onclick={showDemo}>{t.demo}</button>
       {/if}
@@ -148,6 +170,7 @@
     {#if asked === undefined}
       <Controls
         bind:line={() => attempt.line, (line) => (attempt = attempt.browse(line))}
+        onward={attempt.onward}
         bind:orientation
       />
     {/if}

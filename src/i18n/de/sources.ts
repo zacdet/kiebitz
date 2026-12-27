@@ -10,6 +10,8 @@ export default {
   board: 'Brett',
   pieces: 'Figuren',
   rules: 'Schachregeln',
+  engine: 'Schach-Engine',
+  changedEngine: 'Eine Datei ist geändert. Was genau, steht an ihrem Anfang',
   interface: 'Oberfläche',
   books: 'Bücher als Grundlage',
   tactics: 'Taktik',

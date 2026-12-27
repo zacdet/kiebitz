@@ -5,6 +5,7 @@ import { parseUci } from 'chessops/util';
 import { areaByThemes } from '../../src/exercise/puzzle';
 import type { Exercise } from '../../src/practice/exercises';
 import { ScreenBoard } from './board';
+import { blockEngine } from './engine';
 import { servePacks, type TestPuzzle } from './packs';
 
 /**
@@ -45,6 +46,12 @@ function pawnOn(file: string): string {
   return `${before}p${4 - before || ''}ppp`;
 }
 
+/** What the engine finds after the rook went to a7 instead of a8, and then before it all. */
+export const afterRook = [
+  'score cp -600 nodes 1 pv g8f8 g1f1',
+  'score cp -600 nodes 1 pv g8f8 g1f1',
+];
+
 /** As many as the placement test needs, and some more. */
 export const forTheTest = { measured: measured.length, strategy: 0 };
 
@@ -58,9 +65,9 @@ const positions = new Map(
 );
 
 /**
- * The app gets to load the puzzles from above, or only the first of them, and a clock of its own.
- * Whoever changes the count decides what it loads from then on. Those that measure are all equally
- * hard, or as hard as it says.
+ * The app gets to load the puzzles from above, or only the first of them, and a clock of its own,
+ * but no engine. Whoever changes the count decides what it loads from then on. Those that measure
+ * are all equally hard, or as hard as it says.
  */
 export async function servePuzzles(
   page: Page,
@@ -73,6 +80,7 @@ export async function servePuzzles(
       .map((puzzle, i) => ({ ...puzzle, rating: ratingOf?.(i) ?? puzzle.rating })),
     ...strategy.slice(0, count.strategy),
   ]);
+  await blockEngine(page);
   await page.clock.install();
 }
 
@@ -85,6 +93,7 @@ export async function servePuzzlesFor(page: Page, { area, themes }: Exercise) {
     themes: themes?.[0] ?? puzzle.themes,
   }));
   await servePacks(page, () => puzzles);
+  await blockEngine(page);
   await page.clock.install();
 }
 

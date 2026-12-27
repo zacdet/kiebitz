@@ -2,9 +2,12 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { measuredAreas } from '../src/exercise/puzzle';
 import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
+import { replaceEngine } from './support/engine';
 import { packs } from './support/packs';
 import { blockStorage, countResults, keepStorageBusy, readIn } from './support/progress';
+import { stopAfterWrongMove } from './support/puzzle';
 import {
+  afterRook,
   answer,
   currentPuzzle,
   forTheTest,
@@ -244,6 +247,34 @@ test('whoever leaves after the last puzzle has still finished the test', async (
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('20 of 20 solved');
 });
 
+test('a wrong move in the test shows what it costs as it always does, and counts once', async ({
+  page,
+}) => {
+  await servePuzzles(page, forTheTest);
+  await page.goto('./#progress');
+  await readIn(page, begun(18));
+  await expect(page.getByRole('status')).toHaveText('New results: 18');
+  await page.goto('./');
+  await replaceEngine(page, ...afterRook);
+  const header = page.getByRole('banner');
+  await expect(header).toContainText('19 of 20');
+  await answer(page, () => false);
+  await stopAfterWrongMove(page);
+  await expect(page.getByText('The opponent’s reply')).toBeVisible();
+  await page.clock.runFor(1200);
+  await expect(page.getByRole('status')).toHaveText('Just a missed chance');
+  await page.clock.runFor(10_000);
+  await expect(page.getByRole('status')).toHaveText('Solution: Mate');
+  await expect(header).toContainText('19 of 20');
+
+  await page.clock.resume();
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  await expect(header).toContainText('20 of 20');
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Outcome' }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('19 of 20 solved');
+});
+
 test('without a place to keep results, the test goes on until the app starts again', async ({
   page,
 }) => {
@@ -352,6 +383,7 @@ test.describe('in German', () => {
         await route.fallback();
       });
       await page.goto('./');
+      await replaceEngine(page, ...afterRook);
       const skip = page.getByRole('link', { name: 'Test überspringen' });
       await expect(skip).toBeInViewport({ ratio: 1 });
 
@@ -366,12 +398,20 @@ test.describe('in German', () => {
       await isUnchanged();
       load();
       await expect(page.getByText('1 von 20')).toBeInViewport({ ratio: 1 });
-      await expect(page.getByRole('status')).toHaveText('Finde den besten Zug für Weiß');
+      const status = page.getByRole('status');
+      await expect(status).toHaveText('Finde den besten Zug für Weiß');
       await isUnchanged();
       await answer(page, () => false);
       await expect(page.getByRole('button', { name: 'Nächste Aufgabe' })).toBeInViewport({
         ratio: 1,
       });
+      await isUnchanged();
+      await stopAfterWrongMove(page);
+      await expect(page.getByText('Antwort des Gegners')).toBeInViewport({ ratio: 1 });
+      await isUnchanged();
+      await page.clock.runFor(1200);
+      await expect(status).toHaveText('Nur eine Chance verpasst');
+      await expect(page.getByText('So kann es weitergehen')).toBeInViewport({ ratio: 1 });
       await isUnchanged();
     });
   }
