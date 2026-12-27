@@ -1,0 +1,316 @@
+import { makeSquare } from 'chessops/util';
+import { describe, expect, test } from 'vitest';
+import type { Line } from '../board/line';
+import { written } from '../board/marks.test-support';
+import type { Finding, Score } from '../engine/engine';
+import de from '../i18n/de/why';
+import cases from './cases.json';
+import { gameUpTo, readFinding, reasonOf, solutionOf, type Case } from './cases.test-support';
+import { play } from './play.test-support';
+import { holds, reasonFor, type Reason } from './reason';
+import { sentence } from './sentence';
+
+/** What the app says about a wrong move once the engine has found this in the position after it. */
+function says(wrong: Line, solution: Line, findings: Finding[]): string {
+  const reason = reasonFor(wrong, solution);
+  const isSure = reason && findings.every((finding) => holds(reason, wrong, finding));
+  return isSure ? sentence(reason, de) : de.unsure;
+}
+
+const caseOf = (id: string) => (cases as Case[]).find(({ puzzle }) => puzzle.id === id)!;
+
+/** The same for a wrong move in `cases.json`. */
+function saysOf(id: string): string {
+  const reason = reasonOf(caseOf(id));
+  return reason ? sentence(reason, de) : de.unsure;
+}
+
+/** A position with the opponent's last move in it, and what the player does then. */
+interface Example {
+  fen: string;
+  last: string;
+  solution: string;
+  wrong: string;
+  /** What the engine takes for best after the wrong move. */
+  reply: string;
+  score?: Score;
+}
+
+const linesOf = ({ fen, last, solution, wrong }: Omit<Example, 'reply'>) =>
+  [play(fen, `${last} ${wrong}`), play(fen, `${last} ${solution}`).at(1)] as const;
+
+function saysAbout({ reply, score = { cp: 400 }, ...example }: Example): string {
+  return says(...linesOf(example), [readFinding({ ...score, moves: reply })]);
+}
+
+/** What the app shows on the board, besides the better move. */
+const shown = (reason: Reason | undefined) => reason && written(reason.marks).join(' ');
+
+/** What it has to say about every wrong move in `cases.json`, written by hand. */
+const expected: [sentence: string, puzzles: string[]][] = [
+  ['Du konntest sofort mattsetzen.', ['LQdOc', 'yBlB1', '84dS5']],
+  ['Du hattest Matt in 2 Zügen.', ['lOBw6', 'BQn7c', '9RXPO', 'FuoxS']],
+  ['Du hattest Matt in 3 Zügen.', ['gUq8r']],
+  ['Du hast nicht zurückgeschlagen.', ['6NtaD', 'JNIyj', 'TMfZ9']],
+  ['Dein Läufer konnte die Dame schlagen.', ['GNcNb']],
+  ['Dein Turm konnte die Dame schlagen.', ['8td4P']],
+  ['Dein Springer konnte den Turm schlagen.', ['33VbG']],
+  ['Du konntest den ungedeckten Turm schlagen.', ['W2kmg', 'wWieF']],
+  ['Dein Bauer wäre zur Dame geworden.', ['u8GDF']],
+  ['Gabel: Deine Dame greift König und Turm an.', ['jATUl']],
+  ['Gabel: Dein Springer greift König und Turm an.', ['MxNim']],
+  ['Spieß: Der König muss weichen, dahinter fällt der Turm.', ['WHz8z']],
+  ['Abzug: Dein Springer gibt deinem Läufer den Weg zur Dame frei.', ['W5U35']],
+  ['Die gegnerische Dame war gefesselt und konnte nicht weg.', ['7QC3z', 'ZxytZ']],
+  [
+    'Grund nicht sicher',
+    [
+      ...['KJT33', 'fVvyO', 'dV1HM', 'b4VD1', 'PqRQw', 'Ps9GL', 'Fjwg7', 'rQmJc', 'TUixM'],
+      ...['RHBpL', 'BAQCm', 'Kwgqq', 'MW8M6', 'd1eEK', 'gjIZO', '0tVWZ', 'OjhXd', '62AXb'],
+      ...['4o16w', 'y1WjB', 'YWNb6', 'fg9dF', 'XbyX1'],
+    ],
+  ],
+];
+
+test.each(expected)('%s', (sentence, ids) => {
+  for (const id of ids) expect.soft(saysOf(id), id).toBe(sentence);
+});
+
+test('no wrong move is left out', () => {
+  const known = (cases as Case[]).map(({ puzzle }) => puzzle.id);
+  expect(expected.flatMap(([, ids]) => ids).sort()).toEqual(known.sort());
+});
+
+describe('the marks show what the better move is about', () => {
+  // The squares were read off the board by hand.
+  test.each([
+    ['gUq8r', 'the king if it is mate', 'd8'],
+    ['JNIyj', 'the piece to take back', 'd6'],
+    ['W2kmg', 'the piece that hangs', 'f5'],
+    ['MxNim', 'both targets of a fork, and the one that falls', 'b4 c2b4 c2e3'],
+    ['WHz8z', 'the piece behind the king', 'a1f1 f1'],
+    ['W5U35', 'the piece at the end of the line that opens', 'd4 g7d4'],
+    ['ZxytZ', 'the piece that is pinned', 'b4d2 c3'],
+    ['u8GDF', 'the square of the new queen', 'g1'],
+  ])('%s: %s', (id, _, marks) => {
+    const one = caseOf(id);
+    expect(shown(reasonFor(gameUpTo(one), solutionOf(one)))).toBe(marks);
+  });
+
+  test('the way of a pawn that another piece clears', () => {
+    const rookGivesItselfUp = {
+      fen: '5R2/3k1P2/2p5/1p2r1p1/p5P1/2P5/2K5/8 b - - 0 34',
+      last: 'e5e7',
+      solution: 'f8d8 d7d8 f7f8q',
+      wrong: 'c2b2',
+    };
+    expect(shown(reasonFor(...linesOf(rookGivesItselfUp)))).toBe('f7f8 f8');
+  });
+
+  test('the way of a pawn that has to take something first', () => {
+    const roundTheCorner = {
+      fen: '8/8/8/2P2pk1/3P2p1/6p1/2r1Rp1P/5K2 w - - 0 51',
+      last: 'e2c2',
+      solution: 'g3h2 f1f2 h2h1q',
+      wrong: 'g5g6',
+    };
+    const reason = reasonFor(...linesOf(roundTheCorner));
+    expect(shown(reason)).toBe('h1 h2h1');
+    expect(makeSquare(reason!.about!)).toBe('g3');
+  });
+});
+
+describe('a pawn that would have become a queen', () => {
+  test('is no reason if it becomes one anyway, one move later', () => {
+    const late = {
+      fen: '8/p7/6P1/8/p3K3/2k5/8/8 b - - 0 57',
+      last: 'a4a3',
+      solution: 'g6g7 a3a2 g7g8q',
+      wrong: 'e4f5',
+      reply: 'a3a2 g6g7 a2a1q g7g8q a1a5',
+    };
+    expect(saysAbout(late)).toBe('Grund nicht sicher');
+  });
+});
+
+test('a mate in more than five moves is too far away', () => {
+  const mateInSix = {
+    fen: 'r1bQ2k1/1p2bppp/p1n3q1/6r1/8/1P6/PB3PPP/3RR1K1 b - - 5 20',
+    last: 'c6d8',
+    solution: 'd1d8 e7f8 d8f8 g8f8 b2a3 g5c5 a3c5 g6d6 c5d6 f8g8 e1e8',
+    wrong: 'g1f1',
+    reply: 'c8e6 g2g3 d8c6 e1e2 e6h3 f1g1 g5d5',
+  };
+  expect(saysAbout(mateInSix)).toBe('Grund nicht sicher');
+});
+
+describe('the opponent gives mate after the wrong move', () => {
+  test('in five moves: then a piece that hangs is not what matters', () => {
+    const rook = {
+      fen: '7k/6R1/7p/3bNq2/2pPp3/4P2P/2r5/6QK w - - 1 46',
+      last: 'e5g6',
+      solution: 'h8g7 g6e7 f5g5',
+      wrong: 'f5g6',
+      reply: 'g1g6 c2c1 h1h2 c1c2 h2g3 c2g2 g3g2 h6h5 g6h6',
+      score: { mate: 5 },
+    };
+    expect(saysAbout(rook)).toBe('Grund nicht sicher');
+  });
+
+  test('in six moves: that is too far away', () => {
+    const queen = {
+      fen: '8/4Q3/5qpp/4pk2/6PP/8/8/7K b - - 0 49',
+      last: 'f5e4',
+      solution: 'e7f6',
+      wrong: 'h1h2',
+      reply: 'f6e7 h2g3 e4e3 h4h5 e7f6 g3g2 f6f2 g2h3 e3f3 h5g6 f2g3',
+      score: { mate: 6 },
+    };
+    expect(saysAbout(queen)).toBe('Du konntest die ungedeckte Dame schlagen.');
+  });
+});
+
+test('what the player could only see after two more moves is no reason', () => {
+  const pinAfterExchange = {
+    fen: 'r3r1k1/2p2p2/p1n2Bb1/1p2pq2/3P3Q/1BP2P2/PP4R1/2K5 b - - 4 33',
+    last: 'f5f4',
+    solution: 'h4f4 e5f4 g2g6',
+    wrong: 'g2d2',
+    reply: 'f4h4 f6h4 e5d4 d2g2 g8f8 g2h2 f8g7',
+  };
+  expect(saysAbout(pinAfterExchange)).toBe('Grund nicht sicher');
+});
+
+test('a piece that hangs counts even if the opponent has just taken another one', () => {
+  const rook = {
+    fen: '5Qk1/pp3p1p/n1p3pR/8/4r3/3P4/P1PK4/R7 b - - 0 28',
+    last: 'g8f8',
+    solution: 'd3e4',
+    wrong: 'a1c1',
+    reply: 'e4e7 h6h7 f8g8 c1h1 a6c5',
+  };
+  expect(saysAbout(rook)).toBe('Du konntest den ungedeckten Turm schlagen.');
+});
+
+describe('a piece that the player could have taken', () => {
+  test('is no reason if the wrong move loses far more', () => {
+    const queenForBishop = {
+      fen: '8/3b2pk/7p/1p6/1P4PP/3Q3K/q5B1/8 b - - 2 43',
+      last: 'h7h8',
+      solution: 'd3d7 a2a3 h3h2',
+      wrong: 'd3a3',
+      reply: 'a2a3 h3h2 a3b4 g2f3 b4d4 h2g2 d4d2',
+    };
+    expect(saysAbout(queenForBishop)).toBe('Grund nicht sicher');
+  });
+
+  test('is the reason if the wrong move loses just as much', () => {
+    const queens = {
+      fen: '8/4Q3/5qpp/4pk2/6PP/8/8/7K b - - 0 49',
+      last: 'f5e4',
+      solution: 'e7f6',
+      wrong: 'h1h2',
+      reply: 'f6e7 h2g3 e4e3 h4h5 e7f6',
+    };
+    expect(saysAbout(queens)).toBe('Du konntest die ungedeckte Dame schlagen.');
+  });
+
+  test('is no reason if the solution gives as much for it', () => {
+    const rookForKnight = {
+      fen: 'r3r1k1/ppp2pp1/2bp1n1p/8/1q2P2Q/2NB2RP/PPP2PP1/R5K1 b - - 6 17',
+      last: 'b4b2',
+      solution: 'h4f6 b2a1 g1h2',
+      wrong: 'a1b1',
+    };
+    expect(reasonFor(...linesOf(rookForKnight))).toBe(undefined);
+  });
+
+  test('is no reason if a bigger one falls right after it', () => {
+    const queenAfterKnight = {
+      fen: 'B3k1nr/2p2ppp/p2p4/1pbNp3/3nP1q1/5N2/PPPP1P2/R1BQ1RK1 w k - 0 14',
+      last: 'g1h2',
+      solution: 'd4f3 d1f3 g4f3',
+      wrong: 'g4h5',
+      reply: 'h2g3 g8f6 d5e3 e8d7 f1g1',
+    };
+    expect(saysAbout(queenAfterKnight)).toBe('Grund nicht sicher');
+  });
+
+  test('is no reason if taking it attacks a bigger one and gives check', () => {
+    const queenBehindBishop = {
+      fen: 'r2q1bk1/5bpp/3p1n1N/2p5/p2pP3/1P1P2Q1/P4PPP/R4RK1 b - - 1 23',
+      last: 'g8h8',
+      solution: 'h6f7',
+      wrong: 'g3h3',
+      reply: 'g7h6 b3a4 c5c4 a1b1 f7g6 f2f4',
+    };
+    expect(saysAbout(queenBehindBishop)).toBe('Grund nicht sicher');
+  });
+});
+
+test('what the solution wins at once is the reason, even if it wins more later on', () => {
+  const rookAndQueen = {
+    fen: '8/2P5/3K1p1p/8/5k2/2r5/5p2/7R b - - 0 52',
+    last: 'f4f3',
+    solution: 'h1h3 f3e4 h3c3 f2f1q c7c8q',
+    wrong: 'd6e6',
+    reply: 'c3c7 h1h6 f6f5 h6h1 f3g2 h1d1 f5f4',
+  };
+  expect(saysAbout(rookAndQueen)).toBe('Spieß: Der König muss weichen, dahinter fällt der Turm.');
+});
+
+describe('taking back', () => {
+  test('is no reason if it only exchanges pieces', () => {
+    const bishops = {
+      fen: '8/3b4/1p3k2/p4P2/5P2/3BK3/P7/8 b - - 0 43',
+      last: 'd7f5',
+      solution: 'd3f5 f6f5 a2a4',
+      wrong: 'e3d4',
+      reply: 'f5d7 d3e4 d7e6',
+    };
+    expect(saysAbout(bishops)).toBe('Grund nicht sicher');
+  });
+
+  test('is no reason if the wrong move takes back as well, but with another piece', () => {
+    const queenOrRook = {
+      fen: '3r1rk1/pp3p1p/2p1bP1Q/4q3/3b4/3P2P1/PP4PP/R4R1K b - - 2 20',
+      last: 'e5f6',
+      solution: 'f1f6 d4f6 h6f6',
+      wrong: 'h6f6',
+    };
+    expect(reasonFor(...linesOf(queenOrRook))).toBe(undefined);
+  });
+
+  test('is the reason even if a pawn more falls than the piece is worth', () => {
+    const queens = {
+      fen: 'r7/pp4bk/2p4p/q4b1n/3pQ2B/2P1PN2/PP3PPP/1K1R3R w - - 3 20',
+      last: 'e4f5',
+      solution: 'a5f5',
+      wrong: 'h7h8',
+      reply: 'f5a5 c6c5 c3d4 b7b6 a5b5 a8c8 a2a3 g7f6 h1e1',
+    };
+    expect(saysAbout(queens)).toBe('Du hast nicht zurückgeschlagen.');
+  });
+
+  test('is no reason if the player loses something worth more', () => {
+    const queenForRook = {
+      fen: '2r3k1/pp1b2pp/4p3/3p2q1/1P1P4/P1N1PRn1/3Q1RPr/5BK1 w - - 0 24',
+      last: 'f3g3',
+      solution: 'g5g3',
+      wrong: 'g5f4',
+      reply: 'f2f4 h2h5 f1e2 h5h6 e3e4 a7a5',
+    };
+    expect(saysAbout(queenForRook)).toBe('Grund nicht sicher');
+  });
+
+  test('is no reason if something bigger falls right after it', () => {
+    const queenAfterPawn = {
+      fen: 'rn1q1rk1/p4pp1/1p5p/2pp1b2/3PnB2/PQPBPN1P/5PP1/R3K2R w KQ - 0 14',
+      last: 'd4c5',
+      solution: 'e4c5 d3f5 c5b3',
+      wrong: 'f8e8',
+      reply: 'c5b6 a7b6 d3b5 f5d7 c3c4 b8a6 e1g1',
+    };
+    expect(saysAbout(queenAfterPawn)).toBe('Grund nicht sicher');
+  });
+});

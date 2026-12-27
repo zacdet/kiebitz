@@ -143,3 +143,95 @@ test.each<{ name: string; fen: string; moves: string; side: Color; de: string; e
   expect(sentence(motif, de)).toBe(german);
   expect(sentence(motif, en)).toBe(english);
 });
+
+// What the app says about a wrong move. The queen changes the words around her in German.
+test.each<{ reason: Parameters<typeof sentence>[0]; de: string; en: string }>([
+  {
+    reason: { says: 'mateAtOnce', pieces: [], moves: 1 },
+    de: 'Du konntest sofort mattsetzen.',
+    en: 'You could have given mate at once.',
+  },
+  {
+    reason: { says: 'mateIn', pieces: [], moves: 3 },
+    de: 'Du hattest Matt in 3 Zügen.',
+    en: 'You had mate in 3 moves.',
+  },
+  {
+    reason: { says: 'notTakenBack', pieces: [] },
+    de: 'Du hast nicht zurückgeschlagen.',
+    en: 'You did not take back.',
+  },
+  {
+    reason: { says: 'wasUncovered', pieces: ['rook', 'pawn'] },
+    de: 'Du konntest den ungedeckten Turm schlagen.',
+    en: 'You could have taken the uncovered rook.',
+  },
+  {
+    reason: { says: 'wasUncovered', pieces: ['queen', 'king'] },
+    de: 'Du konntest die ungedeckte Dame schlagen.',
+    en: 'You could have taken the uncovered queen.',
+  },
+  {
+    reason: { says: 'couldTake', pieces: ['queen', 'bishop'] },
+    de: 'Dein Läufer konnte die Dame schlagen.',
+    en: 'Your bishop could have taken the queen.',
+  },
+  {
+    reason: { says: 'couldTake', pieces: ['rook', 'knight'] },
+    de: 'Dein Springer konnte den Turm schlagen.',
+    en: 'Your knight could have taken the rook.',
+  },
+  {
+    reason: { says: 'wasTooWeak', pieces: ['knight', 'queen'] },
+    de: 'Der gegnerische Springer war zu schwach gedeckt.',
+    en: 'The enemy knight had too little cover.',
+  },
+  {
+    reason: { says: 'wasTooWeak', pieces: ['queen', 'queen'] },
+    de: 'Die gegnerische Dame war zu schwach gedeckt.',
+    en: 'The enemy queen had too little cover.',
+  },
+  {
+    reason: { says: 'wouldGetThrough', pieces: [] },
+    de: 'Dein Bauer wäre zur Dame geworden.',
+    en: 'Your pawn would have become a queen.',
+  },
+  {
+    reason: { says: 'wouldClearTheWay', pieces: ['knight', 'bishop', 'queen'] },
+    de: 'Abzug: Dein Springer gibt deinem Läufer den Weg zur Dame frei.',
+    en: 'Discovered attack: Your knight opens your bishop’s way to the queen.',
+  },
+  {
+    reason: { says: 'wouldClearTheWay', pieces: ['pawn', 'queen', 'rook'] },
+    de: 'Abzug: Dein Bauer gibt deiner Dame den Weg zum Turm frei.',
+    en: 'Discovered attack: Your pawn opens your queen’s way to the rook.',
+  },
+  {
+    reason: { says: 'wouldHaveToMove', pieces: ['king', 'queen'] },
+    de: 'Spieß: Der König muss weichen, dahinter fällt die Dame.',
+    en: 'Skewer: The king has to move, and the queen behind it falls.',
+  },
+  {
+    reason: { says: 'wouldHaveToMove', pieces: ['queen', 'rook'] },
+    de: 'Spieß: Die Dame muss weichen, dahinter fällt der Turm.',
+    en: 'Skewer: The queen has to move, and the rook behind it falls.',
+  },
+  {
+    reason: { says: 'couldNotTakeBack', pieces: ['pawn'] },
+    de: 'Der gegnerische Bauer war gefesselt und konnte nicht zurückschlagen.',
+    en: 'The enemy pawn was pinned and could not take back.',
+  },
+  {
+    reason: { says: 'couldNotLeave', pieces: ['queen'] },
+    de: 'Die gegnerische Dame war gefesselt und konnte nicht weg.',
+    en: 'The enemy queen was pinned and could not get away.',
+  },
+  {
+    reason: { says: 'wouldAttackBoth', pieces: ['queen', 'king', 'rook'] },
+    de: 'Gabel: Deine Dame greift König und Turm an.',
+    en: 'Fork: Your queen attacks the king and the rook.',
+  },
+])('$de', ({ reason, de: german, en: english }) => {
+  expect(sentence(reason, de)).toBe(german);
+  expect(sentence(reason, en)).toBe(english);
+});

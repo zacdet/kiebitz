@@ -133,3 +133,17 @@ test('a strategy puzzle only has a theme, whatever there is to see', () => {
 test('any other puzzle also says what its solution brings', () => {
   expect(explain(fork, 'short')).toMatchObject({ gain: 'material', motif: { kind: 'fork' } });
 });
+
+test('it explains the rest of the solution, but counts what all of it brings', () => {
+  // la1Yk: White wins the queen for a bishop. After that, both sides only exchange pieces.
+  const solution = play(
+    'r7/pb4kp/1p1pp1p1/1Pp5/2P1n3/1Nq2BP1/P3QP1P/1K5R b - - 0 23',
+    'c3f3 e2f3 e4d2 b3d2 b7f3 d2f3',
+  );
+  const about = { area: 'tactics' as const, themes: [] };
+  expect(why(solution.at(1), 'white', about)).toMatchObject({
+    gain: 'material',
+    motif: { says: 'hasNoCover' },
+  });
+  expect(why(solution.at(3), 'white', about)).toEqual({ gain: 'material' });
+});

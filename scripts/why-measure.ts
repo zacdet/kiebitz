@@ -68,7 +68,7 @@ for (const cost of ['mate', 'material', 'missed', 'worse', undefined] as const) 
 /** What the app says in the end. */
 async function said(wrong: Line, engine: Engine): Promise<Aftermath | undefined> {
   let latest: Aftermath | undefined;
-  await askAbout(wrong, engine, new AbortController().signal, (known) => (latest = known));
+  await askAbout({ wrong }, engine, new AbortController().signal, (known) => (latest = known));
   return latest;
 }
 

@@ -87,8 +87,8 @@
   $effect(() => {
     if (!question) return;
     const nobodyWaits = new AbortController();
-    void askAbout(question, engine, nobodyWaits.signal, (aftermath) => {
-      attempt = attempt.answer(aftermath);
+    void askAbout(question, engine, nobodyWaits.signal, (answer) => {
+      attempt = attempt.answer(answer);
     });
     return () => nobodyWaits.abort();
   });

@@ -1,8 +1,9 @@
 import { makeBoardFen } from 'chessops/fen';
 import type { NormalMove, SquareName } from 'chessops/types';
 import { parseSquare, parseUci } from 'chessops/util';
-import { expect, test } from 'vitest';
-import type { Aftermath, Cost } from '../why/aftermath';
+import { describe, expect, test } from 'vitest';
+import type { Cost } from '../why/aftermath';
+import type { Answer } from '../why/ask';
 import { Attempt } from './attempt';
 
 const move = (uci: string) => parseUci(uci) as NormalMove;
@@ -78,13 +79,13 @@ test('a puzzle can also begin with the player’s move', () => {
   const failed = start.play(move('a1a7')).answer();
   expect(failed.solved).toBe(false);
   for (const over of [failed, start.play(move('a1a8'))]) {
-    expect(watch(over).map(shown)).toEqual([
-      { board: '6k1/5ppp/8/8/8/8/5PPP/R5K1', marks: [arrow('a1', 'a8')] },
-      {
-        board: 'R5k1/5ppp/8/8/8/8/5PPP/6K1',
-        marks: [arrow('a8', 'g8'), circle('g8')],
-      },
-    ]);
+    const [first, last] = watch(over);
+    expect(board(first!)).toBe('6k1/5ppp/8/8/8/8/5PPP/R5K1');
+    expect(first!.marks).toContainEqual(arrow('a1', 'a8'));
+    expect(shown(last!)).toEqual({
+      board: 'R5k1/5ppp/8/8/8/8/5PPP/6K1',
+      marks: [arrow('a8', 'g8'), circle('g8')],
+    });
   }
 });
 
@@ -248,9 +249,98 @@ test('what it brings is said from the start of the solution, the motif from wher
   }
 });
 
-test('after a wrong move the solution begins no later than where one can see why it works', () => {
+test('after a wrong move the board goes back to the position before it, and no further', () => {
+  // The knight has already forked king and queen, and now it does not take her.
   const failed = ready(fork).play(move('f4e2')).proceed().play(move('e2d4')).answer();
-  expect(watch(failed).map(({ marks }) => marks)).toEqual([forked, [arrow('e2', 'g3')], []]);
+  expect(watch(failed).map(({ marks }) => marks)).toEqual([[arrow('e2', 'g3')], []]);
+});
+
+describe('why the move was wrong', () => {
+  const failed = ready(fork).play(move('f4h5'));
+  const says = (attempt: Attempt) => {
+    const { reason, motif, theme } = attempt.why ?? {};
+    return (reason === 'unsure' ? reason : reason?.says) ?? motif?.says ?? theme;
+  };
+  /** The engine finds a reply, what the move costs, and whether the reason still stands. */
+  const answer = (isSure?: boolean) =>
+    failed.answer({ ...follows(failed, 'g3g4', 'worse'), isSure });
+  const solution = (attempt: Attempt) => watch(attempt).filter(({ phase }) => phase === 'solution');
+
+  test('is said and shown at the better move, once it is certain', () => {
+    const [first, second] = solution(answer(true));
+    expect(says(first!)).toBe('wouldAttackBoth');
+    expect(first!.marks).toEqual([arrow('f4', 'e2'), ...forked]);
+    expect(says(second!), 'here one can see it').toBe('attacksBoth');
+    expect(second!.marks).toEqual(forked);
+  });
+
+  test('stays open if the engine contradicts it, does not work, or has not looked twice', () => {
+    for (const unsure of [answer(false), answer(), failed.answer(), failed.proceed()]) {
+      const [first] = solution(unsure);
+      expect(says(first!)).toBe('unsure');
+      expect(first!.marks).toEqual([arrow('f4', 'e2')]);
+    }
+  });
+
+  test('does not change any more once the solution is on the board', () => {
+    const open = answer();
+    expect(open.question, 'the engine still looks').toBe(failed.question);
+    const [first] = solution(open);
+    expect(first!.question, 'nobody waits for it any more').toBeUndefined();
+    const late = first!.answer({ ...follows(failed, 'g3g4', 'worse'), isSure: true });
+    expect(watch(late).map(says)).toEqual(watch(first!).map(says));
+    expect(shown(late)).toEqual(shown(first!));
+
+    const browsed = failed.browse(failed.line.back());
+    expect(says(browsed)).toBe('unsure');
+    expect(says(browsed.answer({ ...follows(failed, 'g3g4', 'worse'), isSure: true }))).toBe(
+      'unsure',
+    );
+  });
+
+  test('is certain for a mate, whatever the engine finds', () => {
+    const missed = ready(twoMates).play(move('b1b7'));
+    for (const attempt of [missed.answer(), missed.proceed()]) {
+      const [first] = solution(attempt);
+      expect(says(first!)).toBe('mateAtOnce');
+      expect(first!.marks).toEqual([arrow('a1', 'a8'), circle('g8')]);
+    }
+  });
+
+  /** https://lichess.org/training/W2kmg: the king leaves his rook without cover. */
+  const hangs = {
+    fen: '1R6/2pr4/5p2/R1k2r2/1p6/7P/6P1/6K1 b - - 1 44',
+    moves: ['c5d6', 'a5f5', 'd7d8', 'b8d8'],
+    area: 'tactics' as const,
+    themes: ['hangingPiece'],
+  };
+
+  test('stays there if the solution shows nothing else later on', () => {
+    const missed = ready(hangs).play(move('a5a4'));
+    const steps = solution(missed.answer({ ...follows(missed, 'c7c5', 'worse'), isSure: true }));
+    expect(steps[0]!.marks).toEqual([arrow('a5', 'f5'), circle('f5')]);
+    expect(steps.map(says)).toEqual(Array(4).fill('wasUncovered'));
+    const [first] = steps;
+    expect(says(first!.browse(first!.line.back())), 'the king still covers it').toBeUndefined();
+  });
+
+  test('gives way to what the puzzle is about, if it is open', () => {
+    // https://lichess.org/training/18yBn
+    const deflection = {
+      fen: '8/5ppk/5n1p/3P4/4P3/3q1PP1/2R2Q1P/r4BK1 w - - 9 37',
+      moves: ['g1g2', 'a1f1', 'f2f1', 'd3c2'],
+      area: 'tactics' as const,
+      themes: ['deflection'],
+    };
+    const steps = solution(ready(deflection).play(move('a1a2')).answer());
+    expect(steps.map(says)).toEqual(['unsure', 'deflection', 'deflection', 'deflection']);
+  });
+
+  test('takes time to read, but not if there is none', () => {
+    const pauses = (attempt: Attempt) => solution(attempt).map(({ pause }) => pause);
+    expect(pauses(answer(true))).toEqual(['reading', 'reading', 'solution', 'solution']);
+    expect(pauses(answer(false))).toEqual(['solution', 'reading', 'solution', 'solution']);
+  });
 });
 
 test('a strategy puzzle shows the better move and its theme, but no reason', () => {
@@ -345,8 +435,8 @@ test('the solution waits for the player, but the opponent does not', () => {
 });
 
 /** What the engine says about the wrong move: these moves follow. */
-const follows = (failed: Attempt, moves: string, cost?: Cost): Aftermath => ({
-  line: failed.question!.followedBy(moves.split(' ').map(move)),
+const follows = (failed: Attempt, moves: string, cost?: Cost): Answer => ({
+  line: failed.question!.wrong.followedBy(moves.split(' ').map(move)),
   cost,
 });
 

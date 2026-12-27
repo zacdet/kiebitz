@@ -2,10 +2,14 @@ import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { makeBoardFen } from 'chessops/fen';
 import type { Line } from '../../src/board/line';
+import { written } from '../../src/board/marks.test-support';
 import texts from '../../src/i18n/en/aftermath';
-import { gameUpTo, readFinding, type Case } from '../../src/why/cases.test-support';
+import reasons from '../../src/i18n/en/why';
+import { gameUpTo, readFinding, reasonOf, type Case } from '../../src/why/cases.test-support';
 import { play } from '../../src/why/play.test-support';
+import { sentence } from '../../src/why/sentence';
 import { ScreenBoard } from './board';
+import { watchEngine } from './engine';
 import { stopAfterWrongMove } from './puzzle';
 
 /** Wrong moves of which it is known what follows them. */
@@ -29,6 +33,7 @@ export async function showsWhatFollows(page: Page, example: Case): Promise<numbe
     else await page.clock.runFor(1000);
     await board.shows(positions(solution)[i + 1]!);
   }
+  const isLooking = await watchEngine(page);
   await board.play(wrong);
   await expect(status).toHaveText('Not solved');
 
@@ -38,7 +43,10 @@ export async function showsWhatFollows(page: Page, example: Case): Promise<numbe
   await expect(page.getByText(texts.reply)).toBeVisible(slowly);
   await expect(status).toHaveText('Not solved');
   await page.clock.runFor(1200);
-  await expect(status).toHaveText(texts[cost], slowly);
+  await expect(status).not.toHaveText('Not solved', slowly);
+  if (cost) await expect(status).toHaveText(texts[cost]);
+  // Whether the reason is certain, it only knows once the engine has looked a second time.
+  await expect.poll(isLooking, slowly).toBe(false);
 
   const isSolution = async () => /^Solution: /.test((await status.textContent())!);
   const before = positions(solution)[ply]!;
@@ -47,11 +55,17 @@ export async function showsWhatFollows(page: Page, example: Case): Promise<numbe
   const found = positions(failed.followedBy(readFinding(example.after).moves).last());
   const shown = Math.max(1, seen.length - 1);
   expect(seen).toEqual([...found.slice(failed.ply + 1).slice(0, shown), before]);
-  // The solution begins there, or at an earlier point that shows why it works.
+
+  // There the solution begins, with the better move and the reason.
+  const reason = reasonOf(example);
+  const says = reason ? sentence(reason, reasons) : reasons.unsure;
+  await expect(page.getByText(says, { exact: true })).toBeVisible();
+  const better = puzzle.moves.split(' ')[ply]!.slice(0, 4);
+  const marks = reason ? written(reason.marks) : [];
+  expect(await board.drawings()).toEqual([better, ...marks].sort());
   const last = positions(solution).at(-1)!;
   const solved = await board.watchUntil((seen) => seen.at(-1) === last);
-  expect(solved).toEqual(positions(solution).slice(-solved.length));
-  expect(solved).toContain(before);
+  expect(solved).toEqual(positions(solution).slice(ply));
   return shown;
 }
 

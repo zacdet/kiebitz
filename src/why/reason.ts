@@ -1,0 +1,216 @@
+import type { Chess } from 'chessops/chess';
+import type { Square } from 'chessops/types';
+import { opposite } from 'chessops/util';
+import { Line } from '../board/line';
+import type { Mark } from '../board/marks';
+import type { Finding } from '../engine/engine';
+import { lossesUntilQuiet } from './aftermath';
+import { balance, ENOUGH, exchangeFrom, kept, value } from './material';
+import { motifs, type Motif } from './motifs';
+import { threatens } from './outcome';
+import { reach, steps } from './steps';
+import { best } from './why';
+
+/** Why a move was wrong: what the better one would have brought. */
+export interface Reason extends Pick<Motif, 'pieces'> {
+  kind: 'mate' | 'takingBack' | 'chance';
+  says:
+    | 'mateAtOnce'
+    | 'mateIn'
+    | 'notTakenBack'
+    | 'wasUncovered'
+    | 'couldTake'
+    | 'wasTooWeak'
+    | 'wouldGetThrough'
+    | 'wouldClearTheWay'
+    | 'wouldHaveToMove'
+    | 'couldNotTakeBack'
+    | 'couldNotLeave'
+    | 'wouldAttackBoth'
+    | 'nobodyCanTakeBack'
+    | 'gainsTime'
+    | 'attacksTwo';
+  /** What the better move is about. The app shows the arrow for that move itself. */
+  marks: Mark[];
+  /** In how many moves the player could give mate. */
+  moves?: number;
+  /** Where the piece stands that would fall, or the pawn that would become a queen. */
+  about?: Square;
+  /** How much the better move brings, in pawns. The app does not show it. */
+  wins: number;
+}
+
+/** A mate that takes longer is too far away to be missed, or to be feared. */
+const LONGEST_MATE = 5;
+
+/** Whatever the solution wins after so many half-moves is hard to see beforehand. */
+const EARLY = 3;
+
+/** What there is to say about a motif if the player has missed it. */
+const missed: Record<Exclude<Motif['says'], 'givesMate' | 'giveMate'>, Reason['says']> = {
+  getsThrough: 'wouldGetThrough',
+  clearsTheWay: 'wouldClearTheWay',
+  nobodyCanTakeBack: 'nobodyCanTakeBack',
+  gainsTime: 'gainsTime',
+  hasToMove: 'wouldHaveToMove',
+  cannotTakeBack: 'couldNotTakeBack',
+  cannotLeave: 'couldNotLeave',
+  attacksBoth: 'wouldAttackBoth',
+  attacksTwo: 'attacksTwo',
+  hasNoCover: 'wasUncovered',
+  isWorthMore: 'couldTake',
+  hasTooLittleCover: 'wasTooWeak',
+};
+
+/**
+ * The reason why a move is wrong, as far as the solution alone can tell. The first kind that fits
+ * counts. If there is nothing to say about that one, no other takes its place.
+ */
+export function reasonFor(wrong: Line, solution: Line): Reason | undefined {
+  const better = solution.at(wrong.ply - 1);
+  return mate(better) ?? (canTakeBack(wrong, better) ? takingBack(better) : chance(wrong, better));
+}
+
+/** The solution gives mate. */
+function mate(better: Line): Reason | undefined {
+  const { position, ply } = better.last();
+  const moves = Math.ceil((ply - better.ply) / 2);
+  const isMate = position.isCheckmate() && position.turn !== better.position.turn;
+  if (!isMate || moves > LONGEST_MATE) return undefined;
+  const { board, turn } = better.position;
+  return {
+    kind: 'mate',
+    says: moves === 1 ? 'mateAtOnce' : 'mateIn',
+    pieces: [],
+    marks: [circle(board.kingOf(opposite(turn))!)],
+    moves,
+    wins: Infinity,
+  };
+}
+
+/** Whether the opponent has just taken something, and only the solution takes back. */
+function canTakeBack(wrong: Line, better: Line): boolean {
+  if (!better.ply) return false;
+  const [last, first] = steps(better.back());
+  const square = last!.to;
+  return last!.taken !== undefined && first?.taken === square && wrong.lastMove!.to !== square;
+}
+
+/** The solution wins back what the opponent has just taken. */
+function takingBack(better: Line): Reason | undefined {
+  const { from, to } = better.rest[0]!;
+  const wins = value(better.position, to);
+  // If pieces are only exchanged there, the solution is about something else.
+  if (exchangeFrom(better.position, from, to) <= 0 || isSecondary(better, wins)) return undefined;
+  return {
+    kind: 'takingBack',
+    says: 'notTakenBack',
+    pieces: [],
+    marks: [circle(to)],
+    about: to,
+    wins,
+  };
+}
+
+/** The solution wins a piece or a new queen, and a motif proves it. */
+function chance(wrong: Line, solution: Line): Reason | undefined {
+  // Whatever the opponent has just taken, the player could win something from here on.
+  const better = Line.from(solution.position).followedBy(solution.rest);
+  const motif = best(motifs(better, better.position.turn).filter((one) => isEarly(one, better)));
+  if (!motif || motif.kind === 'mate') return undefined;
+  const total = won(better);
+  if (motif.paysOff && motif.kind !== 'passedPawn' && total < ENOUGH) return undefined;
+  if (isSecondary(better, motif.value)) return undefined;
+  const about = motif.falls ?? pawnOf(motif, better);
+  // Whoever takes the same piece with another one has not missed it.
+  if (wrong.lastMove!.to === about) return undefined;
+  const first = better.rest[0]!;
+  const isFirst = (mark: Mark) =>
+    mark.kind === 'arrow' && mark.from === first.from && mark.to === first.to;
+  return {
+    kind: 'chance',
+    says: missed[motif.says as keyof typeof missed],
+    pieces: motif.pieces,
+    marks: motif.marks.filter((mark) => !isFirst(mark)),
+    about,
+    // As long as it has not paid off in the line, nobody can count it there.
+    wins: motif.paysOff ? total : Math.max(total, motif.value),
+  };
+}
+
+/** Whether the player can see it coming: with the first move, or if a pawn only has to run. */
+function isEarly({ kind, ply, paysOff }: Motif, better: Line): boolean {
+  // If the line ends before it pays off, that takes at least one move more.
+  return (ply <= 1 || kind === 'passedPawn') && (paysOff ?? better.last().ply + 2) <= EARLY;
+}
+
+/** Where the pawn stands before the first move that gets through after it. */
+function pawnOf({ marks }: Motif, better: Line): Square {
+  const { from } = marks.find((mark) => mark.kind === 'arrow')!;
+  const first = better.rest[0]!;
+  return from === first.to ? first.from : from;
+}
+
+const circle = (square: Square): Mark => ({ kind: 'circle', square });
+
+/** What the player wins in a line from here to its end, in pawns. */
+function won(line: Line): number {
+  const player = line.position.turn;
+  const { position, lastMove } = line.last();
+  return kept(position, player, lastMove!.to) - balance(line.position, player);
+}
+
+/** Whether the solution goes on to win something bigger than a piece of this value. */
+function isSecondary(better: Line, worth: number): boolean {
+  const player = better.position.turn;
+  const isBigger = (position: Chess, square: Square) => value(position, square) > worth;
+  const takesMore = steps(better).some(
+    ({ side, taken, before }) => side === player && taken !== undefined && isBigger(before, taken),
+  );
+  if (takesMore && won(better) - worth > ENOUGH) return true;
+  // Where the line ends, a check may leave no time to save a bigger piece.
+  const { position, lastMove } = better.last();
+  const by = lastMove!.to;
+  return (
+    position.isCheck() &&
+    [...reach(position, by).intersect(position.board[opposite(player)])].some(
+      (target) => isBigger(position, target) && threatens(position, by, target),
+    )
+  );
+}
+
+/** Whether a reason still stands after what the engine has found about the wrong move. */
+export function holds(reason: Reason, wrong: Line, { score, moves }: Finding): boolean {
+  if (reason.kind === 'mate') return true;
+  const line = wrong.followedBy(moves);
+  const about = reason.about!;
+  const mated = 'mate' in score && score.mate > 0 && score.mate <= LONGEST_MATE;
+  if (mated) return false;
+  const { position } = wrong.back();
+  const player = position.turn;
+  const comesAnyway = position.board[player].has(about) ? promotes : falls;
+  if (comesAnyway(line, about)) return false;
+  // If the player loses more than that, the wrong move is wrong for another reason.
+  const atEnd = balance(position, player) - balance(line.last().position, player);
+  const loss = lossesUntilQuiet(line)?.at(-1) ?? atEnd;
+  return loss - reason.wins < ENOUGH;
+}
+
+/** Whether the player's pawn on this square before the wrong move becomes a new piece anyway. */
+function promotes(line: Line, square: Square): boolean {
+  let at = square;
+  for (const { from, to, taken, promotion } of steps(line.back())) {
+    if (taken === at) return false;
+    if (from !== at) continue;
+    if (promotion) return true;
+    at = to;
+  }
+  return false;
+}
+
+/** Whether the player soon takes the piece on this square anyway. */
+function falls(line: Line, square: Square): boolean {
+  return steps(line)
+    .slice(0, 6)
+    .some(({ side, taken }) => side !== line.position.turn && taken === square);
+}

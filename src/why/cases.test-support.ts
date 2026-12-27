@@ -3,8 +3,9 @@ import { makeUci, parseUci } from 'chessops/util';
 import type { Line } from '../board/line';
 import type { Finding, Score } from '../engine/engine';
 import type { Pack } from '../exercise/puzzle';
-import { play } from './play.test-support';
 import type { Cost } from './aftermath';
+import { play } from './play.test-support';
+import { holds, reasonFor, type Reason } from './reason';
 
 /** A wrong move at a puzzle from Lichess, as in `cases.json`. */
 export interface Case {
@@ -12,12 +13,14 @@ export interface Case {
   /** How many moves of the puzzle come before the wrong one. */
   ply: number;
   wrong: string;
-  /** What it costs. Each one was checked by hand. */
-  cost: Cost;
+  /** What it costs, if somebody has checked that by hand. */
+  cost?: Cost;
   /** What the engine finds in the position after it. `pnpm why:cases` asks again. */
   after: WrittenFinding;
   /** The same at the start of the puzzle. */
   start: WrittenFinding;
+  /** What it finds after the wrong move if it looks at twice as many positions. */
+  deeper?: WrittenFinding;
 }
 
 type WrittenFinding = Score & { moves: string };
@@ -26,6 +29,9 @@ type WrittenFinding = Score & { moves: string };
 export function gameUpTo({ puzzle, ply, wrong }: Case): Line {
   return play(puzzle.fen, [...puzzle.moves.split(' ').slice(0, ply), wrong].join(' '));
 }
+
+/** The solution of the puzzle, at the position before the wrong move. */
+export const solutionOf = ({ puzzle, ply }: Case): Line => play(puzzle.fen, puzzle.moves).at(ply);
 
 export const writeFinding = ({ score, moves }: Finding): WrittenFinding => ({
   ...score,
@@ -36,3 +42,12 @@ export const readFinding = ({ moves, ...score }: WrittenFinding): Finding => ({
   score,
   moves: moves.split(' ').map((uci) => parseUci(uci) as NormalMove),
 });
+
+/** Why the move was wrong, if that is certain after everything that the engine has found. */
+export function reasonOf(example: Case): Reason | undefined {
+  const wrong = gameUpTo(example);
+  const reason = reasonFor(wrong, solutionOf(example));
+  const { after, deeper = after } = example;
+  const isSure = reason && [after, deeper].every((one) => holds(reason, wrong, readFinding(one)));
+  return isSure ? reason : undefined;
+}
