@@ -17,16 +17,23 @@ export interface Why {
 
 /**
  * Explains the rest of the solution of a puzzle to a side. Strategy puzzles have nothing to count
- * or to prove.
+ * or to prove. Of several themes, it names one that the player practises, if there is any.
  */
 export function why(
   solution: Line,
   side: Color,
   { area, themes }: Pick<Puzzle, 'area' | 'themes'>,
+  practised?: readonly string[],
 ): Why {
-  const theme = mainTheme(themes);
+  const theme = mainTheme(themes, practised);
   if (area === 'strategy') return { theme };
-  return { gain: gain(solution, side), motif: best(motifs(solution, side)), theme };
+  return { gain: gainOf(solution, side, themes), motif: best(motifs(solution, side)), theme };
+}
+
+/** Without mate and material, only the database can tell a clear advantage from an equal position. */
+function gainOf(solution: Line, side: Color, themes: string[]): Gain {
+  const counted = gain(solution, side);
+  return counted === 'advantage' && themes.includes('equality') ? 'equality' : counted;
 }
 
 /**

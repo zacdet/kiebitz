@@ -6,9 +6,10 @@ import enWhy from '../src/i18n/en/why';
 import type { Sentence } from '../src/why/motifs';
 import { sentence } from '../src/why/sentence';
 import { openPuzzle } from './support/puzzle';
+import { wideLetters } from './support/window';
 
 test('the solution stops where the board shows why it works', async ({ page }) => {
-  const board = await openPuzzle(page, 'fork');
+  const board = await openPuzzle(page, 'fork', 'twoMates');
   const status = page.getByRole('status');
   const reason = page.getByText('Fork: Your knight attacks the enemy king and queen.');
   await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
@@ -94,16 +95,15 @@ for (const { locale, failed, exercise, why } of [
       const board = await openPuzzle(page, 'fork');
       await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
       await board.drag('f4', 'h5');
-      const { solution, mate, newQueen, material, advantage } = exercise;
+      const { solution, mate, newQueen, material, advantage, equality } = exercise;
       const status = page.getByRole('status');
       await expect(status).toHaveText(failed);
       await expect(status).toHaveText(`${solution}: ${material}`);
-      // Of the fonts that are common, these two need the most room.
-      const style = ":root { font-family: 'DejaVu Sans', Verdana, sans-serif }";
-      await page.addStyleTag({ content: style });
+      await page.addStyleTag({ content: wideLetters });
 
       await page.setViewportSize({ width: 360, height: 1000 });
-      const gains = [mate, newQueen, material, advantage].map((gain) => `${solution}: ${gain}`);
+      const all = [mate, newQueen, material, advantage, equality];
+      const gains = all.map((gain) => `${solution}: ${gain}`);
       expect(await tooLong(status, gains)).toEqual([]);
 
       // The narrower the page, the less room is next to the arrows. Then it stands above them.

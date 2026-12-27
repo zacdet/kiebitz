@@ -35,6 +35,7 @@ test('downloads the database only if it is not there yet', async () => {
       popularity: 96,
       plays: 37953,
       themes: 'advantage endgame short',
+      openings: '',
     },
   ]);
 });

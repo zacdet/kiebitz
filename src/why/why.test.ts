@@ -12,8 +12,12 @@ interface Case {
   side: Color;
 }
 
-const explain = ({ fen, moves, side }: Case, themes = '', area: Area = 'tactics') =>
-  why(play(fen, moves).first(), side, { area, themes: themes.split(' ') });
+const explain = (
+  { fen, moves, side }: Case,
+  themes = '',
+  area: Area = 'tactics',
+  practised?: string[],
+) => why(play(fen, moves).first(), side, { area, themes: themes.split(' ') }, practised);
 
 test.each<Case & { says: string }>([
   {
@@ -100,6 +104,25 @@ test.each([
 ])('of the themes "%s" it names the one that says most: %s', (themes, theme) => {
   expect(explain(fork, themes).theme).toBe(theme);
 });
+
+test.each([
+  ['other kingSafety coordination', ['kingSafety'], 'kingSafety'],
+  // Of several, again the one that says most
+  ['initiative development space', ['initiative', 'development'], 'development'],
+  // One of them without a name, and one that the puzzle does not have
+  ['crushing deflection defensiveMove', ['equality', 'defensiveMove'], 'defensiveMove'],
+  ['deflection equality short', ['equality', 'defensiveMove'], 'deflection'],
+])(
+  'of the themes "%s" it first names one that the player practises: %s',
+  (themes, practised, theme) => {
+    expect(explain(fork, themes, 'strategy', practised)).toEqual({ theme });
+    // What the board proves still says more.
+    expect(explain(fork, themes, 'tactics', practised)).toMatchObject({
+      motif: { kind: 'fork' },
+      theme,
+    });
+  },
+);
 
 test('a strategy puzzle only has a theme, whatever there is to see', () => {
   expect(explain(fork, 'other kingSafety', 'strategy')).toEqual({ theme: 'kingSafety' });

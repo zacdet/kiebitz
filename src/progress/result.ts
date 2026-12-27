@@ -13,7 +13,7 @@ export type NewResult = Occasion & AttemptMade;
 
 /** The same without saying what the puzzle was given for. */
 export interface AttemptMade {
-  /** The puzzle as it was at that time. Later it may be rated differently, or be gone. */
+  /** The puzzle as it was at that time. Later it may be rated differently. */
   puzzle: { id: string; rating: number; deviation: number; area: Area };
   solved: boolean;
   /** How long the player took, in milliseconds. */
@@ -65,7 +65,7 @@ function isComplete({ id, device, time, puzzle, solved, duration, ...occasion }:
   return (
     isText(id) &&
     isText(device) &&
-    isNumber(time) &&
+    isTime(time) &&
     isOccasion(occasion) &&
     isRecord(puzzle) &&
     isText(puzzle.id) &&
@@ -87,3 +87,8 @@ function isOccasion({ kind, round, exercise }: Fields): boolean {
 type Fields = Partial<Record<string, unknown>>;
 const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
 const isNumber = (value: unknown): value is number => Number.isFinite(value);
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** What a date can hold, less one day: where the player is, it may be the day before or after. */
+const isTime = (value: unknown) => isNumber(value) && Math.abs(value) <= 8.64e15 - DAY;

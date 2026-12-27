@@ -2,21 +2,19 @@ import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import type { Pack } from '../src/exercise/puzzle';
 import { sources } from '../src/sources/sources';
+import { packs } from './packs.test-support';
 
 const works = sources.flatMap(({ groups }) => groups.flatMap(({ works }) => works));
 
 const readJson = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 
 test('the page of sources names where all puzzles come from, with their licence', () => {
-  const packs = readdirSync(import.meta.dirname, { recursive: true, encoding: 'utf8' }).filter(
-    (name) => name.endsWith('.json'),
-  );
-  expect(packs).toEqual(expect.arrayContaining(['puzzles/lichess.json', 'strategy/strategy.json']));
-  for (const pack of packs) {
-    const { name, url, license } = (readJson(join(import.meta.dirname, pack)) as Pack).source;
-    expect(works, pack).toContainEqual(expect.objectContaining({ name, url, license }));
+  const files = readdirSync(import.meta.dirname, { recursive: true, encoding: 'utf8' });
+  expect([...packs.keys()].sort()).toEqual(files.filter((name) => name.endsWith('.json')).sort());
+  for (const [path, { source }] of packs) {
+    const { name, url, license } = source;
+    expect(works, path).toContainEqual(expect.objectContaining({ name, url, license }));
   }
 });
 

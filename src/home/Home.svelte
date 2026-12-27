@@ -11,6 +11,7 @@
 <TryOutBoard />
 <nav>
   <a class="primary" href="#mixed">{t.mixed}</a>
+  <a class="quiet" href="#practice">{t.practise}</a>
   <a class="quiet" href="#puzzle">{t.solve}</a>
   <a class="quiet" href="#profile">{t.profile}</a>
   <a class="quiet" href="#progress"><Solved /></a>
@@ -18,14 +19,13 @@
 </nav>
 
 <style>
-  /* One row, or two on a narrow screen */
+  /* One row, or two if the letters need more room */
   nav {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    /* A low window has no room for a second row. Where letters are wide, the links move closer. */
-    gap: 0.5rem 0.375rem;
+    gap: 0.5rem 1rem;
     min-height: 3rem;
     margin-top: 0.5rem;
   }
