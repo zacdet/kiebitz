@@ -20,7 +20,7 @@ Install and start the app as in the [README](README.md#start). `BROWSER=none pnp
 
 A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --project=chromium`. GitHub runs all but the last one for every pull request.
 
-GitHub does without a Mac, so the output of `pnpm mac:check` belongs into every pull request that changes `mac/`, `src/progress/` or the chess engine. It takes about ten minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make the measurements at the end fail.
+GitHub does without a Mac, so the output of `pnpm mac:check` belongs into every pull request that changes `mac/`, `src/progress/` or the chess engine. It takes about ten minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
 
 A new rule needs a check that fails without it. Break the rule once on purpose and see for yourself.
 
