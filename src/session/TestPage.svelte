@@ -10,6 +10,7 @@
   import de from '../i18n/de/placement';
   import en from '../i18n/en/placement';
   import { texts } from '../i18n/language.svelte';
+  import { beginPage } from '../page';
   import { isWebsite } from '../platform';
   import { progress } from '../progress';
   import { newId } from '../progress/id';
@@ -48,8 +49,7 @@
   async function begin(selfAssessment?: number) {
     await find();
     round ??= placementTest(newId(), selfAssessment);
-    // Like every page, it starts at its top.
-    scrollTo(0, 0);
+    beginPage();
   }
 
   /**
@@ -62,7 +62,7 @@
 
   function finish(results: Recorded[]) {
     over = results;
-    scrollTo(0, 0);
+    beginPage();
   }
 </script>
 

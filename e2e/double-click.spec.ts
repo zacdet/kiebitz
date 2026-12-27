@@ -72,6 +72,31 @@ test('a double click on any link of the start page goes only one step', async ({
   }
 });
 
+test('in the test, a double click does nothing on the first puzzle, nor on the outcome', async ({
+  page,
+}) => {
+  // The test is over when no puzzle is left, so its first one is also its last one.
+  await servePuzzles(page, { measured: 1, strategy: 0 });
+  await page.goto('./#test');
+  await page.getByRole('button', { name: 'Ich kenne die Regeln' }).click();
+  const skip = page.getByRole('link', { name: 'Test überspringen' });
+  await expect(page.getByRole('banner')).toContainText('1 von 20');
+  await clickAgain(page);
+  await skip.hover();
+  await clickAgain(page);
+
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Auswertung' }).click();
+  const title = page.getByRole('heading', { level: 2 });
+  await expect(title).toHaveText('1 von 1 gelöst');
+  await clickAgain(page);
+  const profile = page.getByRole('link', { name: 'Profil' });
+  await profile.hover();
+  await clickAgain(page);
+  await profile.click();
+  await expect(title).toHaveText('Profil');
+});
+
 test('whoever uses the keyboard gets from page to page as well', async ({ page }) => {
   await servePuzzles(page);
   await page.goto('./#start');
