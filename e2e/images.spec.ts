@@ -58,9 +58,12 @@ test('takes the pictures for the README', async ({ page }) => {
   await board.shows('r4rk1/1b3ppp/p1qp4/np1Np3/4P3/1B5P/PPP2PP1/R2QR1K1');
   // It gives check as well, but only loses the knight.
   await board.drag('d5', 'f6');
-  await expect(page.getByText(/^Fork: Your knight attacks /)).toBeVisible({ timeout: 30_000 });
+  // The whole sentence, because the one next to the better move begins just like it.
+  const reason = page.getByText('Fork: Your knight attacks the king and the queen.');
+  await expect(reason).toBeVisible({ timeout: 30_000 });
   // Otherwise the solution goes on.
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  await expect(reason).toBeVisible();
   await photograph('reason');
 
   expect(total).toBeLessThanOrEqual(LIMIT);
@@ -69,7 +72,12 @@ test('takes the pictures for the README', async ({ page }) => {
 /** A picture of the window in a format that Playwright itself cannot write, but that is much smaller. */
 async function webp(page: Page): Promise<Buffer> {
   const session = await page.context().newCDPSession(page);
-  const { data } = await session.send('Page.captureScreenshot', { format: 'webp', quality: 80 });
+  const { data } = await session.send('Page.captureScreenshot', {
+    format: 'webp',
+    quality: 80,
+    // Without this, it would be only half as fine.
+    clip: { x: 0, y: 0, ...page.viewportSize()!, scale: 2 },
+  });
   await session.detach();
   return Buffer.from(data, 'base64');
 }
