@@ -30,6 +30,8 @@
   /** What there is to see where the address names no page, as soon as that is clear. */
   let first = $state.raw<Component>();
   const Page = $derived(address ? (pages[name] ?? Home) : first);
+  /** Until it is clear, the header already looks like that of the start page. */
+  const isHome = $derived(!Page || Page === Home);
 
   const t = $derived(texts({ de, en }));
   /** Where the link at the top leads: from an exercise to all of them, otherwise to the start. */
@@ -64,10 +66,10 @@
 
 <svelte:window onhashchange={changePage} />
 
-<div class={{ page: true, start: Page === Home || Page === TestPage }}>
+<div class={{ page: true, start: isHome || Page === TestPage }}>
   <header>
     <h1>
-      {#if !Page || Page === Home}
+      {#if isHome}
         Freibauer
       {:else}
         <a href={up.address}>

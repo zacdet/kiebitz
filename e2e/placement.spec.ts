@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { countResults } from './support/progress';
+import { measuredAreas } from '../src/exercise/puzzle';
+import { toFile } from '../src/progress/file';
+import type { Result } from '../src/progress/result';
+import { packs } from './support/packs';
+import { blockStorage, countResults, keepStorageBusy, readIn } from './support/progress';
 import { answer, currentPuzzle, forTheTest, servePuzzles } from './support/round';
+import { nothingOutside, wideLetters } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -137,6 +142,148 @@ test('whoever has never taken the test can do so later', async ({ page }) => {
   await page.getByRole('link', { name: 'Begin' }).click();
   await expect(question(page)).toBeVisible();
 });
+
+test('the answer decides how hard the first puzzle is', async ({ page }) => {
+  // The ratings where the packs begin that come with the app
+  for (const [answer, from] of [
+    ['I know the rules', '0800'],
+    ['I play now and then', '1200'],
+    ['I play regularly', '1600'],
+    ['I play in a club', '2000'],
+    ['I don’t know', '1400'],
+  ] as const) {
+    // As long as nothing is solved, it asks again whenever the app starts.
+    await page.goto('./');
+    const request = page.waitForRequest(packs);
+    await page.getByRole('button', { name: answer }).click();
+    expect(packs.exec((await request).url())!.slice(1, 3), answer).toEqual(['tactics', from]);
+  }
+});
+
+/** A test that was taken on another device, up to this puzzle. */
+const begun = (done: number): string =>
+  toFile(
+    Array.from({ length: done }, (_, i): Result => ({
+      version: 1,
+      id: `earlier-${i}`,
+      device: 'another one',
+      time: Date.UTC(2026, 0, 1, 12, i),
+      kind: 'test',
+      round: 'the test',
+      selfAssessment: 1300,
+      puzzle: { id: `earlier-${i}`, rating: 1400, deviation: 80, area: measuredAreas[i % 3]! },
+      solved: true,
+      duration: 5000,
+    })),
+  );
+
+test('whoever leaves after the last puzzle has still finished the test', async ({
+  page,
+  context,
+}) => {
+  await servePuzzles(page, forTheTest);
+  await page.goto('./#progress');
+  await readIn(page, begun(19));
+  await expect(page.getByRole('status')).toHaveText('New results: 19');
+  await page.goto('./');
+  await expect(page.getByRole('banner')).toContainText('20 of 20');
+  await answer(page, () => true);
+  await expect(page.getByRole('button', { name: 'Outcome' })).toBeVisible();
+  await expect.poll(() => page.evaluate(countResults)).toBe(20);
+
+  // In a new window, the app starts as on any other day.
+  const later = await context.newPage();
+  await later.goto('./');
+  await expect(later.getByRole('link', { name: 'Mixed round' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('20 of 20 solved');
+});
+
+test('without a place to keep results, the test goes on until the app starts again', async ({
+  page,
+}) => {
+  await page.addInitScript(blockStorage);
+  await servePuzzles(page, forTheTest);
+  await page.goto('./');
+  await page.getByRole('button', { name: 'I know the rules' }).click();
+  await play(page, true, false);
+  await expect(page.getByRole('alert')).toHaveText('Not saved');
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await expect(page.getByRole('link', { name: 'Mixed round' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('banner')).toContainText('3 of 20');
+  await page.reload();
+  await expect(question(page)).toBeVisible();
+});
+
+test.describe('in a wide window', () => {
+  // The start page and the test have a smaller board there than other pages.
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  test('nobody sees the wrong page while the results are still being read', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('./#progress');
+    await readIn(page, begun(20));
+    await expect(page.getByRole('status')).toHaveText('New results: 20');
+    const storage = await page.evaluateHandle(keepStorageBusy);
+    const other = await context.newPage();
+    await other.goto('./');
+    const header = other.getByRole('banner');
+    await expect(header).toContainText('Freibauer');
+    await expect(other.getByRole('main')).toBeEmpty();
+    const place = await header.boundingBox();
+    await storage.evaluate(({ release }) => release());
+    await expect(other.getByRole('link', { name: 'Mixed round' })).toBeVisible();
+    // The header has not moved.
+    expect(await header.boundingBox()).toEqual(place);
+  });
+});
+
+for (const viewport of [
+  { width: 360, height: 640 },
+  { width: 1280, height: 720 },
+]) {
+  test.describe(`on a screen of ${viewport.width} x ${viewport.height} pixels`, () => {
+    // German has the longer words.
+    test.use({ viewport, locale: 'de-DE' });
+
+    test('everything fits, and the way out stays where it is', async ({ page }) => {
+      let load = () => {};
+      const loading = new Promise<void>((done) => (load = done));
+      await servePuzzles(page, forTheTest);
+      await page.route(packs, async (route) => {
+        await loading;
+        await route.fallback();
+      });
+      await page.goto('./');
+      const skip = page.getByRole('link', { name: 'Test überspringen' });
+      await expect(skip).toBeInViewport({ ratio: 1 });
+      await nothingOutside(page);
+      // Then the question needs more lines.
+      await page.addStyleTag({ content: wideLetters });
+      await expect(skip).toBeInViewport({ ratio: 1 });
+      await nothingOutside(page);
+
+      await page.getByRole('button', { name: 'Weiß nicht' }).click();
+      await expect(page.getByRole('button', { name: 'Weiß nicht' })).toBeHidden();
+      await expect(skip).toBeInViewport({ ratio: 1 });
+      const place = await skip.boundingBox();
+      load();
+      await expect(page.getByText('1 von 20')).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('status')).toHaveText('Finde den besten Zug für Weiß');
+      expect(await skip.boundingBox()).toEqual(place);
+      await nothingOutside(page);
+      await answer(page, () => false);
+      await expect(page.getByRole('button', { name: 'Nächste Aufgabe' })).toBeInViewport({
+        ratio: 1,
+      });
+      expect(await skip.boundingBox()).toEqual(place);
+      await nothingOutside(page);
+    });
+  });
+}
 
 /** Checks the title and everything the page says about the player. */
 async function shows(page: Page, { title, ...ratings }: Record<string, string>): Promise<void> {
