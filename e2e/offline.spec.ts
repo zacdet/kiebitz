@@ -112,7 +112,9 @@ test('without the internet, a new player still gets the question and the test', 
   website,
 }) => {
   website.cacheControl = 'no-store';
-  await page.goto('./#start');
+  await page.goto('./');
+  // Only the start page says whether everything is there.
+  await page.getByRole('link', { name: 'Freibauer' }).click();
   await expect(ready(page)).toBeVisible();
   await website.stop();
 
