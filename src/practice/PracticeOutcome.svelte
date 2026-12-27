@@ -4,6 +4,7 @@
   import en from '../i18n/en/practice';
   import { texts } from '../i18n/language.svelte';
   import { progress } from '../progress';
+  import Onward from '../session/Onward.svelte';
   import { isFrom } from '../session/played';
   import type { Over } from '../session/RoundPage.svelte';
 
@@ -28,11 +29,7 @@
   <p role="alert">{t.notKept}</p>
 {/if}
 <div class="standing">{@render children()}</div>
-<div class="next">
-  <a class="primary" href="#start">{t.onward}</a>
-  {#if more}<button class="quiet" onclick={over.again}>{t.again}</button>{/if}
-  <a class="quiet" href="#practice">{t.all}</a>
-</div>
+<Onward onagain={more ? over.again : undefined} elsewhere={{ address: '#practice', name: t.all }} />
 
 <style>
   [role='alert'] {
@@ -41,20 +38,6 @@
   }
 
   .standing {
-    margin: 1rem 0 1.5rem;
-  }
-
-  .next {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    /* On a phone, all three fit side by side only like this. */
-    column-gap: min(1.5rem, 4vw);
-  }
-
-  .quiet {
-    line-height: 2.75rem;
-    text-decoration: underline;
-    color: var(--quiet);
+    margin-top: 1rem;
   }
 </style>

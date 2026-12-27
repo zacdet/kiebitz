@@ -7,6 +7,7 @@
   import { scaleFor } from '../rating/scale';
   import Scale from '../rating/Scale.svelte';
   import { textOf } from '../rating/text';
+  import Onward from './Onward.svelte';
   import type { Outcome } from './played';
 
   interface Props {
@@ -49,11 +50,7 @@
 <dl>
   {#each areas as area (area)}{@render row(area)}{/each}
 </dl>
-<div class="next">
-  <a class="primary" href="#start">{t.onward}</a>
-  {#if onagain}<button class="quiet" onclick={onagain}>{t.again}</button>{/if}
-  <a class="quiet" href="#profile">{t.profile}</a>
-</div>
+<Onward {onagain} elsewhere={{ address: '#profile', name: t.profile }} />
 
 {#snippet row(key: (typeof rows)[number])}
   {const estimate = $derived(outcome.after[key])}
@@ -112,21 +109,6 @@
     display: inline-block;
     min-width: 3.5em;
     text-align: right;
-    color: var(--quiet);
-  }
-
-  .next {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    /* On a phone, all three fit side by side only like this. */
-    column-gap: min(1.5rem, 4vw);
-    margin-top: 1.5rem;
-  }
-
-  .quiet {
-    line-height: 2.75rem;
-    text-decoration: underline;
     color: var(--quiet);
   }
 </style>

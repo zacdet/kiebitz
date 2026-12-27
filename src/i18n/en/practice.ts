@@ -56,8 +56,6 @@ export default {
   solved: 'solved',
   last: 'last tried',
   of: 'of',
-  onward: 'Continue',
-  again: 'Another round',
   all: 'All exercises',
   notKept: 'Not saved',
 };
