@@ -3,7 +3,7 @@ import { toFile } from '../src/progress/file';
 import { brightness, contrast } from './support/colours';
 import type { Box } from './support/board';
 import { progressAfter } from './support/profile';
-import { blockStorage, readIn } from './support/progress';
+import { blockStorage, keepStorageBusy, readIn } from './support/progress';
 import { answer, servePuzzles } from './support/round';
 import { largeLettersFit, nothingOutside } from './support/window';
 
@@ -156,6 +156,27 @@ test('shows the same rating as the outcome, even without a place to keep results
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Profile');
   await expect(page.getByRole('definition').first()).toHaveText('1790 ± 627');
   await expect(page.getByRole('alert')).toHaveText('Not saved');
+});
+
+test('counts what another window has added, and shows the old numbers until then', async ({
+  page,
+  context,
+}) => {
+  await openWith(page, playerAfter(4));
+  const rating = page.getByRole('definition').first();
+  await expect(rating).toHaveText('1501 ± 102');
+  const other = await context.newPage();
+  await other.goto('./#progress');
+  await readIn(other, toFile(playerAfter(12)));
+  await expect(other.getByRole('status')).toHaveText('New results: 80');
+
+  const storage = await page.evaluateHandle(keepStorageBusy);
+  // The player comes back to this window.
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await expect(rating).toHaveText('1501 ± 102');
+  await storage.evaluate(({ release }) => release());
+  await expect(rating).toHaveText('1472 ± 68');
+  await expect(page.getByText('probably weaker')).toBeVisible();
 });
 
 for (const viewport of [

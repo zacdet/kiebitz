@@ -29,13 +29,25 @@
     return { overall: profile.overall, trail: trailOf(results), bars: barsOf(profile) };
   }
 
-  const player = progress.resultsKeptOrNot().then(lookAt);
+  let player = $state.raw<ReturnType<typeof lookAt>>();
+  let notKept = $state(false);
+
+  /** Has a new look at the results. Meanwhile, more may have come from another window. */
+  async function refresh() {
+    player = lookAt(await progress.resultsKeptOrNot());
+    notKept = progress.notKept;
+  }
+
+  void refresh();
 </script>
 
+<svelte:window onfocus={refresh} />
+
 <h2>{t.profile}</h2>
-{#await player then { overall, trail, bars }}
+{#if player}
+  {const { overall, trail, bars } = $derived(player)}
   {const { start, fits } = $derived(scaleFor(overall))}
-  {#if progress.notKept}<p role="alert">{t.notKept}</p>{/if}
+  {#if notKept}<p role="alert">{t.notKept}</p>{/if}
   <dl class="overall">
     <dt>{t.rating}</dt>
     <dd>{textOf(overall)}</dd>
@@ -64,7 +76,7 @@
       </div>
     {/each}
   </dl>
-{/await}
+{/if}
 
 <style>
   [role='alert'] {
