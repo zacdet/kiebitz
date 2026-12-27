@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { ScriptTarget, transpileModule } from 'typescript';
 
 const [german, english] = [
   'Freibauer braucht einen neueren Browser: mindestens Safari 17.4, Chrome 117 oder Firefox 119.',
@@ -36,4 +38,18 @@ test('any other browser gets the app and reads nothing about that', async ({ pag
   await expect(page.getByRole('link', { name: 'Punish mistakes' })).toBeVisible();
   for (const text of [german, english]) await expect(page.getByText(text)).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-grouped', 'yes');
+});
+
+test('even very old browsers understand what asks for it', () => {
+  const script = readFileSync('public/old-browser.js', 'utf8');
+  const [old, latest] = [ScriptTarget.ES5, ScriptTarget.ESNext].map(
+    (target) => transpileModule(script, { compilerOptions: { target } }).outputText,
+  );
+  // Nothing in it would have to be translated for them.
+  expect(old).toBe(latest);
+});
+
+test('the README names the same browsers', () => {
+  const browsers = (text: string) => text.match(/(Safari|Chrome|Firefox) \d+(\.\d+)?/g);
+  expect(browsers(readFileSync('README.md', 'utf8'))).toEqual(browsers(english));
 });

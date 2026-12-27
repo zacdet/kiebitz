@@ -2,15 +2,12 @@ import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Pack } from '../../src/exercise/puzzle';
 import { playedAt } from '../../src/home/played.test-support';
-import { toFile } from '../../src/progress/file';
 import type { Result } from '../../src/progress/result';
-import { readIn } from './progress';
+import { keep } from './progress';
 
 /** Opens the start page after this progress was read in. */
 export async function openHome(page: Page, results: Result[]): Promise<void> {
-  await page.goto('./#progress');
-  await readIn(page, toFile(results));
-  await expect(page.getByRole('status')).toHaveText(`New results: ${results.length}`);
+  await keep(page, results);
   await page.getByRole('link', { name: 'Freibauer' }).click();
 }
 

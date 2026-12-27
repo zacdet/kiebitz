@@ -1,10 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { playedAt } from '../src/home/played.test-support';
-import { toFile } from '../src/progress/file';
-import type { Result } from '../src/progress/result';
 import { contrast, contrastBetween } from './support/colours';
 import { progressAfter } from './support/profile';
-import { readIn } from './support/progress';
+import { keep } from './support/progress';
 import { openPuzzle } from './support/puzzle';
 import { openOutcome } from './support/round';
 
@@ -65,13 +63,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await contrast(page, (await lines.first().boundingBox())!)).toBeGreaterThan(3);
     });
   });
-}
-
-/** Reads a file with these results in. */
-async function keep(page: Page, results: Result[]): Promise<void> {
-  await page.goto('./#progress');
-  await readIn(page, toFile(results));
-  await expect(page.getByRole('status')).toHaveText(`New results: ${results.length}`);
 }
 
 /** Checks that a part of the page looks the same with the colours of the system. */

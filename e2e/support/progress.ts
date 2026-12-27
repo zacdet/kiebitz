@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { toFile } from '../../src/progress/file';
+import type { Result } from '../../src/progress/result';
 
 /** Saves the progress from its page, as the player does. Returns the name of the file and what is in it. */
 export async function save(page: Page): Promise<{ name: string; content: string }> {
@@ -13,6 +15,13 @@ export async function save(page: Page): Promise<{ name: string; content: string 
 export async function readIn(page: Page, content: string): Promise<void> {
   const pick = await openDialog(page);
   await pick(content);
+}
+
+/** Reads a file with these results in, on a device that has none of them yet. */
+export async function keep(page: Page, results: Result[]): Promise<void> {
+  await page.goto('./#progress');
+  await readIn(page, toFile(results));
+  await expect(page.getByRole('status')).toHaveText(`New results: ${results.length}`);
 }
 
 /** Opens the dialog for reading a file in. What it returns picks a file with this content. */

@@ -6,7 +6,7 @@ import { nothingOutside, wideLetters } from './support/window';
 test.use({ locale: 'de-DE', deviceScaleFactor: 1 });
 
 for (const address of ['a demo', ...puzzlePages] as const) {
-  test(`however low the window is, all of the page fits into it: ${address}`, async ({ page }) => {
+  test(`from a height of 600 pixels on, all of the page fits: ${address}`, async ({ page }) => {
     await servePuzzles(page, forTheTest);
     if (address === 'a demo') await page.goto('./#practice/noHint');
     else await openFirstPuzzle(page, address);

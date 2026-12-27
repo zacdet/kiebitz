@@ -20,7 +20,7 @@ Install and start the app as in the [README](README.md#start). `BROWSER=none pnp
 
 A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --project=chromium`. GitHub runs all but the last one for every pull request.
 
-GitHub does without a Mac, so the output of `pnpm mac:check` belongs into every pull request that changes `mac/`, `src/progress/` or the chess engine. It takes about eleven minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make the measurements at the end fail.
+GitHub does without a Mac, so the output of `pnpm mac:check` belongs into every pull request that changes `mac/`, `src/progress/` or the chess engine. It takes about ten minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make the measurements at the end fail.
 
 A new rule needs a check that fails without it. Break the rule once on purpose and see for yourself.
 
@@ -39,17 +39,17 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 | `src/rating/`   | the rating and its range                                                  |
 | `src/profile/`  | the profile                                                               |
 | `src/why/`      | why a solution works, why a move was wrong and what it costs              |
-| `src/engine/`   | the chess engine. Nothing else in the app knows it                        |
+| `src/engine/`   | the chess engine. Nothing else in the app knows that it is Stockfish      |
 | `src/progress/` | what is kept, and saving it as a file                                     |
 | `src/offline/`  | how the website works without the internet                                |
 | `src/sources/`  | the page that names everything the app is made of                         |
-| `src/i18n/`     | all texts, in every language                                              |
+| `src/i18n/`     | the texts, in every language. Those of a demo stand next to its moves     |
 | `mac/`          | the window around the app on a Mac                                        |
 | `e2e/`          | the checks in real browsers                                               |
 | `scripts/`      | what chooses the puzzles, asks the engine and puts the website together   |
 | `docs/adr/`     | decisions, and why they were made                                         |
 
-The rules of the app are in files that end in `.ts`, most of them with a test next to it. Files that end in `.svelte` only show what these say.
+Nearly all rules of the app are in files that end in `.ts`, most of them with a test next to it. Files that end in `.svelte` show what these say.
 
 ## A new exercise
 
@@ -135,7 +135,7 @@ queensideAttack: {
 
 `src/exercise/demo.ts` explains every part of it. A good example keeps to these rules:
 
-- It has three to eight steps. The first says what stands out in the position. Then come the move, the reply and what the move has brought. The question at the end helps with every puzzle of the exercise.
+- It has three to seven steps and then a question. The first step says what stands out in the position. Then come the move, the reply and what the move has brought. The question helps with every puzzle of the exercise.
 - The player has White and moves first.
 - A step has at most 12 words and names no squares. Arrows and circles show what is meant.
 - The position is made up, or it comes from the first moves of a well-known opening or a pattern that is so old that it belongs to everyone. `source` says which. Nothing comes from a book, a course or a video.
@@ -168,7 +168,7 @@ At first the boxes are pale. When an area seems to differ from the others, the p
 
 A round has ten puzzles of one exercise, and you can stop at any time. They get as hard as suits you at this very exercise. The puzzles on strategy hardly go below 1200 or above 1800, so the list says if they are hard or easy for you. Practice never changes your rating, because the name of an exercise gives half of the solution away.
 
-Whatever you miss in a round comes again after three days under “Your mistakes”, until you solve it. That list keeps the latest 50 and begins with the easiest. What you miss outside of rounds does not count, because those puzzles are for everybody and many may be far too hard for you.
+Whatever you miss in a round comes again after three days under “Your mistakes”, until you solve it. That list keeps the latest 50 and begins with the easiest. “Solve a puzzle” on the start page gives puzzles outside of rounds, from easy to hard. What you miss there does not count, because they are for everybody and many may be far too hard for you.
 
 ### What is next
 
