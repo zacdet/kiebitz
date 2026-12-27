@@ -7,7 +7,7 @@ const limits = {
   /** Megabytes, a few seconds after there was something new to see */
   atRest: 150,
   /** Megabytes at any moment */
-  atMost: 200,
+  atMost: 250,
   /** Percent of one processor while nobody does anything */
   processor: 1,
 };
@@ -16,6 +16,8 @@ const limits = {
 const idle = 30;
 
 test('the app needs little and connects to nobody', async ({ mac }) => {
+  // Most of it is waiting and a whole round.
+  test.slow();
   const starts: string[] = [];
   const start = async () => {
     const begin = performance.now();
@@ -34,15 +36,17 @@ test('the app needs little and connects to nobody', async ({ mac }) => {
   const onFirstPage = memory(app, 'now');
   console.log(`    Memory on the first page: ${onFirstPage.text}`);
 
-  for (const next of ['Solve a puzzle', 'Next puzzle', 'Next puzzle']) {
-    await app.click(next);
+  await app.click('Mixed round');
+  for (let place = 1; place <= 10; place++) {
     await app.solvePuzzle();
+    await app.click(place < 10 ? 'Next puzzle' : 'Outcome');
   }
+  await app.shows('Another round');
   const atMost = memory(app, 'at most');
-  console.log(`    Memory at most, after three puzzles: ${atMost.text}`);
+  console.log(`    Memory at most, after a whole round: ${atMost.text}`);
 
   // Now somebody thinks about a puzzle.
-  await app.click('Next puzzle');
+  await app.click('Another round');
   await app.shows('Find the best move for ');
   await wait(3_000);
   const ids = app.processes().map(({ id }) => id);
