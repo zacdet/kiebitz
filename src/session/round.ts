@@ -49,10 +49,11 @@ export async function following(
 /** Only from this rating up to that one, there are enough puzzles on strategy that suit a player. */
 export const strategyRatings = { from: 1200, to: 1800 };
 
-/** How the puzzles on strategy miss a player with this rating, if they do. */
+/** How the puzzles on strategy miss a player with this rating as it is shown, if they do. */
 export function strategyMisfit(rating: number): 'hard' | 'easy' | undefined {
-  if (rating < strategyRatings.from) return 'hard';
-  if (rating > strategyRatings.to) return 'easy';
+  const shown = Math.round(rating);
+  if (shown < strategyRatings.from) return 'hard';
+  if (shown > strategyRatings.to) return 'easy';
   return undefined;
 }
 
