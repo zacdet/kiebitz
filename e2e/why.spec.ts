@@ -126,7 +126,8 @@ for (const { locale, exercise, aftermath, why } of [
       // The narrower the page, the less room is next to the arrows. Then it stands above them.
       const reason = page.locator('p[aria-live]');
       const reasons = [...allReasons(why), reply, continuation];
-      const room = async () => (await reason.boundingBox())!.width;
+      // It is only as wide as its text, but the place that it is in has a width of its own.
+      const room = async () => (await reason.locator('..').boundingBox())!.width;
       let width = 560;
       let before = Infinity;
       await page.setViewportSize({ width, height: 1000 });

@@ -149,7 +149,7 @@
   }
 
   /* In a lower window the board is so narrow that the reason stands above the arrows. */
-  @media (height < 45rem) {
+  @media (height < 47rem) {
     .page:has(:global(.test)) {
       --around: 15rem;
     }

@@ -228,7 +228,7 @@
 
   .why {
     display: flex;
-    flex: 1 1 16.75rem;
+    flex: 1 1 19.25rem;
     justify-content: space-between;
   }
 
