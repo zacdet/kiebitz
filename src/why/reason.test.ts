@@ -294,6 +294,16 @@ test('a fork is still the reason if the wrong move attacks the same with another
   expect(reasonFor(...linesOf(rookOrKnight))?.says).toBe('wouldAttackBoth');
 });
 
+test('a fork is still the reason if the piece that it takes stands between the same two', () => {
+  const rookOnTheSameSquare = {
+    fen: '1rbqr1k1/p4Q2/3b2p1/2pB3p/8/1P4P1/P1P2P2/4R1K1 b - - 0 24',
+    last: 'g8h8',
+    solution: 'e1e8 d8e8 f7e8',
+    wrong: 'f7f6',
+  };
+  expect(reasonFor(...linesOf(rookOnTheSameSquare))?.says).toBe('wouldAttackBoth');
+});
+
 test('a skewer is still the reason if the wrong move attacks the piece behind the king', () => {
   const rookFromTheSide = {
     fen: '4R3/1p6/2pk1pp1/p2r3p/5K1P/6P1/PP3P2/8 b - - 9 34',

@@ -158,15 +158,16 @@ function isEarly({ kind, ply, paysOff }: Motif, better: Line): boolean {
 }
 
 /**
- * Whether the wrong move also attacks everything that the better one does, with the same pieces.
- * Then something else makes the difference.
+ * Whether the same piece also attacks everything after the wrong move that it does after the better
+ * one, or opens the same line. Then something else makes the difference.
  */
 function attacksTheSame(wrong: Line, better: NormalMove, marks: Mark[]): boolean {
   const { from, to } = wrong.lastMove!;
-  // The piece that moves may attack it from another square.
-  const by = (square: Square) => (square === better.to && from === better.from ? to : square);
-  return marks.every(
-    (mark) => mark.kind !== 'arrow' || reach(wrong.position, by(mark.from)).has(mark.to),
+  const attacks = (square: Square, target: Square) =>
+    reach(wrong.position, square === better.to ? to : square).has(target);
+  return (
+    from === better.from &&
+    marks.every((mark) => mark.kind !== 'arrow' || attacks(mark.from, mark.to))
   );
 }
 
