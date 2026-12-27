@@ -91,6 +91,17 @@ export function motifs(line: Line, side: Color): Motif[] {
   return found.filter((motif, i) => found.findIndex((o) => shows(o) === shows(motif)) === i);
 }
 
+/**
+ * Of several motifs, the one that wins most: mate, and then what is worth more. If it is the same,
+ * the one that pays off first, as with a piece that the first move takes, and after that the one
+ * that explains more.
+ */
+export function best(found: Motif[]): Motif | undefined {
+  const paid = ({ paysOff = Infinity }: Motif) => paysOff;
+  const rank = ({ kind }: Motif) => kinds.indexOf(kind);
+  return found.toSorted((a, b) => b.value - a.value || paid(a) - paid(b) || rank(a) - rank(b))[0];
+}
+
 /** The move that a motif begins with. */
 interface Key extends Step {
   ply: number;
@@ -110,7 +121,7 @@ type Proof = Omit<Motif, 'kind' | 'ply'> & { ply?: number };
 type Rule = (key: Key) => Proof[];
 
 const arrow = (from: Square, to: Square): Mark => ({ kind: 'arrow', from, to });
-const circle = (square: Square): Mark => ({ kind: 'circle', square });
+export const circle = (square: Square): Mark => ({ kind: 'circle', square });
 
 const mate: Rule = ({ after, side, ply }) => {
   if (!after.isCheckmate()) return [];

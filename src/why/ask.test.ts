@@ -1,10 +1,10 @@
 import { makeFen } from 'chessops/fen';
-import { expect, onTestFinished, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { NODES, type Engine, type Finding } from '../engine/engine';
-import type { Aftermath } from './aftermath';
-import { askAbout, isWorthTheWait, PATIENCE } from './ask';
+import { askAbout, isWorthTheWait, PATIENCE, type Answer } from './ask';
 import cases from './cases.json';
-import { gameUpTo, readFinding, type Case } from './cases.test-support';
+import { gameUpTo, readFinding, solutionOf, type Case } from './cases.test-support';
+import { reasonFor, type Reason } from './reason';
 
 /** Stands in for the engine. The tests say when a search ends, and what it finds. */
 class Searches implements Engine {
@@ -29,14 +29,18 @@ class Searches implements Engine {
 
 const example = (id: string) => (cases as Case[]).find(({ puzzle }) => puzzle.id === id)!;
 
-function ask(example: Case, about = askAbout) {
+function ask(example: Case, about = askAbout, reason?: Reason) {
   const engine = new Searches();
   const wrong = gameUpTo(example);
-  const told: (Aftermath | undefined)[] = [];
+  const told: (Answer | undefined)[] = [];
   const controller = new AbortController();
-  void about(wrong, engine, controller.signal, (known) => told.push(known));
+  void about({ wrong, reason }, engine, controller.signal, (known) => told.push(known));
   return { searches: engine.all, wrong, told, abort: () => controller.abort() };
 }
+
+/** The same, with the reason that the solution alone gives. */
+const askWhy = (example: Case) =>
+  ask(example, askAbout, reasonFor(gameUpTo(example), solutionOf(example)));
 
 test('what leads to mate or costs material is known after one search', async () => {
   for (const id of ['yBlB1', 'b4VD1']) {
@@ -65,6 +69,76 @@ test('otherwise the board can show the reply while the start of the puzzle is lo
     expect(told.map((known) => known?.cost)).toEqual([undefined, cost]);
     expect(searches).toHaveLength(2);
   }
+});
+
+describe('whether the reason still stands', () => {
+  const sure = (told: (Answer | undefined)[]) => told.map((known) => known?.isSure);
+
+  test('takes a second look at the wrong move, for twice as long', async () => {
+    const one = example('GNcNb');
+    const { searches, wrong, told } = askWhy(one);
+    await searches[0]!.end(readFinding(one.after));
+    expect(told).toMatchObject([{ cost: one.cost }]);
+    expect(sure(told), 'that is still open').toEqual([undefined]);
+
+    const fen = makeFen(wrong.position.toSetup());
+    expect(searches.slice(1)).toMatchObject([{ fen, nodes: 2 * NODES }]);
+    await searches[1]!.end(readFinding(one.deeper));
+    expect(told[1]).toEqual({ ...told[0], isSure: true });
+    expect(searches).toHaveLength(2);
+  });
+
+  test('comes after what the move costs, because the board waits for that', async () => {
+    const one = example('W2kmg');
+    const { searches, wrong, told } = askWhy(one);
+    await searches[0]!.end(readFinding(one.after));
+    const fen = makeFen(wrong.first().position.toSetup());
+    expect(searches.slice(1)).toMatchObject([{ fen, nodes: NODES }]);
+    await searches[1]!.end(readFinding(one.start));
+    expect(told).toMatchObject([{ cost: undefined }, { cost: one.cost }]);
+
+    expect(searches.slice(2)).toMatchObject([{ nodes: 2 * NODES }]);
+    await searches[2]!.end(readFinding(one.deeper));
+    expect(told[2]).toEqual({ ...told[1], isSure: true });
+  });
+
+  test('is settled if the first look speaks against it', async () => {
+    const one = example('KJT33');
+    const { searches, told } = askWhy(one);
+    await searches[0]!.end(readFinding(one.after));
+    await searches[1]!.end(readFinding(one.start));
+    expect(told).toMatchObject([{ isSure: false }, { isSure: false, cost: one.cost }]);
+    expect(searches).toHaveLength(2);
+  });
+
+  test('is not certain if the second look speaks against it, or finds nothing', async () => {
+    const one = example('GNcNb');
+    const mateInFive = readFinding({ mate: 5, moves: one.after.moves });
+    for (const finding of [mateInFive, undefined]) {
+      const { searches, told } = askWhy(one);
+      await searches[0]!.end(readFinding(one.after));
+      await searches[1]!.end(finding);
+      expect(sure(told)).toEqual([undefined, false]);
+    }
+  });
+
+  test('needs no second look at a mate', async () => {
+    const one = example('LQdOc');
+    const { searches, told } = askWhy(one);
+    await searches[0]!.end(readFinding(one.after));
+    expect(told).toMatchObject([{ cost: one.cost, isSure: true }]);
+    expect(searches).toHaveLength(1);
+  });
+
+  test('does not matter any more once nobody wants to know', async () => {
+    const one = example('GNcNb');
+    const { searches, told, abort } = askWhy(one);
+    await searches[0]!.end(readFinding(one.after));
+    abort();
+    expect(searches[1]!.signal!.aborted).toBe(true);
+    await searches[1]!.end(readFinding(one.deeper));
+    expect(told).toHaveLength(1);
+  });
 });
 
 test('if the engine does not work, it says at once that there is nothing to wait for', async () => {

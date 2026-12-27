@@ -1,12 +1,16 @@
 import type { Line } from '../board/line';
 import { NODES, type Engine } from '../engine/engine';
 import { aftermath, type Aftermath } from './aftermath';
+import { holds, isProven, type Reason } from './reason';
 
 /**
  * How long somebody waits for the reply at most, in milliseconds. By then most players will have
  * given up on it.
  */
 export const PATIENCE = 5000;
+
+/** How many positions the engine looks at to find out whether a reason is certain. */
+export const TWICE = 2 * NODES;
 
 /** The first search has to wait for the engine as well, so it does not tell how long others take. */
 let isLoaded = false;
@@ -17,16 +21,32 @@ let tooSlow = false;
 /** Whether to wait for the reply at all. On slow devices, players would wait in vain every time. */
 export const isWorthTheWait = () => !tooSlow;
 
+/** What the app wants to know about a wrong move. */
+export interface Question {
+  /** The game up to that move. */
+  wrong: Line;
+  /** Why it was wrong, as far as the solution alone can tell. */
+  reason?: Reason;
+}
+
+/** What the engine has said about it so far. */
+export interface Answer extends Aftermath {
+  /** Whether the reason is certain. Open as long as the engine has not looked twice. */
+  isSure?: boolean;
+}
+
 /**
  * Asks the engine what follows a wrong move, and tells it as soon as the board can show it. If only
- * the start of the puzzle can tell what the move costs, it tells it once more when that is known. If
- * the engine does not work, it tells that there is nothing more to come.
+ * the start of the puzzle can tell what the move costs, it tells it once more when that is known.
+ * After that the engine looks at the wrong move again, at twice as many positions, and the reason is
+ * only certain if it still stands then. If the engine does not work, it tells that there is nothing
+ * more to come.
  */
 export async function askAbout(
-  wrong: Line,
+  { wrong, reason }: Question,
   engine: Engine,
   signal: AbortSignal,
-  tell: (known?: Aftermath) => void,
+  tell: (known?: Answer) => void,
 ): Promise<void> {
   const asked = performance.now();
   const after = await engine.search(wrong.position, NODES, signal);
@@ -34,10 +54,20 @@ export async function askAbout(
   if (isLoaded && (time > PATIENCE || !signal.aborted)) tooSlow = time > PATIENCE;
   isLoaded = true;
   if (signal.aborted) return;
-  const known = after && aftermath(wrong, after);
+  if (!after) return tell();
+  const stands = reason && holds(reason, wrong, after);
+  const isOpen = stands && !isProven(reason);
+  let known: Answer = { ...aftermath(wrong, after), isSure: isOpen ? undefined : stands };
   tell(known);
-  if (!after || known!.cost) return;
-  const start = await engine.search(wrong.first().position, NODES, signal);
+  if (!known.cost) {
+    const start = await engine.search(wrong.first().position, NODES, signal);
+    if (signal.aborted) return;
+    if (!start) return tell();
+    known = { ...known, ...aftermath(wrong, after, start) };
+    tell(known);
+  }
+  if (!isOpen) return;
+  const deeper = await engine.search(wrong.position, TWICE, signal);
   if (signal.aborted) return;
-  tell(start && aftermath(wrong, after, start));
+  tell({ ...known, isSure: !!deeper && holds(reason, wrong, deeper) });
 }

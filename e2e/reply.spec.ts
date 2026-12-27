@@ -37,13 +37,33 @@ test('after a wrong move the board shows the reply and what the move costs, then
   await page.clock.runFor(3000);
   await board.shows(goesOn);
 
-  // Then the board goes back, and the solution comes as it always has.
+  // Then the board goes back, and the solution begins with the better move and the reason.
   await page.clock.runFor(2400);
   await board.shows(beforeKnight);
   expect(await board.drawings()).toEqual([]);
   await expect(status).toHaveText('Just a missed chance');
   await expect(status).toHaveText('Solution: This wins material');
+  await expect(page.getByText('Fork: Your knight attacks the king and the queen.')).toBeVisible();
+  expect(await board.drawings()).toEqual(['e2g1', 'e2g3', 'f4e2', 'g3']);
+});
+
+test('if the reason is not certain in time, the app says so and leaves it at that', async ({
+  page,
+}) => {
+  const board = await openPuzzle(page, 'fork');
+  const told = await replaceEngine(page, ...afterKnight.slice(0, 2));
+  await board.shows(beforeKnight);
+  await board.drag('f4', 'h5');
+  await expect(page.getByRole('status')).toHaveText('Just a missed chance');
+  await expect.poll(told).toContain('go nodes 2000000');
+  expect(await told()).not.toContain('stop');
+
+  await page.clock.runFor(5400);
+  await board.shows(beforeKnight);
+  await expect(page.getByRole('status')).toHaveText('Solution: This wins material');
+  await expect(page.getByText('Reason not certain')).toBeVisible();
   expect(await board.drawings()).toEqual(['f4e2']);
+  await expect.poll(told).toContain('stop');
 });
 
 for (const [way, goOn] of [
@@ -68,8 +88,9 @@ for (const [way, goOn] of [
 
     await goOn(page);
     await board.shows(beforeKnight);
-    expect(await board.drawings()).toEqual(['f4e2']);
     await expect(page.getByRole('status')).toHaveText('Solution: This wins material');
+    await expect(page.getByText('Fork: Your knight attacks the king and the queen.')).toBeVisible();
+    expect(await board.drawings()).toEqual(['e2g1', 'e2g3', 'f4e2', 'g3']);
     await page.clock.runFor(5000);
     await board.shows(beforeKnight);
     await page.keyboard.press('ArrowRight');

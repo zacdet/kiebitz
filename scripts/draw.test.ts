@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { puzzles as all } from '../content/packs.test-support';
 import type { Engine } from '../src/engine/engine';
 import { belongsTo, exercises } from '../src/practice/exercises';
-import { draw, wrongMoveFor, type Draw } from './draw';
+import { addDrawn, draw, usedBefore, wrongMoveFor, type Draw } from './draw';
 
 /** Enough for these tests, and much faster than all of them. */
 const puzzles = all.filter((_, i) => i % 10 === 0);
@@ -45,6 +45,21 @@ test('it leaves out puzzles that were used before', () => {
   for (const { puzzle } of draw(puzzles, 'a', 34, used)) expect(used).not.toContain(puzzle.id);
 });
 
+test('the same seed draws the same again, even though its puzzles count as used for others', () => {
+  const before = '# Not a puzzle\naaaaa\n';
+  const first = draw(puzzles, '21', 34, usedBefore(before, '21'));
+  const then = addDrawn(before, '21', first);
+  const second = draw(puzzles, '22', 34, usedBefore(then, '22'));
+  const drawn = new Set(first.map(({ puzzle }) => puzzle.id));
+  for (const { puzzle } of second) expect(drawn).not.toContain(puzzle.id);
+
+  const now = addDrawn(then, '22', second);
+  expect(ids(draw(puzzles, '21', 34, usedBefore(now, '21')))).toEqual(ids(first));
+  expect(ids(draw(puzzles, '22', 34, usedBefore(now, '22')))).toEqual(ids(second));
+  expect(addDrawn(now, '21', first), 'nothing stands there twice').toBe(now);
+  expect(usedBefore(now, '23').size).toBe(1 + 34 + 34);
+});
+
 test('the wrong move is a move of the player that neither solves the puzzle nor gives mate', async () => {
   const draws = draw(puzzles, 'a', 170);
   for (const one of draws) {
@@ -57,6 +72,15 @@ test('the wrong move is a move of the player that neither solves the puzzle nor 
   }
   // Any move of the player may be the wrong one, not only the first.
   expect(new Set(draws.map(({ ply }) => ply)).size).toBeGreaterThan(2);
+});
+
+test('a pawn may become any piece', async () => {
+  const isPromotion = ({ puzzle, ply }: Draw) => puzzle.moves[ply]!.length === 5;
+  const drawn = { ...draw(puzzles, 'a', 170).find(isPromotion)!, plausible: false };
+  const seeds = Array.from({ length: 200 }, (_, i) => `${i}`);
+  const wrong = await Promise.all(seeds.map((seed) => wrongMoveFor({ ...drawn, seed }, engine)));
+  const pieces = new Set(wrong.map(({ lastMove }) => lastMove!.promotion));
+  for (const piece of ['rook', 'bishop', 'knight']) expect(pieces).toContain(piece);
 });
 
 test('every other wrong move is one of the five best', async () => {

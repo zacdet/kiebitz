@@ -5,6 +5,7 @@ import { expect, type BrowserType, type Page } from '@playwright/test';
 import { demos } from '../content/demos';
 import en from '../src/i18n/en/practice';
 import { exercises } from '../src/practice/exercises';
+import { reasonOf } from '../src/why/cases.test-support';
 import { cases, showsWhatFollows } from './support/cases';
 import { skipDemo } from './support/demo';
 import { engineFiles } from './support/engine';
@@ -177,8 +178,8 @@ for (const internet of ['with', 'without']) {
   }) => {
     test.setTimeout(90_000);
     website.cacheControl = 'no-store';
-    const costly = cases.find(({ cost }) => cost === 'material')!;
-    const missed = cases.find(({ cost }) => cost === 'missed')!;
+    const costly = cases.find((one) => one.cost === 'material' && !reasonOf(one))!;
+    const missed = cases.find((one) => one.cost === 'missed' && reasonOf(one))!;
     await replacePacks(page, inOrder([costly.puzzle, missed.puzzle]));
     await page.goto('./#start');
     await expect(ready(page)).toBeVisible();
