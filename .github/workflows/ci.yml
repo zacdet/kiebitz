@@ -37,7 +37,7 @@ jobs:
           name: test-results-size
           path: test-results
 
-  # This takes the longest, above all where the engine looks at 44 wrong moves. So the browsers are
+  # This takes the longest, above all where the engine looks at 46 wrong moves. So the browsers are
   # tested side by side.
   e2e:
     strategy:
