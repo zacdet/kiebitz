@@ -27,6 +27,9 @@ const boxesOf = (profile: Profile) => {
 test.each([
   ['all the same', [1500, 1500, 1500], [3, 3, 3], [3, 3, 3]],
   ['100 points apart', [1600, 1500, 1400], [3, 3, 3], [4, 3, 2]],
+  // Between these two, the first box changes while little is known.
+  ['140 points apart', [1640, 1500, 1360], [3, 3, 3], [4, 3, 2]],
+  ['165 points apart', [1665, 1500, 1335], [4, 3, 2], [4, 3, 2]],
   ['200 points apart', [1700, 1500, 1300], [4, 3, 2], [5, 3, 1]],
   ['one behind by 150 points', [1000, 1000, 850], [3, 3, 3], [3, 3, 2]],
   ['one ahead by 150 points', [2000, 1850, 1850], [3, 3, 3], [4, 3, 3]],
