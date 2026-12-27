@@ -1,0 +1,1322 @@
+[
+ {
+  "pruefer": "A",
+  "fall": "01",
+  "key": "137 vxV2i",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "02",
+  "key": "531 CdwIX",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "03",
+  "key": "284 J6fl0",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "04",
+  "key": "245 HENmE",
+  "doppelt": true
+ },
+ {
+  "pruefer": "A",
+  "fall": "05",
+  "key": "121 bUc1C",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "06",
+  "key": "552 0SAKG",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "07",
+  "key": "20 xZQgC",
+  "doppelt": true
+ },
+ {
+  "pruefer": "A",
+  "fall": "08",
+  "key": "256 igzKR",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "09",
+  "key": "10 sKCP0",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "10",
+  "key": "462 HfGCn",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "11",
+  "key": "875 pBSte",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "12",
+  "key": "303 55aVG",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "13",
+  "key": "17 zuU45",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "14",
+  "key": "198 9Yk8t",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "15",
+  "key": "892 oNpBT",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "16",
+  "key": "274 I4Tug",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "17",
+  "key": "323 KwDYo",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "18",
+  "key": "108 syDVp",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "19",
+  "key": "47 PX819",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "20",
+  "key": "331 r6rko",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "21",
+  "key": "255 EdjJf",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "22",
+  "key": "572 LWSeh",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "23",
+  "key": "125 iB3bV",
+  "doppelt": true
+ },
+ {
+  "pruefer": "A",
+  "fall": "24",
+  "key": "814 tNSAb",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "25",
+  "key": "1197 EbsBE",
+  "doppelt": true
+ },
+ {
+  "pruefer": "A",
+  "fall": "26",
+  "key": "285 GODv3",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "27",
+  "key": "189 LQrMr",
+  "doppelt": true
+ },
+ {
+  "pruefer": "A",
+  "fall": "28",
+  "key": "172 34ngi",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "01",
+  "key": "766 qStHV",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "02",
+  "key": "800 gVrzh",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "03",
+  "key": "245 HENmE",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "04",
+  "key": "1408 1aXV7",
+  "doppelt": true
+ },
+ {
+  "pruefer": "B",
+  "fall": "05",
+  "key": "192 hvcgb",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "06",
+  "key": "187 ZdoHZ",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "07",
+  "key": "178 FVBoY",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "08",
+  "key": "970 LFDRk",
+  "doppelt": true
+ },
+ {
+  "pruefer": "B",
+  "fall": "09",
+  "key": "175 xBZL9",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "10",
+  "key": "341 v7xJZ",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "11",
+  "key": "129 XvYq6",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "12",
+  "key": "125 iB3bV",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "13",
+  "key": "693 qZkfn",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "14",
+  "key": "91 ESMVl",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "15",
+  "key": "20 xZQgC",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "16",
+  "key": "124 1p0Hf",
+  "doppelt": true
+ },
+ {
+  "pruefer": "B",
+  "fall": "17",
+  "key": "232 tlR4K",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "18",
+  "key": "176 Zi4iv",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "19",
+  "key": "79 7h38i",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "20",
+  "key": "163 rB005",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "21",
+  "key": "1197 EbsBE",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "22",
+  "key": "773 bkip5",
+  "doppelt": true
+ },
+ {
+  "pruefer": "B",
+  "fall": "23",
+  "key": "189 LQrMr",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "24",
+  "key": "260 HdVFA",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "25",
+  "key": "45 5uRhe",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "26",
+  "key": "227 aSO7z",
+  "doppelt": true
+ },
+ {
+  "pruefer": "B",
+  "fall": "27",
+  "key": "166 1fn4L",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "28",
+  "key": "204 yGBYH",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "01",
+  "key": "578 PUJFz",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "02",
+  "key": "1408 1aXV7",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "03",
+  "key": "281 Uz89T",
+  "doppelt": true
+ },
+ {
+  "pruefer": "C",
+  "fall": "04",
+  "key": "202 iZtM1",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "05",
+  "key": "44 HqGCe",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "06",
+  "key": "193 SmpWh",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "07",
+  "key": "773 bkip5",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "08",
+  "key": "145 FSgmN",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "09",
+  "key": "60 BdTzW",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "10",
+  "key": "157 mjPq7",
+  "doppelt": true
+ },
+ {
+  "pruefer": "C",
+  "fall": "11",
+  "key": "970 LFDRk",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "12",
+  "key": "183 EH64H",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "13",
+  "key": "851 Y5IiC",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "14",
+  "key": "289 AibyH",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "15",
+  "key": "631 tWdsD",
+  "doppelt": true
+ },
+ {
+  "pruefer": "C",
+  "fall": "16",
+  "key": "222 jGMdH",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "17",
+  "key": "920 R3h6v",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "18",
+  "key": "143 1uc8e",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "19",
+  "key": "102 qWMro",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "20",
+  "key": "227 aSO7z",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "21",
+  "key": "92 Ni1U1",
+  "doppelt": true
+ },
+ {
+  "pruefer": "C",
+  "fall": "22",
+  "key": "1004 hAwIF",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "23",
+  "key": "308 lV8pd",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "24",
+  "key": "328 nVbWz",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "25",
+  "key": "1215 a8Czj",
+  "doppelt": true
+ },
+ {
+  "pruefer": "C",
+  "fall": "26",
+  "key": "149 rcSrA",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "27",
+  "key": "124 1p0Hf",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "28",
+  "key": "1285 pO0Ca",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "01",
+  "key": "1018 uUmOC",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "02",
+  "key": "1215 a8Czj",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "03",
+  "key": "184 DGhu5",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "04",
+  "key": "81 f5iru",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "05",
+  "key": "157 mjPq7",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "06",
+  "key": "262 tDYcR",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "07",
+  "key": "631 tWdsD",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "08",
+  "key": "92 Ni1U1",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "09",
+  "key": "281 Uz89T",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "10",
+  "key": "88 uTikx",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "11",
+  "key": "325 npUey",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "12",
+  "key": "215 hFMA1",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "13",
+  "key": "5 Ot4Gv",
+  "doppelt": true
+ },
+ {
+  "pruefer": "D",
+  "fall": "14",
+  "key": "194 obQLm",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "15",
+  "key": "748 fQZBu",
+  "doppelt": true
+ },
+ {
+  "pruefer": "D",
+  "fall": "16",
+  "key": "65 4r2qw",
+  "doppelt": true
+ },
+ {
+  "pruefer": "D",
+  "fall": "17",
+  "key": "66 6ASAI",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "18",
+  "key": "561 fS3qX",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "19",
+  "key": "953 d77Ul",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "20",
+  "key": "244 3RrFN",
+  "doppelt": true
+ },
+ {
+  "pruefer": "D",
+  "fall": "21",
+  "key": "120 dq7hY",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "22",
+  "key": "210 qfK7o",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "23",
+  "key": "698 aid3b",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "24",
+  "key": "18 DmDch",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "25",
+  "key": "568 3b87w",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "26",
+  "key": "257 l1yK1",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "27",
+  "key": "447 FMiBE",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "28",
+  "key": "2 zSX6L",
+  "doppelt": true
+ },
+ {
+  "pruefer": "E",
+  "fall": "01",
+  "key": "1021 lqQSD",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "02",
+  "key": "180 5jLD8",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "03",
+  "key": "275 E6eBN",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "04",
+  "key": "85 NYAZ9",
+  "doppelt": true
+ },
+ {
+  "pruefer": "E",
+  "fall": "05",
+  "key": "5 Ot4Gv",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "06",
+  "key": "239 HUHcO",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "07",
+  "key": "254 nTKEc",
+  "doppelt": true
+ },
+ {
+  "pruefer": "E",
+  "fall": "08",
+  "key": "99 m8jdX",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "09",
+  "key": "65 4r2qw",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "10",
+  "key": "1181 Di8sO",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "11",
+  "key": "324 iNzaP",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "12",
+  "key": "748 fQZBu",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "13",
+  "key": "96 ory9L",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "14",
+  "key": "265 SOGc0",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "15",
+  "key": "39 Ro1ve",
+  "doppelt": true
+ },
+ {
+  "pruefer": "E",
+  "fall": "16",
+  "key": "40 bBdAe",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "17",
+  "key": "1394 TxABf",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "18",
+  "key": "64 WsnEA",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "19",
+  "key": "164 gj40i",
+  "doppelt": true
+ },
+ {
+  "pruefer": "E",
+  "fall": "20",
+  "key": "122 DemEZ",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "21",
+  "key": "111 9ThI0",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "22",
+  "key": "2 zSX6L",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "23",
+  "key": "885 7sOlM",
+  "doppelt": true
+ },
+ {
+  "pruefer": "E",
+  "fall": "24",
+  "key": "244 3RrFN",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "25",
+  "key": "226 rUQ25",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "26",
+  "key": "107 eMZR7",
+  "doppelt": false
+ },
+ {
+  "pruefer": "E",
+  "fall": "27",
+  "key": "82 uFRnh",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "01",
+  "key": "282 FDpJV",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "02",
+  "key": "142 PKqqC",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "03",
+  "key": "70 TGMCx",
+  "doppelt": true
+ },
+ {
+  "pruefer": "F",
+  "fall": "04",
+  "key": "885 7sOlM",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "05",
+  "key": "528 OeK37",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "06",
+  "key": "935 gn2rI",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "07",
+  "key": "113 S4Kyn",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "08",
+  "key": "56 BML5k",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "09",
+  "key": "638 YtnQZ",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "10",
+  "key": "1073 WfB17",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "11",
+  "key": "164 gj40i",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "12",
+  "key": "200 65oL2",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "13",
+  "key": "233 2fnRK",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "14",
+  "key": "85 NYAZ9",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "15",
+  "key": "15 JXaPb",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "16",
+  "key": "294 0FALL",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "17",
+  "key": "6 RwWW0",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "18",
+  "key": "22 zY4hC",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "19",
+  "key": "86 e1PUp",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "20",
+  "key": "39 Ro1ve",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "21",
+  "key": "57 mtmiX",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "22",
+  "key": "174 yAEMN",
+  "doppelt": true
+ },
+ {
+  "pruefer": "F",
+  "fall": "23",
+  "key": "254 nTKEc",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "24",
+  "key": "147 lO0vg",
+  "doppelt": true
+ },
+ {
+  "pruefer": "F",
+  "fall": "25",
+  "key": "290 NmCDK",
+  "doppelt": true
+ },
+ {
+  "pruefer": "F",
+  "fall": "26",
+  "key": "19 b6oOR",
+  "doppelt": false
+ },
+ {
+  "pruefer": "F",
+  "fall": "27",
+  "key": "156 YqFqQ",
+  "doppelt": true
+ },
+ {
+  "pruefer": "G",
+  "fall": "01",
+  "key": "340 V2CXF",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "02",
+  "key": "290 NmCDK",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "03",
+  "key": "579 jFWIb",
+  "doppelt": true
+ },
+ {
+  "pruefer": "G",
+  "fall": "04",
+  "key": "73 yT5qt",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "05",
+  "key": "277 Peks4",
+  "doppelt": true
+ },
+ {
+  "pruefer": "G",
+  "fall": "06",
+  "key": "74 ZFj6r",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "07",
+  "key": "177 eP8Db",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "08",
+  "key": "134 r2fHU",
+  "doppelt": true
+ },
+ {
+  "pruefer": "G",
+  "fall": "09",
+  "key": "147 lO0vg",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "10",
+  "key": "327 jSDGh",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "11",
+  "key": "174 yAEMN",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "12",
+  "key": "159 WvCu3",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "13",
+  "key": "112 MJ6zv",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "14",
+  "key": "21 9gh01",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "15",
+  "key": "90 lC4qG",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "16",
+  "key": "36 WM5Ph",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "17",
+  "key": "1276 xjArL",
+  "doppelt": true
+ },
+ {
+  "pruefer": "G",
+  "fall": "18",
+  "key": "213 oGNW4",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "19",
+  "key": "154 ekWyb",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "20",
+  "key": "167 w4Kcs",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "21",
+  "key": "912 hPl1t",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "22",
+  "key": "156 YqFqQ",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "23",
+  "key": "128 jgmI5",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "24",
+  "key": "278 0tNVy",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "25",
+  "key": "1161 eM1BY",
+  "doppelt": false
+ },
+ {
+  "pruefer": "G",
+  "fall": "26",
+  "key": "68 rhYOL",
+  "doppelt": true
+ },
+ {
+  "pruefer": "G",
+  "fall": "27",
+  "key": "70 TGMCx",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "01",
+  "key": "261 G5F2h",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "02",
+  "key": "138 BgLUP",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "03",
+  "key": "68 rhYOL",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "04",
+  "key": "323 KwDYo",
+  "doppelt": true
+ },
+ {
+  "pruefer": "H",
+  "fall": "05",
+  "key": "136 ptIoN",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "06",
+  "key": "426 OnD1V",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "07",
+  "key": "95 t1nAr",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "08",
+  "key": "10 sKCP0",
+  "doppelt": true
+ },
+ {
+  "pruefer": "H",
+  "fall": "09",
+  "key": "14 mHWt4",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "10",
+  "key": "277 Peks4",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "11",
+  "key": "470 btRpn",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "12",
+  "key": "104 sk4w2",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "13",
+  "key": "274 I4Tug",
+  "doppelt": true
+ },
+ {
+  "pruefer": "H",
+  "fall": "14",
+  "key": "190 vl77k",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "15",
+  "key": "409 VABDe",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "16",
+  "key": "1070 vPAAf",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "17",
+  "key": "284 J6fl0",
+  "doppelt": true
+ },
+ {
+  "pruefer": "H",
+  "fall": "18",
+  "key": "23 ucS2K",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "19",
+  "key": "875 pBSte",
+  "doppelt": true
+ },
+ {
+  "pruefer": "H",
+  "fall": "20",
+  "key": "579 jFWIb",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "21",
+  "key": "41 lox38",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "22",
+  "key": "24 OOHoI",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "23",
+  "key": "1276 xjArL",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "24",
+  "key": "3 Onsmj",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "25",
+  "key": "134 r2fHU",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "26",
+  "key": "834 yWXln",
+  "doppelt": false
+ },
+ {
+  "pruefer": "H",
+  "fall": "27",
+  "key": "151 GCThf",
+  "doppelt": false
+ }
+]

@@ -1,0 +1,54 @@
+Je Fall: der Satz der App und was sie dabei am Brett zeigt. Satz und Zeichen stehen an der Stellung vor dem falschen Zug, dazu ein Pfeil für den ersten Zug der Lösung.
+Kreis: die Figur oder das Feld, worum es geht (die Figur, die fällt; bei einer Fesselung die gefesselte Figur; beim Matt der gegnerische König; bei einer Umwandlung das Feld der neuen Dame).
+Weitere Pfeile: was eine Figur angreift oder wohin sie danach zieht. Sie können von dem Feld ausgehen, auf dem die Figur nach dem besseren Zug steht. Bei einer Fesselung und bei einem Spieß läuft der Pfeil durch die vordere Figur hindurch zu der dahinter.
+
+Fall 01: „Du konntest sofort mattsetzen.“
+   Pfeil für den besseren Zug e1-e8; Kreis auf g8
+Fall 02: „Du konntest den ungedeckten Springer schlagen.“
+   Pfeil für den besseren Zug d6-e4; Kreis auf e4
+Fall 03: „Du konntest sofort mattsetzen.“
+   Pfeil für den besseren Zug g2-g1; Kreis auf f1
+Fall 04: „Abzug: Dein Springer gibt deinem Läufer den Weg zur gegnerischen Dame frei.“
+   Pfeil für den besseren Zug e5-f3; weitere Pfeile f6-b2; Kreis auf b2
+Fall 05: „Spieß: Der König muss weichen, dahinter fällt die Dame.“
+   Pfeil für den besseren Zug a8-e8; weitere Pfeile e8-e1; Kreis auf e1
+Fall 06: „Du konntest sofort mattsetzen.“
+   Pfeil für den besseren Zug c6-g2; Kreis auf g1
+Fall 07: „Spieß: Der König muss weichen, dahinter fällt die Dame.“
+   Pfeil für den besseren Zug d8-g8; weitere Pfeile g8-c4; Kreis auf c4
+Fall 08: „Du konntest sofort mattsetzen.“
+   Pfeil für den besseren Zug b3-b8; Kreis auf f8
+Fall 09: „Du konntest den ungedeckten Turm schlagen.“
+   Pfeil für den besseren Zug f7-e8; Kreis auf e8
+Fall 10: „Du konntest sofort mattsetzen.“
+   Pfeil für den besseren Zug e1-e8; Kreis auf g8
+Fall 11: „Spieß: Der König muss weichen, dahinter fällt die Dame.“
+   Pfeil für den besseren Zug d5-g5; weitere Pfeile g5-c1; Kreis auf c1
+Fall 12: „Du hattest Matt in 2 Zügen.“
+   Pfeil für den besseren Zug f2-f1; Kreis auf h1
+Fall 13: „Dein Springer konnte die Dame schlagen.“
+   Pfeil für den besseren Zug g5-f7; Kreis auf f7
+Fall 14: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug g3-f3; Kreis auf f3
+Fall 15: „Du konntest sofort mattsetzen.“
+   Pfeil für den besseren Zug f1-f8; Kreis auf h8
+Fall 16: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug d1-e1; Kreis auf e1
+Fall 17: „Du hattest Matt in 2 Zügen.“
+   Pfeil für den besseren Zug f1-f8; Kreis auf h8
+Fall 18: „Du konntest sofort mattsetzen.“
+   Pfeil für den besseren Zug d5-e6; Kreis auf g8
+Fall 19: „Abzug: Dein Springer gibt deinem Läufer den Weg zum gegnerischen Läufer frei.“
+   Pfeil für den besseren Zug f6-g4; weitere Pfeile g7-b2; Kreis auf b2
+Fall 20: „Du konntest den ungedeckten Turm schlagen.“
+   Pfeil für den besseren Zug c8-g4; Kreis auf g4
+Fall 21: „Dein Bauer wäre zur Dame geworden.“
+   Pfeil für den besseren Zug b3-b2; weitere Pfeile b3-b1; Kreis auf b1
+Fall 22: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug c3-b2; Kreis auf b2
+Fall 23: „Du konntest sofort mattsetzen.“
+   Pfeil für den besseren Zug e7-a3; Kreis auf c1
+Fall 24: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug a8-e8; Kreis auf e8
+Fall 25: „Du hattest Matt in 2 Zügen.“
+   Pfeil für den besseren Zug f2-f1; Kreis auf h1

@@ -1,0 +1,28 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	begruendung
+01	ja	ja	ja	Die weiße Dame hat eben auf b6 den Springer geschlagen und steht dort ungedeckt; 24...Dxb6 gewinnt sie für einen Bauern, der Läufer a4, der nach 24...La4 fällt, wiegt weniger.
+02	ja	ja	ja	Der Springer d2 ist ungedeckt (+3); was nach 27.Lc2 Sxf1 verloren geht (Turm für Springer und ein Bauer), wiegt etwa gleich viel.
+03	ja	ja	ja	Der Turm e3 ist ungedeckt (+5); der eigene Turm, der nach 46.Kh5 Txe8 verloren geht, wiegt gleich viel.
+04	ja	ja	ja	Der Bauer d4 konnte den Springer c3 für einen Bauern gewinnen; sonst geht kein Material verloren, und nach 16.e5 mit Angriff auf die Dame ist die Chance weg.
+05	ja	ja	ja	Das Matt in 2 stimmt (27...Te1+ 28.Txe1 Dxg2#) und ist das Wichtigste.
+06	ja	ja	ja	Die schwarze Dame hat eben auf b6 den Turm geschlagen und steht dort ungedeckt; 24.Sxb6 gewinnt sie, nach 24.e4 Dd8 ist sie weg, sonst geht nichts verloren.
+07	ja	ja	ja	Der Läufer hat eben auf e4 den Läufer geschlagen und steht ungedeckt; 37.Kxe4 gewinnt ihn und die Partie, nach 37.Kf4 Lc6 ist er entkommen.
+08	ja	ja	ja	50...b2# ist sofort matt.
+09	ja	ja	ja	Nach 42.g7 ist 43.g8=D nicht zu verhindern; nach 42.Kb5 fxg6 ist der Bauer weg, und die verpasste Dame wiegt am schwersten.
+10	ja	ja	ja	Die weiße Dame hat eben auf g3 die Dame geschlagen und steht ungedeckt; 40...Lxg3+ gewinnt sie und danach den Turm b8, das wiegt mehr als Läufer und Turm, für die es nach 40...Tg5 41.Dxh4+ noch die Dame gibt.
+11	ja	ja	ja	Die weiße Dame hat eben auf f3 den Läufer geschlagen und steht ungedeckt; 14...Dxf3 bringt mehr (Dame für Turm und danach noch die Qualität), als nach 14...Dd4 15.Dxa8+ Kxf7 verloren geht.
+12	ja	ja	ja	Der Läufer hat eben auf c6 den Springer geschlagen und ist ungedeckt (+3); der Bauer b7, der nach 18...Kf8 19.Lxb7 fällt, wiegt weniger.
+13	ja	ja	ja	Der Läufer hat eben auf f2 den Läufer geschlagen; 53...Kxf2 gewinnt ihn und der e-Bauer wird zur Dame, nach 53...e3 54.Lxe3 Kxe3 55.Kxg6 wird dagegen der weiße g-Bauer zur Dame, die Chance ist also nicht mehr genauso gut da.
+14	ja	ja	ja	Der Läufer g6 ist ungedeckt (+3); nach 22...Tc8 23.Le4 ist er entkommen, sonst geht nichts verloren.
+15	ja	ja	ja	Das Matt in 2 stimmt (23...Dxh2+ 24.Kxh2 Th6#) und ist das Wichtigste.
+16	ja	ja	ja	38...Txh2# ist sofort matt, das wiegt mehr als der Turm, der nach 38...Se5 39.Txh3 fällt.
+17	ja	ja	ja	Die weiße Dame hat eben auf a8 den Turm geschlagen und steht ungedeckt; 18...Dxa8 gewinnt sie, nach 18...Sb3 19.Dxd8 Txd8 wird sie nur noch getauscht.
+18	ja	ja	ja	49...h1=D geht sofort und die Dame bleibt; nach 49...g3 50.Tg8 kommt die Umwandlung zu spät (50...h1=D 51.Th8#).
+19	ja	ja	ja	28.Da8+ zwingt den König von c8 nach d7, dahinter fällt der ungedeckte Turm g8 (+5); nach 28.Da6+ Kd8 ist das vorbei, sonst geht nichts verloren.
+20	ja	ja	ja	23...Dh1+ zwingt den König von f1 nach e2, dahinter fällt der ungedeckte Turm a1 (+5); nach 23...Lf4 24.Te4 kostet derselbe Spieß den Läufer (26.Txf4, nur noch +2) und ist nicht mehr genauso gut da.
+21	ja	ja	ja	32.Sb5+ greift König c7 und Dame a7 zugleich an und gewinnt die Dame für den Springer; nach 32.Sxb7 ist das vorbei, sonst geht keine Figur verloren.
+22	ja	ja	ja	Das Matt in 4 stimmt (32.Dd7+ Te7 33.Dxe7+ Kg8 34.De6+ Kh8 35.Dxc8#) und ist das Wichtigste.
+23	ja	ja	ja	Der Läufer hat eben auf f5 den Läufer geschlagen und ist ungedeckt (+3); nach 10...Kf8 11.Sh4 ist er gedeckt und Schlagen nur noch ein Tausch, sonst geht kein Material verloren.
+24	ja	ja	ja	Das Matt in 3 stimmt (26.Txf8+ Kh7 27.g6+ Kxg6 28.Le4#) und ist das Wichtigste.
+25	ja	ja	ja	20.Sf6+ greift König g8 und Dame d7 zugleich an und gewinnt die Dame; nach 20.h4 Df5 ist sie entkommen, sonst geht nichts verloren.
+26	ja	ja	ja	Das Matt in 2 stimmt (19...Txc3+ 20.bxc3 La3#) und ist das Wichtigste.
+27	ja	ja	ja	Der Läufer hat eben auf e2 den Läufer geschlagen; 60...Kxe2 gewinnt ihn und macht dem d-Bauern den Weg frei, das wiegt mehr als der Bauer, der nach 60...d1=D 61.Lxd1 verloren ist.

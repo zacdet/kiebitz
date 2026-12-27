@@ -1,0 +1,26 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	begruendung
+01	ja	ja	ja	Dg5+ Sg6 Dxg6# ist Matt in 2, und der markierte König steht auf g7.
+02	ja	ja	ja	Sg4+ öffnet Lg7 die Diagonale zum ungedeckten Läufer b2 (+3, dann +5); g5 stellt sonst nichts ein, und nach Lxf6 ist die Chance weg.
+03	ja	ja	ja	Kd7 öffnet Ta8 die Grundreihe zur Dame h8, die für nichts verloren geht (+9); das wiegt mehr als die Verluste nach Df8 Lxc6+.
+04	ja	ja	ja	Der Turm e8 ist ungedeckt und mit Dxe8+ für nichts zu haben (+5); nach La3 Kd8 ist er gedeckt, sonst geht wenig verloren.
+05	ja	ja	ja	Sf3+ öffnet Lf6 die Diagonale zur Dame b2, das bringt Dame für Springer (+6); nach g5 Db7 ist das weg.
+06	ja	ja	ja	De1+ Txe1 Txe1# ist Matt in 2, und das zählt mehr als die auf e4 eingestellte Dame.
+07	ja	ja	ja	Schwarz hat auf b2 geschlagen, Dxb2 hätte die markierte Dame gewonnen (netto rund +7); das wiegt mehr als der Turm d4, der nach Tc1 Dxc3 Txc3 Lxd4 fällt (−5).
+08	ja	ja	ja	Dh4 ist sofort matt, und das zählt mehr als die auf d6 eingestellte Dame.
+09	ja	ja	ja	Schwarz hat auf h2 geschlagen, Kxh2 gewinnt den Läufer (+3); Kh1 stellt sonst nichts ein, und nach Lg4 würde Kxh2 die Dame kosten.
+10	ja	ja	ja	Lxg2 gewinnt die Dame für den Läufer (+6); das wiegt mehr als der Läufer b7, der nach f6 Dxb7 fällt (−3).
+11	ja	ja	ja	Sxe7 gewinnt die Dame für den Springer (+6); Th2 stellt sonst nichts ein, und nach Df7 ist die Chance weg.
+12	ja	ja	ja	Txe8 ist sofort matt, der Turm e8 ist ungedeckt und der König auf g8 hat kein Feld.
+13	ja	ja	ja	Dg7+ Txg7 hxg7+ Kg8 Th8# ist Matt in 3, und das zählt mehr als der Turm d1, der nach De2 Sc3 fällt.
+14	ja	ja	ja	Der Springer g7 ist ungedeckt, Kxg7 gewinnt ihn und das Endspiel; nach Sc8 Sf5 ist er entkommen, sonst geht nur der Bauer h6 verloren.
+15	ja	ja	ja	Txf8 ist sofort matt, und das zählt mehr als der Springer a3, der nach Tb1 Dc5+ fällt.
+16	ja	ja	ja	Weiß hat auf g3 geschlagen, und an Kxg3 hängt alles: Der Turm ist weg und der g-Bauer wird zur Dame, was der Satz nicht eigens sagt; nach g1=S Txg1 Kxg1 fällt der Turm nur noch für diesen Bauern, Chance und Verlust wiegen etwa gleich.
+17	ja	ja	ja	Der Turm d8 ist ungedeckt, Txd8 gewinnt ihn für nichts (+5); nach Ke2 Txd2+ Kxd2 ist es nur noch ein gleicher Turmtausch.
+18	ja	ja	ja	Txe8+ Tf8 Dg7# ist Matt in 2, und das eigene Matt zählt als das Wichtigste, auch wenn nach Tb1 Dg2# folgt.
+19	ja	ja	ja	Sd4 öffnet Ld7 die Diagonale zur Dame a4, das bringt Dame für zwei Leichtfiguren (+3) und wiegt etwa so viel wie der Läufer d7, der nach a5 e6 für einen Bauern fällt (−2).
+20	ja	ja	ja	Weiß hat auf e8 geschlagen, Txe8 holt den Turm zurück (+5); das wiegt etwa so viel wie der zweite Turm, der nach Kf7 Txa8 fällt (−5).
+21	ja	ja	ja	Der Springer g6 ist ungedeckt, hxg6+ gewinnt ihn und danach auch den Läufer d2 (+6); Sxd2 Sxh8 Sxf1+ Txf1 bringt unterm Strich nichts.
+22	ja	ja	ja	Df5 ist sofort matt, die Dame ist vom Bauern e4 gedeckt.
+23	ja	ja	ja	Der Turm c4 ist ungedeckt, Txc4 gewinnt ihn für nichts (+5); nach e4 Txe4 ist er weg und vom Bauern f3 gedeckt.
+24	ja	ja	ja	Schwarz hat auf f3 geschlagen, gxf3 gewinnt den Springer für nichts (+3); nach Kf1 Sd4 ist er entkommen, sonst geht nichts verloren.
+25	ja	ja	ja	Dh2+ Kf1 Dh1+ Kf2 Dxg2# ist Matt in 3, und das zählt mehr als der Läufer h3, der nach Dg6 verloren geht.

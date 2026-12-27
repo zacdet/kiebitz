@@ -1,0 +1,28 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	begruendung
+01	ja	ja	ja	Der Turm a8 war ungedeckt (+5); nach Dxc6 dxc6 O-O-O+ ist er in Sicherheit, sonst ging nichts verloren.
+02	ja	ja	ja	Die Dame h2 war ungedeckt (+9); nach Dh1 ist sie gerettet, das späte Matt in 10 folgt erst daraus, dass sie stehen blieb.
+03	ja	ja	ja	Weiß hatte gerade auf c8 geschlagen, Lxc8 holt den ungedeckten Turm (+5); danach blieb nur der Turmtausch auf c2.
+04	ja	ja	ja	Lxh6 ist sofort matt, der Kreis steht richtig auf dem König f8.
+05	ja	ja	ja	Txf8+ Kxf8 Da8# ist erzwungen; dass du nach Dxf2+ selbst in 2 Zügen matt bist, wiegt etwa gleich viel.
+06	ja	ja	ja	Te8 ist sofort matt; der verlorene Turm d8 (Kxd8) wiegt weniger.
+07	ja	ja	ja	Txf8 ist sofort matt; danach wurde nur Turm gegen Turm getauscht.
+08	ja	ja	ja	g3 ist sofort matt; nach De2 ist es damit vorbei und die Partie läuft auf Remis hinaus.
+09	ja	ja	ja	Tg8 ist sofort matt; dass du mit De2 selbst mattgesetzt wirst, wiegt etwa gleich viel.
+10	ja	ja	ja	Der Springer d6 war ungedeckt (+3); nach b4 und Sxe4 ist er abgetauscht.
+11	ja	ja	ja	Die Dame d7 war ungedeckt (+9); der Läufer d4 für einen Bauern wiegt viel weniger.
+12	ja	ja	ja	Txh4 ist sofort matt, der Kreis steht richtig auf dem König h6.
+13	ja	ja	ja	Der Springer g4 war ungedeckt (+3), auf h1 wird nur Turm gegen Turm getauscht; nach Sf6 ist er weg.
+14	ja	ja	ja	Der Turm g2 war ungedeckt (+5), weil der König auf g7 den Turm g8 verstellte; nach Kf8 ist er gedeckt.
+15	ja	ja	ja	Der Läufer b3 war ungedeckt (+3); nach Ld1 ist er weg, sonst ging nichts verloren.
+16	ja	ja	ja	Txf7+ öffnet das Schach des Läufers h6, nach Kg8 Txf6+ fällt der Springer (mit Bauer +4); der eingestellte Turm e1 (Txe1+, am Ende −5) fehlt im Satz, wiegt aber etwa gleich viel.
+17	ja	ja	ja	Schwarz hatte gerade auf e3 geschlagen, Txe3 holt den ungedeckten Läufer (+3); nach Dg5 ist er gedeckt.
+18	ja	ja	ja	Sd6+ Kd7 Tf7# ist erzwungen; das Matt gegen dich in 8 Zügen wiegt nicht schwerer.
+19	ja	ja	ja	Schwarz hatte gerade auf g5 geschlagen, Dxg5 holt die ungedeckte Dame (+9); nach Dxd2 Sbxd2 blieb nur der Damentausch.
+20	ja	ja	ja	Nach c2 Lg6 c1=D steht die neue Dame auf c1; nach Ke7 Lg6 hält der Läufer den Bauern auf, alles Weitere folgt daraus.
+21	ja	ja	ja	Weiß hatte gerade auf f4 geschlagen, gxf4 holt den ungedeckten Läufer (+3); nach Le3 ist er weg.
+22	ja	ja	ja	Lf4 greift die Dame e3 an, dahinter fällt der Springer d2 (+3); nach Dg6 ist das Feld f4 nicht mehr gedeckt und der Springer entkommt.
+23	ja	ja	ja	Weiß hatte gerade auf f7 geschlagen, Kxf7 holt den ungedeckten Turm (+5); der nach Lxe6 verlorene Bauer wiegt weniger.
+24	ja	ja	ja	Txf1+ Lxf1 Te1# ist erzwungen; der verlorene Läufer g4 wiegt weniger.
+25	ja	ja	ja	Schwarz hatte gerade auf e7 geschlagen, Dxe7 holt die ungedeckte Dame (+9); die eigene verlorene Dame (Dxd6, −9) wiegt gleich viel.
+26	ja	ja	ja	Die Dame d4 war ungedeckt (+9); nach Dxd1 Taxd1 blieb nur der Damentausch.
+27	ja	ja	ja	Lxd5+ Ke7 Tf7# ist erzwungen, der Kreis steht richtig auf dem König f7.

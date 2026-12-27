@@ -1,0 +1,26 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	begruendung
+01	ja	ja	ja	Der Turm g4 ist ungedeckt, Lxg4 gewinnt ihn für nichts; nach Te8 Te4 ist er in Sicherheit, eingestellt wird nichts.
+02	ja	ja	ja	Sxf7 gewinnt die Dame für den Springer; das Matt in 9 nach Se4 Dd5 gibt es nur, weil die Dame am Brett bleibt, und Weiß stand ohne Sxf7 schon vorher schlecht, es wiegt also nicht klar mehr.
+03	ja	ja	ja	Der Turm h1 ist ungedeckt, Txh1 gewinnt ihn für nichts; nach Txa4 ist das vorbei, verloren geht nichts.
+04	ja	ja	ja	Sg6+ hxg6 Dh6 ist wirklich Matt in 2, und das eigene Matt ist das Wichtigste, auch wenn nach De3+ die Dame fällt und das Gegenmatt folgt.
+05	ja	ja	ja	Se5 öffnet die g-Linie, der Tg6 greift die Dame g3 an und gewinnt sie für den Springer; nach Th6 Sf2 ist das vorbei, sonst geht nichts verloren.
+06	ja	ja	ja	Der Turm c4 ist ungedeckt, Txc4 gewinnt ihn für nichts; nach e4 Txe4 deckt ihn der Bauer f3.
+07	ja	ja	ja	Der Springer g7 ist ungedeckt, Kxg7 gewinnt ihn und das Endspiel; der Bauer h6, der nach Sc8 Sf5 fällt, wiegt weniger.
+08	ja	ja	ja	g4 greift Lh5 und Sf5 an und gewinnt den Springer für einen Bauern; der Bauer g3, der nach Db5 Sxg3 fällt, wiegt weniger.
+09	ja	ja	ja	Sf2+ greift König h1 und Turm d3 an und gewinnt den Turm für nichts; nach Kh8 Kg2 geht das nicht mehr.
+10	ja	ja	ja	Sxd2 schlägt die Dame und holt die eigene zurück; nach Sb8 De1 ist sie weg, sonst geht nichts verloren.
+11	ja	ja	ja	g4+ greift König h3 und Dame f3 an und gewinnt die Dame; der Bauer h5, der nach Dg7 Dxh5 fällt, wiegt viel weniger.
+12	ja	ja	ja	Txf8 ist sofort matt, das ist das Wichtigste.
+13	ja	ja	ja	Der Läufer hat gerade auf h2 geschlagen, Kxh2 gewinnt ihn; nach Kh1 Lg4 scheitert Kxh2 an Lxd1, sonst geht nichts verloren.
+14	ja	ja	ja	Sh3+ öffnet der Dg5 den Weg nach d2 und gewinnt die Dame; der Läufer, der nach Le2 Txe2 fällt, wiegt viel weniger.
+15	ja	ja	ja	Sf6+ Lxf6 Txh6 ist wirklich Matt in 2, das ist das Wichtigste.
+16	ja	ja	ja	Der Turm d8 ist ungedeckt, Txd8 gewinnt ihn für nichts; nach Ke2 Txd2+ Kxd2 sind die Türme nur getauscht.
+17	ja	ja	ja	Die Dame hat gerade auf f3 geschlagen, Txf3 gewinnt sie für einen Turm; der Springer, der nach Tc8 Dxf5 Dxf5 Txf5 fehlt, wiegt etwa gleich viel, nicht klar mehr.
+18	ja	ja	ja	Dxg7 ist sofort matt, das ist das Wichtigste.
+19	ja	ja	ja	Dxf6 ist sofort matt, das ist das Wichtigste.
+20	ja	ja	ja	Dxg2 ist sofort matt, das ist das Wichtigste.
+21	ja	ja	ja	Txf8+ nebst Matt auf g8 ist wirklich Matt in 2; das eigene Matt ist das Wichtigste, auch wenn nach Tf5 der Gegner mit Txg2 mattsetzt.
+22	ja	ja	ja	Der Turm hat gerade auf c3 geschlagen, Dxc3 gewinnt ihn, weil ihn nichts deckt; nach De7 Txc8+ Lxc8 sind die Türme nur getauscht.
+23	ja	ja	ja	Der Springer e5 ist ungedeckt, Kxe5 gewinnt ihn und das Endspiel; der Bauer, der nach d3 Sxd3 fällt, wiegt weniger.
+24	ja	ja	ja	Dxf8 ist sofort matt, das ist das Wichtigste, auch wenn nach Td1 Sxg7 die Dame verloren geht.
+25	ja	ja	ja	Sh6+ öffnet der Dd1 den Weg nach h5 und gewinnt die Dame für den Springer; nach De2 Sd4 geht das nicht mehr, sonst geht nichts verloren.

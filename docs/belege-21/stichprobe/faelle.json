@@ -1,0 +1,859 @@
+[
+ {
+  "key": "2 TPkQl",
+  "pid": "TPkQl",
+  "fen": "6k1/6p1/p3pb2/P6p/1pNP2n1/5R2/1P6/7K w - - 3 41",
+  "moves": "f3d3 g4f2 h1g2 f2d3",
+  "ply": 1,
+  "wrong": "g8h8",
+  "kind": "winning",
+  "says": "wouldAttackBoth",
+  "satz": "Gabel: Dein Springer greift König und Turm an.",
+  "zeichen": [
+   "d3",
+   "f2d3",
+   "f2h1"
+  ]
+ },
+ {
+  "key": "5 e7MnV",
+  "pid": "e7MnV",
+  "fen": "4Q3/1b3rpk/p3N1q1/7p/1Pp5/2Pn2B1/6PP/R5K1 b - - 3 35",
+  "moves": "h5h4 e8f7 g6f7 e6g5 h7g8 g5f7",
+  "ply": 5,
+  "wrong": "g5e4",
+  "kind": "winning",
+  "says": "couldTake",
+  "satz": "Dein Springer konnte die Dame schlagen.",
+  "zeichen": [
+   "f7"
+  ]
+ },
+ {
+  "key": "6 ToR03",
+  "pid": "ToR03",
+  "fen": "r1b1r1k1/pp3Qpp/2p5/4q3/8/NPP4P/P5P1/2R2RK1 b - - 0 21",
+  "moves": "g8h8 f7f8 e8f8 f1f8",
+  "ply": 3,
+  "wrong": "c1b1",
+  "kind": "mate",
+  "says": "mateAtOnce",
+  "satz": "Du konntest sofort mattsetzen.",
+  "zeichen": [
+   "h8"
+  ]
+ },
+ {
+  "key": "7 Me3Rp",
+  "pid": "Me3Rp",
+  "fen": "r2q1rk1/1b1n1ppp/p7/1p3N2/2pQnP2/2B4P/P1P1B1P1/R3K2R b KQ - 1 17",
+  "moves": "e4c3 d4g7",
+  "ply": 1,
+  "wrong": "d4d6",
+  "kind": "mate",
+  "says": "mateAtOnce",
+  "satz": "Du konntest sofort mattsetzen.",
+  "zeichen": [
+   "g8"
+  ]
+ },
+ {
+  "key": "14 Ez1uI",
+  "pid": "Ez1uI",
+  "fen": "8/1p4p1/1p1kp2p/3pN3/P2p1KP1/1P5P/8/8 w - - 4 39",
+  "moves": "h3h4 g7g5 h4g5 h6g5 f4g3 d6e5",
+  "ply": 5,
+  "wrong": "d4d3",
+  "kind": "winning",
+  "says": "wasUncovered",
+  "satz": "Du konntest den ungedeckten Springer schlagen.",
+  "zeichen": [
+   "e5"
+  ]
+ },
+ {
+  "key": "15 BE1Lk",
+  "pid": "BE1Lk",
+  "fen": "3Q4/7p/pp2K3/8/3k4/7P/P5P1/2q5 b - - 1 41",
+  "moves": "d4e4 d8d5 e4e3 d5g5 e3e2 g5c1",
+  "ply": 3,
+  "wrong": "e6f5",
+  "kind": "winning",
+  "says": "wouldHaveToMove",
+  "satz": "Spieß: Der König muss weichen, dahinter fällt die Dame.",
+  "zeichen": [
+   "c1",
+   "g5c1"
+  ]
+ },
+ {
+  "key": "17 eW6kr",
+  "pid": "eW6kr",
+  "fen": "r1bqkr2/ppppbpQp/3n3B/8/8/1n3N2/PPP2PPP/RN2R1K1 b q - 2 11",
+  "moves": "d6f5 g7f8",
+  "ply": 1,
+  "wrong": "e1d1",
+  "kind": "mate",
+  "says": "mateAtOnce",
+  "satz": "Du konntest sofort mattsetzen.",
+  "zeichen": [
+   "e8"
+  ]
+ },
+ {
+  "key": "19 XEyis",
+  "pid": "XEyis",
+  "fen": "r3k2r/ppq4p/3bp1p1/3pN2Q/3Pn3/2P5/PP1B2PP/R4RK1 w kq - 0 18",
+  "moves": "e5g6 d6h2 h5h2 c7h2 g1h2 h7g6",
+  "ply": 5,
+  "wrong": "e4d2",
+  "kind": "winning",
+  "says": "wasUncovered",
+  "satz": "Du konntest den ungedeckten Springer schlagen.",
+  "zeichen": [
+   "g6"
+  ]
+ },
+ {
+  "key": "22 LqTXp",
+  "pid": "LqTXp",
+  "fen": "r4rk1/1bq2ppp/p2b4/1ppPpQ2/4N3/2P1R2P/PP3PP1/3R2K1 b - - 5 20",
+  "moves": "b7c8 e4f6 g7f6 e3g3 g8h8 f5f6",
+  "ply": 5,
+  "wrong": "f5f3",
+  "kind": "mate",
+  "says": "mateAtOnce",
+  "satz": "Du konntest sofort mattsetzen.",
+  "zeichen": [
+   "h8"
+  ]
+ },
+ {
+  "key": "23 u0VEW",
+  "pid": "u0VEW",
+  "fen": "3r3r/pb3pbk/1p2p2p/2pPn3/2P1N2R/4B1R1/PP2N2P/2K5 b - - 3 22",
+  "moves": "e6d5 e4f6 g7f6 h4h6",
+  "ply": 1,
+  "wrong": "c4d5",
+  "kind": "mate",
+  "says": "mateIn",
+  "satz": "Du hattest Matt in 2 Zügen.",
+  "zeichen": [
+   "h7"
+  ]
+ },
+ {
+  "key": "24 nxYVf",
+  "pid": "nxYVf",
+  "fen": "3kr3/3n1Qp1/7p/1q2b3/2Rp4/BP4P1/P3P2P/6K1 b - - 3 25",
+  "moves": "e5f6 a3d6 f6e5 c4c8 d8c8 f7e8",
+  "ply": 5,
+  "wrong": "d6a3",
+  "kind": "winning",
+  "says": "wasUncovered",
+  "satz": "Du konntest den ungedeckten Turm schlagen.",
+  "zeichen": [
+   "e8"
+  ]
+ },
+ {
+  "key": "28 bG83h",
+  "pid": "bG83h",
+  "fen": "6R1/1p6/8/PK6/1P6/r7/5kp1/8 w - - 4 51",
+  "moves": "b5b6 a3g3 g8g3 f2g3",
+  "ply": 3,
+  "wrong": "g2g1n",
+  "kind": "takingBack",
+  "says": "notTakenBack",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "g3"
+  ]
+ },
+ {
+  "key": "29 vpCzi",
+  "pid": "vpCzi",
+  "fen": "8/K1k5/8/P1p5/1P6/8/8/8 w - - 0 48",
+  "moves": "a7a6 c5b4 a6b5 b4b3 b5c4 b3b2",
+  "ply": 5,
+  "wrong": "c7b7",
+  "kind": "winning",
+  "says": "wouldGetThrough",
+  "satz": "Dein Bauer wäre zur Dame geworden.",
+  "zeichen": [
+   "b1",
+   "b3b1"
+  ]
+ },
+ {
+  "key": "34 lI55d",
+  "pid": "lI55d",
+  "fen": "rn1q1rk1/ppp2pp1/3b1n1p/5b2/2BP3N/2N5/PP3PPP/R1BQ1RK1 b - - 6 10",
+  "moves": "d6h2 g1h2 f6g4 h2g3",
+  "ply": 1,
+  "wrong": "g1h1",
+  "kind": "takingBack",
+  "says": "notTakenBack",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "h2"
+  ]
+ },
+ {
+  "key": "35 Tu8VW",
+  "pid": "Tu8VW",
+  "fen": "r1bqr1k1/ppb2pp1/2p2N1p/8/3P4/3B1N1P/PP3PP1/R2QR1K1 b - - 0 15",
+  "moves": "d8f6 e1e8",
+  "ply": 1,
+  "wrong": "d3e4",
+  "kind": "mate",
+  "says": "mateAtOnce",
+  "satz": "Du konntest sofort mattsetzen.",
+  "zeichen": [
+   "g8"
+  ]
+ },
+ {
+  "key": "36 M7upj",
+  "pid": "M7upj",
+  "fen": "r1bq2k1/ppp2pbp/3p1np1/8/1PP1N3/3BP3/PB3PPr/R2Q1RK1 w - - 0 13",
+  "moves": "g1h2 f6g4 h2g3 g7b2",
+  "ply": 1,
+  "wrong": "g6g5",
+  "kind": "winning",
+  "says": "wouldClearTheWay",
+  "satz": "Abzug: Dein Springer gibt deinem Läufer den Weg zum gegnerischen Läufer frei.",
+  "zeichen": [
+   "b2",
+   "g7b2"
+  ]
+ },
+ {
+  "key": "37 eJx4R",
+  "pid": "eJx4R",
+  "fen": "5rk1/p1p3p1/4P1q1/3P1n1p/4Qp2/1P4rP/P2BR1P1/5RK1 w - - 3 42",
+  "moves": "e2f2 f4f3 e4f3 g3f3",
+  "ply": 3,
+  "wrong": "f8c8",
+  "kind": "takingBack",
+  "says": "notTakenBack",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "f3"
+  ]
+ },
+ {
+  "key": "39 Ifnvw",
+  "pid": "Ifnvw",
+  "fen": "r2k3r/pp1nq1p1/2p1p1Q1/2bpP3/5P2/2N5/PP4PP/R1B2R1K w - - 1 16",
+  "moves": "f4f5 h8h2 h1h2 e7h4",
+  "ply": 3,
+  "wrong": "e7d6",
+  "kind": "mate",
+  "says": "mateAtOnce",
+  "satz": "Du konntest sofort mattsetzen.",
+  "zeichen": [
+   "h2"
+  ]
+ },
+ {
+  "key": "40 u62XG",
+  "pid": "u62XG",
+  "fen": "r4rk1/1p2p1bp/pq1pR1p1/6B1/2P5/8/PP3PPP/R2Q2K1 w - - 1 18",
+  "moves": "d1d5 b6f2 g1h1 f2f1 a1f1 f8f1",
+  "ply": 3,
+  "wrong": "g7h8",
+  "kind": "mate",
+  "says": "mateIn",
+  "satz": "Du hattest Matt in 2 Zügen.",
+  "zeichen": [
+   "h1"
+  ]
+ },
+ {
+  "key": "41 5awZp",
+  "pid": "5awZp",
+  "fen": "4k3/5p1p/8/p2PP3/P1p2b2/1pP3qb/1P2Q1B1/R3R1K1 w - - 1 32",
+  "moves": "e5e6 g3h2 g1f1 h2h1 f1f2 h1g2",
+  "ply": 1,
+  "wrong": "g3g6",
+  "kind": "mate",
+  "says": "mateIn",
+  "satz": "Du hattest Matt in 3 Zügen.",
+  "zeichen": [
+   "g1"
+  ]
+ },
+ {
+  "key": "42 gApOo",
+  "pid": "gApOo",
+  "fen": "r3k2r/p3q1Qp/2pb1p2/8/6b1/2Pn2PN/PP3PBP/RNB2K1R w kq - 2 18",
+  "moves": "g7h8 e8d7 c1e3 a8h8",
+  "ply": 1,
+  "wrong": "e7f8",
+  "kind": "winning",
+  "says": "wouldClearTheWay",
+  "satz": "Abzug: Dein König gibt deinem Turm den Weg zur gegnerischen Dame frei.",
+  "zeichen": [
+   "a8h8",
+   "h8"
+  ]
+ },
+ {
+  "key": "43 KlYcp",
+  "pid": "KlYcp",
+  "fen": "r1bq1rk1/1p1n1pbp/p3pnp1/6B1/3PN3/5NP1/PP3PBP/R2Q1RK1 w - - 1 12",
+  "moves": "d1d2 f6e4 g5d8 e4d2 f3d2 f8d8",
+  "ply": 3,
+  "wrong": "d7b8",
+  "kind": "winning",
+  "says": "couldTake",
+  "satz": "Dein Springer konnte die Dame schlagen.",
+  "zeichen": [
+   "d2"
+  ]
+ },
+ {
+  "key": "44 Hu6mo",
+  "pid": "Hu6mo",
+  "fen": "5r1k/pp3p1n/3N1nb1/3Pp3/4P3/6R1/PP4PP/2R3K1 b - - 11 30",
+  "moves": "f6e4 g3g6 f7g6 d6e4",
+  "ply": 3,
+  "wrong": "c1c7",
+  "kind": "winning",
+  "says": "wasUncovered",
+  "satz": "Du konntest den ungedeckten Springer schlagen.",
+  "zeichen": [
+   "e4"
+  ]
+ },
+ {
+  "key": "52 lvufC",
+  "pid": "lvufC",
+  "fen": "2r2rk1/1p2ppbp/p2p1np1/q2P4/2PQ4/1P4P1/PB3PBP/3R1RK1 b - - 0 16",
+  "moves": "a5a2 d4c3 f6h5 d1d4 b7b5 f1a1 a2b2 c3b2",
+  "ply": 7,
+  "wrong": "a1c1",
+  "kind": "takingBack",
+  "says": "notTakenBack",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "b2"
+  ]
+ },
+ {
+  "key": "53 x1Ahn",
+  "pid": "x1Ahn",
+  "fen": "r4rk1/4qp2/p1np1pp1/1pp4P/5PN1/1P2P3/P1bPBK2/Q6R b - - 0 18",
+  "moves": "g6g5 g4f6 g8h8 f6d5 f7f6 d5e7",
+  "ply": 5,
+  "wrong": "h1h2",
+  "kind": "winning",
+  "says": "couldTake",
+  "satz": "Dein Springer konnte die Dame schlagen.",
+  "zeichen": [
+   "e7"
+  ]
+ },
+ {
+  "key": "54 7obVl",
+  "pid": "7obVl",
+  "fen": "8/pp1k1ppp/8/4P3/P1R2P2/2Pr2PP/r7/2K4R w - - 6 26",
+  "moves": "c4d4 d3d4 c3d4 a2a1 c1c2 a1h1",
+  "ply": 5,
+  "wrong": "a1a4",
+  "kind": "winning",
+  "says": "wasUncovered",
+  "satz": "Du konntest den ungedeckten Turm schlagen.",
+  "zeichen": [
+   "h1"
+  ]
+ },
+ {
+  "key": "56 WZlcD",
+  "pid": "WZlcD",
+  "fen": "5rkr/2R1Qppp/1q1Np1b1/7n/8/1R3P1K/P5PP/8 b - - 16 30",
+  "moves": "b6d4 e7f8 g8f8 b3b8",
+  "ply": 3,
+  "wrong": "d6f7",
+  "kind": "mate",
+  "says": "mateAtOnce",
+  "satz": "Du konntest sofort mattsetzen.",
+  "zeichen": [
+   "f8"
+  ]
+ },
+ {
+  "key": "57 5EUm6",
+  "pid": "5EUm6",
+  "fen": "r2br1k1/1p3ppp/2p1b3/2P2P2/1p6/P2B2B1/6PP/3RR1K1 b - - 0 23",
+  "moves": "e6d5 e1e8",
+  "ply": 1,
+  "wrong": "a3b4",
+  "kind": "mate",
+  "says": "mateAtOnce",
+  "satz": "Du konntest sofort mattsetzen.",
+  "zeichen": [
+   "g8"
+  ]
+ },
+ {
+  "key": "60 YzTVQ",
+  "pid": "YzTVQ",
+  "fen": "2r1k2r/1bq2pp1/p2ppb1p/8/1n2PPPP/1NN5/1PP1Q1B1/2KR3R w k - 0 17",
+  "moves": "h1h3 f6c3 b2c3 b4a2 c1b1 a2c3 h3c3 c7c3",
+  "ply": 7,
+  "wrong": "c7e7",
+  "kind": "takingBack",
+  "says": "notTakenBack",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "c3"
+  ]
+ },
+ {
+  "key": "62 0Evtx",
+  "pid": "0Evtx",
+  "fen": "6r1/pbb1k1rp/2p1p3/5p2/8/2N5/PPP2PPP/R2QR1K1 w - - 4 20",
+  "moves": "d1e2 g7g2 g1f1 g2g1",
+  "ply": 3,
+  "wrong": "g8g6",
+  "kind": "mate",
+  "says": "mateAtOnce",
+  "satz": "Du konntest sofort mattsetzen.",
+  "zeichen": [
+   "f1"
+  ]
+ },
+ {
+  "key": "66 j4cJw",
+  "pid": "j4cJw",
+  "fen": "6k1/6p1/7p/8/4Q1K1/4P1P1/7P/3q4 w - - 7 44",
+  "moves": "e4f3 h6h5 g4f4 d1d6 f4g5 d6h6 g5h4 g7g5 h4h3 g5g4 f3g4 h5g4",
+  "ply": 9,
+  "wrong": "h6g7",
+  "kind": "winning",
+  "says": "wouldAttackBoth",
+  "satz": "Gabel: Dein Bauer greift König und Dame an.",
+  "zeichen": [
+   "f3",
+   "g4f3",
+   "g4h3"
+  ]
+ },
+ {
+  "key": "69 xcUQO",
+  "pid": "xcUQO",
+  "fen": "r3k2r/pppbq1pp/2n5/3BPp2/Qb3Bn1/2N2N2/PPP2PPP/R3K2R w KQkq - 1 11",
+  "moves": "e1g1 c6d4 f3d4 d7a4",
+  "ply": 1,
+  "wrong": "a7a5",
+  "kind": "winning",
+  "says": "wouldClearTheWay",
+  "satz": "Abzug: Dein Springer gibt deinem Läufer den Weg zur gegnerischen Dame frei.",
+  "zeichen": [
+   "a4",
+   "d7a4"
+  ]
+ },
+ {
+  "key": "70 Vq7Es",
+  "pid": "Vq7Es",
+  "fen": "3r4/5k2/2n2p2/4p1p1/7p/2PNK2P/2PR2P1/8 b - - 1 33",
+  "moves": "f6f5 d3e5 c6e5 d2d8",
+  "ply": 3,
+  "wrong": "e3e2",
+  "kind": "winning",
+  "says": "wasUncovered",
+  "satz": "Du konntest den ungedeckten Turm schlagen.",
+  "zeichen": [
+   "d8"
+  ]
+ },
+ {
+  "key": "74 MiKAc",
+  "pid": "MiKAc",
+  "fen": "r3r1k1/ppp1bppp/2n2n2/q4bB1/7Q/1BP2N2/PP1N1PPP/2KR3R w - - 15 15",
+  "moves": "a2a3 a5c3 b2c3 e7a3",
+  "ply": 3,
+  "wrong": "f6d7",
+  "kind": "mate",
+  "says": "mateAtOnce",
+  "satz": "Du konntest sofort mattsetzen.",
+  "zeichen": [
+   "c1"
+  ]
+ },
+ {
+  "key": "77 aUbF1",
+  "pid": "aUbF1",
+  "fen": "6k1/pb3ppp/8/2brrP2/2p4P/2P3P1/P5Q1/3R1R1K w - - 0 30",
+  "moves": "h1h2 d5d1 f1d1 b7g2 d1d8 c5f8",
+  "ply": 3,
+  "wrong": "f7f6",
+  "kind": "winning",
+  "says": "couldTake",
+  "satz": "Dein Läufer konnte die Dame schlagen.",
+  "zeichen": [
+   "g2"
+  ]
+ },
+ {
+  "key": "79 8UHVF",
+  "pid": "8UHVF",
+  "fen": "3r1rk1/7p/2pp1qp1/pp2p3/4P3/2N4Q/PPPR1PPP/3R2K1 w - - 2 20",
+  "moves": "d2d3 f6f2 g1h1 f2f1 d1f1 f8f1",
+  "ply": 3,
+  "wrong": "f8f3",
+  "kind": "mate",
+  "says": "mateIn",
+  "satz": "Du hattest Matt in 2 Zügen.",
+  "zeichen": [
+   "h1"
+  ]
+ },
+ {
+  "key": "81 7Gc6h",
+  "pid": "7Gc6h",
+  "fen": "4r1k1/5r2/p6p/2R1p1p1/2p1K1P1/P1P2P2/1P5P/1R6 w - - 5 31",
+  "moves": "c5c4 f7f4 e4d3 e8d8 d3c2 f4c4",
+  "ply": 5,
+  "wrong": "e5e4",
+  "kind": "winning",
+  "says": "wasUncovered",
+  "satz": "Du konntest den ungedeckten Turm schlagen.",
+  "zeichen": [
+   "c4"
+  ]
+ },
+ {
+  "key": "85 6gr2P",
+  "pid": "6gr2P",
+  "fen": "2rr2k1/pp1nqppp/4p3/2pn3b/3P4/PP2PNPP/1B4P1/1BRQ1RK1 b - - 0 18",
+  "moves": "d5e3 d1d3 e3f5 g3g4 h5g6 g4f5",
+  "ply": 3,
+  "wrong": "d3b5",
+  "kind": "winning",
+  "says": "wouldAttackBoth",
+  "satz": "Gabel: Dein Bauer greift Läufer und Springer an.",
+  "zeichen": [
+   "f5",
+   "g4f5",
+   "g4h5"
+  ]
+ },
+ {
+  "key": "87 Bl2Eg",
+  "pid": "Bl2Eg",
+  "fen": "1rb3kr/p1Np2pp/1p3R1q/4p3/2B1n3/1PP1P3/P5PP/RN4K1 b - - 2 20",
+  "moves": "d7d5 c4d5 c8e6 d5e6",
+  "ply": 3,
+  "wrong": "f6f1",
+  "kind": "mate",
+  "says": "mateAtOnce",
+  "satz": "Du konntest sofort mattsetzen.",
+  "zeichen": [
+   "g8"
+  ]
+ },
+ {
+  "key": "88 xXUJt",
+  "pid": "xXUJt",
+  "fen": "3Q4/1K6/p3k1p1/8/PP6/8/8/2q5 b - - 2 53",
+  "moves": "c1c4 d8g8 e6f5 g8c4",
+  "ply": 1,
+  "wrong": "a4a5",
+  "kind": "winning",
+  "says": "wouldHaveToMove",
+  "satz": "Spieß: Der König muss weichen, dahinter fällt die Dame.",
+  "zeichen": [
+   "c4",
+   "g8c4"
+  ]
+ },
+ {
+  "key": "90 qbbuw",
+  "pid": "qbbuw",
+  "fen": "1r3rk1/2q2ppp/4pb2/p1P1n3/8/1Q4P1/PB3PBP/2RR2K1 w - - 3 27",
+  "moves": "b3c2 b8b2 c2b2 e5f3 g2f3 f6b2",
+  "ply": 3,
+  "wrong": "g7g5",
+  "kind": "winning",
+  "says": "wouldClearTheWay",
+  "satz": "Abzug: Dein Springer gibt deinem Läufer den Weg zur gegnerischen Dame frei.",
+  "zeichen": [
+   "b2",
+   "f6b2"
+  ]
+ },
+ {
+  "key": "91 sEXU8",
+  "pid": "sEXU8",
+  "fen": "r5kB/1pp2r1p/p3R1p1/3P1n2/2P5/5q2/PQ3P1P/4R1K1 b - - 3 25",
+  "moves": "f5h4 e6e8 a8e8 e1e8 f7f8 b2g7",
+  "ply": 3,
+  "wrong": "e1b1",
+  "kind": "mate",
+  "says": "mateIn",
+  "satz": "Du hattest Matt in 2 Zügen.",
+  "zeichen": [
+   "g8"
+  ]
+ },
+ {
+  "key": "92 zzaKW",
+  "pid": "zzaKW",
+  "fen": "r4rk1/1pp3p1/1pn5/3n3q/4p1N1/P6P/2P2PP1/R1BQ1RK1 b - - 4 21",
+  "moves": "a8d8 g4h6 h5h6 c1h6",
+  "ply": 1,
+  "wrong": "d1e2",
+  "kind": "winning",
+  "says": "wouldClearTheWay",
+  "satz": "Abzug: Dein Springer gibt deiner Dame den Weg zur gegnerischen Dame frei.",
+  "zeichen": [
+   "d1h5",
+   "h5"
+  ]
+ },
+ {
+  "key": "96 7v2xS",
+  "pid": "7v2xS",
+  "fen": "2r2r1k/pp2pp2/q2p1b1P/5N2/2P1nPQ1/1P6/P7/3R1K1R b - - 0 27",
+  "moves": "f8g8 g4g7 g8g7 h6g7 h8g8 h1h8",
+  "ply": 1,
+  "wrong": "g4e2",
+  "kind": "mate",
+  "says": "mateIn",
+  "satz": "Du hattest Matt in 3 Zügen.",
+  "zeichen": [
+   "h8"
+  ]
+ },
+ {
+  "key": "99 pKNKH",
+  "pid": "pKNKH",
+  "fen": "8/5n2/4N2p/4k2P/7K/8/8/8 w - - 7 59",
+  "moves": "e6g7 f7d6 h4g4 e5f6 g4f4 f6g7",
+  "ply": 5,
+  "wrong": "d6c8",
+  "kind": "winning",
+  "says": "wasUncovered",
+  "satz": "Du konntest den ungedeckten Springer schlagen.",
+  "zeichen": [
+   "g7"
+  ]
+ },
+ {
+  "key": "100 OUoUm",
+  "pid": "OUoUm",
+  "fen": "Q7/2K2pp1/3p3p/3k3P/6P1/8/8/4q3 b - - 1 47",
+  "moves": "d5e5 a8e8 e5f4 e8e1",
+  "ply": 1,
+  "wrong": "a8f8",
+  "kind": "winning",
+  "says": "wouldHaveToMove",
+  "satz": "Spieß: Der König muss weichen, dahinter fällt die Dame.",
+  "zeichen": [
+   "e1",
+   "e8e1"
+  ]
+ },
+ {
+  "key": "102 csCLe",
+  "pid": "csCLe",
+  "fen": "5rk1/pp3Qpp/1q6/2r5/2Bp2b1/3P1N2/P1P2KPP/R3R3 b - - 0 18",
+  "moves": "f8f7 e1e8",
+  "ply": 1,
+  "wrong": "a2a3",
+  "kind": "mate",
+  "says": "mateAtOnce",
+  "satz": "Du konntest sofort mattsetzen.",
+  "zeichen": [
+   "g8"
+  ]
+ },
+ {
+  "key": "105 jrJBG",
+  "pid": "jrJBG",
+  "fen": "5rk1/p1p3pp/b7/6q1/3PBn2/1P3P2/P2Q2PP/2R1R1K1 w - - 2 24",
+  "moves": "c1c7 f4h3 g1h1 g5d2 e4d5 g8h8",
+  "ply": 1,
+  "wrong": "a6e2",
+  "kind": "winning",
+  "says": "wouldClearTheWay",
+  "satz": "Abzug: Dein Springer gibt deiner Dame den Weg zur gegnerischen Dame frei.",
+  "zeichen": [
+   "d2",
+   "g5d2"
+  ]
+ },
+ {
+  "key": "107 FRIpV",
+  "pid": "FRIpV",
+  "fen": "7k/p3bR1p/1pp4r/n3P3/3Pp1q1/P1P3r1/BP2Q1P1/5RK1 b - - 0 29",
+  "moves": "g4e2 f7f8 e7f8 f1f8 g3g8 f8g8",
+  "ply": 3,
+  "wrong": "f1f5",
+  "kind": "mate",
+  "says": "mateIn",
+  "satz": "Du hattest Matt in 2 Zügen.",
+  "zeichen": [
+   "h8"
+  ]
+ },
+ {
+  "key": "108 xs25O",
+  "pid": "xs25O",
+  "fen": "2k1r3/p2n1p1Q/1p3Pp1/2p3P1/8/4qP2/PPP4P/RNK4R w - - 2 19",
+  "moves": "b1d2 e3e1 h1e1 e8e1",
+  "ply": 1,
+  "wrong": "e3e4",
+  "kind": "mate",
+  "says": "mateIn",
+  "satz": "Du hattest Matt in 2 Zügen.",
+  "zeichen": [
+   "c1"
+  ]
+ },
+ {
+  "key": "109 1wIGb",
+  "pid": "1wIGb",
+  "fen": "r2q1rk1/pp2bppp/2n5/2pN4/5N2/5Q2/PPbP1PPP/R1B1R1K1 b - - 5 13",
+  "moves": "c6d4 d5e7 d8e7 e1e7 d4f3 g2f3",
+  "ply": 5,
+  "wrong": "g1f1",
+  "kind": "takingBack",
+  "says": "notTakenBack",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "f3"
+  ]
+ },
+ {
+  "key": "113 BqBze",
+  "pid": "BqBze",
+  "fen": "r3r1k1/ppp3pp/8/3p1pq1/4nQ2/3B2PP/PPP1R1P1/3R2K1 w - - 2 18",
+  "moves": "f4g5 e4g5 e2e8 a8e8",
+  "ply": 3,
+  "wrong": "g8f7",
+  "kind": "takingBack",
+  "says": "notTakenBack",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e8"
+  ]
+ },
+ {
+  "key": "119 CJSWn",
+  "pid": "CJSWn",
+  "fen": "r1bq3r/ppppn1p1/2n3kp/3Q1PP1/4P3/8/PPP4P/RNB1K2R b KQ - 0 12",
+  "moves": "g6h7 g5g6 e7g6 f5g6 h7g6 d5f5",
+  "ply": 5,
+  "wrong": "c1d2",
+  "kind": "mate",
+  "says": "mateAtOnce",
+  "satz": "Du konntest sofort mattsetzen.",
+  "zeichen": [
+   "g6"
+  ]
+ },
+ {
+  "key": "121 4zCgn",
+  "pid": "4zCgn",
+  "fen": "r5nr/pp1q2k1/2n1b3/3pB2p/3P2pP/2PB4/P1PQ2P1/R4RK1 b - - 12 19",
+  "moves": "c6e5 d2g5 e5g6 g5g6",
+  "ply": 1,
+  "wrong": "a1b1",
+  "kind": "mate",
+  "says": "mateIn",
+  "satz": "Du hattest Matt in 2 Zügen.",
+  "zeichen": [
+   "g7"
+  ]
+ },
+ {
+  "key": "125 0C587",
+  "pid": "0C587",
+  "fen": "3rr1k1/Rpp2ppp/8/3qp3/1B6/2P4b/5QP1/5R1K b - - 3 23",
+  "moves": "e8e6 f2f7 g8h8 f7f8 d8f8 f1f8",
+  "ply": 5,
+  "wrong": "f1f3",
+  "kind": "mate",
+  "says": "mateAtOnce",
+  "satz": "Du konntest sofort mattsetzen.",
+  "zeichen": [
+   "h8"
+  ]
+ },
+ {
+  "key": "126 dhEVy",
+  "pid": "dhEVy",
+  "fen": "r4rk1/6p1/2qpb2p/1p2pp2/p3PnB1/P1P1Q2P/1P3PPN/R3R1K1 w - - 0 26",
+  "moves": "e4f5 c6g2",
+  "ply": 1,
+  "wrong": "a8a6",
+  "kind": "mate",
+  "says": "mateAtOnce",
+  "satz": "Du konntest sofort mattsetzen.",
+  "zeichen": [
+   "g1"
+  ]
+ },
+ {
+  "key": "136 72qkI",
+  "pid": "72qkI",
+  "fen": "r2q2k1/1p3ppp/p4b2/3prb2/8/2P3P1/PP1N1PP1/1BRQR1K1 b - - 3 18",
+  "moves": "d8e8 b1f5 e5e1 d1e1 e8e1 c1e1",
+  "ply": 3,
+  "wrong": "g1h2",
+  "kind": "takingBack",
+  "says": "notTakenBack",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e1"
+  ]
+ },
+ {
+  "key": "137 OGQwG",
+  "pid": "OGQwG",
+  "fen": "2b3k1/5p1p/pp4pb/3Pr2n/2PR2q1/8/PPQ2PBP/4R1K1 w - - 0 28",
+  "moves": "d4g4 e5e1 g2f1 c8g4",
+  "ply": 3,
+  "wrong": "e1e8",
+  "kind": "winning",
+  "says": "wasUncovered",
+  "satz": "Du konntest den ungedeckten Turm schlagen.",
+  "zeichen": [
+   "g4"
+  ]
+ },
+ {
+  "key": "138 N886R",
+  "pid": "N886R",
+  "fen": "r5k1/1bp3pp/pp2p1r1/2P2p1q/1P1PpPn1/2N1P1Q1/P2N2P1/1RB1KR2 w - - 9 21",
+  "moves": "c3d1 g4e5 f4e5 g6g3",
+  "ply": 1,
+  "wrong": "g6h6",
+  "kind": "winning",
+  "says": "wouldClearTheWay",
+  "satz": "Abzug: Dein Springer gibt deinem Turm den Weg zur gegnerischen Dame frei.",
+  "zeichen": [
+   "g3",
+   "g6g3"
+  ]
+ },
+ {
+  "key": "139 MfwB2",
+  "pid": "MfwB2",
+  "fen": "5rk1/ppp1q1pp/2np4/3B4/5Q1N/2BP2Pb/PPP4P/6K1 b - - 4 19",
+  "moves": "g8h8 h4g6 h7g6 f4h6",
+  "ply": 1,
+  "wrong": "a2a3",
+  "kind": "mate",
+  "says": "mateIn",
+  "satz": "Du hattest Matt in 2 Zügen.",
+  "zeichen": [
+   "h8"
+  ]
+ }
+]

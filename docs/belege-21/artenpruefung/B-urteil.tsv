@@ -1,0 +1,29 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	begruendung
+01	ja	ja	ja	Die Dame hat auf b1 geschlagen, Txb1 nimmt sie umsonst zurück; nach Dd1 bleibt nur der Damentausch.
+02	ja	ja	ja	Die Dame hat auf c6 geschlagen, Lxc6 nimmt sie umsonst zurück; das wiegt mehr als der Läufer, den Ld5 einstellt, und das spätere Matt folgt aus der stehen gebliebenen Dame.
+03	ja	ja	ja	Dxg2 ist matt, gedeckt vom Läufer h3.
+04	ja	ja	ja	Der Springer hat auf e3 geschlagen, Kxe3 nimmt ihn umsonst zurück und gewinnt das Endspiel; der spätere Verlust folgt daraus, dass er nach Kd4 gedeckt stehen bleibt.
+05	ja	ja	ja	Dh2 ist matt, gedeckt vom Springer g4; der danach verlorene Springer wiegt weniger.
+06	ja	ja	ja	Dg7 ist matt, gedeckt vom Läufer h6; das geht auch der auf g8 eingestellten Dame vor.
+07	ja	ja	ja	Lxe2+ gewinnt die Dame für den Läufer (+6); der nach Ld7 verlorene Läufer e7 (−3) wiegt weniger.
+08	ja	ja	ja	Der Läufer hat auf h4 geschlagen, gxh4 nimmt ihn umsonst zurück und gewinnt die Partie; der nach Lb8 verlorene Bauer g5 wiegt weniger.
+09	ja	ja	ja	Dxd8+ Lxd8 Te8# ist Matt in 2.
+10	ja	ja	ja	Die Dame hat auf d5 geschlagen, cxd5 nimmt sie für einen Bauern zurück; der spätere Verlust von Läufer und Dame (−12 gegen +9) ist nicht klar größer und folgt aus der stehen gebliebenen Dame.
+11	ja	ja	ja	Der Turm a8 ist ungedeckt, Txa8 gewinnt ihn umsonst; der eigene Turm, den Tb8 einstellt, wiegt gleich viel.
+12	ja	ja	ja	Txe1 ist matt auf der Grundreihe.
+13	ja	ja	ja	Der Turm hat auf a7 geschlagen, Txa7 nimmt ihn umsonst zurück und gewinnt das Endspiel; die spätere Umwandlung des e-Bauern folgt aus dem stehen gebliebenen Turm.
+14	ja	ja	ja	Dxh7+ Txh7 Txh7# ist Matt in 2.
+15	ja	ja	ja	Der Bauer h6 ist von der Dame h5 an den König h8 gefesselt, darum gewinnt Txg5 den Läufer umsonst; nach c3 Le8 ist die Fesselung vorbei.
+16	ja	ja	ja	Tf1 ist matt, alle Fluchtfelder sind genommen.
+17	ja	ja	ja	Txh7+ Kxh7 Dh4# ist Matt in 2, der Turm g7 ist gefesselt.
+18	ja	ja	ja	Db2 ist matt, gedeckt vom Springer c4; das geht auch der auf a1 eingestellten Dame vor.
+19	ja	ja	ja	g5+ Kh5 Txh7# ist Matt in 2; das geht auch der Umwandlung des a-Bauern vor.
+20	ja	ja	ja	Der Springer hat auf f2 geschlagen, Lxf2 nimmt ihn umsonst zurück; der nach Sg2 verlorene Läufer g3 wiegt etwa gleich viel.
+21	ja	ja	ja	Die Dame hat auf f6 geschlagen, Dxf6+ nimmt sie umsonst zurück; die eigene Dame, die Dg4 einstellt, wiegt gleich viel.
+22	ja	ja	ja	Der Turm hat auf g4 geschlagen, Txg4 nimmt ihn umsonst zurück (+5); was nach Txh4+ und Tg1+ verloren geht (zunächst −5, später mehr), wiegt nach meinem Befund etwa gleich viel, das ist der knappste Fall.
+23	ja	ja	ja	Df3 greift Turm a8 und Läufer d3 zugleich an und gewinnt den Läufer; nach Sxc5 Lg6 ist die Gabel vorbei.
+24	ja	ja	ja	Dxg7+ Lxg7 Td8+ Lf8 Txf8+ Kg7 Tg8# ist Matt in 4.
+25	ja	ja	ja	Der Springer hat auf e4 geschlagen, dxe4 nimmt ihn umsonst zurück und gewinnt das Endspiel; nach Kf7 entkommt er mit Schach, der spätere Verlust folgt daraus.
+26	ja	ja	ja	Txg6+ fxg6 Le6# ist Matt in 2.
+27	ja	ja	ja	Tf4 ist matt, alle Fluchtfelder sind genommen.
+28	ja	ja	ja	Die Dame hat auf a1 geschlagen, Txa1 nimmt sie umsonst zurück; nach Dd1 entkommt sie nach a3.

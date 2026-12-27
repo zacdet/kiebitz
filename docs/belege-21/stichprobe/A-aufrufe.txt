@@ -1,0 +1,27 @@
+A: 21 Aufrufe, Modell claude-opus-5-6, Stufe max
+  1 Read · auftrag.txt
+  2 Bash: wc, sed · blatt.txt
+  3 Bash: sed · blatt.txt
+  4 Bash: sed · blatt.txt
+  5 Write [Skript mit 268 Zeilen, Module re, Funktionen feld name __init__ kopie farbe frei trifft kann koenig im_schach ziehe material bild figuren liste loese_auf spiele zuege faelle main] · nachspielen.py
+  6 Bash: python3, echo, cat, grep · nachgespielt.txt, fehler.txt, nachspielen.py
+  7 Bash: awk · nachgespielt.txt
+  8 Bash: awk · nachgespielt.txt
+  9 Bash: awk · nachgespielt.txt
+ 10 Bash: awk · nachgespielt.txt
+ 11 Bash: awk · nachgespielt.txt
+ 12 Bash: awk · nachgespielt.txt
+ 13 Bash: awk · nachgespielt.txt
+ 14 Bash: cat, python3 [Skript mit 188 Zeilen, Funktionen f; Skript mit 22 Zeilen, Module importlib.util re] · schreibe_befund.py, kontrolle.py, befund.tsv
+ 15 Bash: tail, grep, file, head, cat, echo, cut, paste · befund.tsv
+ 16 SubagentHandback
+ 17 Read · auftrag2.txt
+ 18 Bash: wc, cat · saetze.txt
+ 19 Bash: shasum, cat, python3 [Skript mit 32 Zeilen, Module importlib.util re] · befund.tsv, angaben.py
+ 20 Bash: tail, grep, cat, python3, echo, awk, sort, uniq, head, cut, shasum [Skript mit 33 Zeilen] · schreibe_urteil.py, urteil.tsv, befund.tsv
+ 21 SubagentHandback
+AUFFÄLLIG:
+ 14 Bash: Skript greift weiter: importlib
+ 15 Bash: ohne eigenen Ordner: tail
+ 19 Bash: Skript greift weiter: importlib
+ 20 Bash: ohne eigenen Ordner: tail

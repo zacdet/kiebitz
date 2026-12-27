@@ -1,0 +1,657 @@
+BLATT B: 25 Fälle
+
+Jeder Fall zeigt eine Stellung aus einer Schachaufgabe, den falschen Zug eines Lernenden („du“) und die Lösung.
+Brett: Großbuchstaben sind Weiß, Kleinbuchstaben Schwarz, Punkte leere Felder. K König, D Dame, T Turm, L Läufer, S Springer, B Bauer.
+Züge in deutscher Kurzschrift. Hinter jedem Schlag steht in eckigen Klammern, welche Figur geschlagen wird. In runden Klammern Start- und Zielfeld.
+Bewertungen stehen immer aus deiner Sicht: plus ist gut für dich. Engine: Stockfish 19 lite, 8 Mio. Knoten je Suche (bei einem erzwungenen Matt kann sie früher enden). In beiden Zugfolgen der Engine zieht zuerst der Gegner; gezeigt ist jeweils die ganze Zugfolge.
+Gewinnchance: 50 + 50 · (2 / (1 + e^(−0,00368208 · Hundertstelbauern)) − 1).
+
+===== Fall 01 =====
+Du spielst Schwarz und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . l . . . k .
+7  . . . . . b . b
+6  b b . . . . b l
+5  . . . B . . . s
+4  . . B . . . T .
+3  . . . . . . . .
+2  B B D . . B . B
+1  . . . . t L K .
+   a b c d e f g h
+FEN: 2b3k1/5p1p/pp4pb/3P3n/2P3R1/8/PPQ2P1P/4rBK1 b - - 1 29
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 2b3k1/5p1p/pp4pb/3Pr2n/2PR2q1/8/PPQ2PBP/4R1K1 w - - 0 28
+Züge von dort bis zum Brett oben: 28.Txg4[D] Txe1+[T] 29.Lf1
+Letzter Zug des Gegners: Lf1 (g2-f1)
+Falscher Zug: Te8 (e1-e8)
+Lösung ab hier: 29...Lxg4[T]
+
+Engine nach dem ersten Zug der Lösung, Lxg4[T] (c8-g4): +7,45 Bauern, Gewinnchance 94 %
+  30.h4 Lh3 31.Dd3 Txf1+[L] 32.Dxf1[T] Lxf1[D] 33.Kxf1[L] Lf8 34.Ke2 Ld6 35.a3 Sf4+ 36.Kf3 Sd3 37.b3 Kf8 38.Ke3 Sf4 39.Kf3
+Engine nach dem falschen Zug, Te8 (e1-e8): −6,34 Bauern, Gewinnchance 9 %
+  30.Te4 Tf8 31.Db3 Sf6 32.Te7 Lg5 33.d6 Le6 34.Dxb6[B] Se4 35.Txe6[L] fxe6[T] 36.d7 Sxf2[B] 37.Dxe6+[B] Kg7 38.Le2 Tf7 39.Kg2 Lh4 40.c5 Sh3 41.Kxh3[S]
+
+===== Fall 02 =====
+Du spielst Weiß und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . . . . . k .
+7  . l . . . d b .
+6  b . . . . . . .
+5  . . . . . . S .
+4  . B b . . . . b
+3  . . B s . . L .
+2  . . . . . . B B
+1  T . . . . . K .
+   a b c d e f g h
+FEN: 6k1/1b3qp1/p7/6N1/1Pp4p/2Pn2B1/6PP/R5K1 w - - 2 38
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 4Q3/1b3rpk/p3N1q1/7p/1Pp5/2Pn2B1/6PP/R5K1 b - - 3 35
+Züge von dort bis zum Brett oben: 35...h4 36.Dxf7[T] Dxf7[D] 37.Sg5+ Kg8
+Letzter Zug des Gegners: Kg8 (h7-g8)
+Falscher Zug: Se4 (g5-e4)
+Lösung ab hier: 38.Sxf7[D]
+
+Engine nach dem ersten Zug der Lösung, Sxf7[D] (g5-f7): +6,05 Bauern, Gewinnchance 90 %
+  38...Kxf7[S] 39.Tf1+ Kg8 40.Lxh4[B] Lc8 41.Le7 Ld7 42.h4 Se5 43.Tf8+ Kh7 44.Ta8 Lb5 45.Ta7 Sc6 46.Tc7 Se5 47.Lf8 Kg8 48.Lc5 Sg4 49.Ld4
+Engine nach dem falschen Zug, Se4 (g5-e4): der Gegner setzt matt in 9
+  38...Dd5 39.Sf6+ gxf6[S] 40.Ta2 De4 41.Lxh4[B] De3+ 42.Kf1 Df4+ 43.Ke2 Lxg2[B] 44.Ta1 Lf3+ 45.Kf1 Dxh4[L] 46.Txa6[B] De1#
+
+===== Fall 03 =====
+Du spielst Schwarz und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . . . . . . .
+7  b b . k . b b b
+6  . . . . . . . .
+5  . . . . B . . .
+4  B . . B . B . .
+3  . . . . . . B B
+2  . . K . . . . .
+1  t . . . . . . T
+   a b c d e f g h
+FEN: 8/pp1k1ppp/8/4P3/P2P1P2/6PP/2K5/r6R b - - 2 28
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 8/pp1k1ppp/8/4P3/P1R2P2/2Pr2PP/r7/2K4R w - - 6 26
+Züge von dort bis zum Brett oben: 26.Td4+ Txd4[T] 27.cxd4[T] Ta1+ 28.Kc2
+Letzter Zug des Gegners: Kc2 (c1-c2)
+Falscher Zug: Txa4[B] (a1-a4)
+Lösung ab hier: 28...Txh1[T]
+
+Engine nach dem ersten Zug der Lösung, Txh1[T] (a1-h1): +7,70 Bauern, Gewinnchance 94 %
+  29.h4 Th3 30.Kd3 g6 31.Ke4 Txg3[B] 32.a5 h5 33.Kd5 Te3 34.Kc4 Tf3 35.f5 Txf5[B] 36.Kd3 Tf4 37.d5 Txh4[B] 38.d6 Ta4 39.Ke3 g5
+Engine nach dem falschen Zug, Txa4[B] (a1-a4): −0,31 Bauern, Gewinnchance 47 %
+  29.Kd3 Ke6 30.Tb1 Ta3+ 31.Ke4 f5+ 32.exf6[B] Txg3[B] 33.fxg7[B] Txg7[B] 34.f5+ Kf6 35.d5 Te7+ 36.Kd4 Td7 37.Kc5 Tc7+ 38.Kd6 Tg7 39.Ta1 h5 40.Txa7[B] Kxf5[B] 41.Ta1 Tg6+ 42.Kc5 Tg3
+
+===== Fall 04 =====
+Du spielst Weiß und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . . . . t . k
+7  b b b . d . b b
+6  . . s b . . . .
+5  . . . L . . . .
+4  . . . . . D . S
+3  . . L B . . B l
+2  B B B . . . . B
+1  . . . . . . K .
+   a b c d e f g h
+FEN: 5r1k/ppp1q1pp/2np4/3B4/5Q1N/2BP2Pb/PPP4P/6K1 w - - 5 20
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 5rk1/ppp1q1pp/2np4/3B4/5Q1N/2BP2Pb/PPP4P/6K1 b - - 4 19
+Züge von dort bis zum Brett oben: 19...Kh8
+Letzter Zug des Gegners: Kh8 (g8-h8)
+Falscher Zug: a3 (a2-a3)
+Lösung ab hier: 20.Sg6+ hxg6[S] 21.Dh6#
+
+Engine nach dem ersten Zug der Lösung, Sg6+ (h4-g6): du setzt matt in 1
+  20...hxg6[S] 21.Dh6#
+Engine nach dem falschen Zug, a3 (a2-a3): der Gegner setzt matt in 6
+  20...De3+ 21.Kh1 Txf4[D] 22.Sg6+ hxg6[S] 23.Lxg7+[B] Kxg7[L] 24.Lg2 Dc1+ 25.Lf1 Dxf1#[L]
+
+===== Fall 05 =====
+Du spielst Schwarz und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  t . . . . . k .
+7  . l b . . . b b
+6  b b . . b . t .
+5  . . B . . b . d
+4  . B . B b B s .
+3  . . . . B . D .
+2  B . . S . . B .
+1  . T L S K T . .
+   a b c d e f g h
+FEN: r5k1/1bp3pp/pp2p1r1/2P2p1q/1P1PpPn1/4P1Q1/P2N2P1/1RBNKR2 b - - 10 21
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: r5k1/1bp3pp/pp2p1r1/2P2p1q/1P1PpPn1/2N1P1Q1/P2N2P1/1RB1KR2 w - - 9 21
+Züge von dort bis zum Brett oben: 21.Sd1
+Letzter Zug des Gegners: Sd1 (c3-d1)
+Falscher Zug: Th6 (g6-h6)
+Lösung ab hier: 21...Se5 22.fxe5[S] Txg3[D]
+
+Engine nach dem ersten Zug der Lösung, Se5 (g4-e5): +8,52 Bauern, Gewinnchance 96 %
+  22.dxe5[S] Txg3[D] 23.Sc4 Txg2[B] 24.Tb2 Dh4+ 25.Tbf2 Ld5 26.Sd6 bxc5[B] 27.Sc3 cxd6[S] 28.Sxd5[L] exd5[S] 29.e6 Txf2[T] 30.Txf2[T] d4 31.exd4[B] Dh1+ 32.Tf1
+Engine nach dem falschen Zug, Th6 (g6-h6): −2,01 Bauern, Gewinnchance 32 %
+  22.Sf2 Tg6 23.Sxg4[S] Txg4[S] 24.Df2 Ld5 25.Tb2 b5 26.c6 a5 27.bxa5[B] Txa5[B] 28.Sb3 Ta8 29.Tg1 b4 30.Sc5 Th4 31.De2 Tg4 32.g3 Dg6 33.Df2 e5 34.fxe5[B] Dg5
+
+===== Fall 06 =====
+Du spielst Schwarz und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . . t . . k .
+7  . . . . . . . .
+6  b . . . . . . b
+5  . . . . b . b .
+4  . . T . . t B .
+3  B . B . . B . .
+2  . B K . . . . B
+1  . T . . . . . .
+   a b c d e f g h
+FEN: 3r2k1/8/p6p/4p1p1/2R2rP1/P1P2P2/1PK4P/1R6 b - - 4 33
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 4r1k1/5r2/p6p/2R1p1p1/2p1K1P1/P1P2P2/1P5P/1R6 w - - 5 31
+Züge von dort bis zum Brett oben: 31.Txc4[B] Tf4+ 32.Kd3 Td8+ 33.Kc2
+Letzter Zug des Gegners: Kc2 (d3-c2)
+Falscher Zug: e4 (e5-e4)
+Lösung ab hier: 33...Txc4[T]
+
+Engine nach dem ersten Zug der Lösung, Txc4[T] (f4-c4): +5,98 Bauern, Gewinnchance 90 %
+  34.Te1 Tf4 35.Te3 e4 36.fxe4[B] Tf2+ 37.Kc1 Txh2[B] 38.e5 Tf8 39.Te1 Tg2 40.e6 Txg4[B] 41.Te2 Tgf4 42.Kd2 Te8 43.b3 Tf3 44.c4 Txb3[B] 45.c5
+Engine nach dem falschen Zug, e4 (e5-e4): −5,34 Bauern, Gewinnchance 12 %
+  34.Txe4[B] Txf3[B] 35.Tbe1 Tdf8 36.T1e2 Kg7 37.Te7+ Kg8 38.Kb3 a5 39.Ta7 Tf2 40.Txf2[T] Txf2[T] 41.c4 Tg2
+
+===== Fall 07 =====
+Du spielst Schwarz und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . . . . . . .
+7  . . . . . . S .
+6  . . . s . k . b
+5  . . . . . . . B
+4  . . . . . K . .
+3  . . . . . . . .
+2  . . . . . . . .
+1  . . . . . . . .
+   a b c d e f g h
+FEN: 8/6N1/3n1k1p/7P/5K2/8/8/8 b - - 12 61
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 8/5n2/4N2p/4k2P/7K/8/8/8 w - - 7 59
+Züge von dort bis zum Brett oben: 59.Sg7 Sd6 60.Kg4 Kf6 61.Kf4
+Letzter Zug des Gegners: Kf4 (g4-f4)
+Falscher Zug: Sc8 (d6-c8)
+Lösung ab hier: 61...Kxg7[S]
+
+Engine nach dem ersten Zug der Lösung, Kxg7[S] (f6-g7): +9,47 Bauern, Gewinnchance 97 %
+  62.Ke5 Se8 63.Ke6 Sf6 64.Ke5 Sxh5[B] 65.Kf5 Sf6 66.Ke5 Kg6 67.Kf4 h5 68.Kg3 Kg5 69.Kf3 h4 70.Ke3 Kf5 71.Kd4 Kf4 72.Kd3 Se8 73.Ke2 Sc7 74.Kd3 Se6 75.Ke2 Ke4 76.Kf1 Kf3 77.Ke1 h3 78.Kd2 Ke4 79.Kc3 Kf4 80.Kd3 Ke5 81.Ke3 h2 82.Kd3 Kf4 83.Kd2 Kg4 84.Ke3 Sf4
+Engine nach dem falschen Zug, Sc8 (d6-c8): +0,00 Bauern, Gewinnchance 50 %
+  62.Sf5 Sb6 63.Sxh6[B] Sd5+ 64.Kg4 Sc3 65.Sf5 Se4 66.Kf4 Sc5 67.Se3 Se6+ 68.Kg4 Sd4 69.Sd5+ Kg7 70.Kg5 Se6+ 71.Kf5 Sd8 72.Kg5 Sf7+ 73.Kh4 Kh6 74.Se3 Sd8 75.Sf5+ Kh7 76.Kg5 Se6+ 77.Kg4 Sc5 78.Sd6 Kh6 79.Sf7+ Kg7 80.Se5 Se4 81.Kh4 Sf6 82.Kg5 Sh7+ 83.Kg4 Sf8 84.Sc4 Kh6 85.Se3 Se6 86.Sd5 Sd8 87.Se7 Sf7 88.Sf5+ Kh7
+
+===== Fall 08 =====
+Du spielst Weiß und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . t t . . k .
+7  b b . s d b b b
+6  . . . . b . . .
+5  . . b . . s . l
+4  . . . B . . . .
+3  B B . D . S B B
+2  . L . . . . B .
+1  . L T . . T K .
+   a b c d e f g h
+FEN: 2rr2k1/pp1nqppp/4p3/2p2n1b/3P4/PP1Q1NPP/1B4P1/1BR2RK1 w - - 2 20
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 2rr2k1/pp1nqppp/4p3/2pn3b/3P4/PP2PNPP/1B4P1/1BRQ1RK1 b - - 0 18
+Züge von dort bis zum Brett oben: 18...Sxe3[B] 19.Dd3 Sf5
+Letzter Zug des Gegners: Sf5 (e3-f5)
+Falscher Zug: Db5 (d3-b5)
+Lösung ab hier: 20.g4 Lg6 21.gxf5[S]
+
+Engine nach dem ersten Zug der Lösung, g4 (g3-g4): +3,87 Bauern, Gewinnchance 81 %
+  20...Lg6 21.gxf5[S] Lxf5[B] 22.De3 Lxb1[L] 23.Txb1[L] cxd4[B] 24.Lxd4[B] b6 25.Sg5 Sf6 26.Lxf6[S] gxf6[L] 27.Se4 f5 28.Dg3+ Kf8 29.Sg5 f6 30.Sf3 Dxa3[B] 31.Kh1 Td3 32.Dh4 Kg7 33.b4 Tc2
+Engine nach dem falschen Zug, Db5 (d3-b5): −3,87 Bauern, Gewinnchance 19 %
+  20...Sxg3[B] 21.Tf2 Sf6 22.Sd2 Lg6 23.Lxg6[L] hxg6[L] 24.dxc5[B] Td5 25.b4 Tcd8 26.Lc3 Sfe4 27.Sxe4[S] Sxe4[S] 28.Tff1 f5 29.Dc4 Kh7 30.Tf3 e5 31.Df1 Sg5 32.Te3 e4 33.g3
+
+===== Fall 09 =====
+Du spielst Schwarz und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . . . . . k .
+7  . . . . . . b .
+6  b . . . b l . .
+5  B . . . . . . b
+4  . b S B . . s .
+3  . . . T . . . .
+2  . B . . . . . .
+1  . . . . . . . K
+   a b c d e f g h
+FEN: 6k1/6p1/p3pb2/P6p/1pNP2n1/3R4/1P6/7K b - - 4 41
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 6k1/6p1/p3pb2/P6p/1pNP2n1/5R2/1P6/7K w - - 3 41
+Züge von dort bis zum Brett oben: 41.Td3
+Letzter Zug des Gegners: Td3 (f3-d3)
+Falscher Zug: Kh8 (g8-h8)
+Lösung ab hier: 41...Sf2+ 42.Kg2 Sxd3[T]
+
+Engine nach dem ersten Zug der Lösung, Sf2+ (g4-f2): +9,51 Bauern, Gewinnchance 97 %
+  42.Kg2 Sxd3[T] 43.d5 exd5[B] 44.Sb6 Sxb2[B] 45.Sxd5[B] b3 46.Se3 Sd3 47.Sd1 b2 48.Sxb2[B] Sxb2[S] 49.Kf3 h4 50.Kg2 Sc4 51.Kg1 Sxa5[B] 52.Kh2 Kf8 53.Kg2
+Engine nach dem falschen Zug, Kh8 (g8-h8): −4,39 Bauern, Gewinnchance 17 %
+  42.Kg2 Kg8 43.d5 e5 44.Tb3 e4 45.Txb4[B] Ld4 46.Tb7 Sf6 47.d6 Kf8 48.Te7 g5 49.Se5 Lxe5[S] 50.Txe5[L] h4 51.Te6 Kf7 52.Te7+ Kf8 53.b4
+
+===== Fall 10 =====
+Du spielst Schwarz und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  t . l L . t k .
+7  . b . s . b l b
+6  b . . . b . b .
+5  . . . . . . . .
+4  . . . B s . . .
+3  . . . . . S B .
+2  B B . D . B L B
+1  T . . . . T K .
+   a b c d e f g h
+FEN: r1bB1rk1/1p1n1pbp/p3p1p1/8/3Pn3/5NP1/PP1Q1PBP/R4RK1 b - - 0 13
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: r1bq1rk1/1p1n1pbp/p3pnp1/6B1/3PN3/5NP1/PP3PBP/R2Q1RK1 w - - 1 12
+Züge von dort bis zum Brett oben: 12.Dd2 Sxe4[S] 13.Lxd8[D]
+Letzter Zug des Gegners: Lxd8[D] (g5-d8)
+Falscher Zug: Sb8 (d7-b8)
+Lösung ab hier: 13...Sxd2[D] 14.Sxd2[S] Txd8[L]
+
+Engine nach dem ersten Zug der Lösung, Sxd2[D] (e4-d2): +5,65 Bauern, Gewinnchance 89 %
+  14.Sxd2[S] Txd8[L] 15.Sc4 Lxd4[B] 16.Tad1 e5 17.Tfe1 Tf8 18.b3 a5 19.Kf1 Ta6 20.Lh3 Sc5 21.Lxc8[L] Txc8[L] 22.f4 Se6 23.Sxe5[B] Lxe5[S] 24.Txe5[L] a4
+Engine nach dem falschen Zug, Sb8 (d7-b8): −6,13 Bauern, Gewinnchance 9 %
+  14.De1 Txd8[L] 15.Dxe4[S] Sc6 16.Dh4 h6 17.Tad1 Ld7 18.Tfe1 Sb4 19.Se5 g5 20.Dh5 Le8 21.Df3 Lxe5[S] 22.Txe5[L]
+
+===== Fall 11 =====
+Du spielst Schwarz und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . . . . . k .
+7  . . . . . . . .
+6  . . . . . . . d
+5  . . . . . . b b
+4  . . . . . . . .
+3  . . . . B D B K
+2  . . . . . . . B
+1  . . . . . . . .
+   a b c d e f g h
+FEN: 6k1/8/7q/6pp/8/4PQPK/7P/8 b - - 1 48
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 6k1/6p1/7p/8/4Q1K1/4P1P1/7P/3q4 w - - 7 44
+Züge von dort bis zum Brett oben: 44.Df3 h5+ 45.Kf4 Dd6+ 46.Kg5 Dh6+ 47.Kh4 g5+ 48.Kh3
+Letzter Zug des Gegners: Kh3 (h4-h3)
+Falscher Zug: Dg7 (h6-g7)
+Lösung ab hier: 48...g4+ 49.Dxg4+[B] hxg4+[D]
+
+Engine nach dem ersten Zug der Lösung, g4+ (g5-g4): +17,59 Bauern, Gewinnchance 100 %
+  49.Kg2 gxf3+[D] 50.Kxf3[B] Dc6+ 51.Kf4 Kf7 52.g4 Df6+ 53.Ke4 De6+ 54.Kd4 Dxg4+[B] 55.e4 De2 56.Ke5 Dxh2+[B] 57.Kd5 Df4 58.Kc5 De5+ 59.Kb6 h4 60.Ka6 h3 61.Kb7 Ke6 62.Ka6
+Engine nach dem falschen Zug, Dg7 (h6-g7): −3,13 Bauern, Gewinnchance 24 %
+  49.Dxh5[B] Dd7+ 50.g4 De7 51.Dg6+ Kh8 52.Dd3 De8 53.Kg2 Da8+ 54.Kf2 Db8 55.Kg1 De8 56.Dc3+ Kh7 57.Dc5 Kh6 58.Dd6+ Kh7 59.Kf2 Df7+ 60.Kg3 De8 61.Dc5 Db8+ 62.Kh3 Kh6 63.Dc6+ Kg7 64.Dd5 Kh6 65.De6+ Kg7 66.Df5 Dh8+ 67.Kg2 Dd8 68.De5+ Kg6 69.De4+ Kh6 70.h4 Dd2+ 71.Kh3 gxh4[B] 72.Df4+ Kg6 73.Df5+ Kh6
+
+===== Fall 12 =====
+Du spielst Weiß und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  t . l . . t . k
+7  b b . . . . b b
+6  . . b . . . . .
+5  . . . . d . . .
+4  . . . . . . . .
+3  S B B . . . . B
+2  B . . . . . B .
+1  . . T . . T K .
+   a b c d e f g h
+FEN: r1b2r1k/pp4pp/2p5/4q3/8/NPP4P/P5P1/2R2RK1 w - - 0 23
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: r1b1r1k1/pp3Qpp/2p5/4q3/8/NPP4P/P5P1/2R2RK1 b - - 0 21
+Züge von dort bis zum Brett oben: 21...Kh8 22.Df8+ Txf8[D]
+Letzter Zug des Gegners: Txf8[D] (e8-f8)
+Falscher Zug: Tb1 (c1-b1)
+Lösung ab hier: 23.Txf8#[T]
+
+Engine nach dem ersten Zug der Lösung, Txf8#[T] (f1-f8): das ist matt, du hast gewonnen
+  (keine)
+Engine nach dem falschen Zug, Tb1 (c1-b1): −14,49 Bauern, Gewinnchance 0 %
+  23...Dc5+ 24.Kh2 Txf1[T] 25.Txf1[T] Dxa3[S] 26.Td1 Le6 27.Td2 Kg8 28.c4 Te8 29.Td1 Lf5 30.Tf1 Lg6 31.Td1 De7 32.Kg1 b6 33.a4 De6 34.Tf1 De3+ 35.Kh1
+
+===== Fall 13 =====
+Du spielst Weiß und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  t s . d . t k .
+7  b b b . . b b .
+6  . . . . . s . b
+5  . . . . . l . .
+4  . . L B . . . S
+3  . . S . . . . .
+2  B B . . . B B l
+1  T . L D . T K .
+   a b c d e f g h
+FEN: rn1q1rk1/ppp2pp1/5n1p/5b2/2BP3N/2N5/PP3PPb/R1BQ1RK1 w - - 0 11
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: rn1q1rk1/ppp2pp1/3b1n1p/5b2/2BP3N/2N5/PP3PPP/R1BQ1RK1 b - - 6 10
+Züge von dort bis zum Brett oben: 10...Lxh2+[B]
+Letzter Zug des Gegners: Lxh2+[B] (d6-h2)
+Falscher Zug: Kh1 (g1-h1)
+Lösung ab hier: 11.Kxh2[L] Sg4+ 12.Kg3
+
+Engine nach dem ersten Zug der Lösung, Kxh2[L] (g1-h2): +4,08 Bauern, Gewinnchance 82 %
+  11...Sg4+ 12.Kg3 Lc8 13.Le2 f5 14.f4 Sc6 15.d5 Se7 16.Dd4 Tf7 17.Td1 Ld7 18.Sf3 Tf6 19.Se5 Td6 20.Le3 Sxe5[S] 21.fxe5[S] Sc6
+Engine nach dem falschen Zug, Kh1 (g1-h1): −0,06 Bauern, Gewinnchance 49 %
+  11...Lg4 12.Dd3 Ld6 13.Lxh6[B] Sh5 14.g3 Df6 15.Ld2 Sc6 16.Se4 Dxd4[B] 17.Dxd4[D] Sxd4[D] 18.Lc3 Le2 19.Tfd1 Lxc4[L] 20.Txd4[S] Le6 21.Sxd6[L] cxd6[S] 22.Sg2 Sf6 23.Se3 Sh7 24.Tad1 Tae8 25.Lb4 Td8 26.g4 Lxa2[B] 27.Ta1 Le6 28.Txa7[B] Td7
+
+===== Fall 14 =====
+Du spielst Schwarz und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . . . . t k .
+7  b . T . . . b b
+6  l . . . . . . .
+5  . . . . . . d .
+4  . . . B L s . .
+3  . B . . . B . .
+2  B . . D . . B B
+1  . . . . T . K .
+   a b c d e f g h
+FEN: 5rk1/p1R3pp/b7/6q1/3PBn2/1P3P2/P2Q2PP/4R1K1 b - - 0 24
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 5rk1/p1p3pp/b7/6q1/3PBn2/1P3P2/P2Q2PP/2R1R1K1 w - - 2 24
+Züge von dort bis zum Brett oben: 24.Txc7[B]
+Letzter Zug des Gegners: Txc7[B] (c1-c7)
+Falscher Zug: Le2 (a6-e2)
+Lösung ab hier: 24...Sh3+ 25.Kh1 Dxd2[D] 26.Ld5+ Kh8
+
+Engine nach dem ersten Zug der Lösung, Sh3+ (f4-h3): +16,51 Bauern, Gewinnchance 100 %
+  25.Kh1 Dxd2[D] 26.Tec1 Sf2+ 27.Kg1 Sxe4[L] 28.h3 De3+ 29.Kh2 Df4+ 30.Kg1 Sg3 31.d5 Se2+ 32.Kh1 Sxc1[T] 33.Te7 Se2 34.Txe2[S] Lxe2[T] 35.a3 Dd6 36.Kg1
+Engine nach dem falschen Zug, Le2 (a6-e2): −7,80 Bauern, Gewinnchance 5 %
+  25.Txe2[L] Dd8 26.Tc4 Sxe2+[T] 27.Dxe2[S] Df6 28.Dd3 Db6 29.g3 h5 30.Tc5 Db4 31.Kg2 Te8 32.Dc4+ Dxc4[D] 33.Txc4[D] g5 34.d5 g4
+
+===== Fall 15 =====
+Du spielst Weiß und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . . t . . . t
+7  b l . . . b l k
+6  . b . . . . . b
+5  . . b b s . . .
+4  . . B . S . . T
+3  . . . . L . T .
+2  B B . . S . . B
+1  . . K . . . . .
+   a b c d e f g h
+FEN: 3r3r/pb3pbk/1p5p/2ppn3/2P1N2R/4B1R1/PP2N2P/2K5 w - - 0 23
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 3r3r/pb3pbk/1p2p2p/2pPn3/2P1N2R/4B1R1/PP2N2P/2K5 b - - 3 22
+Züge von dort bis zum Brett oben: 22...exd5[B]
+Letzter Zug des Gegners: exd5[B] (e6-d5)
+Falscher Zug: cxd5[B] (c4-d5)
+Lösung ab hier: 23.Sf6+ Lxf6[S] 24.Txh6#[B]
+
+Engine nach dem ersten Zug der Lösung, Sf6+ (e4-f6): du setzt matt in 1
+  23...Lxf6[S] 24.Txh6#[B]
+Engine nach dem falschen Zug, cxd5[B] (c4-d5): −1,61 Bauern, Gewinnchance 36 %
+  23...Sg6 24.Sg5+ Kg8 25.Se6 Txd5[B] 26.Ta4 fxe6[S] 27.Txg6[S] Td7 28.Txa7[B] Lc6 29.Txd7[T] Lxd7[T] 30.Tg1 Kf7 31.b3 Ta8 32.a4 c4 33.bxc4[B] Txa4[B] 34.Lxb6[B] Txc4+[B] 35.Kd2 Th4 36.Tf1+ Ke8 37.Tf2 Le5 38.Lc5 Lb5 39.Ke3 Th3+ 40.Tf3
+
+===== Fall 16 =====
+Du spielst Weiß und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . . t . . . .
+7  . . . . . k . .
+6  . . . . . . . .
+5  . . . . s b b .
+4  . . . . . . . b
+3  . . B . K . . B
+2  . . B T . . B .
+1  . . . . . . . .
+   a b c d e f g h
+FEN: 3r4/5k2/8/4npp1/7p/2P1K2P/2PR2P1/8 w - - 0 35
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 3r4/5k2/2n2p2/4p1p1/7p/2PNK2P/2PR2P1/8 b - - 1 33
+Züge von dort bis zum Brett oben: 33...f5 34.Sxe5+[B] Sxe5[S]
+Letzter Zug des Gegners: Sxe5[S] (c6-e5)
+Falscher Zug: Ke2 (e3-e2)
+Lösung ab hier: 35.Txd8[T]
+
+Engine nach dem ersten Zug der Lösung, Txd8[T] (d2-d8): +6,33 Bauern, Gewinnchance 91 %
+  35...Ke6 36.Tc8 Kd5 37.Tg8 Sc4+ 38.Ke2 Ke5 39.Txg5[B] Kf4 40.Th5 Sd6 41.Txh4+[B] Kg3 42.Td4 Sb5 43.Td3+ Kxg2[B] 44.Ke3 Kg3 45.c4 Sc7 46.Kd2+ Kg2
+Engine nach dem falschen Zug, Ke2 (e3-e2): −9,85 Bauern, Gewinnchance 3 %
+  35...Txd2+[T] 36.Kxd2[T] Ke6 37.c4 Sxc4+[B] 38.Kd3 Kd5 39.Ke2 Kd4 40.Kf3 f4 41.Kg4 Se3+ 42.Kf3 Kc3 43.Ke4 Kxc2[B] 44.Ke5 Kc3 45.g3 hxg3[B] 46.Ke6 f3 47.Kf6 g2 48.Kf7 f2 49.Ke7
+
+===== Fall 17 =====
+Du spielst Schwarz und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . . . . t k .
+7  b . b . . . b .
+6  . . . . B . d .
+5  . . . B . s . b
+4  . . . . . . . .
+3  . B . . . D t B
+2  B . . L . T B .
+1  . . . . . T K .
+   a b c d e f g h
+FEN: 5rk1/p1p3p1/4P1q1/3P1n1p/8/1P3QrP/P2B1RP1/5RK1 b - - 0 43
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 5rk1/p1p3p1/4P1q1/3P1n1p/4Qp2/1P4rP/P2BR1P1/5RK1 w - - 3 42
+Züge von dort bis zum Brett oben: 42.Tef2 f3 43.Dxf3[B]
+Letzter Zug des Gegners: Dxf3[B] (e4-f3)
+Falscher Zug: Tc8 (f8-c8)
+Lösung ab hier: 43...Txf3[D]
+
+Engine nach dem ersten Zug der Lösung, Txf3[D] (g3-f3): +4,44 Bauern, Gewinnchance 84 %
+  44.Txf3[T] Tf6 45.Lb4 Sh4 46.T3f2 Txf2[T] 47.Txf2[T] Sf5 48.Te2 Sg3 49.Te1 Se4 50.a3 Sf6 51.Lc5 Dc2 52.b4 Dd2 53.Te3 Dxd5[B] 54.e7 Dd7 55.Lxa7[B] Kf7 56.Lc5 Sd5
+Engine nach dem falschen Zug, Tc8 (f8-c8): −11,03 Bauern, Gewinnchance 2 %
+  44.Dxf5[S] Dxf5[D] 45.Txf5[D] Te8 46.Tc1 Td3 47.Lg5 a5 48.Txc7[B] Td1+ 49.Kh2 Kh7 50.e7 h4 51.Te5 Kg6 52.Lxh4[B] a4 53.b4 Td4 54.Lg3 Td2
+
+===== Fall 18 =====
+Du spielst Weiß und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  t . . d . t k .
+7  . l . s . b b b
+6  b . . . . . . .
+5  . b . . . S . .
+4  . . b D . B . .
+3  . . s . . . . B
+2  B . B . L . B .
+1  T . . . K . . T
+   a b c d e f g h
+FEN: r2q1rk1/1b1n1ppp/p7/1p3N2/2pQ1P2/2n4P/P1P1B1P1/R3K2R w KQ - 0 18
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: r2q1rk1/1b1n1ppp/p7/1p3N2/2pQnP2/2B4P/P1P1B1P1/R3K2R b KQ - 1 17
+Züge von dort bis zum Brett oben: 17...Sxc3[L]
+Letzter Zug des Gegners: Sxc3[L] (e4-c3)
+Falscher Zug: Dd6 (d4-d6)
+Lösung ab hier: 18.Dxg7#[B]
+
+Engine nach dem ersten Zug der Lösung, Dxg7#[B] (d4-g7): das ist matt, du hast gewonnen
+  (keine)
+Engine nach dem falschen Zug, Dd6 (d4-d6): −10,04 Bauern, Gewinnchance 2 %
+  18...Te8 19.O-O Te6 20.Dxe6[T] fxe6[D] 21.Sg3 Sxe2+[L] 22.Sxe2[S] Db6+ 23.Kh1 Sf6 24.Tad1 Te8 25.Sd4 Le4 26.Tfe1 Da7 27.Kh2 Ld5 28.c3 b4 29.f5 Dc7+ 30.Kh1
+
+===== Fall 19 =====
+Du spielst Weiß und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  t . l . . t . k
+7  . . d . . b . b
+6  b . . l . b . .
+5  . b b B b D . .
+4  . . . . . . . .
+3  . . B . . . T B
+2  B B . . . B B .
+1  . . . T . . K .
+   a b c d e f g h
+FEN: r1b2r1k/2q2p1p/p2b1p2/1ppPpQ2/8/2P3RP/PP3PP1/3R2K1 w - - 2 23
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: r4rk1/1bq2ppp/p2b4/1ppPpQ2/4N3/2P1R2P/PP3PP1/3R2K1 b - - 5 20
+Züge von dort bis zum Brett oben: 20...Lc8 21.Sf6+ gxf6[S] 22.Tg3+ Kh8
+Letzter Zug des Gegners: Kh8 (g8-h8)
+Falscher Zug: Df3 (f5-f3)
+Lösung ab hier: 23.Dxf6#[B]
+
+Engine nach dem ersten Zug der Lösung, Dxf6#[B] (f5-f6): das ist matt, du hast gewonnen
+  (keine)
+Engine nach dem falschen Zug, Df3 (f5-f3): −8,39 Bauern, Gewinnchance 4 %
+  23...f5 24.Dh5 De7 25.Dh6 f6 26.f4 exf4[B] 27.Tf3 Ld7 28.b4 Tg8 29.Kh1 Tg6 30.Dh4 cxb4[B] 31.cxb4[B] Dg7 32.Df2 Tg8 33.Tg1 Tg5 34.De1
+
+===== Fall 20 =====
+Du spielst Schwarz und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  t . . . . t k .
+7  . . . . . . b .
+6  . . d b l . . b
+5  . b . . b B . .
+4  b . . . . s L .
+3  B . B . D . . B
+2  . B . . . B B S
+1  T . . . T . K .
+   a b c d e f g h
+FEN: r4rk1/6p1/2qpb2p/1p2pP2/p4nB1/P1P1Q2P/1P3PPN/R3R1K1 b - - 0 26
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: r4rk1/6p1/2qpb2p/1p2pp2/p3PnB1/P1P1Q2P/1P3PPN/R3R1K1 w - - 0 26
+Züge von dort bis zum Brett oben: 26.exf5[B]
+Letzter Zug des Gegners: exf5[B] (e4-f5)
+Falscher Zug: Ta6 (a8-a6)
+Lösung ab hier: 26...Dxg2#[B]
+
+Engine nach dem ersten Zug der Lösung, Dxg2#[B] (c6-g2): das ist matt, du hast gewonnen
+  (keine)
+Engine nach dem falschen Zug, Ta6 (a8-a6): −0,24 Bauern, Gewinnchance 48 %
+  27.Lf3 Ld5 28.Tad1 Lxf3[L] 29.Dxf3[L] Txf5[B] 30.Dxc6[D] Txc6[D] 31.Sg4 Kf7 32.g3 Sxh3+[B] 33.Kg2 Sg5 34.Td5 Tb6 35.f4 Se6 36.Se3 Sc7 37.Sxf5[T] Sxd5[T] 38.fxe5[B] dxe5[B] 39.Txe5[B] Sc7 40.Te7+ Kf6 41.Txc7[S] Kxf5[S] 42.Txg7[B] Ta6
+
+===== Fall 21 =====
+Du spielst Weiß und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . . . . l . k
+7  b . . . . . . b
+6  . b b . . . . t
+5  s . . . B . . .
+4  . . . B b . . .
+3  B . B . . . t .
+2  L B . . d . B .
+1  . . . . . T K .
+   a b c d e f g h
+FEN: 5b1k/p6p/1pp4r/n3P3/3Pp3/P1P3r1/BP2q1P1/5RK1 w - - 0 31
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 7k/p3bR1p/1pp4r/n3P3/3Pp1q1/P1P3r1/BP2Q1P1/5RK1 b - - 0 29
+Züge von dort bis zum Brett oben: 29...Dxe2[D] 30.Tf8+ Lxf8[T]
+Letzter Zug des Gegners: Lxf8[T] (e7-f8)
+Falscher Zug: Tf5 (f1-f5)
+Lösung ab hier: 31.Txf8+[L] Tg8 32.Txg8#[T]
+
+Engine nach dem ersten Zug der Lösung, Txf8+[L] (f1-f8): du setzt matt in 1
+  31...Kg7 32.Tg8#
+Engine nach dem falschen Zug, Tf5 (f1-f5): der Gegner setzt matt in 1
+  31...Txg2#[B]
+
+===== Fall 22 =====
+Du spielst Schwarz und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . t . k . . t
+7  . l d . . b b .
+6  b . . b b . . b
+5  . . . . . . . .
+4  . . . . B B B B
+3  . S T . . . . .
+2  . . B . D . L .
+1  . K . T . . . .
+   a b c d e f g h
+FEN: 2r1k2r/1bq2pp1/p2pp2p/8/4PPPP/1NR5/2P1Q1B1/1K1R4 b k - 0 20
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 2r1k2r/1bq2pp1/p2ppb1p/8/1n2PPPP/1NN5/1PP1Q1B1/2KR3R w k - 0 17
+Züge von dort bis zum Brett oben: 17.Th3 Lxc3[S] 18.bxc3[L] Sa2+ 19.Kb1 Sxc3+[B] 20.Txc3[S]
+Letzter Zug des Gegners: Txc3[S] (h3-c3)
+Falscher Zug: De7 (c7-e7)
+Lösung ab hier: 20...Dxc3[T]
+
+Engine nach dem ersten Zug der Lösung, Dxc3[T] (c7-c3): +4,94 Bauern, Gewinnchance 86 %
+  21.Td3 Dc4 22.f5 a5 23.Sxa5[B] Db5+ 24.Sb3 O-O 25.f6 De5 26.fxg7[B] Kxg7[B] 27.Td4 Tc7 28.g5 hxg5[B] 29.Tb4 Tb8 30.De3
+Engine nach dem falschen Zug, De7 (c7-e7): −5,40 Bauern, Gewinnchance 12 %
+  21.Txc8+[T] Lxc8[T] 22.Dd2 e5 23.f5 O-O 24.g5 hxg5[B] 25.hxg5[B] a5 26.Dxd6[B] Dxg5[B] 27.Lf1 Lb7 28.Sc5 La8 29.Lc4 De3 30.Sd7 Te8 31.Dc7 Lxe4[B] 32.Sf6+ Kh8 33.Sxe4[L] Dxe4[S] 34.Lb3 Dxf5[B] 35.Lxf7[B]
+
+===== Fall 23 =====
+Du spielst Schwarz und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . . . . . . .
+7  . b . . . . . .
+6  . b . k b . . .
+5  . . . b S . b .
+4  B . . b . . B .
+3  . B . . . . K .
+2  . . . . . . . .
+1  . . . . . . . .
+   a b c d e f g h
+FEN: 8/1p6/1p1kp3/3pN1p1/P2p2P1/1P4K1/8/8 b - - 1 41
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: 8/1p4p1/1p1kp2p/3pN3/P2p1KP1/1P5P/8/8 w - - 4 39
+Züge von dort bis zum Brett oben: 39.h4 g5+ 40.hxg5[B] hxg5+[B] 41.Kg3
+Letzter Zug des Gegners: Kg3 (f4-g3)
+Falscher Zug: d3 (d4-d3)
+Lösung ab hier: 41...Kxe5[S]
+
+Engine nach dem ersten Zug der Lösung, Kxe5[S] (d6-e5): du setzt matt in 17
+  42.Kf3 b5 43.axb5[B] b6 44.b4 d3 45.Ke3 d2 46.Ke2 Kd4 47.Kxd2[B] Ke4 48.Kc2 Ke3 49.Kc1 d4 50.Kd1 d3 51.Ke1 d2+ 52.Kd1 e5 53.Kc2 Ke2 54.Kb2 Kd3 55.Kb3 d1=D+ 56.Kb2 Da4 57.Kb1 Kc3 58.Kc1 Da1#
+Engine nach dem falschen Zug, d3 (d4-d3): −5,51 Bauern, Gewinnchance 12 %
+  42.Sxd3[B] e5 43.Sf2 Kc5 44.Sh3 b5 45.axb5[B] Kxb5[B] 46.Sxg5[B] Kc5 47.Sh3 b6 48.g5 Kd6 49.Kg4 Ke7 50.Kf5 e4 51.Kf4
+
+===== Fall 24 =====
+Du spielst Weiß und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  t . l d k t . .
+7  b b b b l b D b
+6  . . . . . . . L
+5  . . . . . s . .
+4  . . . . . . . .
+3  . s . . . S . .
+2  B B B . . B B B
+1  T S . . T . K .
+   a b c d e f g h
+FEN: r1bqkr2/ppppbpQp/7B/5n2/8/1n3N2/PPP2PPP/RN2R1K1 w q - 3 12
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: r1bqkr2/ppppbpQp/3n3B/8/8/1n3N2/PPP2PPP/RN2R1K1 b q - 2 11
+Züge von dort bis zum Brett oben: 11...Sf5
+Letzter Zug des Gegners: Sf5 (d6-f5)
+Falscher Zug: Td1 (e1-d1)
+Lösung ab hier: 12.Dxf8#[T]
+
+Engine nach dem ersten Zug der Lösung, Dxf8#[T] (g7-f8): das ist matt, du hast gewonnen
+  (keine)
+Engine nach dem falschen Zug, Td1 (e1-d1): −8,04 Bauern, Gewinnchance 5 %
+  12...Sxg7[D] 13.axb3[S] Se6 14.Sc3 Tg8 15.Sd5 Lf8 16.Le3 c6 17.Sb6 Tb8 18.Sxd7[B] Lxd7[S] 19.Se5 Ta8 20.Sxd7[L] Dxd7[S] 21.Txd7[D] Kxd7[T] 22.Td1+ Ke8
+
+===== Fall 25 =====
+Du spielst Weiß und bist am Zug.
+
+Brett vor dem falschen Zug:
+8  . . . t . t k .
+7  . b b . . . b .
+6  . b s . . . . .
+5  . . . s . . . d
+4  . . . . b . S .
+3  B . . . . . . B
+2  . . B . . B B .
+1  T . L D . T K .
+   a b c d e f g h
+FEN: 3r1rk1/1pp3p1/1pn5/3n3q/4p1N1/P6P/2P2PP1/R1BQ1RK1 w - - 5 22
+
+Anfang der Aufgabe (der Gegner ist am Zug), FEN: r4rk1/1pp3p1/1pn5/3n3q/4p1N1/P6P/2P2PP1/R1BQ1RK1 b - - 4 21
+Züge von dort bis zum Brett oben: 21...Tad8
+Letzter Zug des Gegners: Tad8 (a8-d8)
+Falscher Zug: De2 (d1-e2)
+Lösung ab hier: 22.Sh6+ Dxh6[S] 23.Lxh6[D]
+
+Engine nach dem ersten Zug der Lösung, Sh6+ (g4-h6): +5,65 Bauern, Gewinnchance 89 %
+  22...Dxh6[S] 23.Lxh6[D] Td6 24.Lc1 Se5 25.Dh5 Sg6 26.De2 Sgf4 27.Lxf4[S] Sxf4[L] 28.Dc4+ Kh8 29.Kh2 Tg6 30.Dxe4[B] Txg2+[B] 31.Dxg2[T] Sxg2[D] 32.Kxg2[S] c6 33.f4
+Engine nach dem falschen Zug, De2 (d1-e2): +0,14 Bauern, Gewinnchance 51 %
+  22...Sd4 23.Dc4 Sf3+ 24.Kh1 Se5 25.Dxe4[B] Sxg4[S] 26.De6+ Kh7 27.Dxg4[S] Dxg4[D] 28.hxg4[D] Sf6 29.Lf4 Sxg4[B] 30.Lxc7[B] Td2 31.Lxb6[B] Tf6 32.Tab1 Sxf2+[B] 33.Txf2[S] Tdxf2[T] 34.Lxf2[T] Txf2[L] 35.c4 Ta2 36.Tb3 b6 37.Kh2 Tc2 38.Tb4 Tc3 39.a4 Tc2 40.Kg3 Tc3+ 41.Kh4

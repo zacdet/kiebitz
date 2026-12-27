@@ -1,0 +1,14 @@
+2026-12-27T17:05:29  faelle.json
+2026-12-27T17:05:29  schluessel.json
+2026-12-27T17:08:45  A-blatt.txt
+2026-12-27T17:12:10  B-blatt.txt
+2026-12-27T17:15:03  C-blatt.txt
+2026-12-27T17:34:21  C-befund.tsv
+2026-12-27T17:34:21  C-saetze.txt
+2026-12-27T17:34:31  B-befund.tsv
+2026-12-27T17:34:31  B-saetze.txt
+2026-12-27T17:36:59  B-urteil.tsv
+2026-12-27T17:37:31  A-befund.tsv
+2026-12-27T17:37:31  A-saetze.txt
+2026-12-27T17:40:06  C-urteil.tsv
+2026-12-27T17:41:20  A-urteil.tsv

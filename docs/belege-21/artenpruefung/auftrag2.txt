@@ -1,0 +1,18 @@
+Jetzt kommen die Sätze der App. Lies {ORDNER}/saetze.txt (nur diese Datei, dazu dein Blatt und deinen Befund). Zu jedem Fall steht dort der eine Satz, den die App an der Stellung vor dem falschen Zug zeigt, und was sie dabei auf dem Brett markiert. Der Satz soll dem Lernenden sagen, warum sein Zug falsch war.
+
+So wird beurteilt. Ein Satz stimmt, wenn beides gilt:
+1. Keine Angabe ist falsch. Markierte Felder zählen als Angaben.
+2. Er nennt das Wichtigste oder etwas, das etwa gleich viel wiegt. Fehlt etwas klar Wichtigeres, stimmt er nicht, auch wenn er wahr ist.
+Dazu gilt:
+- Matt: Ein Matt, das du selbst in höchstens fünf Zügen setzen konntest, ist immer das Wichtigste. Ein Satz, der es nennt, stimmt. Ein Satz, der es verschweigt, stimmt nicht.
+- Was die Antwort des Gegners zeigt, zählt mit: Stellt der falsche Zug klar mehr ein, als die genannte Chance gebracht hätte, stimmt der Satz nicht. Wiegen beide etwa gleich, stimmt er.
+- Ist die genannte Chance nach der Antwort des Gegners noch genauso gut da, hast du sie nicht verpasst: Dann stimmt der Satz nicht. Beim Matt gilt das nicht.
+
+Halte dich an deinen Befund. Urteile nüchtern: weder nachsichtig noch pingelig. Der Satz muss nicht alles sagen, aber was er sagt, muss am Brett stimmen.
+
+Schreibe {ORDNER}/urteil.tsv, Spalten durch Tabulator getrennt, erste Zeile Spaltennamen, danach eine Zeile je Fall:
+fall	angaben_wahr	nennt_wichtigstes	stimmt	begruendung
+- angaben_wahr, nennt_wichtigstes und stimmt: ja oder nein, ohne Anführungszeichen. stimmt ist nur dann ja, wenn die beiden davor ja sind.
+- begruendung: ein kurzer Satz, bei nein mit den Zügen, die es zeigen.
+
+Wenn alle Zeilen in der Datei stehen, antworte nur mit „Urteil fertig“ und der Zahl der Zeilen. Ändere die Datei danach nicht mehr.

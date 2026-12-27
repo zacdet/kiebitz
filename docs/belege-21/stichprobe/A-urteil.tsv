@@ -1,0 +1,26 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	begruendung
+01	ja	ja	ja	19.Te8# ist Matt in 1, weil der Turm f7 durch den Läufer c4 gefesselt ist und nicht nach f8 dazwischen kann.
+02	ja	ja	ja	Der Springer e4 ist ungedeckt (+3); dass nach 32...Sxd6 dein eigener Springer fällt (−3), wiegt etwa gleich viel.
+03	ja	ja	ja	21...Tg1# ist Matt in 1, der Turm g8 deckt g1 und g2.
+04	ja	ja	ja	28...Sf3+ öffnet dem Läufer f6 den Weg nach b2, nach 29.Lxf3 Lxb2 ist es Dame für Springer (+6); der falsche Zug kostet sonst nur einen Bauern.
+05	ja	ja	ja	48.De8+ zwingt den König aus der e-Linie, danach fällt die Dame e1 für nichts (+9); der falsche Zug stellt sonst nichts ein.
+06	ja	ja	ja	26...Dxg2# ist Matt in 1, die Dame ist durch den Springer f4 gedeckt.
+07	ja	ja	ja	54.Dg8+ zwingt den König aus der Diagonale, danach fällt die Dame c4 für nichts (+9); nach 54...Dxb4+ ist es nur noch remis.
+08	ja	ja	ja	32.Tb8# ist Matt in 1 und wiegt schwerer als der spätere Verlust von Springer und Turm.
+09	ja	ja	ja	Der Turm e8 ist ungedeckt, weil der Springer d7 die Dame b5 verstellt; 28.Dxe8+ bringt ihn für nichts, nach 28...Kd8 ist er gedeckt.
+10	ja	ja	ja	16.Txe8# ist Matt in 1, auf f8 kann nichts dazwischenziehen und h7 deckt der Läufer d3.
+11	ja	ja	ja	43.Dg5+ zwingt den König aus der Diagonale, danach fällt die Dame c1 für nichts (+9); nach 43...Dc5 ist es nur noch remis.
+12	ja	ja	ja	21...Df1+ 22.Txf1 Txf1# ist Matt in 2 und wiegt schwerer als der Verlust der Dame.
+13	ja	ja	ja	38.Sxf7 schlägt die Dame für einen Springer (+6); das wiegt schwerer als Springerverlust und Matt in 9, weil du ohne die Dame schon 4 Punkte zurücklagst.
+14	ja	ja	ja	Die Dame hatte gerade auf f3 geschlagen, 43...Txf3 44.Txf3 bringt Dame für Turm (+4); der Springer, der nach 44.Dxf5 fällt (−3, später −5), wiegt etwa gleich viel.
+15	ja	ja	ja	26.Txf8# ist Matt in 1, auf g8 kann nichts dazwischenziehen.
+16	ja	ja	ja	Der Turm hatte gerade auf e1 geschlagen, 20.Dxe1 bringt einen Turm (+5); Dame für Turm nach 20...Txd1 (−4, später −6) wiegt etwa gleich viel.
+17	ja	ja	ja	31.Txf8+ Tg8 32.Txg8# oder 31...Kg7 32.Tg8# ist Matt in 2.
+18	ja	ja	ja	22.Lxe6# ist Matt in 1, der Turm f6 sperrt der Dame h6 den Weg nach e6.
+19	ja	ja	ja	13...Sg4+ öffnet dem Läufer g7 den Weg zum ungedeckten Läufer b2, das bringt ihn für nichts und danach noch Turm für Läufer (+5); der falsche Zug stellt sonst nichts ein.
+20	ja	ja	ja	Der Turm g4 ist ungedeckt, 29...Lxg4 bringt ihn für nichts (+5); nach 30.Te4 ist er weg, sonst geht zunächst nichts verloren.
+21	ja	ja	ja	50...b2 und 51...b1=D kann der König c4 nicht verhindern (+8); nach 50...Kb7 51.Kxb3 ist es nur noch remis.
+22	ja	ja	ja	Die Dame hatte gerade auf b2 geschlagen, 20.Dxb2 bringt sie für nichts (+9); das wiegt schwerer als der Turm, der nach 20...Dxc3 21.Txc3 Lxd4 fällt (−5).
+23	ja	ja	ja	16...Lxa3# ist Matt in 1, die beiden Läufer decken b1, b2 und c2.
+24	ja	ja	ja	Der Turm hatte gerade auf e8 geschlagen, 19...Txe8 bringt einen Turm (+5); der eigene Turm, der nach 20.Txa8 fällt (−5, später noch Bauern), wiegt etwa gleich viel.
+25	ja	ja	ja	19...Df1+ 20.Txf1 Txf1# ist Matt in 2; das zählt als das Wichtigste, auch wenn 20.Txg6# dich sofort mattsetzt.
