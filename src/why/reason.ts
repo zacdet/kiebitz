@@ -1,5 +1,5 @@
 import type { Chess } from 'chessops/chess';
-import type { Square } from 'chessops/types';
+import type { NormalMove, Square } from 'chessops/types';
 import { opposite } from 'chessops/util';
 import { Line } from '../board/line';
 import type { Mark } from '../board/marks';
@@ -136,10 +136,8 @@ function winning(wrong: Line, solution: Line): Reason | undefined {
   const marks = motif.marks.filter(
     (mark) => mark.kind !== 'arrow' || mark.from !== first.from || mark.to !== first.to,
   );
-  // If the wrong move clears the same way, something else makes the difference.
-  const isClear = (mark: Mark) =>
-    mark.kind === 'arrow' && reach(wrong.position, mark.from).has(mark.to);
-  if (motif.says === 'clearsTheWay' && marks.some(isClear)) return undefined;
+  const isAttack = motif.kind === 'fork' || motif.kind === 'discoveredAttack';
+  if (isAttack && attacksTheSame(wrong, first, marks)) return undefined;
   const isInCheck = motif.says === 'hasToMove' && motif.pieces[0] === 'king';
   if (isInCheck && !hasToMoveKing(better.forward().position)) return undefined;
   return {
@@ -157,6 +155,19 @@ function winning(wrong: Line, solution: Line): Reason | undefined {
 function isEarly({ kind, ply, paysOff }: Motif, better: Line): boolean {
   // If the line ends before it pays off, that takes at least one move more.
   return (ply <= 1 || kind === 'passedPawn') && (paysOff ?? better.last().ply + 2) <= EARLY;
+}
+
+/**
+ * Whether the wrong move also attacks everything that the better one does, with the same pieces.
+ * Then something else makes the difference.
+ */
+function attacksTheSame(wrong: Line, better: NormalMove, marks: Mark[]): boolean {
+  const { from, to } = wrong.lastMove!;
+  // The piece that moves may attack it from another square.
+  const by = (square: Square) => (square === better.to && from === better.from ? to : square);
+  return marks.every(
+    (mark) => mark.kind !== 'arrow' || reach(wrong.position, by(mark.from)).has(mark.to),
+  );
 }
 
 /** Whether nothing else helps against a check, such as putting a piece in between. */

@@ -252,14 +252,69 @@ describe('a pawn that would have become a queen', () => {
   });
 });
 
-test('the way that a piece clears is no reason if the wrong move clears it as well', () => {
-  const kingElsewhere = {
-    fen: '8/7k/3p2pp/3P4/4Q3/2b5/4K1R1/q7 b - - 3 49',
-    last: 'a1b2',
-    solution: 'e2f3 b2g2 f3g2',
-    wrong: 'e2d1',
+describe('is no reason if the wrong move attacks the same', () => {
+  test('clearing the way', () => {
+    const kingElsewhere = {
+      fen: '8/7k/3p2pp/3P4/4Q3/2b5/4K1R1/q7 b - - 3 49',
+      last: 'a1b2',
+      solution: 'e2f3 b2g2 f3g2',
+      wrong: 'e2d1',
+    };
+    expect(reasonFor(...linesOf(kingElsewhere))).toBe(undefined);
+  });
+
+  test('a fork from another square', () => {
+    const queenElsewhere = {
+      fen: 'rn1q1r2/p1pp1ppk/1p6/3Q4/6n1/P3BN2/2P2PPP/R3K2R b KQ - 0 13',
+      last: 'b8c6',
+      solution: 'd5f5 h7g8 f5g4',
+      wrong: 'd5e4',
+    };
+    expect(reasonFor(...linesOf(queenElsewhere))).toBe(undefined);
+  });
+
+  test('a discovered check that attacks the same queen', () => {
+    const knightElsewhere = {
+      fen: 'r2q1r2/pb1p2p1/1pn1p1k1/3nPpN1/3p1B2/P1P3Q1/2P2PPP/R4RK1 b - - 1 15',
+      last: 'd5f4',
+      solution: 'g5e6 g6f7 e6d8 c6d8 g3f4',
+      wrong: 'g5f7',
+    };
+    expect(reasonFor(...linesOf(knightElsewhere))).toBe(undefined);
+  });
+});
+
+test('a fork is still the reason if the wrong move attacks the same with another piece', () => {
+  const rookOrKnight = {
+    fen: '1k1r4/ppp5/5p1p/3p4/1n3P2/1P3B2/P4RPP/1K2r1NR w - - 1 28',
+    last: 'b1b2',
+    solution: 'b4d3 b2c3 d3f2',
+    wrong: 'e1e2',
   };
-  expect(reasonFor(...linesOf(kingElsewhere))).toBe(undefined);
+  expect(reasonFor(...linesOf(rookOrKnight))?.says).toBe('wouldAttackBoth');
+});
+
+test('a skewer is still the reason if the wrong move attacks the piece behind the king', () => {
+  const rookFromTheSide = {
+    fen: '4R3/1p6/2pk1pp1/p2r3p/5K1P/6P1/PP3P2/8 b - - 9 34',
+    last: 'd5d2',
+    solution: 'e8d8 d6e6 d8d2',
+    wrong: 'e8e2',
+  };
+  expect(reasonFor(...linesOf(rookFromTheSide))?.says).toBe('wouldHaveToMove');
+});
+
+test('a discovered check is still the reason if only the better move attacks the queen', () => {
+  const rookElsewhere = {
+    fen: '5rk1/pp2ppB1/6p1/3P1qPp/1n5P/1P3P2/P1rQ4/1K1R2NR w - - 0 21',
+    last: 'd2b4',
+    solution: 'c2c4 b1a1 c4b4',
+    wrong: 'c2h2',
+    moves: 'b4e4 h2h1 e4f5 g6f5 g7f8 g8f8 b1c2 h1h4 g1e2 f8g7 c2d2 f7f6',
+  };
+  expect(saysAbout(rookElsewhere)).toBe(
+    'Abzug: Deine Dame gibt Schach, so fällt die gegnerische Dame.',
+  );
 });
 
 test('a mate in more than five moves is too far away', () => {
