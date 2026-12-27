@@ -307,6 +307,17 @@ test('an empty board holds the place while the puzzles are loading', async ({ pa
   await expect(page.getByRole('banner')).not.toContainText('of 10');
 });
 
+test('the first puzzle waits for one pack, and not for the others', async ({ page }) => {
+  // Without chance, this round begins with tactics. Strategy has only one pack anyway.
+  await page.addInitScript(() => (crypto.getRandomValues = (bytes) => bytes));
+  let requests = 0;
+  // Only the first one arrives. These are the packs that come with the app.
+  await page.route(packs, (route) => (++requests === 1 ? route.continue() : undefined));
+  await page.goto('./#mixed');
+  await expect(page.getByRole('status')).toHaveText(/^Find the best move/);
+  await expect(page.getByRole('banner')).toContainText('1 of 10');
+});
+
 test('without any puzzles there is no round, but another try', async ({ page }) => {
   await servePuzzles(page);
   let [offline, requests] = [true, 0];

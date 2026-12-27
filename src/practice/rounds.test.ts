@@ -88,6 +88,12 @@ test('an exercise gets easier for players who are worse at it than at the rest',
   expect(share(results.filter((_, i) => i % 60 >= 40))).toBeGreaterThan(0.5);
 });
 
+test('strategy has a scale of its own, so there the rating makes no difference', async () => {
+  const round = (before: NewResult[]) =>
+    play(exerciseRound(exercise('space'), 'a'), upTo(1500), before);
+  expect(ids(await round(strength(2000)))).toEqual(ids(await round([])));
+});
+
 test('practice changes no rating, whatever comes of it', async () => {
   const mixed = await play(mixedRound('before'), upTo(1500), strength(1400));
   const before = [...strength(1400), ...mixed];

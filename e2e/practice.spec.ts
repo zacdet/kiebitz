@@ -134,8 +134,8 @@ test('works without a place to keep results, and says so', async ({ page }) => {
   await page.goto('./#practice/doubleAttack');
   await answer(page, () => true);
   await page.getByRole('link', { name: 'Practise' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Not saved');
   await shows(page, 'Fork and discovered attack', '1 solved, today', '1 of 1');
+  await expect(page.getByRole('alert')).toHaveText('Not saved');
 });
 
 for (const [rating, hint] of [

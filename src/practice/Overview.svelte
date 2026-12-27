@@ -28,11 +28,11 @@
 
   void refresh();
 
-  /** Whether the puzzles on strategy are too hard or too easy for the player, as far as is known. */
+  /** Whether the puzzles on strategy are too hard or too easy for the player. */
   function strategySuits(results: Recorded[]): 'hard' | 'easy' | undefined {
-    const { rating, count } = assess(results).overall;
-    if (count > 0 && rating < strategyRatings.from) return 'hard';
-    if (count > 0 && rating > strategyRatings.to) return 'easy';
+    const { rating } = assess(results).overall;
+    if (rating < strategyRatings.from) return 'hard';
+    if (rating > strategyRatings.to) return 'easy';
     return undefined;
   }
 </script>

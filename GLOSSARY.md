@@ -10,9 +10,21 @@ A chess trainer that works offline, finds out where you stand, hands you the one
 A single position with a known solution.
 _Avoid_: Problem, task
 
+**Supply** (Vorrat):
+All puzzles that come with the app. Once a puzzle is in it, it stays.
+_Avoid_: Database, collection
+
+**Pack** (Paket):
+A part of the supply that is fetched in one go: puzzles of one area whose ratings lie close together.
+_Avoid_: Bundle, set
+
 **Exercise** (Übung):
 One of the 23 themes a player can practise on purpose. Belongs to exactly one area.
 _Avoid_: Lesson, course
+
+**Standing** (Stand):
+How a player is doing in an exercise: how many puzzles were solved, how many of the latest 20, and when it was practised last.
+_Avoid_: Score, level
 
 **Demo** (Vormachen):
 The short example the board plays before an exercise.
@@ -57,7 +69,7 @@ The cost of a wrong move that leaves the player about as well off as before the 
 _Avoid_: Inaccuracy
 
 **Gain** (was sie bringt):
-What the solution of a puzzle leads to: mate, a new queen, won material or a clear advantage. Never an amount.
+What the solution of a puzzle leads to: mate, a new queen, won material, a clear advantage or equality. Never an amount.
 _Avoid_: Profit, reward
 
 **Reason** (Grund):
@@ -69,7 +81,7 @@ A pattern a fixed rule can prove in a position, such as a fork or a pin.
 _Avoid_: Tactic, theme
 
 **Your mistakes** (Deine Fehler):
-The list of puzzles a player has missed and not solved since. It is not an exercise.
+The list of puzzles a player has missed and not solved since, the latest 50 at most. A puzzle is due three days after it was missed. The list is not an exercise.
 _Avoid_: Review queue, history
 
 **Blunder** (Blunder):

@@ -60,8 +60,9 @@ const LATEST = 50;
 function strengthAt({ key, area }: Exercise, results: readonly NewResult[]): number {
   const mine = results.filter((result) => result.kind === 'exercise' && result.exercise === key);
   const { rating } = strengthIn(area, results);
-  const error = Math.hypot(assess(results).overall.error, APART);
-  return estimate(mine.slice(-LATEST), { rating, error }).rating;
+  const { overall, strategy } = assess(results);
+  const { error } = area === 'strategy' ? strategy : overall;
+  return estimate(mine.slice(-LATEST), { rating, error: Math.hypot(error, APART) }).rating;
 }
 
 /**
