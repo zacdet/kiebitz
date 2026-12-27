@@ -211,11 +211,11 @@ describe('a pawn that would have become a queen', () => {
 
   test('is no reason if the wrong move makes another piece of it', () => {
     const rook = {
-      fen: 'r4k2/pP1Q1pp1/7r/1q2p3/8/2P2p2/P1P2P2/2KR4 b - - 0 19',
-      last: 'b5d7',
-      solution: 'b7a8q d7e8 d1d8',
-      wrong: 'b7a8r',
-      moves: 'd7e8 a8e8 f8e8 c3c4 g7g5 d1d5 h6e6 c4c5',
+      fen: '8/2P5/8/1K6/8/1pk5/8/8 b - - 0 53',
+      last: 'c3d2',
+      solution: 'c7c8q',
+      wrong: 'c7c8r',
+      moves: 'b3b2 c8d8 d2c2 d8c8',
     };
     expect(saysAbout(rook)).toBe('Grund nicht sicher');
   });
