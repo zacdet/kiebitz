@@ -16,7 +16,7 @@ test('whoever picks an exercise and solves three puzzles finds that on the list,
   page,
 }) => {
   await servePuzzles(page);
-  await page.goto('./');
+  await page.goto('./#start');
   await page.getByRole('link', { name: 'Practise' }).click();
   await shows(page, 'Fork and discovered attack');
   await page.getByRole('link', { name: 'Fork and discovered attack' }).click();

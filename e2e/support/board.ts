@@ -7,7 +7,7 @@ export type Box = Point & { width: number; height: number };
 
 /** Opens the board to try things out on. */
 export async function openBoard(page: Page): Promise<ScreenBoard> {
-  await page.goto('./');
+  await page.goto('./#start');
   const board = new ScreenBoard(page);
   await board.shows(START);
   return board;

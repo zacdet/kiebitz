@@ -6,9 +6,12 @@
   import en from './i18n/en/practice';
   import { language, languages, texts } from './i18n/language.svelte';
   import PracticePage from './practice/PracticePage.svelte';
+  import { progress } from './progress';
   import ProgressPage from './progress/ProgressPage.svelte';
   import MixedPage from './session/MixedPage.svelte';
+  import { isTestDue } from './session/placement';
   import RoundCounter from './session/RoundCounter.svelte';
+  import TestPage from './session/TestPage.svelte';
   import Sources from './sources/Sources.svelte';
 
   /** The pages by the first part of their addresses. Everything else is the start page. */
@@ -18,12 +21,15 @@
     '#puzzle': PuzzlePage,
     '#progress': ProgressPage,
     '#sources': Sources,
+    '#test': TestPage,
   };
 
   let address = $state(location.hash);
   /** What comes after a slash is up to the page, like the exercise in "#practice/zugzwang". */
   const [name = '', part] = $derived(address.split('/'));
-  const Page = $derived(pages[name] ?? Home);
+  /** What there is to see where the address names no page, as soon as that is clear. */
+  let first = $state.raw<Component>();
+  const Page = $derived(address ? (pages[name] ?? Home) : first);
 
   const t = $derived(texts({ de, en }));
   /** Where the link at the top leads: from an exercise to all of them, otherwise to the start. */
@@ -36,8 +42,21 @@
     document.documentElement.lang = language.current;
   });
 
+  /**
+   * Whoever opens the app gets the test as long as it is due, and after that the start page. The
+   * browser remembers where a test has just come to its end: there, its outcome still has to be.
+   */
+  async function decide() {
+    first = undefined;
+    const results = await progress.resultsKeptOrNot();
+    first = history.state === 'test' || isTestDue(results) ? TestPage : Home;
+  }
+
+  if (!location.hash) void decide();
+
   function changePage() {
     address = location.hash;
+    if (!address) void decide();
     // Every page starts at its top, wherever the last one was.
     scrollTo(0, 0);
   }
@@ -45,10 +64,10 @@
 
 <svelte:window onhashchange={changePage} />
 
-<div class={{ page: true, start: Page === Home }}>
+<div class={{ page: true, start: Page === Home || Page === TestPage }}>
   <header>
     <h1>
-      {#if Page === Home}
+      {#if !Page || Page === Home}
         Freibauer
       {:else}
         <a href={up.address}>
@@ -76,7 +95,7 @@
     margin: auto;
   }
 
-  /* Its links may need two rows. */
+  /* The links of the start page may need two rows, and the test has one of its own at the bottom. */
   .start {
     --around: 14rem;
   }

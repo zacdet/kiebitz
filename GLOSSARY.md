@@ -34,6 +34,10 @@ _Avoid_: Tutorial, lesson
 The 20 adaptive puzzles a new player starts with.
 _Avoid_: Onboarding, exam
 
+**Self-assessment** (Selbsteinschätzung):
+What players say about how well they play before the placement test. It decides how hard the first puzzles are and has no other part in the rating.
+_Avoid_: Level, starting rating
+
 **Mixed round** (gemischte Runde):
 Ten puzzles given without naming their theme.
 _Avoid_: Random puzzles, set

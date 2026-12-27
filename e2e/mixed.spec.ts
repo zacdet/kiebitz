@@ -21,7 +21,7 @@ test('a whole round, and after a restart the rating is still the same', async ({
   // Ten puzzles take a while.
   test.slow();
   await servePuzzles(page);
-  await page.goto('./');
+  await page.goto('./#start');
   await page.getByRole('link', { name: 'Mixed round' }).click();
   const header = page.getByRole('banner');
   const played: string[] = [];
@@ -173,7 +173,7 @@ test('works without a place to keep results, and says so', async ({ page }) => {
   await page.addInitScript(blockStorage);
   const count = { measured: 1, strategy: 0 };
   await servePuzzles(page, count);
-  await page.goto('./');
+  await page.goto('./#start');
   await page.getByRole('link', { name: 'Mixed round' }).click();
   const first = await answer(page, () => true);
   await page.getByRole('button', { name: 'Outcome' }).click();
@@ -336,7 +336,7 @@ test('without any puzzles there is no round, but another try', async ({ page }) 
 
 test('whoever does not wait for the outcome is left alone on the next page', async ({ page }) => {
   await servePuzzles(page, { measured: 2, strategy: 0 });
-  await page.goto('./');
+  await page.goto('./#start');
   await page.getByRole('link', { name: 'Mixed round' }).click();
   await answer(page, () => true);
   await page.getByRole('button', { name: 'Next puzzle' }).click();

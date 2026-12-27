@@ -1,6 +1,6 @@
 # Freibauer
 
-A chess trainer. So far it plays mixed rounds with you and tells you your rating, lets you practise one theme at a time, and brings back what you have missed. It also gives you puzzles to solve, from easy to hard, shows why their solutions work, counts what you have solved, and has a board to try things out on.
+A chess trainer. So far it finds out in a short test how strong you are, plays mixed rounds with you that keep your rating up to date, lets you practise one theme at a time, and brings back what you have missed. It also gives you puzzles to solve, from easy to hard, shows why their solutions work, counts what you have solved, and has a board to try things out on.
 
 ## Start
 
@@ -23,9 +23,11 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 
 ## Rounds and rating
 
+When you open the app for the first time, it asks how well you play and then gives you the placement test: 20 puzzles from tactics, calculation and endgame in turn, which adapt to you. Your answer only decides how hard the first ones are. Even if it is wrong by 600 points, the range after the test holds in at least 9 of 10 cases and reaches at most 200 points to either side on average. `pnpm test` checks that with thousands of simulated players. You can leave the test at any time and go on later, or skip it and take it later from the page for practice. `src/session/placement.ts` describes it and says when the app offers it.
+
 A mixed round has ten puzzles and does not name their themes beforehand. Eight come from tactics, calculation and endgame in turn, two are on strategy. Below a rating of 1200 and above 1800, too few puzzles on strategy would suit you, so all ten come from the other three. The puzzles are chosen so that you solve about six of ten.
 
-Your rating is the strength that makes your last 200 results the most likely. It comes with a range that holds in 19 of 20 cases. Only the first attempt at a puzzle counts, and only in mixed rounds. Strategy has a scale of its own and does not change the rating.
+Your rating is the strength that makes your last 200 results the most likely. It comes with a range that holds in 19 of 20 cases. Only the first attempt at a puzzle counts, and only in the test and in mixed rounds. Strategy has a scale of its own and does not change the rating.
 
 Nothing of this is stored. `src/rating/rating.ts` calculates it from the list of results, and the same list always leads to the same numbers. `src/session/round.ts` says which puzzle comes next. That depends only on the results so far, the puzzles there are and the id of the round. `src/session/Flow.svelte` plays any round that is described this way.
 
