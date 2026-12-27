@@ -6,7 +6,7 @@
   const t = $derived(texts({ de, en }));
 </script>
 
-<!-- What the range is, wherever the rating stands on its rank -->
+<!-- What the range is, wherever the whole of it is on the rank -->
 <p>{t.meaning}</p>
 
 <style>

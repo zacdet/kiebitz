@@ -59,7 +59,7 @@
     <dd>{textOf(overall)}</dd>
   </dl>
   <div aria-hidden="true"><Scale estimate={overall} {start} board /></div>
-  {#if trail.length > 1}<Trail {trail} {start} />{/if}
+  {#if trail.length > 1}<Trail {trail} scaleStart={start} />{/if}
   {#if fits}<Meaning />{/if}
   {#if overall.count > 0}
     <p class="legend">

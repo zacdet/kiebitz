@@ -33,7 +33,7 @@
   /** Whether there is a column for changes. The very first round has nothing to compare with. */
   const hasChanges = $derived(rows.some(change));
 
-  /** The rating decides, and the areas come one below the other on the same scale. */
+  /** The rating decides where every row begins, so that a number has the same place in all of them. */
   const { start, fits } = $derived(scaleFor(outcome.after.overall));
 </script>
 

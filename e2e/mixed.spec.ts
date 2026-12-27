@@ -11,7 +11,7 @@ import {
   keepStorageBusy,
   readIn,
 } from './support/progress';
-import { answer, isStrategy, servePuzzles } from './support/round';
+import { answer, isStrategy, openOutcome, servePuzzles } from './support/round';
 import { largeLettersFit, nothingOutside } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -105,10 +105,7 @@ test('shows a change in strategy, even if nothing else was known before', async 
   });
   await readIn(page, toFile(rounds));
   await expect(page.getByRole('status')).toHaveText('New results: 2');
-  await page.goto('./#mixed');
-  // This is how the page remembers which round is over.
-  await page.evaluate(() => history.replaceState({ round: 'second', count: 1 }, ''));
-  await page.reload();
+  await openOutcome(page, { round: 'second', count: 1 });
   await shows(page, {
     title: '1 of 1 solved',
     Rating: '–',

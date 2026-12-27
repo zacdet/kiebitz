@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { toFile } from '../src/progress/file';
 import type { Box } from './support/board';
 import { brightness, contrast, contrastBetween } from './support/colours';
-import { progressAfter } from './support/profile';
+import { pointsOf, progressAfter } from './support/profile';
 import { blockStorage, keepStorageBusy, readIn } from './support/progress';
 import { answer, servePuzzles } from './support/round';
 import { largeLettersFit, nothingOutside } from './support/window';
@@ -139,6 +139,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
         y: y + height / 2,
       }));
       seen.push(await contrastBetween(page, filled!, empty!));
+      // The frame of the last box, from the inside to the outside
+      const frame = { x: x + width - 3, y: y + height / 2, width: 6, height: 2 };
+      expect(await contrast(page, frame)).toBeGreaterThan(3);
       if (seen.length > 1) continue;
       // In front of the words about it, there is a box that looks the same.
       const words = (await page.getByText('Pale: not sure yet').boundingBox())!;
@@ -172,14 +175,10 @@ test('as many boxes look filled as the page says, and three are the average', as
 
 test('the trail leads from the first rating up to the pawn', async ({ page }) => {
   await openWith(page, playerAfter(40));
-  const trail = page.getByRole('img', { name: 'Start' });
-  const rank = (await trail.boundingBox())!;
+  const rank = (await page.getByRole('img', { name: 'Start' }).boundingBox())!;
   const pawn = (await page.locator('piece.pawn').boundingBox())!;
-  const ends = await trail.locator('polyline').evaluate((line: SVGPolylineElement) => {
-    const onScreen = line.getScreenCTM()!;
-    const places = [...line.points].map((point) => point.matrixTransform(onScreen));
-    return [places.at(0)!, places.at(-1)!].map(({ x, y }) => ({ x, y }));
-  });
+  const line = await pointsOf(page, 'polyline');
+  const ends = [line.at(0)!, line.at(-1)!];
   const [first, last] = ends.map(({ x, y }) => ({
     rating: 600 + (1600 * (x - rank.x)) / rank.width,
     height: (rank.y + rank.height - y) / rank.height,

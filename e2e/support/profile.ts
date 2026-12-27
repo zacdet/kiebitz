@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { measuredAreas } from '../../src/exercise/puzzle';
 import type { Result } from '../../src/progress/result';
 import { randomNumbers, solves, suitableRating } from '../../src/rating/simulated-player';
@@ -39,4 +40,19 @@ export function progressAfter(rounds: number, strengths: Strengths, seed: number
     }
   }
   return results;
+}
+
+/**
+ * Where the trail is on the screen: the points of its line from the first round to today, or the
+ * corners of the green strip around it.
+ */
+export async function pointsOf(page: Page, shape: 'polyline' | 'polygon') {
+  const trail = page.getByRole('img', { name: 'Start' });
+  return await trail.locator(shape).evaluate((drawn: SVGPolylineElement | SVGPolygonElement) => {
+    const onScreen = drawn.getScreenCTM()!;
+    return [...drawn.points].map((point) => {
+      const { x, y } = point.matrixTransform(onScreen);
+      return { x, y };
+    });
+  });
 }

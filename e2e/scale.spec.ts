@@ -2,8 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { greenPart } from './support/colours';
-import { progressAfter } from './support/profile';
+import { pointsOf, progressAfter } from './support/profile';
 import { readIn } from './support/progress';
+import { openOutcome } from './support/round';
+import { nothingOutside } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -19,6 +21,7 @@ const players = [
     numbers: [800, 1000, 1200, 1400, 1600, 1800, 2000, 2200],
     start: 2212,
     rating: 2295,
+    range: 61,
     areas: [2262, 2320, 2287],
   },
   {
@@ -27,36 +30,37 @@ const players = [
     numbers: [400, 600, 800, 1000, 1200, 1400, 1600, 1800],
     start: 616,
     rating: 497,
+    range: 61,
     areas: [527, 481, 506],
   },
 ];
 
-for (const { name, results, numbers, start, rating, areas } of players) {
-  test(`${name} sees the whole range and the way there on the profile`, async ({ page }) => {
-    await keep(page, results);
+for (const player of players) {
+  test(`${player.name} sees the whole range and the way there on the profile`, async ({ page }) => {
+    await keep(page, player.results);
     await page.goto('./#profile');
-    const ratingAt = await showsRange(page, numbers, rating);
-    const trail = await page
-      .getByRole('img', { name: 'Start' })
-      .locator('polyline')
-      .evaluate((line: SVGPolylineElement) => {
-        const onScreen = line.getScreenCTM()!;
-        return [...line.points].map((point) => point.matrixTransform(onScreen).x);
-      });
-    expect(Math.abs(ratingAt(trail.at(0)!) - start)).toBeLessThan(5);
-    expect(Math.abs(ratingAt(trail.at(-1)!) - rating)).toBeLessThan(5);
+    const ratingAt = await showsRange(page, player);
+    const line = (await pointsOf(page, 'polyline')).map(({ x }) => ratingAt(x));
+    expect(Math.abs(line.at(0)! - player.start)).toBeLessThan(5);
+    expect(Math.abs(line.at(-1)! - player.rating)).toBeLessThan(5);
+    // Up at the rank, the strip around the line is as wide as the one there.
+    const strip = await pointsOf(page, 'polygon');
+    const top = Math.min(...strip.map(({ y }) => y));
+    const [weakest, strongest] = strip.filter(({ y }) => y === top).map(({ x }) => ratingAt(x));
+    expect(Math.abs(weakest! - (player.rating - player.range))).toBeLessThan(5);
+    expect(Math.abs(strongest! - (player.rating + player.range))).toBeLessThan(5);
   });
 
-  test(`${name} sees the whole range and every area on the outcome`, async ({ page }) => {
-    await keep(page, results);
+  test(`${player.name} sees the whole range and every area on the outcome`, async ({ page }) => {
+    await keep(page, player.results);
     await openOutcome(page, { round: '12', count: 10 });
-    const ratingAt = await showsRange(page, numbers, rating);
+    const ratingAt = await showsRange(page, player);
     const dots = page.locator('.line .place');
     // There are no puzzles on strategy for this player.
     await expect(dots).toHaveCount(3);
     for (const [i, dot] of (await dots.all()).entries()) {
       const { x, width } = (await dot.boundingBox())!;
-      expect(Math.abs(ratingAt(x + width / 2) - areas[i]!)).toBeLessThan(5);
+      expect(Math.abs(ratingAt(x + width / 2) - player.areas[i]!)).toBeLessThan(5);
     }
   });
 }
@@ -73,8 +77,10 @@ test('nothing is said about a range that is longer than the scale', async ({ pag
 
   async function saysNothing() {
     await expect(page.getByRole('definition').first()).toHaveText('1524 ± 920');
-    await expect(page.locator('.rank span').first()).toHaveText('600');
+    await expect(squares(page).first()).toHaveText('600');
     await expect(page.getByText(meaning)).toBeHidden();
+    // The strip ends where the rank does.
+    await nothingOutside(page);
   }
 });
 
@@ -91,35 +97,30 @@ async function keep(page: Page, results: Result[]): Promise<void> {
   await expect(page.getByRole('status')).toHaveText(`New results: ${results.length}`);
 }
 
-/** Goes to the outcome of a round that had so many puzzles. */
-async function openOutcome(page: Page, over: { round: string; count: number }): Promise<void> {
-  await page.goto('./#mixed');
-  // This is how the page remembers which round is over.
-  await page.evaluate((over) => history.replaceState(over, ''), over);
-  await page.reload();
-}
+/** The squares of the rank that the pawn stands on. Nothing else is just a number. */
+const squares = (page: Page) => page.getByText(/^-?\d+$/);
 
 /**
  * Checks the numbers on the rank, and that the pawn and the whole green strip are where these
- * numbers put a rating of ± 61. Returns which rating a place on the screen stands for.
+ * numbers put them. Returns which rating a place on the screen stands for.
  */
-async function showsRange(page: Page, numbers: number[], rating: number) {
-  await expect(page.getByRole('definition').first()).toContainText(`${rating} ± 61`);
+async function showsRange(page: Page, player: (typeof players)[number]) {
+  const { numbers, rating, range } = player;
+  await expect(page.getByRole('definition').first()).toContainText(`${rating} ± ${range}`);
   await expect(page.getByText(meaning)).toBeVisible();
-  const squares = page.locator('.rank span');
-  await expect(squares).toHaveText(numbers.map(String));
-  const [first, second] = [await squares.nth(0).boundingBox(), await squares.nth(1).boundingBox()];
-  const pixel = (numbers[1]! - numbers[0]!) / (second!.x - first!.x);
-  const ratingAt = (x: number) => numbers[0]! + (x - first!.x) * pixel;
+  await expect(squares(page)).toHaveText(numbers.map(String));
+  const left = (await squares(page).first().boundingBox())!;
+  const right = (await squares(page).last().boundingBox())!;
+  const width = right.x + right.width - left.x;
+  const ratingAt = (x: number) => numbers[0]! + (1600 * (x - left.x)) / width;
 
   const pawn = (await page.locator('piece.pawn').boundingBox())!;
   expect(Math.abs(ratingAt(pawn.x + pawn.width / 2) - rating)).toBeLessThan(5);
-  const { x, y, width } = (await page.locator('.rank').boundingBox())!;
-  // Along its upper edge, there is neither a number nor the pawn.
-  const edge = { x: Math.ceil(x), y: Math.ceil(y), width: Math.floor(width), height: 2 };
+  // Along the upper edge of the rank, there is neither a number nor the pawn.
+  const edge = { x: Math.ceil(left.x), y: Math.ceil(pawn.y), width: Math.floor(width), height: 2 };
   const strip = await greenPart(page, edge);
   // Every pixel is worth five points.
-  expect(Math.abs(ratingAt(strip.from) - (rating - 61))).toBeLessThan(10);
-  expect(Math.abs(ratingAt(strip.to) - (rating + 61))).toBeLessThan(10);
+  expect(Math.abs(ratingAt(strip.from) - (rating - range))).toBeLessThan(10);
+  expect(Math.abs(ratingAt(strip.to) - (rating + range))).toBeLessThan(10);
   return ratingAt;
 }

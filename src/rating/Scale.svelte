@@ -1,7 +1,7 @@
 <script lang="ts">
   import Piece from '../board/Piece.svelte';
-  import { range, type Estimate } from './rating';
-  import { placeOn, SQUARE } from './scale';
+  import type { Estimate } from './rating';
+  import { placesOn, SQUARE } from './scale';
 
   interface Props {
     estimate: Estimate;
@@ -13,19 +13,18 @@
 
   let { estimate, start, board = false }: Props = $props();
 
-  const left = $derived(placeOn(start, estimate.rating - range(estimate)));
-  const right = $derived(placeOn(start, estimate.rating + range(estimate)));
+  const { weakest, likely, strongest } = $derived(placesOn(start, estimate));
 </script>
 
 <div class={board ? 'rank' : 'line'}>
   {#if estimate.count > 0}
-    <div class="range" style:left="{left}%" style:right="{100 - right}%"></div>
+    <div class="range" style:left="{weakest}%" style:right="{100 - strongest}%"></div>
   {/if}
   {#if board}
     {#each { length: 8 }, i}<span>{start + i * SQUARE}</span>{/each}
   {/if}
   {#if estimate.count > 0}
-    <div class="place" style:--at="{placeOn(start, estimate.rating)}%">
+    <div class="place" style:--at="{likely}%">
       {#if board}<Piece color="white" role="pawn" />{/if}
     </div>
   {/if}
