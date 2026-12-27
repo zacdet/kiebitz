@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // It runs apart from the pages and has no document.
+    "lib": ["ES2024", "WebWorker"],
+    "types": []
+  },
+  "include": ["src/offline/service-worker.ts"],
+  "exclude": []
+}

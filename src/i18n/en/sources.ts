@@ -11,4 +11,7 @@ export default {
   tactics: 'Tactics',
   strategy: 'Strategy',
   endgame: 'Endgame',
+  licenseText: 'Text of the licence',
+  notLoaded: 'The text cannot be loaded',
+  version: 'This version and its source code',
 };
