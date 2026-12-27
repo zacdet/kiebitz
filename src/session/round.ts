@@ -5,7 +5,7 @@ import { measures, strengthIn, type Known } from '../rating/rating';
 import { lot } from './lot';
 import { isFrom, profileWithout } from './played';
 
-/** What a player does in one go. */
+/** What a player does in one go. Only the placement test may go on another day. */
 export interface Round {
   /** What its puzzles are given for. It goes into every result and contains the id of the round. */
   occasion: Exclude<Occasion, { kind: 'free' }>;
@@ -19,8 +19,8 @@ export interface Round {
   /**
    * The next puzzle, or nothing if none is left. `following` ends the round when it has all its
    * puzzles, so this does not have to. It depends only on the results so far, in the order in which
-   * they happened, on the puzzles there are and on the id of the round. So a round that was
-   * interrupted goes on with the same puzzle.
+   * they happened, on the puzzles there are and on the occasion, which is in all its results. So a
+   * round that was interrupted goes on with the same puzzle.
    */
   next: (results: readonly NewResult[], supply: Supply) => Promise<Puzzle | undefined>;
 }
@@ -68,11 +68,7 @@ export function mixedRound(id: string): Round {
         // The rating before the round decides. Otherwise its make-up could change halfway.
         const { rating } = profileWithout(id, results).overall;
         if (rating >= strategyRatings.from && rating <= strategyRatings.to) {
-          const puzzle = await supply.closest({
-            ...suitable(strengthIn('strategy', results).rating, id),
-            areas: { strategy: 0 },
-            fits: untried(results),
-          });
+          const puzzle = await closestIn('strategy', id, results, supply, untried(results));
           if (puzzle) return puzzle;
         }
       }
@@ -94,14 +90,26 @@ export function nextInTurn(
 ): Promise<Puzzle | undefined> {
   return newFirst(id, results, async (isNew) => {
     for (const area of longestAgo(measuredAreas, results)) {
-      const puzzle = await supply.closest({
-        ...suitable(strengthIn(area, results, start).rating, id),
-        areas: { [area]: 0 },
-        fits: isNew,
-      });
+      const puzzle = await closestIn(area, id, results, supply, isNew, start);
       if (puzzle) return puzzle;
     }
     return undefined;
+  });
+}
+
+/** Out of the puzzles of this area that fit, the one that suits the player best. */
+function closestIn(
+  area: Area,
+  id: string,
+  results: readonly NewResult[],
+  supply: Supply,
+  fits: Wish['fits'],
+  start?: Known,
+): Promise<Puzzle | undefined> {
+  return supply.closest({
+    ...suitable(strengthIn(area, results, start).rating, id),
+    areas: { [area]: 0 },
+    fits,
   });
 }
 

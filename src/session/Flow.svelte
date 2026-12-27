@@ -48,7 +48,9 @@
   onDestroy(() => (left = true));
 
   async function look() {
-    results ??= await progress.resultsKeptOrNot();
+    // The test may have gone on in another window. Every other round belongs to this one alone, and
+    // reading again would take long after many years.
+    if (!results || round.occasion.kind === 'test') results = await progress.resultsKeptOrNot();
     return following(round, results, supply);
   }
 

@@ -4,7 +4,14 @@ import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { packs } from './support/packs';
 import { blockStorage, countResults, keepStorageBusy, readIn } from './support/progress';
-import { answer, currentPuzzle, forTheTest, servePuzzles } from './support/round';
+import {
+  answer,
+  currentPuzzle,
+  forTheTest,
+  play,
+  servePuzzles,
+  showsOutcome,
+} from './support/round';
 import { nothingOutside, wideLetters } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -40,9 +47,9 @@ test('a new player says how well they play, takes the whole test and gets a rati
     Endgame: '1667 ± 345',
     'Strategy (its own scale)': '–',
   };
-  await shows(page, outcome);
+  await showsOutcome(page, outcome);
   await page.reload();
-  await shows(page, outcome);
+  await showsOutcome(page, outcome);
 
   await page.getByRole('button', { name: 'Another round' }).click();
   await expect(header).toContainText('1 of 10');
@@ -51,14 +58,6 @@ test('a new player says how well they play, takes the whole test and gets a rati
 /** From easy to hard, so that the next one depends on everything the player has done or said. */
 const spread = (index: number) => 1000 + 40 * index;
 
-/** Solves these puzzles or fails, and goes on to the next one every time. */
-async function play(page: Page, ...solved: boolean[]): Promise<void> {
-  for (const right of solved) {
-    await answer(page, () => right);
-    await page.getByRole('button', { name: 'Next puzzle' }).click();
-  }
-}
-
 test('a test that is interrupted goes on with the same puzzle, and asks nothing again', async ({
   page,
 }) => {
@@ -66,7 +65,7 @@ test('a test that is interrupted goes on with the same puzzle, and asks nothing 
   await page.goto('./');
   // Whoever solves much more than they have said gets another puzzle now if that was forgotten.
   await page.getByRole('button', { name: 'I know the rules' }).click();
-  await play(page, true, true, true, true, true);
+  await play(page, [true, true, true, true, true]);
   const header = page.getByRole('banner');
   await expect(header).toContainText('6 of 20');
   const sixth = await currentPuzzle(page);
@@ -82,6 +81,28 @@ test('a test that is interrupted goes on with the same puzzle, and asks nothing 
   expect(await answer(page, () => true)).toBe(sixth);
   await page.getByRole('button', { name: 'Next puzzle' }).click();
   await expect(header).toContainText('7 of 20');
+});
+
+test('in two windows, it is one test', async ({ page, context }) => {
+  const other = await context.newPage();
+  for (const window of [page, other]) {
+    await servePuzzles(window, forTheTest);
+    await window.goto('./');
+    await expect(question(window)).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'I play regularly' }).click();
+  await play(page, [true]);
+  await expect(page.getByRole('banner')).toContainText('2 of 20');
+
+  // The question is still there in the other one, but the test has begun by now.
+  await other.getByRole('button', { name: 'I know the rules' }).click();
+  await expect(other.getByRole('banner')).toContainText('2 of 20');
+  await play(other, [true, true]);
+  await expect(other.getByRole('banner')).toContainText('4 of 20');
+
+  // With this one, there are four results.
+  await play(page, [true]);
+  await expect(page.getByRole('banner')).toContainText('5 of 20');
 });
 
 test('whoever skips the test gets a mixed round, and is not asked again after it has begun', async ({
@@ -111,7 +132,7 @@ test('a test that was skipped halfway can be finished later', async ({ page }) =
   await servePuzzles(page, forTheTest);
   await page.goto('./');
   await page.getByRole('button', { name: 'I don’t know' }).click();
-  await play(page, true, false, true);
+  await play(page, [true, false, true]);
   const header = page.getByRole('banner');
   await expect(header).toContainText('4 of 20');
   await page.getByRole('link', { name: 'Skip the test' }).click();
@@ -122,12 +143,12 @@ test('a test that was skipped halfway can be finished later', async ({ page }) =
   await expect(page.getByText('Go on with puzzle 4 of 20')).toBeVisible();
   await page.getByRole('link', { name: 'Go on', exact: true }).click();
   await expect(header).toContainText('4 of 20');
-  await play(page, true);
+  await play(page, [true]);
 
   // From now on, the test is the last thing the player has done. So it comes first again.
   await page.goto('./');
   await expect(header).toContainText('5 of 20');
-  await play(page, ...Array.from({ length: 15 }, () => true));
+  await play(page, Array(15).fill(true));
   await answer(page, () => true);
   await page.getByRole('button', { name: 'Outcome' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('19 of 20 solved');
@@ -146,7 +167,7 @@ test('whoever has never taken the test can do so later', async ({ page }) => {
 
 test('the answer decides how hard the first puzzle is', async ({ page }) => {
   // The ratings where the packs begin that come with the app
-  for (const [answer, from] of [
+  for (const [words, from] of [
     ['I know the rules', '0800'],
     ['I play now and then', '1200'],
     ['I play regularly', '1600'],
@@ -156,9 +177,26 @@ test('the answer decides how hard the first puzzle is', async ({ page }) => {
     // As long as nothing is solved, it asks again whenever the app starts.
     await page.goto('./');
     const request = page.waitForRequest(packs);
-    await page.getByRole('button', { name: answer }).click();
-    expect(packs.exec((await request).url())!.slice(1, 3), answer).toEqual(['tactics', from]);
+    await page.getByRole('button', { name: words }).click();
+    expect(packs.exec((await request).url())!.slice(1, 3), words).toEqual(['tactics', from]);
   }
+});
+
+test('only the first click on an answer counts', async ({ page }) => {
+  const loaded: number[] = [];
+  page.on('request', (request) => {
+    const from = packs.exec(request.url())?.[2];
+    if (from) loaded.push(Number(from));
+  });
+  await page.goto('./');
+  await expect(question(page)).toBeVisible();
+  // The app has a look at the results first, and after many years that takes a while.
+  const storage = await page.evaluateHandle(keepStorageBusy);
+  await page.getByRole('button', { name: 'I know the rules' }).click();
+  await page.getByRole('button', { name: 'I play in a club' }).click();
+  await storage.evaluate(({ release }) => release());
+  await expect(page.getByRole('banner')).toContainText('1 of 20');
+  expect(Math.max(...loaded), 'only easy puzzles').toBeLessThan(1000);
 });
 
 /** A test that was taken on another device, up to this puzzle. */
@@ -207,7 +245,7 @@ test('without a place to keep results, the test goes on until the app starts aga
   await servePuzzles(page, forTheTest);
   await page.goto('./');
   await page.getByRole('button', { name: 'I know the rules' }).click();
-  await play(page, true, false);
+  await play(page, [true, false]);
   await expect(page.getByRole('alert')).toHaveText('Not saved');
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await expect(page.getByRole('link', { name: 'Mixed round' })).toBeVisible();
@@ -284,11 +322,4 @@ for (const viewport of [
       await nothingOutside(page);
     });
   });
-}
-
-/** Checks the title and everything the page says about the player. */
-async function shows(page: Page, { title, ...ratings }: Record<string, string>): Promise<void> {
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(title!);
-  await expect(page.getByRole('term')).toHaveText(Object.keys(ratings));
-  await expect(page.getByRole('definition')).toHaveText(Object.values(ratings));
 }

@@ -3,7 +3,7 @@ import { puzzles } from '../../content/packs.test-support';
 import { measuredAreas } from '../exercise/puzzle';
 import { supplyOf } from '../exercise/supply.test-support';
 import type { NewResult, Occasion } from '../progress/result';
-import { isTestDue, lastTest, placementTest } from './placement';
+import { isTestDue, placementTest, testSoFar } from './placement';
 import { fullSupply, ids, play, upTo } from './play.test-support';
 import { following } from './round';
 
@@ -16,27 +16,23 @@ test('the test has 20 puzzles: tactics, calculation and endgame take turns', asy
 });
 
 test.each([
-  [900, 830],
-  [2100, 2030],
-  // Whoever does not know begins in the middle.
-  [undefined, 1430],
-])(
-  'whoever is at %s by their own account begins with a puzzle of about %i',
-  async (own, rating) => {
-    // So it is 70 points easier, which players of that strength solve in 6 of 10 cases.
-    const first = await Promise.all(
-      Array.from({ length: 20 }, (_, i) => placementTest(`${i}`, own).next([], fullSupply)),
-    );
-    for (const puzzle of first) expect(Math.abs(puzzle!.rating - rating)).toBeLessThan(60);
-  },
-);
+  ['is at 900 by their own account', 830, 900],
+  ['is at 2100 by their own account', 2030, 2100],
+  ['does not know how strong they are', 1430, undefined],
+])('whoever %s begins with a puzzle of about %i', async (_, rating, own) => {
+  // So it is 70 points easier, which players of that strength solve in 6 of 10 cases.
+  const first = await Promise.all(
+    Array.from({ length: 20 }, (_, i) => placementTest(`${i}`, own).next([], fullSupply)),
+  );
+  for (const puzzle of first) expect(Math.abs(puzzle!.rating - rating)).toBeLessThan(60);
+});
 
 test('a test that was interrupted goes on with the same puzzle', async () => {
   const results = await play(placementTest('a', 900), upTo(1200));
   for (let done = 1; done < 20; done++) {
     // As if the app had started again: it has only got the results, and no pack.
     const soFar = results.slice(0, done);
-    const next = await following(lastTest(soFar)!.round, soFar, supplyOf(puzzles));
+    const next = await following(testSoFar(soFar)!.round, soFar, supplyOf(puzzles));
     expect(next?.place).toBe(done + 1);
     expect(next?.puzzle.id).toBe(results[done]!.puzzle.id);
   }
@@ -52,6 +48,8 @@ const some = (count: number, occasion: Occasion): NewResult[] =>
   }));
 const free: Occasion = { kind: 'free' };
 const theTest: Occasion = { kind: 'test', round: 'a' };
+/** From another device */
+const other: Occasion = { kind: 'test', round: 'd' };
 const mixed: Occasion = { kind: 'mixed', round: 'b' };
 const exercise: Occasion = { kind: 'exercise', round: 'c', exercise: 'zugzwang' };
 
@@ -74,6 +72,27 @@ test.each<[string, boolean, NewResult[]]>([
     false,
     [...some(5, theTest), ...some(10, mixed), ...some(15, theTest)],
   ],
+  [
+    'another one that is over comes from another device',
+    false,
+    [...some(20, theTest), ...some(1, other)],
+  ],
 ])('whether the test comes first, if %s: %s', (_, due, results) => {
   expect(isTestDue(results)).toBe(due);
+});
+
+// There may be several, from several devices.
+test.each<[string, string, number, NewResult[]]>([
+  ['the one that was begun later', 'd', 5, [...some(4, theTest), ...some(5, other)]],
+  [
+    'the one that went on later',
+    'a',
+    7,
+    [...some(4, theTest), ...some(5, other), ...some(3, theTest)],
+  ],
+  ['the one that is over', 'a', 20, [...some(20, theTest), ...some(5, other)]],
+  ['the one that is over', 'a', 20, [...some(5, other), ...some(20, theTest)]],
+])('of several tests, %s counts: %s', (_, id, done, results) => {
+  expect(testSoFar(results)).toMatchObject({ done, isOver: done === 20 });
+  expect(testSoFar(results)!.round.occasion.round).toBe(id);
 });

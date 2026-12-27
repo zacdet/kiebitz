@@ -1,6 +1,9 @@
 import type { NewResult } from '../progress/result';
-import { isFrom } from './played';
+import { playedRounds } from './played';
 import { nextInTurn, type Round } from './round';
+
+/** How many puzzles the test has. */
+const LENGTH = 20;
 
 /**
  * How far off players may be when they say how strong they are, as a standard error. This is as
@@ -10,9 +13,10 @@ const DOUBT = 500;
 
 /**
  * What players can say about themselves, and how strong they usually are at puzzles then. That is
- * more than their rating in games: 1500 in rapid games on Lichess goes with about 1740 here.
+ * more than their rating in games: among 369 accounts on Lichess, 1500 in rapid games went with
+ * about 1740 at puzzles.
  */
-export const answers = [
+export const selfAssessments = [
   { key: 'rules', rating: 900 },
   { key: 'sometimes', rating: 1300 },
   { key: 'regularly', rating: 1700 },
@@ -29,12 +33,12 @@ export function placementTest(id: string, selfAssessment?: number): Round {
   const start = selfAssessment === undefined ? undefined : { rating: selfAssessment, error: DOUBT };
   return {
     occasion: { kind: 'test', round: id, selfAssessment },
-    length: 20,
+    length: LENGTH,
     next: (results, supply) => nextInTurn(id, results, supply, start),
   };
 }
 
-/** A placement test that has begun. */
+/** A placement test, as far as the player has got. */
 export interface TestSoFar {
   round: Round;
   /** How many of its puzzles are done. */
@@ -42,20 +46,28 @@ export interface TestSoFar {
   isOver: boolean;
 }
 
-/** The test that was played last. */
-export function lastTest(results: readonly NewResult[]): TestSoFar | undefined {
-  const last = results.findLast((result) => result.kind === 'test');
-  if (!last) return undefined;
-  const round = placementTest(last.round, last.selfAssessment);
-  const done = results.filter(isFrom(last.round)).length;
-  return { round, done, isOver: done >= round.length };
+/**
+ * The test that counts, if any has begun. There may be several, from several devices. Then one that
+ * is over is enough. As long as none is, it is the one played last.
+ */
+export function testSoFar(results: readonly NewResult[]): TestSoFar | undefined {
+  const tests = playedRounds(results.filter(({ kind }) => kind === 'test'));
+  const over = tests.findLast(({ results }) => results.length >= LENGTH);
+  const test = over ?? tests.toSorted((a, b) => a.end - b.end).at(-1);
+  if (test?.kind !== 'test') return undefined;
+  return {
+    round: placementTest(test.round, test.selfAssessment),
+    done: test.results.length,
+    isOver: test === over,
+  };
 }
 
 /**
- * Whether the app offers the test by itself: as long as there was no round yet, or the last thing
- * the player did was a test that is not over. Whoever has done anything else instead has skipped it.
+ * Whether the app offers the test by itself: as long as there was no round yet, or the last one was
+ * a test and none is over. Whoever has begun another round since has skipped it. Puzzles that were
+ * solved freely belong to no round.
  */
 export function isTestDue(results: readonly NewResult[]): boolean {
   const last = results.findLast(({ kind }) => kind !== 'free');
-  return !last || (last.kind === 'test' && !lastTest(results)!.isOver);
+  return !last || (last.kind === 'test' && !testSoFar(results)!.isOver);
 }

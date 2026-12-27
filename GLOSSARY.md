@@ -43,7 +43,7 @@ Ten puzzles given without naming their theme.
 _Avoid_: Random puzzles, set
 
 **Round** (Runde):
-What a player does in one go: the placement test, a mixed round, an exercise or a repetition of their mistakes.
+What a player does in one go: the placement test, a mixed round, an exercise or a repetition of their mistakes. Only the test goes on where it was after an interruption, even on another day.
 _Avoid_: Session, lesson
 
 **Outcome** (Auswertung):

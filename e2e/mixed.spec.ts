@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { ScreenBoard } from './support/board';
@@ -11,7 +11,7 @@ import {
   keepStorageBusy,
   readIn,
 } from './support/progress';
-import { answer, isStrategy, servePuzzles } from './support/round';
+import { answer, isStrategy, servePuzzles, showsOutcome } from './support/round';
 import { nothingOutside } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -53,10 +53,10 @@ test('a whole round, and after a restart the rating is still the same', async ({
     Endgame: '1790 ± 627',
     'Strategy (its own scale)': '1382 ± 451',
   };
-  await shows(page, outcome);
+  await showsOutcome(page, outcome);
   await expect(header).not.toContainText('of 10');
   await page.reload();
-  await shows(page, outcome);
+  await showsOutcome(page, outcome);
 
   await page.getByRole('button', { name: 'Another round' }).click();
   await expect(header).toContainText('1 of 10');
@@ -78,7 +78,7 @@ test('shows what the round has changed', async ({ page }) => {
     // After the third, no puzzle is left, so the round is over sooner.
     await page.getByRole('button', { name: /Next puzzle|Outcome/ }).click();
   }
-  await shows(page, {
+  await showsOutcome(page, {
     title: '2 of 3 solved',
     Rating: '1477 ± 310 +56',
     Tactics: '1421 ± 450 −291',
@@ -108,7 +108,7 @@ test('shows a change in strategy, even if nothing else was known before', async 
   // This is how the page remembers which round is over.
   await page.evaluate(() => history.replaceState({ round: 'second', count: 1 }, ''));
   await page.reload();
-  await shows(page, {
+  await showsOutcome(page, {
     title: '1 of 1 solved',
     Rating: '–',
     Tactics: '–',
@@ -132,9 +132,9 @@ test('counts what another window has added during the round, as after a restart'
 
   await answer(page, () => true);
   await page.getByRole('button', { name: 'Outcome' }).click();
-  await shows(page, oneMore);
+  await showsOutcome(page, oneMore);
   await page.reload();
-  await shows(page, oneMore);
+  await showsOutcome(page, oneMore);
 });
 
 test('nothing of the round is missing after a restart, even if writing takes a while', async ({
@@ -199,12 +199,12 @@ test('works without a place to keep results, and says so', async ({ page }) => {
     Endgame: '1712 ± 695',
     'Strategy (its own scale)': '–',
   };
-  await shows(page, outcome);
+  await showsOutcome(page, outcome);
   await expect(page.getByRole('alert')).toHaveText('Not saved');
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await expect(page.getByRole('link', { name: 'Mixed round' })).toBeVisible();
   await page.goBack();
-  await shows(page, outcome);
+  await showsOutcome(page, outcome);
 });
 
 test('where no room is left, every round still counts until the app starts again', async ({
@@ -219,7 +219,7 @@ test('where no room is left, every round still counts until the app starts again
   const storage = await page.evaluateHandle(fillStorage);
   const first = await answer(page, () => true);
   await page.getByRole('button', { name: 'Outcome' }).click();
-  await shows(page, oneMore);
+  await showsOutcome(page, oneMore);
   const warning = page.getByRole('alert');
   await expect(warning).toHaveText('Not saved');
 
@@ -239,7 +239,7 @@ test('where no room is left, every round still counts until the app starts again
     Endgame: '–',
     'Strategy (its own scale)': '–',
   };
-  await shows(page, outcome);
+  await showsOutcome(page, outcome);
   await expect(warning).toHaveText('Not saved');
 
   // As soon as there is room, all of it is kept, and that changes nothing.
@@ -247,10 +247,10 @@ test('where no room is left, every round still counts until the app starts again
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await expect(page.getByRole('link', { name: 'Mixed round' })).toBeVisible();
   await page.goBack();
-  await shows(page, outcome);
+  await showsOutcome(page, outcome);
   await expect(warning).toBeHidden();
   await page.reload();
-  await shows(page, outcome);
+  await showsOutcome(page, outcome);
 });
 
 test('a storage that fails halfway through a round never leads to half an outcome', async ({
@@ -264,7 +264,7 @@ test('a storage that fails halfway through a round never leads to half an outcom
   await page.getByRole('button', { name: 'Next puzzle' }).click();
   await answer(page, () => true);
   await page.getByRole('button', { name: 'Outcome' }).click();
-  await shows(page, {
+  await showsOutcome(page, {
     title: '2 of 2 solved',
     Rating: '1790 ± 627',
     Tactics: '1712 ± 695',
@@ -436,10 +436,3 @@ const oneMore = {
   Endgame: '–',
   'Strategy (its own scale)': '–',
 };
-
-/** Checks the title and everything the page says about the player. */
-async function shows(page: Page, { title, ...ratings }: Record<string, string>): Promise<void> {
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(title!);
-  await expect(page.getByRole('term')).toHaveText(Object.keys(ratings));
-  await expect(page.getByRole('definition')).toHaveText(Object.values(ratings));
-}

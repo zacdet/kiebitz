@@ -3,7 +3,7 @@ import { basename } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 
-/** How many bytes of JavaScript the start page may load, packed with gzip. */
+/** How many bytes of JavaScript the first page may load, packed with gzip. */
 const LIMIT = 150_000;
 
 for (const [name, address] of [

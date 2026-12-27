@@ -1,3 +1,11 @@
+<script lang="ts" module>
+  /** What the browser remembers for a page on which the test has ended. */
+  const ENDED = 'test ended';
+
+  /** Whether the test has ended on this page, which was loaded again or left since. */
+  export const hasJustEnded = (): boolean => history.state === ENDED;
+</script>
+
 <script lang="ts">
   import de from '../i18n/de/placement';
   import en from '../i18n/en/placement';
@@ -7,7 +15,7 @@
   import type { Recorded } from '../progress/progress';
   import Flow from './Flow.svelte';
   import Outcome from './Outcome.svelte';
-  import { answers, lastTest, placementTest } from './placement';
+  import { placementTest, selfAssessments, testSoFar } from './placement';
   import { outcomeOf } from './played';
   import type { Round } from './round';
 
@@ -21,25 +29,30 @@
   /** A test goes on where it was left, and one that is over stays over. */
   async function find() {
     const results = await progress.resultsKeptOrNot();
-    const last = lastTest(results);
-    round = last?.round;
-    if (last?.isOver) over = results;
+    const test = testSoFar(results);
+    round ??= test?.round;
+    if (test?.isOver) over = results;
   }
 
   const looking = find();
 
-  function begin(selfAssessment?: number) {
-    round = placementTest(newId(), selfAssessment);
+  /**
+   * Begins the test, unless it has begun since the question came up: in another window, or by a click
+   * just before this one.
+   */
+  async function begin(selfAssessment?: number) {
+    await find();
+    round ??= placementTest(newId(), selfAssessment);
     // Like every page, it starts at its top.
     scrollTo(0, 0);
   }
 
   /**
-   * After its last puzzle the test is not due any more, and whoever opens the app gets the start page.
-   * The browser remembers that it was here, so that the outcome is there if this page is loaded again.
+   * After its last puzzle, the test is not due any more. The browser remembers that it was here, so
+   * that the outcome is still there when this page is loaded again.
    */
   function remember() {
-    history.replaceState('test', '');
+    history.replaceState(ENDED, '');
   }
 
   function finish(results: Recorded[]) {
@@ -62,9 +75,9 @@
     </div>
   {:else}
     <h2>{t.question}</h2>
-    <p>{t.purpose}</p>
+    <p>{t.purpose} {t.effect}</p>
     <div class="answers">
-      {#each answers as { key, rating } (key)}
+      {#each selfAssessments as { key, rating } (key)}
         <button onclick={() => begin(rating)}>{t[key]}</button>
       {/each}
       <a href="#mixed">{t.skip}</a>
@@ -78,7 +91,7 @@
   .test {
     display: grid;
     grid-template-rows: 1fr auto;
-    min-height: calc(100dvh - 3.5rem);
+    min-height: calc(100dvh - var(--header));
   }
 
   p {

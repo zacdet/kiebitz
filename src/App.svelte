@@ -11,10 +11,10 @@
   import MixedPage from './session/MixedPage.svelte';
   import { isTestDue } from './session/placement';
   import RoundCounter from './session/RoundCounter.svelte';
-  import TestPage from './session/TestPage.svelte';
+  import TestPage, { hasJustEnded } from './session/TestPage.svelte';
   import Sources from './sources/Sources.svelte';
 
-  /** The pages by the first part of their addresses. Everything else is the start page. */
+  /** The pages by the first part of their addresses. Any other address leads to the start page. */
   const pages: Record<string, Component> = {
     '#mixed': MixedPage,
     '#practice': PracticePage,
@@ -27,7 +27,7 @@
   let address = $state(location.hash);
   /** What comes after a slash is up to the page, like the exercise in "#practice/zugzwang". */
   const [name = '', part] = $derived(address.split('/'));
-  /** What there is to see where the address names no page, as soon as that is clear. */
+  /** What there is to see without any address, as soon as that is clear. */
   let first = $state.raw<Component>();
   const Page = $derived(address ? (pages[name] ?? Home) : first);
   /** Until it is clear, the header already looks like that of the start page. */
@@ -45,13 +45,13 @@
   });
 
   /**
-   * Whoever opens the app gets the test as long as it is due, and after that the start page. The
-   * browser remembers where a test has just come to its end: there, its outcome still has to be.
+   * Whoever opens the app gets the test as long as it is due, and after that the start page. But
+   * where a test has just ended, its outcome stays.
    */
   async function decide() {
     first = undefined;
     const results = await progress.resultsKeptOrNot();
-    first = history.state === 'test' || isTestDue(results) ? TestPage : Home;
+    first = hasJustEnded() || isTestDue(results) ? TestPage : Home;
   }
 
   if (!location.hash) void decide();
@@ -91,6 +91,7 @@
      the page scrolls before the board becomes too small to use. The second width leaves eight
      squares of whole pixels; older browsers cannot round and stay with the first. */
   .page {
+    --header: 3.5rem;
     --around: 11rem;
     width: min(100% - 1rem, max(20rem, 100dvh - var(--around)), 48rem);
     width: round(down, min(100% - 1rem, max(20rem, 100dvh - var(--around)), 48rem), 8px);
@@ -106,7 +107,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 3.5rem;
+    height: var(--header);
   }
 
   h1 {

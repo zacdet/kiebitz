@@ -5,7 +5,7 @@
   import { progress } from '../progress';
   import type { Recorded } from '../progress/progress';
   import { assess } from '../rating/rating';
-  import { lastTest } from '../session/placement';
+  import { testSoFar } from '../session/placement';
   import { strategyRatings } from '../session/round';
   import { exercises } from './exercises';
   import { dueNow, mistakes } from './mistakes';
@@ -45,7 +45,7 @@
 {#if results}
   {const due = $derived(dueNow(mistakes(results), now.getTime()).length)}
   {const misfit = $derived(strategyMisfit(results))}
-  {const test = $derived(lastTest(results))}
+  {const test = $derived(testSoFar(results))}
   {#if notKept}
     <p role="alert">{t.notKept}</p>
   {/if}
@@ -54,10 +54,10 @@
       <h3>{t.test}</h3>
       {#if test}
         <p>{t.goOnWith} {test.done + 1} {t.of} {test.round.length}</p>
-        <a class="primary" href="#test">{t.goOn}</a>
+        <a class="quiet" href="#test">{t.goOn}</a>
       {:else}
         <p>{t.findsRating}</p>
-        <a class="primary" href="#test">{t.begin}</a>
+        <a class="quiet" href="#test">{t.begin}</a>
       {/if}
     </section>
   {/if}
@@ -108,7 +108,7 @@
     font-size: 1.125rem;
   }
 
-  /* The button is next to both lines. */
+  /* The link is next to both lines. */
   .offer {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -120,8 +120,16 @@
     grid-column: 1;
   }
 
-  .offer .primary {
+  .offer a {
     grid-area: 1 / 2 / 3;
+  }
+
+  /* Whoever has skipped the test has decided against it. So this is no button, unlike the link to the
+     mistakes that are due. */
+  .quiet {
+    align-content: center;
+    min-height: 2.75rem;
+    color: var(--quiet);
   }
 
   ul {

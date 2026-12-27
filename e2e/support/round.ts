@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { Chess } from 'chessops/chess';
 import { makeBoardFen, parseFen } from 'chessops/fen';
 import { parseUci } from 'chessops/util';
@@ -87,4 +87,22 @@ export async function answer(page: Page, solves: (id: string) => boolean): Promi
   const id = await currentPuzzle(page);
   await new ScreenBoard(page).drag('a1', solves(id) ? 'a8' : 'a7');
   return id;
+}
+
+/** Solves the next puzzles or fails, and goes on each time. */
+export async function play(page: Page, solves: boolean[]): Promise<void> {
+  for (const solved of solves) {
+    await answer(page, () => solved);
+    await page.getByRole('button', { name: /Next puzzle|Outcome/ }).click();
+  }
+}
+
+/** Checks the title and everything the page says about the player when a round is over. */
+export async function showsOutcome(
+  page: Page,
+  { title, ...ratings }: Record<string, string>,
+): Promise<void> {
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(title!);
+  await expect(page.getByRole('term')).toHaveText(Object.keys(ratings));
+  await expect(page.getByRole('definition')).toHaveText(Object.values(ratings));
 }
