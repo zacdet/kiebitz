@@ -6,6 +6,8 @@ export default {
   board: 'Board',
   pieces: 'Pieces',
   rules: 'Rules of chess',
+  engine: 'Chess engine',
+  changedEngine: 'One file was changed so that it also calculates in the background',
   interface: 'Interface',
   books: 'Books it is based on',
   tactics: 'Tactics',

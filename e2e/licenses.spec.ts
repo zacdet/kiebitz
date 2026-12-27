@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -18,6 +19,11 @@ const works = [
   { name: 'Cburnett', by: 'Colin M.L. Burnett, GPL-2.0-or-later', text: gpl2 },
   { name: 'chessops', by: 'Niklas Fiekas, GPL-3.0-or-later', text: gpl3 },
   { name: '@badrap/result', by: 'Badrap, MIT', text: ['Copyright (c) 2018 Badrap Oy', ...mit] },
+  {
+    name: 'stockfish',
+    by: 'Nathan Rugg, Chess.com, T. Romstad, M. Costalba, J. Kiiski, G. Linscott, GPL-3.0',
+    text: gpl3,
+  },
   {
     name: 'svelte',
     by: 'Svelte Contributors, MIT',
@@ -42,4 +48,15 @@ test('the page of sources opens the licence of everything the app contains', asy
     await entry.getByText(label).click();
     for (const part of text) await expect(entry).toContainText(part);
   }
+});
+
+test('the engine says when and how it was changed, as its licence demands', async ({ page }) => {
+  const file = readdirSync('dist-e2e/assets').find((name) => /^stockfish.*\.js$/.test(name));
+  const text = await (await page.request.get(`./assets/${file}`)).text();
+  const original = readFileSync('node_modules/stockfish/bin/stockfish-19-lite-single.js', 'utf8');
+  expect(text.endsWith(original)).toBe(true);
+  const added = text.slice(0, -original.length);
+  expect(added).toMatch(/^\/\*\n \* Changed for Freibauer on \d{4}-\d\d-\d\d\b/);
+  // Without this, it would almost stand still in windows that nobody looks at.
+  expect(added).toMatch(/\*\/\n\{ const c = new MessageChannel\(\).* self\.setTimeout = .*\}\n$/);
 });

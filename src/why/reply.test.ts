@@ -1,0 +1,131 @@
+import type { NormalMove } from 'chessops/types';
+import { makeUci, parseUci } from 'chessops/util';
+import { expect, test } from 'vitest';
+import type { Finding, Score } from '../engine/engine';
+import type { Line } from '../board/line';
+import cases from './cases.json';
+import { readFinding, wrongMove, type Case } from './cases.test-support';
+import { play } from './play.test-support';
+import { replyTo } from './reply';
+
+const found = (score: Score, moves = ''): Finding => ({
+  score,
+  moves: moves.split(' ').map((uci) => parseUci(uci) as NormalMove),
+});
+
+/** The moves that the board shows after the point where it is. */
+function shown(line: Line): string {
+  const next = line.forward();
+  return next === line ? '' : `${makeUci(next.lastMove!)} ${shown(next)}`.trim();
+}
+
+test('a mate in at most five moves is shown to its end', () => {
+  const wrong = play('rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2', 'g2g4');
+  const reply = replyTo(wrong, found({ mate: 1 }, 'd8h4'));
+  expect(reply.cost).toBe('mate');
+  expect(shown(reply.line)).toBe('d8h4');
+  expect(reply.line.position).toBe(wrong.position);
+});
+
+test('a mate that takes longer, or that the moves do not lead to, is not called one', () => {
+  // A puzzle from Lichess, 5607C
+  const long = play('r3BR2/ppp4p/5Qpk/6q1/3N4/2P1P2b/PP2P2K/R7 b - - 0 23', 'h3f5');
+  const moves = 'd4f5 g5f5 f6f5 g6f5 a1g1 a8e8 f8e8 h6h5 e8g8 h5h6 g1h1 f5f4 h2g2';
+  const reply = replyTo(long, found({ mate: 7 }, moves));
+  expect(reply.cost).toBeUndefined();
+  expect(shown(reply.line)).toBe('d4f5 g5f5 f6f5 g6f5 a1g1 a8e8');
+
+  const open = play('rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2', 'g2g4');
+  expect(replyTo(open, found({ mate: 2 }, 'd8g5')).cost).toBeUndefined();
+});
+
+/** Black attacks the knight, and White moves the king instead of it. */
+const hanging = () => play('1r5k/8/8/8/8/8/8/1N5K w - - 0 1', 'h1h2');
+
+test('material is lost if two pawns or more are missing once nothing is taken for four half-moves', () => {
+  const quiet = 'b8b1 h2g2 h8g8 g2f2 g8f8';
+  const reply = replyTo(hanging(), found({ cp: 600 }, quiet));
+  expect(reply.cost).toBe('material');
+  // By then the board shows it.
+  expect(shown(reply.line)).toBe('b8b1');
+});
+
+test('nothing is said about material if the moves end before that', () => {
+  const reply = replyTo(hanging(), found({ cp: 600 }, 'b8b1 h2g2 h8g8 g2f2'));
+  expect(reply.cost).toBeUndefined();
+});
+
+test('what is taken back counts, and so does a pawn that is promoted', () => {
+  // The rook takes the knight, but is taken itself.
+  const guarded = play('1r5k/8/8/8/8/8/8/1N1R3K w - - 0 1', 'h1h2');
+  const traded = replyTo(guarded, found({ cp: -300 }, 'b8b1 d1b1 h8g8 b1b2 g8f8 b2b3'));
+  expect(traded.cost).toBeUndefined();
+  expect(shown(traded.line)).toBe('b8b1 d1b1');
+
+  const racing = play('7k/8/8/8/8/8/1p6/6K1 w - - 0 1', 'g1g2');
+  const queen = replyTo(racing, found({ cp: 900 }, 'b2b1q g2g3 h8g8 g3g4 g8f8'));
+  expect(queen.cost).toBe('material');
+});
+
+test('a single pawn is not enough, and neither is what was missing before the move', () => {
+  const pawn = play('1r5k/8/8/8/8/8/1P6/7K w - - 0 1', 'h1h2');
+  expect(replyTo(pawn, found({ cp: 500 }, 'b8b2 h2g3 h8g8 g3f3 g8f8')).cost).toBeUndefined();
+
+  // The queen has just taken the rook, and White does not take back.
+  const rook = play('7k/8/8/8/3q4/2N5/8/3R3K b - - 0 1', 'd4d1 h1h2');
+  expect(replyTo(rook, found({ cp: 900 }, 'd1d8 h2g2 h8g8 g2f2 g8f8')).cost).toBeUndefined();
+});
+
+test('a loss that is certain only from the seventh half-move on is not mentioned', () => {
+  // Both rooks take a pawn each time, and at the end Black takes the knight.
+  const five = play('2r4k/8/2P5/p7/2P5/p7/2N4K/R7 w - - 0 1', 'h2h1');
+  const early = 'c8c6 a1a3 c6c4 a3a5 c4c2 h1g1 h8g8 g1f1 g8f8';
+  expect(replyTo(five, found({ cp: 300 }, early)).cost).toBe('material');
+
+  const seven = play('2r4k/p7/2P5/p7/2P5/p7/2P4K/R1N5 w - - 0 1', 'h2h1');
+  const late = 'c8c6 a1a3 c6c4 a3a5 c4c2 a5a7 c2c1 h1h2 h8g8 h2g2 g8f8';
+  const reply = replyTo(seven, found({ cp: 300 }, late));
+  expect(reply.cost).toBeUndefined();
+  expect(shown(reply.line)).toBe('c8c6 a1a3 c6c4 a3a5 c4c2 a5a7');
+});
+
+test('once the game is over, nothing more can be taken', () => {
+  // The king takes the queen, and nobody can win any more.
+  const queen = play('7k/8/8/8/8/3Q4/8/1K6 w - - 0 1', 'd3h7');
+  expect(replyTo(queen, found({ cp: 0 }, 'h8h7')).cost).toBe('material');
+});
+
+test('material does not matter to a player who still gives mate', () => {
+  // The rook has to take the queen, and then the knight gives mate.
+  const wrong = play('5r1k/6pp/7N/8/2Q5/8/8/6K1 w - - 0 1', 'c4g8');
+  const reply = replyTo(wrong, found({ mate: -1 }, 'f8g8 h6f7'));
+  expect(reply.cost).toBeUndefined();
+  expect(shown(reply.line)).toBe('f8g8 h6f7');
+});
+
+test('a position is worse if it costs five points of a hundred, or else only a chance was missed', () => {
+  // In this line nothing is taken, and White is to move at its start and Black after the move.
+  const wrong = play('7k/8/8/8/8/8/P7/7K w - - 0 1', 'h1h2');
+  const after = (cp: number) => found({ cp }, 'h8g8');
+  const start = (score: Score) => found(score, 'a2a4');
+  // By the formula of Lichess, 54 hundredths of a pawn are 4.95 points, and 55 are 5.05.
+  expect(replyTo(wrong, after(54), start({ cp: 0 })).cost).toBe('missed');
+  expect(replyTo(wrong, after(55), start({ cp: 0 })).cost).toBe('worse');
+  expect(replyTo(wrong, after(-300), start({ cp: 300 })).cost).toBe('missed');
+  expect(replyTo(wrong, after(-300), start({ mate: 3 })).cost).toBe('worse');
+  expect(replyTo(wrong, found({ mate: 7 }, 'h8g8'), start({ cp: -2000 })).cost).toBe('missed');
+  expect(replyTo(wrong, found({ mate: -7 }, 'h8g8'), start({ mate: 3 })).cost).toBe('missed');
+});
+
+test('the start of the puzzle counts, even if the opponent moves first there', () => {
+  // Black is worse by three pawns and has the first move.
+  const wrong = play('7k/8/8/8/8/8/P7/7K b - - 0 1', 'h8g8 h1h2');
+  const after = found({ cp: -300 }, 'g8f8');
+  expect(replyTo(wrong, after, found({ cp: -300 }, 'h8g8')).cost).toBe('missed');
+  expect(replyTo(wrong, after, found({ cp: -900 }, 'h8g8')).cost).toBe('worse');
+});
+
+test.each(cases as Case[])('$puzzle.id, $wrong: $cost', (one) => {
+  const reply = replyTo(wrongMove(one), readFinding(one.reply), readFinding(one.start));
+  expect(reply.cost).toBe(one.cost);
+});

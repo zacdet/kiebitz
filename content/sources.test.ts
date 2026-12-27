@@ -34,11 +34,29 @@ test('the page of sources names every package in the app, who made it and its li
     // Some packages name their maker only in the licence.
     const texts = readdirSync(dirname(file)).filter((name) => /^licen[cs]e/i.test(name));
     const makers = [
-      author,
+      author?.name ?? author,
       ...texts.map((name) => readFileSync(join(dirname(file), name), 'utf8')),
     ];
-    expect(makers.join(), name).toContain(work!.by);
+    expect(makers.join(), name).toContain(work!.by!.split(', ')[0]);
   }
+});
+
+test('the page of sources names everyone who made the engine, and leads to its source code', () => {
+  const folder = dirname(findPackage('stockfish', join(import.meta.dirname, '../package.json')));
+  const { version, contributors } = readJson(join(folder, 'package.json'));
+  const read = (ending: string) =>
+    readFileSync(join(folder, `bin/stockfish-19-lite-single.${ending}`), 'latin1');
+  const [header] = read('js').split('*/');
+  const engine = works.find(({ name }) => name === 'stockfish')!;
+  for (const maker of engine.by!.split(', ').slice(1)) {
+    expect(header + contributors[0].name).toContain(maker);
+  }
+  expect(engine.url).toBe(`https://github.com/nmrugg/stockfish.js/tree/v${version}`);
+
+  const net = works.find(({ name }) => name.startsWith('nn-'))!;
+  expect(read('wasm')).toContain(`${net.name}.nnue`);
+  expect(header).toContain(net.by);
+  expect(header).toContain(net.url);
 });
 
 /** The package.json of a package, as the file `from` would find it. */
