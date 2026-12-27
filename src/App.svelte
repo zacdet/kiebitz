@@ -5,6 +5,7 @@
   import de from './i18n/de/practice';
   import en from './i18n/en/practice';
   import { language, languages, texts } from './i18n/language.svelte';
+  import OfflineReady from './offline/OfflineReady.svelte';
   import PracticePage from './practice/PracticePage.svelte';
   import { progress } from './progress';
   import ProgressPage from './progress/ProgressPage.svelte';
@@ -56,6 +57,41 @@
 
   if (!location.hash) void decide();
 
+  /**
+   * Makes the board of the start page as large as the window allows. Nobody can know that size
+   * beforehand: how many lines the links and the reminder take depends on how wide the page is, on
+   * the language and on the numbers. So whenever something changes, it starts with the largest board
+   * and makes it smaller until there is room for the rest. The sizes in between never show. What does
+   * show is a board that gets smaller because the numbers or the reminder come later than the page
+   * and need another line.
+   */
+  function fit(page: HTMLElement) {
+    let around = 0;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      const before = around;
+      let needed = 0;
+      do {
+        around = needed;
+        page.style.setProperty('--measured', `${around}px`);
+        const { width, height } = page.getBoundingClientRect();
+        // The board is a square, so this is what stands above and below it.
+        needed = Math.ceil(height - width);
+      } while (needed > around);
+      if (around === before) return;
+      // So the page itself has another size now. If that happens while a browser is watching, it
+      // reports an error. This looks away until the next frame.
+      observer.disconnect();
+      frame = requestAnimationFrame(() => observer.observe(page));
+    });
+    observer.observe(page);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      page.style.removeProperty('--measured');
+    };
+  }
+
   function changePage() {
     address = location.hash;
     if (!address) void decide();
@@ -66,7 +102,7 @@
 
 <svelte:window onhashchange={changePage} />
 
-<div class={{ page: true, start: isHome || Page === TestPage }}>
+<div class={{ page: true, test: Page === TestPage }} {@attach Page === Home && fit}>
   <header>
     <h1>
       {#if isHome}
@@ -78,6 +114,7 @@
         </a>
       {/if}
     </h1>
+    {#if Page === Home}<OfflineReady />{/if}
     <RoundCounter />
     <button lang={other} onclick={() => (language.current = other)}>{languages[other]}</button>
   </header>
@@ -92,14 +129,16 @@
      squares of whole pixels; older browsers cannot round and stay with the first. */
   .page {
     --header: 3.5rem;
-    --around: 11rem;
+    /* This is enough for a puzzle. What the start page needs is measured. */
+    --around: max(11rem, var(--measured, 0px));
     width: min(100% - 1rem, max(20rem, 100dvh - var(--around)), 48rem);
     width: round(down, min(100% - 1rem, max(20rem, 100dvh - var(--around)), 48rem), 8px);
     margin: auto;
   }
 
-  /* The links of the start page may need two rows, and the test has one of its own at the bottom. */
-  .start {
+  /* The test has a row of its own at the bottom, whatever there is above it. So nothing has to be
+     measured, and the board keeps its size from the question to the last puzzle. */
+  .test {
     --around: 14rem;
   }
 

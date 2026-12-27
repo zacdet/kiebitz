@@ -1,6 +1,10 @@
 import { newId } from './id';
 import type { Result } from './result';
 import type { Entry, Ids, ProgressStorage } from './storage';
+import { isWithinWeek, startWeek } from './week';
+
+/** When the browser was last asked to keep everything. */
+const ASKED = 'freibauer.asked';
 
 /**
  * Keeps progress in a database of the browser. Every result is an entry of its own, so that two
@@ -46,6 +50,7 @@ export class BrowserStorage implements ProgressStorage {
         };
       }
     });
+    if (results.length > 0) void askToKeep();
   }
 
   /** Does something in one go. Nothing counts before all of it is written. */
@@ -81,5 +86,20 @@ export class BrowserStorage implements ProgressStorage {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
+  }
+}
+
+/**
+ * Asks the browser not to delete anything unless the player does. Some browsers pass the question on
+ * to the player. So it comes only when there is something to keep, and once a week at most.
+ */
+async function askToKeep(): Promise<void> {
+  try {
+    // Without HTTPS there is nobody to ask.
+    if (!navigator.storage || isWithinWeek(ASKED)) return;
+    startWeek(ASKED);
+    await navigator.storage.persist();
+  } catch {
+    // The results are written, whatever becomes of the question.
   }
 }

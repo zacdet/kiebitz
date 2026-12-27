@@ -47,6 +47,22 @@ What you solve stays in your browser, in a database called `freibauer`. The page
 
 `src/progress/index.ts` says where progress is kept. Any other place has to pass the checks in `src/progress/storage.checks.ts` as well.
 
+## Website
+
+The website works without the internet. On the first visit the browser saves everything that belongs to the app, and as soon as all of it is there, the start page says “Ready offline”. It takes only a few files at a time, so whoever starts at once does not have to wait for all of them. Nobody has to keep a list for that: `scripts/service-worker.ts` takes every file the build has. A new version is loaded in the background and is there on the next visit. A page that is open stays as it is, so nobody is thrown out of a puzzle. Should such a page need puzzles that are gone by then, for example because the browser saves nothing, “Try again” loads the new version.
+
+This is the work of `sw.js`, which stays with everyone who has been on the website. Browsers look for a newer one at the same address. So that address must never change, and a mistake in there is repaired by publishing a correct one. Only one kind of mistake keeps the correction out: a script that leaves requests without any answer.
+
+If the website is ever to do without `sw.js`, the file still has to stay online for good, as a script that takes itself away: it calls `skipWaiting()` when it is installed, and then deletes what was saved and calls `registration.unregister()`. Without the first, an open window goes on showing the old version. And if the file were gone, everyone who has not been back in time would keep the old version for good.
+
+`pnpm dev` does without it. To try it out, run `pnpm build` and `pnpm exec vite preview --port 4180`. The browser then keeps the app at that address too, so choose a port no other project needs.
+
+### Deployment
+
+The workflow `deploy.yml` publishes every merge into `main` on GitHub Pages once all checks have passed. It can also be started by hand. Only its job `deploy` puts anything online, so a green job `build` alone does not mean that the website is up to date. On pull requests, and as long as this repository is private, `deploy` is skipped.
+
+`version.json` on the website names the commit that is online. The app never saves it. After a deployment, browsers may go on showing the last one for up to ten minutes. Which version somebody is using stands at the end of the page of sources.
+
 ## Checks
 
 | Command      | What it checks                                                                             |

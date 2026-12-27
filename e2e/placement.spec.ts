@@ -256,7 +256,7 @@ test('without a place to keep results, the test goes on until the app starts aga
 });
 
 test.describe('in a wide window', () => {
-  // The start page and the test have a smaller board there than other pages.
+  // As wide as the page is there, so is its header.
   test.use({ viewport: { width: 1280, height: 720 } });
 
   test('nobody sees the wrong page while the results are still being read', async ({
