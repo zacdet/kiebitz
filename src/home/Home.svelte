@@ -14,16 +14,26 @@
 </script>
 
 <TryOutBoard />
-<nav>
-  <a class="primary" href="#mixed">{t.mixed}</a>
-  <a class="quiet" href="#practice">{t.practise}</a>
-  <a class="quiet" href="#puzzle">{t.solve}</a>
-  <a class="quiet" href="#progress"><Solved bind:results /></a>
-  <a class="quiet" href="#sources">{t.sources}</a>
-</nav>
-{#if isWebsite && results}<Reminder hasProgress={results.length > 0} />{/if}
+<div>
+  <nav>
+    <a class="primary" href="#mixed">{t.mixed}</a>
+    <a class="quiet" href="#practice">{t.practise}</a>
+    <a class="quiet" href="#puzzle">{t.solve}</a>
+    <a class="quiet" href="#progress"><Solved bind:results /></a>
+    <a class="quiet" href="#sources">{t.sources}</a>
+  </nav>
+  {#if isWebsite && results}<Reminder hasProgress={results.length > 0} />{/if}
+</div>
 
 <style>
+  /* As wide as the board, unless a low window makes that very small. In such a narrow column, the
+     links would take so many rows that even the smallest board leaves no room for them. */
+  div {
+    --width: max(100%, min(24rem, 100vw - 2rem));
+    width: var(--width);
+    margin-left: calc((100% - var(--width)) / 2);
+  }
+
   /* One row, or more where they do not fit. App.svelte makes room for them. */
   nav {
     display: flex;
