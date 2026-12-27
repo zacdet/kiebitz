@@ -76,6 +76,39 @@ test('the board is as large as with a puzzle where the links fit into one line',
   expect(await board()).toEqual(before);
 });
 
+test('the board does not stay small when the window becomes larger again', async ({ page }) => {
+  await openHome(page, 4, false);
+  /** How large the board is in each of these windows, one after the other */
+  const sizes = async (heights: number[]) => {
+    const sizes: Record<number, number> = {};
+    for (const height of heights) {
+      await page.setViewportSize({ width: 1280, height });
+      sizes[height] = await page.evaluate(async () => {
+        // By the second frame, everything has found its place.
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+        return document.querySelector('cg-board')!.clientWidth;
+      });
+    }
+    return sizes;
+  };
+  // Somewhere in between, the links begin to take a second line.
+  const heights = [600, 620, 640, 660, 680, 700, 720, 740];
+  const before = await sizes(heights.toReversed());
+  expect(await sizes(heights)).toEqual(before);
+});
+
+test('the browser finds nothing wrong with a board that changes its size', async ({ page }) => {
+  await page.addInitScript(() => {
+    const errors: string[] = [];
+    Object.assign(globalThis, { errors });
+    addEventListener('error', ({ message }) => errors.push(message));
+  });
+  await openHome(page, 1234, true);
+  await everythingFits(page);
+  const errors = await page.evaluate(() => (globalThis as unknown as { errors: string[] }).errors);
+  expect(errors).toEqual([]);
+});
+
 test('a puzzle has the whole window, however much the start page needs', async ({ page }) => {
   const width = async () => (await page.locator('cg-board').boundingBox())!.width;
   await openHome(page, 1234, true);
