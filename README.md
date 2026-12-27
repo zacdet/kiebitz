@@ -47,6 +47,8 @@ The reply comes from [Stockfish](https://stockfishchess.org), in the small versi
 
 In the app, only `src/engine/` knows Stockfish. `scripts/engine-file.ts` changes one of its files a little and says why. `src/why/cases.json` holds wrong moves with a known cost and what the engine finds there. After a new version of the engine, `pnpm why:cases` asks it again, and `pnpm test` shows whether the costs are still the same.
 
+`pnpm why:measure` shows how often the app is right. It draws wrong moves by chance, asks the engine the way the app does, and has it look again at ten times as many positions wherever the app speaks of mate or material. It takes about 25 minutes for 300 moves.
+
 ## Progress
 
 What you solve stays in your browser, in a database called `freibauer`. The page behind the numbers on the start page saves it as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
