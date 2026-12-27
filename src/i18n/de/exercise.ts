@@ -9,6 +9,7 @@ export default {
   material: 'Das gewinnt Material',
   advantage: 'Klarer Vorteil',
   equality: 'Ausgleich',
+  demo: 'Beispiel',
   next: 'Nächste Aufgabe',
   outcome: 'Auswertung',
   notLoaded: 'Die Aufgaben lassen sich nicht laden',

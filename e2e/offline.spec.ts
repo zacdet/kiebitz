@@ -2,8 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type BrowserType, type Page } from '@playwright/test';
+import { demos } from '../content/demos';
 import en from '../src/i18n/en/practice';
 import { exercises } from '../src/practice/exercises';
+import { skipDemo } from './support/demo';
 import { solveOwnPuzzle } from './support/own-puzzles';
 import { packs } from './support/packs';
 import { fillStorage } from './support/progress';
@@ -152,8 +154,13 @@ test('without the internet, every exercise and every other way to get puzzles st
   }
   for (const { area, key } of exercises) {
     await page.goto(`./#practice/${key}`);
-    // Its name comes with the first puzzle.
     await expect(page.getByText(`${en[area]}: ${en[key]}`)).toBeVisible();
+    // First comes the demo, and then a puzzle.
+    const [first, second] = demos[key].steps.map(({ text }) => text.en);
+    await expect(status).toHaveText(first!);
+    await page.getByRole('button', { name: 'Forward' }).click();
+    await expect(status).toHaveText(second!);
+    await skipDemo(page);
     await expect(status).toHaveText(begun);
   }
 });

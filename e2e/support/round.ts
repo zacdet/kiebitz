@@ -3,6 +3,7 @@ import { Chess } from 'chessops/chess';
 import { makeBoardFen, parseFen } from 'chessops/fen';
 import { parseUci } from 'chessops/util';
 import { areaByThemes } from '../../src/exercise/puzzle';
+import type { Exercise } from '../../src/practice/exercises';
 import { ScreenBoard } from './board';
 import { servePacks, type TestPuzzle } from './packs';
 
@@ -72,6 +73,18 @@ export async function servePuzzles(
       .map((puzzle, i) => ({ ...puzzle, rating: ratingOf?.(i) ?? puzzle.rating })),
     ...strategy.slice(0, count.strategy),
   ]);
+  await page.clock.install();
+}
+
+/** The same, but all of them belong to this exercise, whatever it is about. */
+export async function servePuzzlesFor(page: Page, { area, themes }: Exercise) {
+  const puzzles = (area === 'strategy' ? strategy : measured).map((puzzle) => ({
+    ...puzzle,
+    // The opening has no puzzles of its own.
+    area: area === 'opening' ? ('tactics' as const) : area,
+    themes: themes?.[0] ?? puzzle.themes,
+  }));
+  await servePacks(page, () => puzzles);
   await page.clock.install();
 }
 

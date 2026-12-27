@@ -12,6 +12,7 @@ test('the start page leads to the sources, and their page leads back', async ({ 
   await expect(works.filter({ hasText: 'chess-position-analysis-results' })).toContainText(
     'neilgd, Liwia Jarocka, Michalina Rudzińska, Margarita Voyska, Vlad Ghita, Fiddler, MIT',
   );
+  await expect(works.filter({ hasText: 'Made for this app' })).toBeVisible();
   await expect(works.filter({ hasText: 'chessground' })).toContainText('GPL-3.0-or-later');
   await expect(works.filter({ hasText: 'The Woodpecker Method' })).toContainText('Axel Smith');
 

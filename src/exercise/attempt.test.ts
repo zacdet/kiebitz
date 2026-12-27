@@ -174,6 +174,8 @@ const arrow = (from: SquareName, to: SquareName) => ({
   from: square(from),
   to: square(to),
 });
+/** What the opponent does has another colour. */
+const theirs = (from: SquareName, to: SquareName) => ({ ...arrow(from, to), theirs: true });
 const circle = (name: SquareName) => ({ kind: 'circle', square: square(name) });
 
 test('after a solved puzzle the board plays the whole solution, with an arrow for every move', () => {
@@ -181,7 +183,7 @@ test('after a solved puzzle the board plays the whole solution, with an arrow fo
   const steps = watch(solved);
   expect(steps.map(shown)).toEqual([
     { board: afterOpponent, marks: [arrow('f8', 'd8')] },
-    { board: '3r2k1/1p3ppp/pq1Q1b2/8/8/1P3N2/P4PPP/3R2K1', marks: [arrow('d6', 'd8')] },
+    { board: '3r2k1/1p3ppp/pq1Q1b2/8/8/1P3N2/P4PPP/3R2K1', marks: [theirs('d6', 'd8')] },
     { board: '3Q2k1/1p3ppp/pq3b2/8/8/1P3N2/P4PPP/3R2K1', marks: [arrow('f6', 'd8')] },
     { board: '3b2k1/1p3ppp/pq6/8/8/1P3N2/P4PPP/3R2K1', marks: [] },
   ]);
@@ -294,12 +296,12 @@ test('the solution stops where the player starts to browse', () => {
   const forward = start!.browse(start!.line.forward());
   expect(shown(forward)).toEqual({
     board: '3r2k1/1p3ppp/pq1Q1b2/8/8/1P3N2/P4PPP/3R2K1',
-    marks: [arrow('d6', 'd8')],
+    marks: [theirs('d6', 'd8')],
   });
   expect(watch(forward)).toEqual([]);
 
   const first = forward.browse(forward.line.first());
-  expect(shown(first)).toEqual({ board: before, marks: [arrow('d3', 'd6')] });
+  expect(shown(first)).toEqual({ board: before, marks: [theirs('d3', 'd6')] });
   expect(shown(first.browse(first.line.last())).marks).toEqual([]);
 });
 
@@ -314,7 +316,7 @@ test('from the last move the player goes back into the solution', () => {
   expect(watch(back)).toEqual([]);
   expect(shown(failed.browse(failed.line.first()))).toEqual({
     board: before,
-    marks: [arrow('d3', 'd6')],
+    marks: [theirs('d3', 'd6')],
   });
 
   const solved = ready(winsRook).play(move('f8d8')).proceed().play(move('f6d8'));
