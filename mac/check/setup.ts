@@ -11,8 +11,7 @@ export default async function setup(): Promise<() => void> {
   const before = stateOfDataFolder();
   await buildBoth();
   return () => {
-    spawnSync('defaults', ['delete', identifier]);
-    rmSync(join(homedir(), 'Library/Preferences', `${identifier}.plist`), { force: true });
+    removeTraces();
     if (stateOfDataFolder() !== before) {
       throw new Error(`Something has changed in ${dataFolder}. Was Freibauer open meanwhile?`);
     }
@@ -41,6 +40,20 @@ function stateOfDataFolder(): string {
  * has one of its own.
  */
 const identifier = `io.github.zacdet.${basename(folder)}`;
+
+/**
+ * Removes what the system keeps under it: settings, and what WebKit has put away for drawing. There
+ * are also empty folders for temporary files, but the system lets nobody remove these. They are gone
+ * after its next start.
+ */
+function removeTraces(): void {
+  spawnSync('defaults', ['delete', identifier]);
+  rmSync(join(homedir(), 'Library/Preferences', `${identifier}.plist`), { force: true });
+  const caches = execFileSync('getconf', ['DARWIN_USER_CACHE_DIR'], { encoding: 'utf8' }).trim();
+  for (const name of readdirSync(caches)) {
+    if (name.endsWith(identifier)) rmSync(join(caches, name), { recursive: true, force: true });
+  }
+}
 
 async function buildBoth(): Promise<void> {
   const program = join(folder, 'program');
