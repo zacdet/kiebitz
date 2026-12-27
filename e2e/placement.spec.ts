@@ -12,7 +12,7 @@ import {
   servePuzzles,
   showsOutcome,
 } from './support/round';
-import { everythingFits, putIntoDock, wideLetters } from './support/window';
+import { everythingFits, largeLettersFit, putIntoDock, wideLetters } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -286,6 +286,17 @@ test('nobody sees the wrong page while the results are still being read', async 
   await expect(header).toContainText('1 of 10');
   await storage.evaluate(({ release }) => release());
   await expect(mixedRound(window)).toBeVisible();
+});
+
+test('with letters twice as large, the board is still no wider than the page', async ({ page }) => {
+  await servePuzzles(page, forTheTest);
+  await page.goto('./');
+  await expect(question(page)).toBeVisible();
+  await largeLettersFit(page);
+  await page.getByRole('button', { name: 'I don’t know' }).click();
+  await currentPuzzle(page);
+  const { x, width } = (await page.getByRole('main').boundingBox())!;
+  expect(await page.locator('cg-board').boundingBox()).toMatchObject({ x, width });
 });
 
 test.describe('in German', () => {

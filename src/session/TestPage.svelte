@@ -98,6 +98,8 @@
      puzzle is loading and there is nothing below the board. */
   .test {
     display: grid;
+    /* Without this, wide buttons below the board would make the board wider than the page. */
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 1fr auto;
     min-height: calc(100dvh - var(--header));
   }
