@@ -1,6 +1,6 @@
 # Freibauer
 
-A chess trainer. So far it plays mixed rounds with you and tells you your rating. It also gives you puzzles to solve, from easy to hard, shows why their solutions work, counts what you have solved, and has a board to try things out on.
+A chess trainer. So far it plays mixed rounds with you and tells you your rating, and which parts of your game are weaker or stronger than the rest. It also gives you puzzles to solve, from easy to hard, shows why their solutions work, counts what you have solved, and has a board to try things out on.
 
 ## Start
 
@@ -27,6 +27,14 @@ Your rating is the strength that makes your last 200 results the most likely. It
 
 Nothing of this is stored. `src/rating/rating.ts` calculates it from the list of results, and the same list always leads to the same numbers. `src/session/round.ts` says which puzzle comes next. That depends only on the results so far, the puzzles there are and the id of the round. `src/session/Flow.svelte` plays any round that is described this way.
 
+## Profile
+
+The profile shows your rating, the way it has come so far, and five boxes for every area of the game. Three filled boxes are your own average, and each one more or less stands for 100 points. The less is known about an area, the closer it stays to the average.
+
+At first the boxes are pale. When an area seems to differ from the others, the page says that you are probably weaker or stronger there, and only when chance has become an unlikely reason, it calls that a weakness or a strength. If later results no longer support a word, it goes away again. Tactics, calculation and endgame are compared with each other, once there are 20 results in each of them. Strategy has a scale of its own, and the opening will need games, so the app claims nothing about these two.
+
+`src/profile/bars.ts` holds the rule. Its limits are set with simulated players, 2,000 for every case, and the tests look at the words after every round until there are 200 results in each area. Whoever is equally strong everywhere ever gets a verdict in at most 10 % of all cases. An area that is 200 points behind becomes a weakness in at least 95 %, and one that is 100 points behind in at least 55 %.
+
 ## Why a solution works
 
 After a puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves alone. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md). On strategy there is nothing to prove, so there it only ever names the theme.
@@ -39,11 +47,11 @@ What you solve stays in your browser, in a database called `freibauer`. The page
 
 ## Checks
 
-| Command      | What it checks                                                                  |
-| ------------ | ------------------------------------------------------------------------------- |
-| `pnpm check` | types and style (`pnpm format` corrects the style)                              |
-| `pnpm test`  | rounds, rating and progress, why solutions work, all puzzles, sources and texts |
-| `pnpm e2e`   | the whole app in Chromium and WebKit                                            |
-| `pnpm size`  | the start page loads at most 150 kB of JavaScript, packed with gzip             |
+| Command      | What it checks                                                                           |
+| ------------ | ---------------------------------------------------------------------------------------- |
+| `pnpm check` | types and style (`pnpm format` corrects the style)                                       |
+| `pnpm test`  | rounds, rating, profile and progress, why solutions work, all puzzles, sources and texts |
+| `pnpm e2e`   | the whole app in Chromium and WebKit                                                     |
+| `pnpm size`  | the start page loads at most 150 kB of JavaScript, packed with gzip                      |
 
 The last two need browsers, once per machine: `pnpm exec playwright install chromium webkit`.

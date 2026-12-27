@@ -1,0 +1,178 @@
+<script lang="ts">
+  import de from '../i18n/de/profile';
+  import en from '../i18n/en/profile';
+  import { texts } from '../i18n/language.svelte';
+  import { progress } from '../progress';
+  import type { Area, NewResult } from '../progress/result';
+  import Meaning from '../rating/Meaning.svelte';
+  import { assess, history, textOf } from '../rating/rating';
+  import Scale from '../rating/Scale.svelte';
+  import { barsOf } from './bars';
+  import Trail from './Trail.svelte';
+
+  const t = $derived(texts({ de, en }));
+
+  const areas = ['tactics', 'calculation', 'endgame', 'strategy', 'opening'] as const;
+
+  /** What there is to say about an area if it is never compared with others. */
+  const notes: Partial<Record<Area, 'ownScale' | 'fromGames'>> = {
+    strategy: 'ownScale',
+    opening: 'fromGames',
+  };
+
+  function lookAt(results: NewResult[]) {
+    const profile = assess(results);
+    return { overall: profile.overall, bars: barsOf(profile), rounds: history(results) };
+  }
+
+  const player = progress.resultsKeptOrNot().then(lookAt);
+</script>
+
+<h2>{t.profile}</h2>
+{#await player then { overall, bars, rounds }}
+  {#if progress.notKept}<p role="alert">{t.notKept}</p>{/if}
+  <dl class="overall">
+    <dt>{t.rating}</dt>
+    <dd>{textOf(overall)}</dd>
+  </dl>
+  <div aria-hidden="true"><Scale estimate={overall} board /></div>
+  {#if rounds.length > 1}<Trail history={rounds} start={t.start} />{/if}
+  {#if overall.count > 0}
+    <Meaning />
+    <p class="legend">{t.pale} <span>{t.average}</span></p>
+  {:else}
+    <p>{t.notYet}</p>
+    <p><a class="primary" href="#mixed">{t.mixed}</a></p>
+  {/if}
+  <dl class="areas">
+    {#each areas as area (area)}
+      {const { boxes, word } = $derived(bars[area])}
+      {const note = $derived(word ?? notes[area])}
+      <div class={[area, word, { compared: overall.count > 0 && !notes[area] }]}>
+        <dt>{t[area]}</dt>
+        <dd class="bar">
+          <div class="boxes" role="img" aria-label={boxes > 0 ? `${boxes} ${t.of} 5` : t.empty}>
+            {#each { length: 5 }, i}<span class={{ filled: i < boxes }}></span>{/each}
+          </div>
+        </dd>
+        {#if note}<dd class="note">{t[note]}</dd>{/if}
+      </div>
+    {/each}
+  </dl>
+{/await}
+
+<style>
+  [role='alert'] {
+    margin: 0;
+    color: var(--wrong);
+  }
+
+  dl,
+  dd {
+    margin: 0;
+  }
+
+  .overall {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0.25rem 0;
+  }
+
+  .overall dt {
+    color: var(--quiet);
+  }
+
+  .overall dd {
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .primary {
+    display: inline-block;
+  }
+
+  .legend,
+  .areas > div {
+    display: grid;
+    grid-template-columns: 1fr 7.25rem;
+    align-items: center;
+  }
+
+  .legend {
+    margin: 0.75rem 0 0;
+    font-size: 0.875rem;
+    color: var(--quiet);
+  }
+
+  /* Over the third box */
+  .legend span {
+    text-align: center;
+  }
+
+  .areas > div {
+    align-content: center;
+    min-height: 2.625rem;
+    /* What is said about an area belongs to its name, not to the next one. */
+    line-height: 1.2;
+  }
+
+  .bar {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  .boxes {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, 1.25rem);
+    gap: 0.25rem;
+  }
+
+  .boxes span {
+    aspect-ratio: 1;
+    background: var(--press);
+  }
+
+  .boxes .filled {
+    background: color-mix(in srgb, var(--ink) var(--sure, 45%), transparent);
+  }
+
+  .probablyWeaker,
+  .probablyStronger {
+    --sure: 70%;
+  }
+
+  .weakness,
+  .strength {
+    --sure: 100%;
+  }
+
+  /* The average runs through the third box of the areas that are compared, from row to row. */
+  .compared .boxes::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: calc(50% - 0.5px);
+    height: 1.375rem;
+    border-left: 1px solid var(--quiet);
+  }
+
+  .compared:first-child .boxes::before {
+    height: 0.5625rem;
+  }
+
+  .note {
+    font-size: 0.875rem;
+    color: var(--quiet);
+  }
+
+  .weakness .note,
+  .strength .note {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .strategy {
+    margin-top: 1rem;
+  }
+</style>

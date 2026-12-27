@@ -3,6 +3,7 @@
   import PuzzlePage from './exercise/PuzzlePage.svelte';
   import Home from './home/Home.svelte';
   import { language, languages } from './i18n/language.svelte';
+  import ProfilePage from './profile/ProfilePage.svelte';
   import ProgressPage from './progress/ProgressPage.svelte';
   import MixedPage from './session/MixedPage.svelte';
   import RoundCounter from './session/RoundCounter.svelte';
@@ -12,6 +13,7 @@
   const pages: Record<string, Component> = {
     '#mixed': MixedPage,
     '#puzzle': PuzzlePage,
+    '#profile': ProfilePage,
     '#progress': ProgressPage,
     '#sources': Sources,
   };

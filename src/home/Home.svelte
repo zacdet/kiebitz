@@ -12,6 +12,7 @@
 <nav>
   <a class="primary" href="#mixed">{t.mixed}</a>
   <a class="quiet" href="#puzzle">{t.solve}</a>
+  <a class="quiet" href="#profile">{t.profile}</a>
   <a class="quiet" href="#progress"><Solved /></a>
   <a class="quiet" href="#sources">{t.sources}</a>
 </nav>

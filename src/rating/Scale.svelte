@@ -1,3 +1,8 @@
+<script module lang="ts">
+  /** Where a rating is, in percent of the width. Whoever is off the scale stands at its end. */
+  export const at = (rating: number) => Math.max(0, Math.min(100, ((rating - 600) / 1600) * 100));
+</script>
+
 <script lang="ts">
   import Piece from '../board/Piece.svelte';
   import { range, type Estimate } from './rating';
@@ -12,9 +17,6 @@
 
   /** The ratings where the eight squares begin. */
   const squares = [600, 800, 1000, 1200, 1400, 1600, 1800, 2000];
-
-  /** Where a rating is, in percent of the width. Whoever is off the scale stands at its end. */
-  const at = (rating: number) => Math.max(0, Math.min(100, ((rating - 600) / 1600) * 100));
 
   const left = $derived(at(estimate.rating - range(estimate)));
   const right = $derived(at(estimate.rating + range(estimate)));

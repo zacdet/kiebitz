@@ -53,6 +53,7 @@ test('a whole round, and after a restart the rating is still the same', async ({
     'Strategy (its own scale)': '1382 ± 451',
   };
   await shows(page, outcome);
+  await expect(page.getByText(meaning)).toBeVisible();
   await expect(header).not.toContainText('of 10');
   await page.reload();
   await shows(page, outcome);
@@ -115,6 +116,7 @@ test('shows a change in strategy, even if nothing else was known before', async 
     Endgame: '–',
     'Strategy (its own scale)': '1382 ± 451 +230',
   });
+  await expect(page.getByText(meaning)).toBeHidden();
 });
 
 test('counts what another window has added during the round, as after a restart', async ({
@@ -347,19 +349,36 @@ test('whoever does not wait for the outcome is left alone on the next page', asy
   await expect(header).toContainText('1 of 10');
 });
 
-test('a double click on the button for the outcome marks nothing there', async ({ page }) => {
-  await servePuzzles(page, { measured: 1, strategy: 0 });
-  await page.goto('./#mixed');
-  await answer(page, () => true);
-  await page.getByRole('button', { name: 'Outcome' }).click();
-  const title = page.getByRole('heading', { level: 2 });
-  await expect(title).toHaveText('1 of 1 solved');
-  // The mouse is still where the button was.
-  await page.mouse.down({ clickCount: 2 });
-  await page.mouse.up({ clickCount: 2 });
-  expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
-  await expect(title).toHaveText('1 of 1 solved');
-});
+// Where the button was, there is now a number, or the space next to one.
+for (const { width, height, keeps } of [
+  { width: 1280, height: 500, keeps: true },
+  { width: 1280, height: 500, keeps: false },
+  { width: 360, height: 640, keeps: true },
+  { width: 360, height: 640, keeps: false },
+]) {
+  const screen = `${width} x ${height} pixels${keeps ? '' : ', without a place to keep results'}`;
+  test.describe(`on a screen of ${screen}`, () => {
+    test.use({ viewport: { width, height }, locale: 'de-DE' });
+
+    test('a double click on the button for the outcome does nothing there', async ({ page }) => {
+      if (!keeps) await page.addInitScript(blockStorage);
+      await servePuzzles(page);
+      await page.goto('./#mixed');
+      // Only a whole round is sure to have a puzzle on strategy, and so a number in every row.
+      for (let place = 1; place <= 10; place++) {
+        await answer(page, () => true);
+        await page.getByRole('button', { name: /^(Nächste Aufgabe|Auswertung)$/ }).click();
+      }
+      const title = page.getByRole('heading', { level: 2 });
+      await expect(title).toHaveText('10 von 10 gelöst');
+      // The mouse is still where the button was.
+      await page.mouse.down({ clickCount: 2 });
+      await page.mouse.up({ clickCount: 2 });
+      expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
+      await expect(title).toHaveText('10 von 10 gelöst');
+    });
+  });
+}
 
 test('the outcome starts at its top, however far down the button was', async ({ page }) => {
   // A phone held sideways, where the button is below the edge of the screen
@@ -412,6 +431,9 @@ const earlier = (['tactics', 'calculation'] as const).map((area, i): Result => (
   solved: area === 'tactics',
   duration: 5000,
 }));
+
+/** What is said about the rating, if there is one */
+const meaning = 'Your true strength is very likely somewhere in the green strip.';
 
 /** The outcome of a round after these two, with one puzzle on tactics that was solved. */
 const oneMore = {

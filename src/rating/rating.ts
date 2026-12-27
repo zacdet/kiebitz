@@ -80,6 +80,10 @@ export function estimate(results: readonly NewResult[], start: Known = nothingKn
 /** How far the range reaches on either side of the rating. It holds in 19 of 20 cases. */
 export const range = ({ error }: Estimate) => 1.96 * error;
 
+/** The rating as the player gets to see it: with its range, or a dash if nothing is known. */
+export const textOf = (estimate: Estimate): string =>
+  estimate.count > 0 ? `${Math.round(estimate.rating)} ± ${Math.round(range(estimate))}` : '–';
+
 /** What these results say about the player. They have to be in the order in which they happened. */
 export function assess(results: readonly NewResult[]): Profile {
   const counting = countingOf(results);
