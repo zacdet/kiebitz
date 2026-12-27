@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type BrowserType, type Page } from '@playwright/test';
+import en from '../src/i18n/en/practice';
+import { exercises } from '../src/practice/exercises';
 import { solveOwnPuzzle } from './support/own-puzzles';
 import { packs } from './support/packs';
 import { test, type Website } from './support/website';
@@ -99,6 +101,33 @@ test('once it says so, the app works without the internet', async ({ page, websi
   await expect(solved).toBeVisible();
   await page.reload();
   await expect(solved).toBeVisible();
+});
+
+test('without the internet, every exercise and every other way to get puzzles still works', async ({
+  page,
+  website,
+}) => {
+  // It opens 25 pages, one after the other.
+  test.slow();
+  website.cacheControl = 'no-store';
+  await page.goto('./');
+  await expect(ready(page)).toBeVisible();
+  await website.stop();
+  await page.reload();
+
+  const status = page.getByRole('status');
+  const begun = /^Find the best move for (White|Black)$/;
+  for (const link of ['Mixed round', 'Solve a puzzle']) {
+    await page.getByRole('link', { name: link }).click();
+    await expect(status).toHaveText(begun);
+    await page.getByRole('link', { name: 'Freibauer' }).click();
+  }
+  for (const { area, key } of exercises) {
+    await page.goto(`./#practice/${key}`);
+    // Its name comes with the first puzzle.
+    await expect(page.getByText(`${en[area]}: ${en[key]}`)).toBeVisible();
+    await expect(status).toHaveText(begun);
+  }
 });
 
 test('it says so once every file is here, and not before', async ({ page, website }) => {
