@@ -37,6 +37,8 @@ test('a crash while results are written harms none that was kept', async ({ mac 
   expect(await times(await openProgress(mac))).toEqual(expect.arrayContaining(kept));
 });
 
+// If the file were written anew for every result instead of only growing, nothing else would
+// notice: the crashes above hardly ever meet the short moment in which that does harm.
 test('a result that only partly fits on the disk harms no other', async ({ mac }) => {
   const file = join(mac.dataFolder, 'progress.jsonl');
   const before = await openProgress(mac, 1);

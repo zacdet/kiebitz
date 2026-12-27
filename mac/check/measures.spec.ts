@@ -49,7 +49,7 @@ test('the app needs little and connects to nobody', async ({ mac }) => {
   await app.click('Another round');
   await app.shows('Find the best move for ');
   await wait(3_000);
-  const ids = app.processes().map(({ id }) => id);
+  const ids = idsOf(app);
   const before = processorTime(ids);
   const begin = performance.now();
   await wait(idle * 1000);
@@ -69,13 +69,13 @@ test('the app needs little and connects to nobody', async ({ mac }) => {
 });
 
 /**
- * How many megabytes the app takes together with all that WebKit has started for it, or has taken at
- * most since it was started. The system keeps the highest number of every process. They need not
+ * How many megabytes the app takes together with all that WebKit has started for it, or has taken
+ * at most since it was started. The system keeps the highest number of every process. They need not
  * belong to the same moment, so the app has never taken more than all of them together.
  */
 function memory(app: App, when: 'now' | 'at most'): { total: number; text: string } {
-  const ids = app.processes().map(({ id }) => `${id}`);
-  const report = run('footprint', ['-f', 'bytes', ...ids]);
+  const ids = idsOf(app);
+  const report = run('footprint', ['-f', 'bytes', ...ids.map(String)]);
   const kind = when === 'now' ? 'phys_footprint' : 'phys_footprint_peak';
   const processes = new RegExp(
     `^(?:com\\.apple\\.WebKit\\.)?(\\w+) \\[[^]*? ${kind}: (\\d+) B`,
@@ -90,6 +90,14 @@ function memory(app: App, when: 'now' | 'at most'): { total: number; text: strin
   const total = sizes.reduce((sum, { megabytes }) => sum + megabytes, 0);
   const list = sizes.map(({ name, megabytes }) => `${name} ${megabytes.toFixed(0)}`);
   return { total, text: `${total.toFixed(0)} MB (${list.join(', ')})` };
+}
+
+/** The processes to measure. Without a part of WebKit, the app would seem to need less. */
+function idsOf(app: App): number[] {
+  const processes = app.processes();
+  const names = processes.map(({ name }) => name);
+  expect(names).toEqual(expect.arrayContaining(['WebContent', 'GPU', 'Networking']));
+  return processes.map(({ id }) => id);
 }
 
 /** How many seconds processes have kept the processor busy so far. */

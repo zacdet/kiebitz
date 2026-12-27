@@ -42,6 +42,15 @@ test('everything is inside the app, and nothing of the Mac it was built on', () 
     return content.includes(homedir()) || content.includes(process.cwd());
   });
   expect(traces).toEqual([]);
+
+  // What the page wants from outside, the other tests notice. They would hardly notice what the
+  // program around it wants, so it must not use anything that is made for that. `Data(contentsOf:)`
+  // could load from outside as well, but the program needs it for its files.
+  const program = join(shipped, 'Contents/MacOS/Freibauer');
+  const used = execFileSync('nm', ['-u', program], { encoding: 'utf8' }).split('\n');
+  expect(used).toContain('_OBJC_CLASS_$_WKWebView');
+  const network = /URLSession|URLConnection|Network|_nw_|NSStream|socket/i;
+  expect(used.filter((name) => network.test(name))).toEqual([]);
 });
 
 for (const [language, sayings, entries] of [
