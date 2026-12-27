@@ -20,7 +20,7 @@ A chess trainer that finds out where you stand, gives you the one round to do ne
 - **Where you stand:** A test with 20 puzzles finds your rating, and your profile shows what you are better or worse at.
 - **What is next:** The start page names one round and says why.
 - **Practice:** 23 exercises, each with a short example on the board, and about 33,000 puzzles.
-- **Your mistakes:** After a wrong move you see the best reply, what your move costs and what was better. What you have missed in a round comes again three days later.
+- **Your mistakes:** After a wrong move you see the best reply, what your move costs and what was better, and why, if the app is sure of it. What you have missed in a round comes again three days later.
 - **Just for fun:** Single puzzles, from easy to hard, and a board to try things out on.
 - **Yours alone:** No account. Your progress stays on your device, and you can save it as a file.
 

@@ -6,3 +6,4 @@ test-results/
 playwright-report/
 .claude/
 .DS_Store
+why-sample.jsonl

@@ -381,8 +381,9 @@ test.describe('in German', () => {
 
   for (const viewport of [
     { width: 360, height: 640 },
+    // From this height on, the board is so wide that the reason stands next to the arrows.
+    { width: 1280, height: 752 },
     { width: 1280, height: 720 },
-    // Here the board is so narrow that the reason stands above the arrows.
     { width: 1280, height: 680 },
     { width: 1280, height: 600 },
   ]) {

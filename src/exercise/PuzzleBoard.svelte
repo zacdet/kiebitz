@@ -87,8 +87,8 @@
   $effect(() => {
     if (!question) return;
     const nobodyWaits = new AbortController();
-    void askAbout(question, engine, nobodyWaits.signal, (aftermath) => {
-      attempt = attempt.answer(aftermath);
+    void askAbout(question, engine, nobodyWaits.signal, (answer) => {
+      attempt = attempt.answer(answer);
     });
     return () => nobodyWaits.abort();
   });
@@ -230,14 +230,8 @@
 
   .why {
     display: flex;
-    flex: 1 1 16.75rem;
+    flex: 1 1 19.25rem;
     justify-content: space-between;
-  }
-
-  .why > :global(p) {
-    /* With large letters, two lines may not be enough. */
-    height: auto;
-    min-height: 2lh;
   }
 
   .why button {

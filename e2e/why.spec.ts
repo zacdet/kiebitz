@@ -5,7 +5,8 @@ import deWhy from '../src/i18n/de/why';
 import enAftermath from '../src/i18n/en/aftermath';
 import enExercise from '../src/i18n/en/exercise';
 import enWhy from '../src/i18n/en/why';
-import type { Sentence } from '../src/why/motifs';
+import type { Motif } from '../src/why/motifs';
+import type { Reason } from '../src/why/reason';
 import { sentence } from '../src/why/sentence';
 import { replaceEngine } from './support/engine';
 import { afterKnight, openPuzzle } from './support/puzzle';
@@ -19,6 +20,7 @@ test('the solution stops where the board shows why it works', async ({ page }) =
   await board.drag('f4', 'h5');
   await expect(status).toHaveText('Not solved');
   await expect(status).toHaveText('Solution: This wins material');
+  await expect(page.getByText('Reason not certain')).toBeVisible();
   await expect(reason).toBeHidden();
 
   await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPP1/3R1RK1');
@@ -88,10 +90,10 @@ for (const viewport of [
       await says('Nicht gelöst', 'Antwort des Gegners');
       await says('Nur eine Chance verpasst', 'So kann es weitergehen');
       await page.clock.runFor(5000);
-      await says(
-        'Lösung: Das gewinnt Material',
-        'Gabel: Dein Springer greift König und Dame des Gegners an.',
-      );
+      const solution = 'Lösung: Das gewinnt Material';
+      await says(solution, 'Gabel: Dein Springer greift König und Dame an.');
+      await page.clock.runFor(3000);
+      await says(solution, 'Gabel: Dein Springer greift König und Dame des Gegners an.');
     });
   });
 }
@@ -124,7 +126,8 @@ for (const { locale, exercise, aftermath, why } of [
       // The narrower the page, the less room is next to the arrows. Then it stands above them.
       const reason = page.locator('p[aria-live]');
       const reasons = [...allReasons(why), reply, continuation];
-      const room = async () => (await reason.boundingBox())!.width;
+      // It is only as wide as its text, but the place that it is in has a width of its own.
+      const room = async () => (await reason.locator('..').boundingBox())!.width;
       let width = 560;
       let before = Infinity;
       await page.setViewportSize({ width, height: 1000 });
@@ -143,10 +146,11 @@ for (const { locale, exercise, aftermath, why } of [
 function allReasons(t: typeof enWhy): string[] {
   const pieces = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'] as const;
   const texts = Object.entries(t).flatMap(([key, text]) => {
-    if (!text.includes('{')) return `${t.theme}: ${text}`;
-    const says = key as Sentence;
+    // Only the sentences end with a full stop.
+    if (!text.endsWith('.')) return `${t.theme}: ${text}`;
+    const says = key as (Motif | Reason)['says'];
     return pieces.flatMap((a) =>
-      pieces.flatMap((b) => pieces.map((c) => sentence({ says, pieces: [a, b, c] }, t))),
+      pieces.flatMap((b) => pieces.map((c) => sentence({ says, pieces: [a, b, c], moves: 5 }, t))),
     );
   });
   return [...new Set(texts)];

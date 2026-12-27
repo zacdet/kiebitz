@@ -180,7 +180,9 @@ test('the start of the puzzle counts, even if the opponent moves first there', (
   expect(aftermath(wrong, after, found({ cp: -900 }, 'h8g8')).cost).toBe('worse');
 });
 
-test.each(cases as Case[])('$puzzle.id, $wrong: $cost', (one) => {
+const checked = (cases as Case[]).filter(({ cost }) => cost);
+
+test.each(checked)('$puzzle.id, $wrong: $cost', (one) => {
   const { cost } = aftermath(gameUpTo(one), readFinding(one.after), readFinding(one.start));
   expect(cost).toBe(one.cost);
 });

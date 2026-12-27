@@ -1,6 +1,6 @@
 # The engine counts positions, not seconds
 
-What follows a wrong move comes from the small version of Stockfish.js, which has a single thread. Every search looks at one million positions and starts with an empty memory. So the same wrong move gets the same reply and the same cost on every device and as often as you try. With a limit in seconds, a phone would say something else than a computer, and a busy computer something else than an idle one. Nobody could check whether what the app says is right.
+What follows a wrong move comes from the small version of Stockfish.js, which has a single thread. Every search looks at one million positions, or at two million to make sure of a reason, and starts with an empty memory. So the same wrong move gets the same reply and the same cost on every device and as often as you try. With a limit in seconds, a phone would say something else than a computer, and a busy computer something else than an idle one. Nobody could check whether what the app says is right.
 
 ## Considered options
 
@@ -11,6 +11,8 @@ What follows a wrong move comes from the small version of Stockfish.js, which ha
 ## Consequences
 
 The slower the device, the longer it takes: about one or two seconds on a computer. After five seconds the app goes on without the reply. Then it does not wait again until the engine has been in time once more. The first search does not count for that, because the engine has to be loaded for it.
+
+For a reason the board does not wait at all. The reply and the cost come out the same on every device, but whether a reason is certain in time depends on the speed: a slow device says that the reason is not certain where a faster one names it. Only a missed mate needs no search and is always named.
 
 One million positions are enough to say what a wrong move costs, but not how it has to go on. So only the first move is called the reply. Everything after it is shown as one way it can go on. We drew 300 wrong moves by chance, only from puzzles that had no part in making the rules, and looked again at ten times as many positions: mate still followed in 13 of 13 cases, and material was still lost in 78 of 83. `pnpm why:measure` does the same with a new sample.
 

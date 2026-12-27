@@ -19,7 +19,9 @@
 
 <!-- The place is there from the start, so that screen readers notice what comes into it. -->
 <p aria-live="polite">
-  {#if why?.motif}
+  {#if why?.reason}
+    {sentence(why.reason, t)}
+  {:else if why?.motif}
     {sentence(why.motif, t)}
   {:else if why?.theme}
     {t.theme}: {t[why.theme]}
@@ -29,10 +31,11 @@
 </p>
 
 <style>
-  /* Two lines high even while it is empty, so that nothing moves when there is something to say. */
+  /* Two lines high even while it is empty, so that nothing moves when there is something to say. With
+     large letters it may need more. */
   p {
     align-content: center;
-    height: 2lh;
+    min-height: 2lh;
     margin: 0;
     font-size: 0.875rem;
   }

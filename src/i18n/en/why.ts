@@ -1,6 +1,7 @@
 /**
  * In the sentences {1} stands for the name of the first piece, {2} for that of the second. Every
- * sentence says whose piece it is about.
+ * sentence says whose piece it is about, unless it can only be the opponent's, like one that yours
+ * attacks.
  */
 export default {
   theme: 'Theme',
@@ -19,6 +20,20 @@ export default {
   hasNoCover: 'Hanging piece: The enemy {1} has no cover.',
   isWorthMore: 'Hanging piece: The enemy {1} is worth more than your {2}.',
   hasTooLittleCover: 'Hanging piece: The enemy {1} has too little cover.',
+
+  unsure: 'Reason not certain',
+  opponentMates: 'After your move, the opponent gives mate.',
+  mateAtOnce: 'You could have given mate at once.',
+  mateIn: 'You had mate in {moves} moves.',
+  notTakenBack: 'You did not take back.',
+  wasUncovered: 'You could have taken the uncovered {1}.',
+  couldTake: 'Your {2} could have taken the {1}.',
+  wasTooWeak: 'The enemy {1} had too little cover.',
+  wouldGetThrough: 'Your pawn would have become a queen.',
+  wouldClearTheWay: 'Discovered attack: Your {1} opens your {2}’s way to the enemy {3}.',
+  wouldHaveToMove: 'Skewer: The {1} has to move, and the {2} behind it falls.',
+  couldNotTakeBack: 'Pin: The enemy {1} was not allowed to take back.',
+  wouldAttackBoth: 'Fork: Your {1} attacks the {2} and the {3}.',
 
   king: 'king',
   queen: 'queen',

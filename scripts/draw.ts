@@ -20,6 +20,9 @@ export interface Draw {
   seed: string;
 }
 
+/** What a pawn may become. */
+const promotions = ['queen', 'rook', 'bishop', 'knight'] as const;
+
 /** Enough to tell a plausible move from a bad one, in no time. */
 const GLANCE = 20_000;
 
@@ -58,6 +61,30 @@ export function draw(
   });
 }
 
+/**
+ * The puzzles that must not be drawn any more, from a list with one in each line. Behind it stands
+ * the seed that has drawn it, if any. For that seed they do not count, so that it always draws the
+ * same.
+ */
+export function usedBefore(list: string, seed: string): Set<string> {
+  const lines = list.split('\n').filter((line) => line && !line.startsWith('#'));
+  const entries = lines.map((line) => line.split(' '));
+  return new Set(entries.filter(([, drawnBy]) => drawnBy !== seed).map(([id]) => id!));
+}
+
+/** The list with what a seed has drawn. */
+export function addDrawn(list: string, seed: string, draws: Draw[]): string {
+  const known = new Set(list.split('\n'));
+  const lines = draws.map(({ puzzle }) => `${puzzle.id} ${seed}`);
+  return (
+    list +
+    lines
+      .filter((line) => !known.has(line))
+      .map((line) => `${line}\n`)
+      .join('')
+  );
+}
+
 /** The game up to the wrong move that somebody plays there. */
 export async function wrongMoveFor(draw: Draw, engine: Engine): Promise<Line> {
   let wrong = wrongMoves(draw);
@@ -81,7 +108,11 @@ function wrongMoves({ puzzle, ply }: Pick<Draw, 'puzzle' | 'ply'>): Line[] {
   const solution = play(puzzle.fen, puzzle.moves.slice(0, ply + 1).join(' '));
   const before = solution.back();
   return choices(before.position)
-    .map(({ from, to, promotion }) => before.play({ from, to, promotion }))
+    .flatMap(({ from, to, promotion }) =>
+      (promotion ? promotions : [undefined]).map((piece) =>
+        before.play({ from, to, promotion: piece }),
+      ),
+    )
     .filter(
       (line) => !moveEquals(line.lastMove!, solution.lastMove!) && !line.position.isCheckmate(),
     );

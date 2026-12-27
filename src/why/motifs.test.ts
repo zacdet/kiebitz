@@ -1,7 +1,7 @@
 import type { Color, SquareName } from 'chessops/types';
 import { makeSquare } from 'chessops/util';
 import { expect, test } from 'vitest';
-import type { Mark } from '../board/marks';
+import { written } from '../board/marks.test-support';
 import { motifs, type Kind } from './motifs';
 import { play } from './play.test-support';
 
@@ -21,11 +21,6 @@ interface Case {
   falls?: SquareName;
 }
 
-const shown = (mark: Mark): string =>
-  mark.kind === 'arrow'
-    ? makeSquare(mark.from) + makeSquare(mark.to)
-    : (makeSquare(mark.square) satisfies SquareName);
-
 /** What a kind of motif shows: when it can be seen and pays off, the marks, and what falls. */
 const found = (kind: Kind, { fen, moves, side }: Pick<Case, 'fen' | 'moves' | 'side'>) =>
   motifs(play(fen, moves).first(), side)
@@ -33,7 +28,7 @@ const found = (kind: Kind, { fen, moves, side }: Pick<Case, 'fen' | 'moves' | 's
     .map(({ ply, paysOff, marks, falls }) => ({
       ply,
       paysOff,
-      shows: marks.map(shown).sort().join(' '),
+      shows: written(marks).join(' '),
       falls: falls === undefined ? undefined : makeSquare(falls),
     }));
 

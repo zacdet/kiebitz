@@ -31,3 +31,24 @@ export async function replaceEngine(page: Page, ...findings: string[]) {
   });
   return () => told.jsonValue();
 }
+
+/** Returns whether the engine still looks for something. Only what it is asked from now on counts. */
+export async function watchEngine(page: Page): Promise<() => Promise<boolean>> {
+  const searches = await page.evaluateHandle(() => {
+    const searches = { running: 0 };
+    const { postMessage } = Worker.prototype;
+    Worker.prototype.postMessage = function (this: Worker, command: string) {
+      postMessage.call(this, command);
+      if (!command.startsWith('go')) return;
+      searches.running++;
+      const hear = ({ data }: MessageEvent<string>) => {
+        if (!data.startsWith('bestmove')) return;
+        searches.running--;
+        this.removeEventListener('message', hear);
+      };
+      this.addEventListener('message', hear);
+    };
+    return searches;
+  });
+  return () => searches.evaluate(({ running }) => running > 0);
+}

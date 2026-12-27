@@ -196,9 +196,9 @@ The reply comes from [Stockfish](https://stockfishchess.org), in the small versi
 
 ### Why a move was wrong
 
-After the reply the board goes back to the position before the wrong move and shows the better one. There the app says in one sentence what you have missed, and marks it on the board: a mate, taking back, or a piece or a new queen that you could have won. `src/why/reason.ts` holds the rules. They look at the solution first, and then at what the engine finds after the wrong move. It looks there twice, the second time at twice as many positions, and the sentence has to stand both times. Otherwise the app says that the reason is not certain, also if the engine takes too long. Only a mate needs no engine, because the solution itself proves it.
+After the reply the board goes back to the position before the wrong move and shows the better one. There the app says in one sentence what you have missed, and marks it on the board: a mate, taking back, or a piece or a new queen that you could have won. `src/why/reason.ts` holds the rules. They look at the solution first, and then at what the engine finds after the wrong move. Whoever attacks the same pieces with the wrong move, or wins about as much, has missed nothing, so there the sentence does not stand. The engine looks twice, the second time at twice as many positions, and the sentence has to stand both times. Otherwise the app says that the reason is not certain, also if the engine takes too long. Only a mate needs no engine, because the solution itself proves it. All in all, that gives a reason for about 40 % of wrong moves, and [for fewer on a slow device](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
 
-What the wrong move loses is not among the reasons. The board shows that with the reply, and the app says what it costs.
+What the wrong move loses is not among the reasons. The board shows that with the reply, and the app says what it costs. Only a mate is worth saying twice: if the opponent gives mate after the wrong move and no reason is certain, the app says that instead.
 
 Then the solution goes on, and the app says [why it works](#why-a-solution-works). A motif that was already there before the better move does not come up again, because it belongs to the reason. If that was not certain, the theme stands there instead.
 
