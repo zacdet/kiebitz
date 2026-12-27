@@ -24,6 +24,8 @@ export class Website {
   cacheControl = 'max-age=600';
   /** Files it answers for only when these are over. If one fails, the file is not found. */
   readonly delays = new Map<string, Promise<void>>();
+  /** Files of which the service worker gets the second half only when these are over. */
+  readonly halves = new Map<string, Promise<void>>();
   /** Files it answers for with something else than the build has. */
   readonly contents = new Map<string, string>();
   /** What it has been asked for so far. */
@@ -43,14 +45,23 @@ export class Website {
         if (!file || isHidden(file)) throw new Error('There is nothing here');
         this.asked.add(file);
         await this.delays.get(file);
-        const content = this.contents.get(file) ?? (await readFile(join(this.folder, file)));
+        const content = Buffer.from(
+          this.contents.get(file) ?? (await readFile(join(this.folder, file))),
+        );
         response.writeHead(200, {
           'content-type': types[extname(file)] ?? 'application/octet-stream',
           'cache-control': this.cacheControl,
           // It must not keep browsers from finding a file they have saved.
           vary: 'Accept-Encoding',
         });
-        response.end(content);
+        const half = this.halves.get(file);
+        if (half && request.headers.referer?.endsWith('/sw.js')) {
+          response.write(content.subarray(0, content.length / 2));
+          await half;
+          response.end(content.subarray(content.length / 2));
+        } else {
+          response.end(content);
+        }
       } catch {
         response.writeHead(404, { 'content-type': 'text/html' }).end('<h1>404</h1>');
       }

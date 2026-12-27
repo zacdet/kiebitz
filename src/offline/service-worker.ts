@@ -30,10 +30,16 @@ const CACHE = OURS + COMMIT;
 const HERE = new URL('./', self.location.href);
 
 /**
- * How long a file may take. While WebKit waits for one, it does not turn to any newer version.
- * Chromium stops everything after five minutes, and this has to clear up before that.
+ * How long it may take to get the files. While WebKit waits for one, it does not turn to any newer
+ * version. Chromium stops everything after five minutes, and this has to clear up before that.
  */
 const PATIENCE = 4 * 60 * 1000;
+
+/**
+ * How many files it gets at the same time. Whoever starts at once on the first visit needs some of
+ * them for the page, and on a slow line that page should not have to wait for all the others.
+ */
+const AT_ONCE = 4;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(install());
@@ -97,17 +103,25 @@ async function welcome(page: Client, commit: string): Promise<boolean> {
 /** Saves every file that is not here yet. Fails if one of them is not here in the end. */
 async function saveAll(): Promise<void> {
   const cache = await caches.open(CACHE);
-  await Promise.allSettled(
-    (await missing()).map(async (path) => {
-      const key = keyOf(path);
-      // An older version may have had the very same file.
-      const file = (await find(key)) ?? (await download(path));
-      // WebKit may have lost a file but not its name, as in private windows once it has stopped this
-      // script. It then drops the new one without saying so, unless the name goes first.
-      await cache.delete(key);
-      await cache.put(key, file);
-    }),
-  );
+  const signal = AbortSignal.timeout(PATIENCE);
+  const waiting = (await missing()).values();
+  const saveOneAfterTheOther = async () => {
+    for (const path of waiting) {
+      try {
+        const key = keyOf(path);
+        // An older version may have had the very same file.
+        const file = (await find(key)) ?? (await download(path, signal));
+        // WebKit may have lost a file but not its name, as in private windows once it has stopped
+        // this script. It then drops the new one without saying so, unless the name goes first.
+        await cache.delete(key);
+        await cache.put(key, file);
+      } catch {
+        // Then it is among those that are missing in the end.
+      }
+    }
+  };
+  // They all take from the same list, so each file is saved once.
+  await Promise.all(Array.from({ length: AT_ONCE }, saveOneAfterTheOther));
   // Browsers may say that they have saved something when they have not. So this looks again.
   const failed = await missing();
   if (failed.length > 0) throw new Error(`Could not save ${failed.join(', ')}`);
@@ -120,15 +134,19 @@ async function missing(): Promise<string[]> {
   return Object.keys(files).filter((path) => !saved.has(keyOf(path)));
 }
 
-function download(path: string): Promise<Response> {
+function download(path: string, signal: AbortSignal): Promise<Response> {
   return fetch(new URL(path, HERE), {
     // For some minutes, browsers go on using the file they have got from the last version.
     cache: 'no-cache',
     // Nothing else gets in, be it from another version or a page that says "not found".
     integrity: files[path]!,
+    // On the first visit, a page may ask for the same file in the meantime. Because of the checksum,
+    // newer versions of WebKit then give it what has arrived so far, and nothing of the rest. They
+    // only do that if both requests have the same headers.
+    headers: { 'X-Requested-With': 'service worker' },
     // Browsers refuse to open a page if its answer came from another address than they asked for.
     redirect: 'error',
-    signal: AbortSignal.timeout(PATIENCE),
+    signal,
   });
 }
 

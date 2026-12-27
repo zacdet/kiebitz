@@ -130,6 +130,32 @@ test('without the internet, every exercise and every other way to get puzzles st
   }
 });
 
+test('whoever starts at once gets a puzzle, however long it takes to save the app', async ({
+  page,
+  website,
+}) => {
+  const never = new Promise<void>(() => {});
+  website.files.filter(isPuzzles).forEach((file) => website.halves.set(file, never));
+  // Otherwise, Chromium would use the first download of a file for the page as well.
+  website.cacheControl = 'no-store';
+  await page.goto('./');
+  await expect.poll(() => [...website.asked].some(isPuzzles)).toBe(true);
+  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await solveOwnPuzzle(page);
+});
+
+test('a page gets the whole of a file that is just being saved', async ({ page, website }) => {
+  const file = website.files.find(isPuzzles)!;
+  const rest = Promise.withResolvers<void>();
+  website.halves.set(file, rest.promise);
+  await page.goto('./');
+  await expect.poll(() => website.asked.has(file)).toBe(true);
+  const answer = page.evaluate(async (file) => (await fetch(file)).text(), file);
+  await page.waitForTimeout(500);
+  rest.resolve();
+  expect(await answer).toBe(await (await page.request.get(file)).text());
+});
+
 test('it says so once every file is here, and not before', async ({ page, website }) => {
   const last = website.files.find(isPuzzles)!;
   const arrival = Promise.withResolvers<void>();
