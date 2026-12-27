@@ -6,6 +6,7 @@
   import de from '../i18n/de/practice';
   import en from '../i18n/en/practice';
   import { texts } from '../i18n/language.svelte';
+  import { beginPage } from '../page';
   import { progress } from '../progress';
   import RoundPage from '../session/RoundPage.svelte';
   import type { exercises } from './exercises';
@@ -34,12 +35,17 @@
   async function hasNoResult() {
     return standing(exercise.key, await progress.resultsKeptOrNot()).tried === 0;
   }
+
+  function goOn() {
+    isShown = true;
+    beginPage();
+  }
 </script>
 
 <Loaded load={hasNoResult}>
   {#snippet children(isNew)}
     {#if isNew && !isShown}
-      <DemoBoard {demo} about={name} onover={() => (isShown = true)} />
+      <DemoBoard {demo} about={name} onover={goOn} />
     {:else}
       <RoundPage begin={(id) => exerciseRound(exercise, id)} about={name} {demo}>
         {#snippet children(over)}

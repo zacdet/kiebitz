@@ -7,6 +7,7 @@
   import de from '../i18n/de/exercise';
   import en from '../i18n/en/exercise';
   import { texts } from '../i18n/language.svelte';
+  import { beginPage } from '../page';
   import type { AttemptMade } from '../progress/result';
   import Why from '../why/Why.svelte';
   import { Attempt } from './attempt';
@@ -80,10 +81,16 @@
     if (attempt.phase === 'player') begin ??= performance.now();
   });
 
+  function showDemo() {
+    asked = performance.now();
+    beginPage();
+  }
+
   function goOn() {
     // The time with the demo does not count.
     if (begin !== undefined) begin += performance.now() - asked!;
     asked = undefined;
+    beginPage();
   }
 
   function play(move: NormalMove) {
@@ -142,7 +149,7 @@
     <div class="why">
       <Why why={attempt.why} before={about} />
       {#if demo && attempt.solved === undefined}
-        <button onclick={() => (asked = performance.now())}>{t.demo}</button>
+        <button onclick={showDemo}>{t.demo}</button>
       {/if}
     </div>
     <!-- Behind the demo, it must not get the keys. -->
@@ -164,11 +171,7 @@
     gap: 0.5rem;
     min-height: 3rem;
     margin-top: 0.5rem;
-  }
-
-  /* The second click of a double click would mark a word of the next puzzle. */
-  .message,
-  .bottom {
+    /* The second click of a double click would mark a word of the next puzzle. */
     -webkit-user-select: none;
     user-select: none;
   }

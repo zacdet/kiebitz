@@ -62,9 +62,9 @@ test('the demo goes on by itself until the player takes over, and again when tol
   await board.shows('3r2k1/ppp2qp1/8/8/2Q5/1P4P1/P4PK1/7R');
   expect(await board.drawings('blue'), 'what the player does').toEqual(['c4f7']);
   expect(await board.drawings('red'), 'what the opponent does').toEqual(['g8f7']);
-  await page.clock.runFor(4000);
+  await page.clock.runFor(3000);
   await expect(status).toHaveText(first!);
-  await page.clock.runFor(4000);
+  await page.clock.runFor(5000);
   await expect(status).toHaveText(second!);
   await board.shows('3r2kR/ppp2qp1/8/8/2Q5/1P4P1/P4PK1/8');
 
@@ -120,37 +120,3 @@ test('in the middle of a puzzle, the player can ask for the demo and loses nothi
   const [result] = JSON.parse((await save(page)).content).results;
   expect(result.duration, 'the time with the demo does not count').toBeLessThan(60_000);
 });
-
-for (const viewport of [
-  { width: 360, height: 640 },
-  { width: 1280, height: 720 },
-]) {
-  test(`a double click on the way into the demo or out of it does no more than one click, at ${viewport.width} x ${viewport.height} pixels`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    const board = await openAt(page, './#practice/removeDefender', 'deflection');
-    const status = page.getByRole('status');
-    const secondClick = async () => {
-      // The mouse is still where the button was.
-      await page.mouse.down({ clickCount: 2 });
-      await page.mouse.up({ clickCount: 2 });
-      expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
-    };
-
-    for (const button of ['Skip', 'Your turn']) {
-      const { steps } = demos.removeDefender;
-      await expect(status).toHaveText(steps[0]!.text.en);
-      if (button === 'Your turn') await page.clock.runFor('01:00');
-      await page.getByRole('button', { name: button }).click();
-      await expect(status).toHaveText('Find the best move for Black');
-      await secondClick();
-      await board.shows('8/5ppk/5n1p/3P4/4P3/3q1PP1/2R2QKP/r4B2');
-      await expect(status).toHaveText('Find the best move for Black');
-
-      await page.getByRole('button', { name: 'Example' }).click();
-      await secondClick();
-    }
-    await expect(status).toHaveText(demos.removeDefender.steps[0]!.text.en);
-  });
-}

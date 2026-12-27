@@ -111,9 +111,6 @@
   .below {
     container-type: inline-size;
     margin-top: 0.5rem;
-    /* The second click of a double click on the way here would mark a word. */
-    -webkit-user-select: none;
-    user-select: none;
   }
 
   /* The same rows as below a puzzle, and as high. So nothing moves, whatever a step has to say. */
@@ -168,8 +165,7 @@
     stroke-linejoin: round;
   }
 
-  /* On a narrow page, the text needs all of the first row. The button is on the left, because the
-     puzzle has something to click on the right, and the second click of a double click hits it. */
+  /* On a narrow page, the text needs all of the first row. The button goes next to the arrows. */
   @container (width < 30rem) {
     .rows {
       grid-template:
