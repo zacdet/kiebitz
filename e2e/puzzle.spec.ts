@@ -9,7 +9,7 @@ import { contrast } from './support/colours';
 import { packs } from './support/packs';
 import { blockStorage } from './support/progress';
 import { openPuzzle } from './support/puzzle';
-import { nothingOutside } from './support/window';
+import { nothingOutside, wideLetters } from './support/window';
 
 /** The fork, move by move. The opponent has already made the first move. */
 const fork = [
@@ -226,6 +226,9 @@ for (const viewport of [
     test('everything fits, and nothing moves when the puzzle is over', async ({ page }) => {
       await page.goto('./');
       const links = ['Gemischte Runde', 'Üben', 'Aufgabe lösen', 'Heute gelöst', 'Quellen'];
+      await fits(page, [...links, 'Brett drehen']);
+      // Then the links need more rows.
+      await page.addStyleTag({ content: wideLetters });
       await fits(page, [...links, 'Brett drehen']);
 
       const board = await openPuzzle(page, 'fork');

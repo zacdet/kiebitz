@@ -18,7 +18,7 @@
 </nav>
 
 <style>
-  /* One row, or two on a narrow screen */
+  /* One row, or two if the letters need more room */
   nav {
     display: flex;
     flex-wrap: wrap;
