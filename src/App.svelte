@@ -6,7 +6,9 @@
   import en from './i18n/en/practice';
   import { language, languages, texts } from './i18n/language.svelte';
   import OfflineReady from './offline/OfflineReady.svelte';
+  import { beginPage, ignoreRest } from './page';
   import PracticePage from './practice/PracticePage.svelte';
+  import ProfilePage from './profile/ProfilePage.svelte';
   import ProgressPage from './progress/ProgressPage.svelte';
   import MixedPage from './session/MixedPage.svelte';
   import RoundCounter from './session/RoundCounter.svelte';
@@ -17,6 +19,7 @@
     '#mixed': MixedPage,
     '#practice': PracticePage,
     '#puzzle': PuzzlePage,
+    '#profile': ProfilePage,
     '#progress': ProgressPage,
     '#sources': Sources,
   };
@@ -74,12 +77,15 @@
 
   function changePage() {
     address = location.hash;
-    // Every page starts at its top, wherever the last one was.
-    scrollTo(0, 0);
+    beginPage();
   }
 </script>
 
-<svelte:window onhashchange={changePage} />
+<svelte:window
+  onhashchange={changePage}
+  onmousedowncapture={ignoreRest}
+  onclickcapture={ignoreRest}
+/>
 
 <div class="page" {@attach Page === Home && fit}>
   <header>

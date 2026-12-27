@@ -1,0 +1,236 @@
+<script lang="ts">
+  import { measuredAreas } from '../exercise/puzzle';
+  import de from '../i18n/de/profile';
+  import en from '../i18n/en/profile';
+  import { texts } from '../i18n/language.svelte';
+  import { progress } from '../progress';
+  import type { Area, NewResult } from '../progress/result';
+  import Meaning from '../rating/Meaning.svelte';
+  import { assess, textOf, trailOf } from '../rating/rating';
+  import { scaleFor } from '../rating/scale';
+  import Scale from '../rating/Scale.svelte';
+  import { strategyMisfit, strategyRatings } from '../session/round';
+  import { barsOf, type Bar } from './bars';
+  import Trail from './Trail.svelte';
+
+  const t = $derived(texts({ de, en }));
+
+  const areas = [...measuredAreas, 'strategy', 'opening'] as const;
+
+  const isCompared = (area: Area) => (measuredAreas as readonly Area[]).includes(area);
+
+  function lookAt(results: NewResult[]) {
+    const profile = assess(results);
+    return { overall: profile.overall, trail: trailOf(results), bars: barsOf(profile) };
+  }
+
+  let player = $state.raw<ReturnType<typeof lookAt>>();
+  let notKept = $state(false);
+
+  /** Has a new look at the results. Meanwhile, more may have come from another window. */
+  async function refresh() {
+    player = lookAt(await progress.resultsKeptOrNot());
+    notKept = progress.notKept;
+  }
+
+  void refresh();
+
+  /** What there is to say about an area of a player with this rating, if anything. */
+  function noteOn(area: Area, { boxes, word }: Bar, rating: number): string | undefined {
+    if (area === 'opening') return t.fromGames;
+    if (area !== 'strategy') return word && t[word];
+    // It stays empty for a player whom its puzzles do not suit, and nobody could guess that.
+    const misfit = boxes === 0 ? strategyMisfit(rating) : undefined;
+    if (misfit === 'hard') return `${t.fromRating} ${strategyRatings.from}`;
+    if (misfit === 'easy') return `${t.upToRating} ${strategyRatings.to}`;
+    return t.ownScale;
+  }
+</script>
+
+<svelte:window onfocus={refresh} />
+
+<h2>{t.profile}</h2>
+{#if player}
+  {const { overall, trail, bars } = $derived(player)}
+  {const { start, fits } = $derived(scaleFor(overall))}
+  {#if notKept}<p role="alert">{t.notKept}</p>{/if}
+  <dl class="overall">
+    <dt>{t.rating}</dt>
+    <dd>{textOf(overall)}</dd>
+  </dl>
+  <div aria-hidden="true"><Scale estimate={overall} {start} board /></div>
+  {#if trail.length > 1}<Trail {trail} scaleStart={start} />{/if}
+  {#if fits}<Meaning />{/if}
+  {#if overall.count > 0}
+    <p class="legend">
+      <span class="pale">{t.pale}</span>
+      <span class="average">{t.average}</span>
+    </p>
+  {:else}
+    <p>{t.notYet}</p>
+    <p><a class="primary" href="#start">{t.toStart}</a></p>
+  {/if}
+  <dl class="areas">
+    {#each areas as area (area)}
+      {const { boxes, word } = $derived(bars[area])}
+      {const note = $derived(noteOn(area, bars[area], overall.rating))}
+      <div class={[area, word, { compared: overall.count > 0 && isCompared(area) }]}>
+        <dt>{t[area]}</dt>
+        <dd class="bar">
+          <div class="boxes" role="img" aria-label={boxes > 0 ? `${boxes} ${t.of} 5` : t.empty}>
+            {#each { length: 5 }, i}<span class={{ filled: i < boxes }}></span>{/each}
+          </div>
+        </dd>
+        {#if note}<dd class="note">{note}</dd>{/if}
+      </div>
+    {/each}
+  </dl>
+{/if}
+
+<style>
+  [role='alert'] {
+    margin: 0;
+    color: var(--wrong);
+  }
+
+  dl,
+  dd {
+    margin: 0;
+  }
+
+  .overall {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0.25rem 0;
+  }
+
+  .overall dt {
+    color: var(--quiet);
+  }
+
+  .overall dd {
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .primary {
+    display: inline-block;
+  }
+
+  .legend,
+  .areas > div {
+    display: grid;
+    /* With a large font, half of the width has to do for the boxes. */
+    grid-template-columns: minmax(0, 1fr) min(7.25rem, 50%);
+    align-items: center;
+  }
+
+  .legend {
+    margin: 0.75rem 0 0;
+    font-size: 0.875rem;
+    color: var(--quiet);
+  }
+
+  /* In the dark, it is the darker boxes that are pale. So there is one to compare with. */
+  .pale::before {
+    content: '';
+    display: inline-block;
+    width: 0.75em;
+    aspect-ratio: 1;
+    margin-right: 0.375em;
+    background: var(--pale);
+  }
+
+  /* Over the third box */
+  .average {
+    justify-self: center;
+  }
+
+  .areas > div {
+    align-content: center;
+    min-height: 2.625rem;
+    /* What is said about an area belongs to its name, not to the next one. */
+    line-height: 1.2;
+    hyphens: auto;
+    overflow-wrap: break-word;
+  }
+
+  .bar {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  .boxes {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.25rem;
+  }
+
+  .boxes span {
+    aspect-ratio: 1;
+    border: 1px solid var(--tone, var(--pale));
+  }
+
+  .boxes .filled {
+    background: var(--tone, var(--pale));
+  }
+
+  .probablyWeaker,
+  .probablyStronger {
+    --tone: var(--quiet);
+  }
+
+  .weakness,
+  .strength {
+    --tone: var(--ink);
+  }
+
+  /* The average runs through the third box of the areas that are compared, from row to row. It is
+     long enough for any row, and every row cuts it off at its edge. */
+  .compared {
+    overflow: clip;
+  }
+
+  .compared .boxes::before,
+  .compared .boxes::after {
+    content: '';
+    position: absolute;
+    left: calc(50% - 0.5px);
+    height: 100vh;
+    border-left: 1px solid var(--quiet);
+  }
+
+  .compared .boxes::before {
+    bottom: 100%;
+  }
+
+  .compared .boxes::after {
+    top: 100%;
+  }
+
+  /* It begins below its name and ends in the last box. */
+  .tactics .boxes::before {
+    height: 0.5625rem;
+  }
+
+  .endgame .boxes::after {
+    content: none;
+  }
+
+  .note {
+    font-size: 0.875rem;
+    color: var(--quiet);
+  }
+
+  .weakness .note,
+  .strength .note {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .strategy {
+    margin-top: 1rem;
+  }
+</style>
