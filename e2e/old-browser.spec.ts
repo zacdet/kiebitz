@@ -3,8 +3,8 @@ import { expect, test } from '@playwright/test';
 import { ScriptTarget, transpileModule } from 'typescript';
 
 const [german, english] = [
-  'Freibauer braucht einen neueren Browser: mindestens Safari 17.4, Chrome 117 oder Firefox 119.',
-  'Freibauer needs a newer browser: at least Safari 17.4, Chrome 117 or Firefox 119.',
+  'Freibauer braucht einen neueren Browser: mindestens Safari 17.4, Chrome 117 oder Firefox 121.',
+  'Freibauer needs a newer browser: at least Safari 17.4, Chrome 117 or Firefox 121.',
 ];
 
 for (const [name, understands] of [
@@ -12,7 +12,7 @@ for (const [name, understands] of [
   ['a browser that does not even understand the app', false],
 ] as const) {
   test(`${name} says so instead of staying empty`, async ({ page }) => {
-    // Of all that the app needs, this came to browsers last.
+    // Of all the JavaScript that the app needs, this came to browsers last.
     await page.addInitScript(() => Reflect.deleteProperty(Map, 'groupBy'));
     if (!understands) await page.route('**/assets/*.js', (route) => route.abort());
     const errors: Error[] = [];

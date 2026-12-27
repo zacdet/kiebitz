@@ -20,7 +20,7 @@ Install and start the app as in the [README](README.md#start). `BROWSER=none pnp
 
 A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --project=chromium`. GitHub runs all but the last one for every pull request.
 
-GitHub does without a Mac, so the output of `pnpm mac:check` belongs into every pull request that changes `mac/`, `src/progress/` or the chess engine. It takes about ten minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
+GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pull request that changes `mac/`, `src/progress/` or the chess engine. It takes about ten minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
 
 A new rule needs a check that fails without it. Break the rule once on purpose and see for yourself.
 
@@ -81,7 +81,7 @@ An exercise is a name for one or more themes of the puzzles. “Attack on the qu
    queensideAttack: has(/^queensideAttack$/),
    ```
 
-   Now `pnpm check` passes, but `pnpm test exercises` does not yet: it wants to know that there is one more. At the beginning of the same file stands how many exercises there are in tactics and how many in all, and the README names that number as well.
+   Now `pnpm check` passes, but `pnpm test exercises` does not yet: it wants to know that there is one more. The beginning of the same file says how many exercises there are in tactics and how many in all, and the README names that number as well.
 
 Then `pnpm test exercises` passes, if at least 50 puzzles belong to it. If there are too few, `pnpm puzzles` [chooses more](#puzzles). The rest comes by itself: the list, the rounds, what is next, and that it works without the internet.
 
@@ -248,10 +248,10 @@ If the website is ever to do without `sw.js`, the file still has to stay online 
 
 ### Old browsers
 
-Of all that the app needs, `Map.groupBy` came to browsers last. In a browser without it, `public/old-browser.js` shows a sentence from `index.html` instead of the app. If you use something that is newer still, let that file ask for it, and change the versions in the sentence and in the README. For the Mac app, `mac/build.ts` says which macOS it needs.
+Of all the JavaScript that the app needs, `Map.groupBy` came to browsers last. In a browser without it, `public/old-browser.js` shows a sentence from `index.html` instead of the app. That sentence and the README name the versions in which everything also looks right: `:has()` came to Firefox two versions later. If you use something that is newer still, change the versions in both places, and if the app cannot do without it, let that file ask for it. For the Mac app, `mac/build.ts` says which macOS it needs.
 
 ### Deployment
 
 The workflow `deploy.yml` publishes every merge into `main` on GitHub Pages once all checks have passed. It can also be started by hand. Only its job `deploy` puts anything online, so a green job `build` alone does not mean that the website is up to date. On pull requests, and as long as this repository is private, `deploy` is skipped.
 
-`version.json` on the website names the commit that is online. The app never saves it. After a deployment, browsers may go on showing the last one for up to ten minutes. Which version somebody is using stands at the end of the page of sources.
+`version.json` on the website names the commit that is online. The app never saves it. After a deployment, browsers may go on showing the last one for up to ten minutes. The end of the page of sources says which version somebody is using.

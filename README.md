@@ -43,13 +43,13 @@ The app opens in your browser.
 pnpm mac:install
 ```
 
-This builds the Mac app and puts it into the folder “Applications”. It takes Apple's Command Line Tools (`xcode-select --install`), but not Xcode. For a new version, quit the app and run the command again. Your progress stays.
+This builds the Mac app and puts it into the folder “Applications”. It takes Apple's Command Line Tools (`xcode-select --install`), but not Xcode. For a new version, get the latest code (`git pull`, or download it again), quit the app and run the command again. Your progress stays.
 
 If somebody else gave you the app, macOS blocks it at first: try to open it, then click “Open Anyway” in System Settings → Privacy & Security.
 
 ## What it needs
 
-Safari 17.4, Chrome 117, Firefox 119 or anything newer. The Mac app needs macOS 14.4.
+Safari 17.4, Chrome 117, Firefox 121 or anything newer. The Mac app needs macOS 14.4.
 
 ## Licence and sources
 
