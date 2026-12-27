@@ -4,18 +4,25 @@ import { makeSquare } from 'chessops/util';
 
 /** Something the program shows on the board. */
 export type Mark =
-  | { kind: 'arrow'; from: Square; to: Square }
+  /** What a piece attacks or where it goes. It may be one of the opponent's. */
+  | { kind: 'arrow'; from: Square; to: Square; theirs?: boolean }
   | { kind: 'circle'; square: Square }
   /** ✓ and ✗ */
   | { kind: 'right' | 'wrong'; square: Square };
 
 /** Stands out from the green in which players draw unless they hold down another key. */
 const brush = 'blue';
+/** For what the opponent does */
+const theirBrush = 'red';
 
 export function toShape(mark: Mark): DrawShape {
   switch (mark.kind) {
     case 'arrow':
-      return { orig: makeSquare(mark.from), dest: makeSquare(mark.to), brush };
+      return {
+        orig: makeSquare(mark.from),
+        dest: makeSquare(mark.to),
+        brush: mark.theirs ? theirBrush : brush,
+      };
     case 'circle':
       return { orig: makeSquare(mark.square), brush };
     case 'right':

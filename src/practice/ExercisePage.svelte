@@ -1,7 +1,12 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { demos } from '../../content/demos';
+  import DemoBoard from '../exercise/DemoBoard.svelte';
+  import Loaded from '../exercise/Loaded.svelte';
   import de from '../i18n/de/practice';
   import en from '../i18n/en/practice';
   import { texts } from '../i18n/language.svelte';
+  import { progress } from '../progress';
   import RoundPage from '../session/RoundPage.svelte';
   import type { exercises } from './exercises';
   import PracticeOutcome from './PracticeOutcome.svelte';
@@ -19,12 +24,30 @@
   const t = $derived(texts({ de, en }));
 
   const name = $derived(`${t[exercise.area]}: ${t[exercise.key]}`);
+
+  const demo = untrack(() => demos[exercise.key]);
+
+  /** Whether the player has seen the demo, or enough of it. */
+  let isShown = $state(false);
+
+  /** The demo comes by itself until there is a first result. */
+  async function isNew() {
+    return standing(exercise.key, await progress.resultsKeptOrNot()).tried === 0;
+  }
 </script>
 
-<RoundPage begin={(id) => exerciseRound(exercise, id)} about={name}>
-  {#snippet children(over)}
-    <PracticeOutcome {over} more>
-      <Standing {name} standing={standing(exercise.key, over.results)} now={new Date()} />
-    </PracticeOutcome>
+<Loaded load={isNew}>
+  {#snippet children(isNew)}
+    {#if isNew && demo && !isShown}
+      <DemoBoard {demo} about={name} onover={() => (isShown = true)} />
+    {:else}
+      <RoundPage begin={(id) => exerciseRound(exercise, id)} about={name}>
+        {#snippet children(over)}
+          <PracticeOutcome {over} more>
+            <Standing {name} standing={standing(exercise.key, over.results)} now={new Date()} />
+          </PracticeOutcome>
+        {/snippet}
+      </RoundPage>
+    {/if}
   {/snippet}
-</RoundPage>
+</Loaded>
