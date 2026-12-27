@@ -80,6 +80,7 @@ test.each<[string, boolean, NewResult[]]>([
   ['the test was interrupted', true, some(19, theTest)],
   ['puzzles were solved freely since', true, [...some(5, theTest), ...some(3, free)]],
   ['the test is over', false, some(20, theTest)],
+  ['two devices went on with it, which makes 25 puzzles', false, some(25, theTest)],
   ['a mixed round came instead', false, some(1, mixed)],
   ['a mixed round came instead of the rest', false, [...some(5, theTest), ...some(1, mixed)]],
   ['an exercise came instead of the rest', false, [...some(5, theTest), ...some(1, exercise)]],
@@ -123,7 +124,13 @@ test.each<[string, string, number, NewResult[]]>([
     20,
     [...some(5, other), ...some(20, theTest)],
   ],
+  [
+    'the one that is over, with 25 puzzles from two devices,',
+    'a',
+    25,
+    [...some(25, theTest), ...some(5, other)],
+  ],
 ])('of several tests, %s counts: %s', (_, id, done, results) => {
-  expect(testSoFar(results)).toMatchObject({ done, isOver: done === 20 });
+  expect(testSoFar(results)).toMatchObject({ done, isOver: done >= 20 });
   expect(testSoFar(results)!.round.occasion.round).toBe(id);
 });
