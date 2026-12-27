@@ -22,7 +22,7 @@ const works = [
   { name: '@badrap/result', by: 'Badrap, MIT', text: ['Copyright (c) 2018 Badrap Oy', ...mit] },
   {
     name: 'stockfish',
-    by: 'Nathan Rugg, Chess.com, T. Romstad, M. Costalba, J. Kiiski, G. Linscott, GPL-3.0',
+    by: 'Nathan Rugg, Chess.com, T. Romstad, M. Costalba, J. Kiiski, G. Linscott and other contributors, GPL-3.0',
     text: gpl3,
   },
   {
