@@ -30,7 +30,7 @@
   };
 
   let address = $state(location.hash);
-  /** What comes after a slash is up to the page, like the exercise in "#practice/zugzwang". */
+  /** After a slash, there may be an exercise as in "#practice/zugzwang", or an area. */
   const [name = '', part] = $derived(address.split('/'));
   /** What there is to see without any address, as soon as that is clear. */
   let first = $state.raw<Component>();

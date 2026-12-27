@@ -12,14 +12,12 @@
   import Scale from '../rating/Scale.svelte';
   import { textOf } from '../rating/text';
   import { strategyMisfit, strategyRatings } from '../session/round';
-  import { barsOf, isWeaker, type Bar } from './bars';
+  import { barsOf, isCompared, isWeaker, type Bar } from './bars';
   import Trail from './Trail.svelte';
 
   const t = $derived(texts({ de, en }));
 
   const areas = [...measuredAreas, 'strategy', 'opening'] as const;
-
-  const isCompared = (area: Area) => (measuredAreas as readonly Area[]).includes(area);
 
   function lookAt(results: NewResult[]) {
     const profile = assess(results);
@@ -106,13 +104,16 @@
     margin: 0;
   }
 
+  /* With large letters, the numbers have a line of their own. */
   .top {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    column-gap: 1rem;
   }
 
   .top a {
+    margin-left: auto;
     text-align: right;
     color: var(--quiet);
   }

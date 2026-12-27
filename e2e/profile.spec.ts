@@ -5,7 +5,7 @@ import { brightness, contrast, contrastBetween } from './support/colours';
 import { pointsOf, progressAfter } from './support/profile';
 import { blockStorage, keepStorageBusy, readIn } from './support/progress';
 import { answer, servePuzzles } from './support/round';
-import { largeLettersFit, nothingOutside } from './support/window';
+import { largeLettersFit, nothingOutside, wideLetters } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -266,6 +266,8 @@ for (const viewport of [
       await page.getByRole('button', { name: 'Deutsch' }).click();
       await expect(page.getByText('wahrscheinlich schwächer')).toBeVisible();
       await nothingOutside(page);
+      await largeLettersFit(page);
+      await page.addStyleTag({ content: wideLetters });
       await largeLettersFit(page);
     });
   });
