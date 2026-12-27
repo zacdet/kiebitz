@@ -6,65 +6,14 @@ import { supplyOf } from '../exercise/supply.test-support';
 import type { Area, NewResult } from '../progress/result';
 import { assess } from '../rating/rating';
 import { randomNumbers, solves } from '../rating/simulated-player';
-import { following, mixedRound, suitable, untried, type Round, type Step } from './round';
+import { ids, play, resultOf, share, stock, strength, upTo } from './play.test-support';
+import { following, mixedRound, suitable, untried } from './round';
 
-/** The puzzles that come with the app. */
-const stock = supplyOf(puzzles);
-/** Those of them that measure. */
+/** Those of the puzzles that measure. */
 const measuring = supplyOf(puzzles.filter(({ area }) => area !== 'strategy'));
-
-/** A player who solves every puzzle up to this rating, and none above. */
-const upTo =
-  (rating: number) =>
-  (puzzle: Puzzle): boolean =>
-    puzzle.rating <= rating;
-
-const resultOf = (round: Round, puzzle: Puzzle, solved: boolean): NewResult => ({
-  ...round.occasion,
-  puzzle: {
-    id: puzzle.id,
-    rating: puzzle.rating,
-    deviation: puzzle.deviation,
-    area: puzzle.area,
-  },
-  solved,
-  duration: 5000,
-});
-
-/** Plays a round to its end. The results come after those that are there already. */
-async function play(
-  round: Round,
-  solved: (puzzle: Puzzle) => boolean,
-  results: NewResult[] = [],
-  supply = stock,
-): Promise<NewResult[]> {
-  const all = [...results];
-  let step: Step | undefined;
-  while ((step = await following(round, all, supply))) {
-    all.push(resultOf(round, step.puzzle, solved(step.puzzle)));
-  }
-  return all.slice(results.length);
-}
-
-/** Results that lead to about this rating: one half of puzzles that are this hard was solved. */
-const strength = (rating: number): NewResult[] =>
-  Array.from({ length: 60 }, (_, i) => ({
-    kind: 'test',
-    round: 'the test',
-    puzzle: {
-      id: `test ${i}`,
-      rating,
-      deviation: 80,
-      area: (['tactics', 'calculation', 'endgame'] as const)[i % 3]!,
-    },
-    solved: i % 2 === 0,
-    duration: 5000,
-  }));
 
 const count = (results: NewResult[], ...areas: Area[]) =>
   results.filter(({ puzzle }) => areas.includes(puzzle.area)).length;
-
-const ids = (results: NewResult[]) => results.map(({ puzzle }) => puzzle.id);
 
 test.each([
   ['below 1200', 1150, 0],
@@ -187,9 +136,6 @@ const players = (count: number, ...[strengths, rounds, supply]: SamePlayers) =>
     Array.from({ length: count }, (_, seed) => playAsPlayer(strengths, rounds, seed, supply)),
   );
 type SamePlayers = [strengths: Record<string, number>, rounds: number, supply?: Supply];
-
-const share = (results: NewResult[]) =>
-  results.filter(({ solved }) => solved).length / results.length;
 
 test.each([1000, 1500, 2000])('a player of %i solves about 6 out of 10', async (all) => {
   // Not those of the first two rounds, which have to find out how strong the player is.

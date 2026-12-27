@@ -1,0 +1,61 @@
+// For tests: players who play whole rounds.
+import { puzzles } from '../../content/packs.test-support';
+import type { Puzzle } from '../exercise/puzzle';
+import { supplyOf } from '../exercise/supply.test-support';
+import type { NewResult } from '../progress/result';
+import { following, type Round, type Step } from './round';
+
+/** The puzzles that come with the app. */
+export const stock = supplyOf(puzzles);
+
+export const resultOf = (
+  round: Round,
+  { id, rating, deviation, area }: Puzzle,
+  solved: boolean,
+): NewResult => ({
+  ...round.occasion,
+  puzzle: { id, rating, deviation, area },
+  solved,
+  duration: 5000,
+});
+
+/** Plays a round to its end. The results come after those that are there already. */
+export async function play(
+  round: Round,
+  solved: (puzzle: Puzzle) => boolean,
+  results: readonly NewResult[] = [],
+  supply = stock,
+): Promise<NewResult[]> {
+  const all = [...results];
+  let step: Step | undefined;
+  while ((step = await following(round, all, supply))) {
+    all.push(resultOf(round, step.puzzle, solved(step.puzzle)));
+  }
+  return all.slice(results.length);
+}
+
+/** A player who solves every puzzle up to this rating, and none above. */
+export const upTo =
+  (rating: number) =>
+  (puzzle: Puzzle): boolean =>
+    puzzle.rating <= rating;
+
+/** Results that lead to about this rating: one half of puzzles that are this hard was solved. */
+export const strength = (rating: number): NewResult[] =>
+  Array.from({ length: 60 }, (_, i) => ({
+    kind: 'test',
+    round: 'the test',
+    puzzle: {
+      id: `test ${i}`,
+      rating,
+      deviation: 80,
+      area: (['tactics', 'calculation', 'endgame'] as const)[i % 3]!,
+    },
+    solved: i % 2 === 0,
+    duration: 5000,
+  }));
+
+export const ids = (results: readonly NewResult[]) => results.map(({ puzzle }) => puzzle.id);
+
+export const share = (results: readonly NewResult[]) =>
+  results.filter(({ solved }) => solved).length / results.length;

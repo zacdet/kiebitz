@@ -89,7 +89,7 @@ export function mixedRound(id: string): Round {
 }
 
 /** Whether a puzzle is not among these results yet, whatever it was given for. */
-export function untried(results: readonly NewResult[]): (puzzle: Puzzle) => boolean {
+export function untried(results: readonly NewResult[]): (puzzle: Pick<Puzzle, 'id'>) => boolean {
   const tried = new Set(results.map(({ puzzle }) => puzzle.id));
   return ({ id }) => !tried.has(id);
 }

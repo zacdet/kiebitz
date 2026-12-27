@@ -68,7 +68,7 @@ const list = [
   { key: 'queenEndgames', area: 'endgame', themes: ['queenEndgame'] },
   { key: 'zugzwang', area: 'endgame', themes: ['zugzwang'] },
 
-  { key: 'opening', area: 'opening', themes: ['openingTags'] },
+  { key: 'openingTactics', area: 'opening', themes: ['openingTags'] },
 ] as const satisfies readonly Exercise[];
 
 export type ExerciseKey = (typeof list)[number]['key'];

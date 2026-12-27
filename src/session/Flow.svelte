@@ -13,6 +13,8 @@
   interface Props {
     /** It never changes: another round needs another flow. If it has results already, it goes on. */
     round: Round;
+    /** What it is about, if the player may know. */
+    about?: string;
     /**
      * The last result is there, and the round has this many. The puzzle stays on the board until the
      * player goes on.
@@ -25,7 +27,7 @@
     onover: (results: Recorded[]) => void;
   }
 
-  let { round, onlast, onover }: Props = $props();
+  let { round, about, onlast, onover }: Props = $props();
 
   const recorder = new Recorder();
   const supply = openSupply();
@@ -108,6 +110,7 @@
     {#if current}
       <PuzzleBoard
         puzzle={current.puzzle}
+        {about}
         notKept={recorder.notKept}
         {last}
         onresult={record}
