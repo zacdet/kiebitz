@@ -49,7 +49,7 @@ test('the page of sources names everyone who made the engine, and leads to its s
     findPackage('stockfish', join(import.meta.dirname, '../package.json')),
   );
   const [header] = readFileSync(engineFile, 'utf8').split('*/') as [string];
-  const [, others] = header.match(/Based on Stockfish \(c\) (.+) and other contributors/)!;
+  const [, others] = header.match(/Based on Stockfish \(c\) (.+)\.\n/)!;
   const makers = [author, ...contributors].map(({ name }) => name);
   const engine = works.find(({ name }) => name === 'stockfish')!;
   expect(engine.by).toBe([...makers, others].join(', '));
@@ -57,9 +57,32 @@ test('the page of sources names everyone who made the engine, and leads to its s
 
   const net = works.find(({ name }) => name.startsWith('nn-'))!;
   const [, maker, address] = header.match(/Nets by (.+)\n \* (.+)/)!;
-  expect(net).toMatchObject({ by: maker, url: address });
+  expect(net).toMatchObject({ by: maker, url: address, license: 'CC0-1.0' });
   const program = readFileSync(engineFile.replace(/js$/, 'wasm'), 'latin1');
   expect(program).toContain(`${net.name}.nnue`);
+});
+
+test('the page of sources names who drew the pieces, with their licence', () => {
+  const components = import.meta.glob<string>('../src/**/*.svelte', {
+    eager: true,
+    query: '?raw',
+    import: 'default',
+  });
+  const styles = Object.values(components)
+    .join()
+    .match(/@lichess-org\/chessground\/.+\.css/g)!;
+  const { resolve } = createRequire(import.meta.url);
+  // The others are about the board.
+  const pieces = styles.filter((name) =>
+    readFileSync(resolve(name), 'utf8').includes('piece.pawn'),
+  );
+  expect(pieces).not.toEqual([]);
+  for (const style of pieces) {
+    const work = works.find(({ name }) => style.endsWith(`.${name.toLowerCase()}.css`));
+    // They come with the board but have a licence of their own, so its text has to be there as well.
+    const described = { by: expect.any(String), license: expect.any(String) };
+    expect(work, style).toMatchObject({ ...described, licenseFile: expect.any(String) });
+  }
 });
 
 /** The package.json of a package, as the file `from` would find it. */

@@ -374,6 +374,21 @@ describe('why the move was wrong', () => {
     expect(steps.map(says)).toEqual([...Array(3).fill('unsure'), ...Array(3).fill('hasToMove')]);
   });
 
+  test('speaks of the mate only where the player could still avoid it', () => {
+    // https://lichess.org/training/Fjwg7: the king steps aside, and only later the bishop pins the queen.
+    const laterPin = {
+      fen: '3r4/p1p2k2/b1p2pRQ/1p6/1P1qN3/5BK1/P1P4P/3r4 b - - 5 30',
+      moves: ['d4g1', 'g3f4', 'g1g6', 'f3h5', 'g6h5', 'h6h5'],
+      area: 'tactics' as const,
+      themes: ['pin'],
+    };
+    const missed = ready(laterPin).play(move('g3h4'));
+    const steps = solution(missed.answer(follows(missed, 'g1h2', 'mate')));
+    const [first, ...later] = steps.map(says);
+    expect(first).toBe('opponentMates');
+    expect(later).toEqual([undefined, undefined, ...Array(3).fill('cannotLeave')]);
+  });
+
   test('is about what comes after it, not about what the player has already found', () => {
     // https://lichess.org/training/RYTcL: the king has taken the queen, now the knight forks.
     const laterFork = {

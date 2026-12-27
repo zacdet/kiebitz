@@ -156,7 +156,8 @@ export class Attempt {
   /**
    * What there is to say about the solution that is on the board: from its start what it brings, but
    * the motif only from where one can see it. After a wrong move, the reason stands from the
-   * position before it on, until the solution has something else to show.
+   * position before it on, until the solution has something else to show. That the opponent gives
+   * mate, it only says at that position.
    */
   get why(): Why | undefined {
     const { why, solution } = this.state;
@@ -168,8 +169,12 @@ export class Attempt {
     // What one can see there already belongs to the reason.
     const later = motif && motif.ply > solution.ply ? motif : undefined;
     if (later && later.ply <= ply) return { gain, motif: later };
-    const isOver = typeof reason === 'string' && ply > solution.ply && !later;
-    return isOver && theme ? { gain, theme } : { gain, reason };
+    if (typeof reason === 'string' && ply > solution.ply) {
+      if (!later && theme) return { gain, theme };
+      // Next to the better move, it would sound as if that one led to the mate.
+      if (reason === 'opponentMates') return { gain };
+    }
+    return { gain, reason };
   }
 
   /** Why the solution works, at the point in it where the board shows that. */

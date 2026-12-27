@@ -3,7 +3,7 @@ import { playedAt } from '../src/home/played.test-support';
 import type { Occasion } from '../src/progress/result';
 import { openHome, suggests, suggestsSomething } from './support/home';
 import { keepStorageBusy, lastingStorage } from './support/progress';
-import { everythingFits, putIntoDock, wideLetters } from './support/window';
+import { everythingFits, largeLettersFit, putIntoDock, wideLetters } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ deviceScaleFactor: 1 });
@@ -47,6 +47,7 @@ async function fits(page: Page): Promise<void> {
   await everythingFits(page);
   await page.addStyleTag({ content: wideLetters });
   await everythingFits(page);
+  await largeLettersFit(page);
 }
 
 for (const reminder of [false, true]) {
@@ -169,5 +170,5 @@ test('a puzzle has the whole window, however much the start page needs', async (
   await expect.poll(width).toBeLessThan(400);
   await links(page).filter({ hasText: 'Solve a puzzle' }).click();
   await expect(page.getByRole('status')).toContainText('Find the best move');
-  expect(await width()).toBe(424);
+  expect(await width()).toBe(400);
 });

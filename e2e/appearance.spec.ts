@@ -86,6 +86,19 @@ for (const [screen, deviceScaleFactor] of [
   });
 }
 
+test('the board also fits in browsers that cannot round lengths', async ({ page }) => {
+  // Chrome has done so since version 125.
+  let rounds = 0;
+  await page.route('**/*.css', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replaceAll('round(', () => (rounds++, 'unknown('));
+    await route.fulfill({ response, body });
+  });
+  await openBoard(page);
+  expect(rounds).toBeGreaterThan(0);
+  await expect(page.locator('cg-board')).toBeInViewport({ ratio: 1 });
+});
+
 test.describe('on a screen 360 pixels wide', () => {
   test.use({ viewport: { width: 360, height: 640 }, hasTouch: true });
 

@@ -103,7 +103,7 @@ export const sources: { title: Text; groups: { topic: Text; works: (Work | Unnam
           {
             name: 'stockfish',
             // The first two as in its package.json, the others as at the beginning of its file
-            by: 'Nathan Rugg, Chess.com, T. Romstad, M. Costalba, J. Kiiski, G. Linscott',
+            by: 'Nathan Rugg, Chess.com, T. Romstad, M. Costalba, J. Kiiski, G. Linscott and other contributors',
             url: 'https://github.com/nmrugg/stockfish.js/tree/v19.0.2',
             license: 'GPL-3.0',
             note: 'changedEngine',

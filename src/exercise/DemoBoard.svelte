@@ -114,7 +114,7 @@
     .rows {
       grid-template:
         'text text' minmax(3rem, auto)
-        'about about' 2.5rem
+        'about about' minmax(2.5rem, auto)
         'leave steps' 2.75rem / 1fr auto;
     }
 
@@ -124,6 +124,17 @@
 
     .leave:not(.primary) {
       margin-left: -0.5rem;
+    }
+  }
+
+  /* On a phone with large letters, not even these two fit side by side. */
+  @container (width < 18rem) {
+    .rows {
+      grid-template:
+        'text' minmax(3rem, auto)
+        'about' minmax(2.5rem, auto)
+        'leave' 2.75rem
+        'steps' 2.75rem / minmax(0, 1fr);
     }
   }
 </style>

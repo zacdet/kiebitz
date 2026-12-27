@@ -19,7 +19,7 @@ A part of the supply that is fetched in one go: puzzles of one area whose rating
 _Avoid_: Bundle, set
 
 **Exercise** (Übung):
-One of the 23 themes a player can practise on purpose. Belongs to exactly one area.
+A theme a player can practise on purpose. Belongs to exactly one area.
 _Avoid_: Lesson, course
 
 **Standing** (Stand):

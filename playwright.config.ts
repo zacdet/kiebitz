@@ -2,8 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'e2e',
-  // Has its own command, `pnpm size`.
-  testIgnore: 'size.spec.ts',
+  // They have their own commands, `pnpm size` and `pnpm images`.
+  testIgnore: ['size.spec.ts', 'images.spec.ts'],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   // Several checkouts may be tested on one machine at the same time, so each run stays small.

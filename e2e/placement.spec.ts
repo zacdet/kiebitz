@@ -18,6 +18,7 @@ import {
   showsOutcome,
 } from './support/round';
 import {
+  enlargeLetters,
   everythingFits,
   largeLettersFit,
   nothingOutside,
@@ -341,6 +342,7 @@ test('with letters twice as large, the board is still no wider than the page', a
   await page.goto('./');
   await expect(question(page)).toBeVisible();
   await largeLettersFit(page);
+  await enlargeLetters(page);
   await page.getByRole('button', { name: 'I don’t know' }).click();
   await currentPuzzle(page);
   const { x, width } = (await page.getByRole('main').boundingBox())!;
@@ -373,6 +375,8 @@ test.describe('in German', () => {
     await answer(page, () => false);
     await expect(page.getByRole('button', { name: 'Nächste Aufgabe' })).toBeVisible();
     await fits();
+    await page.addStyleTag({ content: wideLetters });
+    await largeLettersFit(page);
   });
 
   for (const viewport of [

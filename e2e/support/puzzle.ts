@@ -37,6 +37,14 @@ const known = {
     deviation: 94,
     themes: 'arabianMate endgame mate mateIn1 oneMove',
   },
+  /** White's king steps aside. Only two moves later the bishop pins the queen. */
+  laterPin: {
+    id: 'Fjwg7',
+    fen: '3r4/p1p2k2/b1p2pRQ/1p6/1P1qN3/5BK1/P1P4P/3r4 b - - 5 30',
+    moves: 'd4g1 g3f4 g1g6 f3h5 g6h5 h6h5',
+    deviation: 77,
+    themes: 'advantage defensiveMove fork long middlegame pin sacrifice',
+  },
 };
 
 /**

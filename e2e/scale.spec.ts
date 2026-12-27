@@ -1,9 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { greenPart } from './support/colours';
 import { pointsOf, progressAfter, progressOf } from './support/profile';
-import { readIn } from './support/progress';
+import { keep } from './support/progress';
 import { openOutcome } from './support/round';
 import { nothingOutside } from './support/window';
 
@@ -111,13 +110,6 @@ test('nothing is said about a range that is longer than the scale', async ({ pag
 function after12Rounds(strength: number, seed: number): Result[] {
   const strengths = { tactics: strength, calculation: strength, endgame: strength };
   return progressAfter(12, strengths, seed);
-}
-
-/** Reads a file with these results in. */
-async function keep(page: Page, results: Result[]): Promise<void> {
-  await page.goto('./#progress');
-  await readIn(page, toFile(results));
-  await expect(page.getByRole('status')).toHaveText(`New results: ${results.length}`);
 }
 
 /** The squares of the rank that the pawn stands on. */

@@ -6,6 +6,9 @@
   import LicenseText from './LicenseText.svelte';
   import { sources } from './sources';
 
+  /** Where the code of the app is. */
+  const code = 'https://github.com/zacdet/freibauer';
+
   const t = $derived(texts({ de, en }));
   const day = $derived(new Date(date).toLocaleDateString(language.current, { dateStyle: 'long' }));
 </script>
@@ -35,18 +38,22 @@
     {/each}
   </dl>
 {/each}
-{#if commit}
-  <h3>Freibauer</h3>
-  <dl>
-    <div>
-      <dt>{t.version}</dt>
-      <dd>
-        <a href="https://github.com/zacdet/freibauer/tree/{commit}">{commit.slice(0, 7)}</a>
+<h3>Freibauer</h3>
+<dl>
+  <div>
+    <dt>{commit ? t.version : t.code}</dt>
+    <dd>
+      {#if commit}
+        <a href="{code}/tree/{commit}">{commit.slice(0, 7)}</a>
         <span>{day}, GPL-3.0-or-later</span>
-      </dd>
-    </div>
-  </dl>
-{/if}
+      {:else}
+        <!-- The code came without its history, for example from an archive. -->
+        <a href={code}>zacdet/freibauer</a>
+        <span>GPL-3.0-or-later</span>
+      {/if}
+    </dd>
+  </div>
+</dl>
 
 <style>
   h3 {

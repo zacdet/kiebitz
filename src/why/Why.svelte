@@ -31,10 +31,11 @@
 </p>
 
 <style>
-  /* Two lines high even while it is empty, so that nothing moves when there is something to say. */
+  /* Two lines high even while it is empty, so that nothing moves when there is something to say. With
+     large letters it may need more. */
   p {
     align-content: center;
-    height: 2lh;
+    min-height: 2lh;
     margin: 0;
     font-size: 0.875rem;
   }

@@ -5,6 +5,7 @@ import { parseUci } from 'chessops/util';
 import { areaByThemes } from '../../src/exercise/puzzle';
 import type { Exercise } from '../../src/practice/exercises';
 import { ScreenBoard } from './board';
+import { skipDemo } from './demo';
 import { blockEngine } from './engine';
 import { servePacks, type TestPuzzle } from './packs';
 
@@ -103,6 +104,20 @@ export async function openOutcome(page: Page, over: { round: string; count: numb
   // This is how the page remembers which round is over.
   await page.evaluate((over) => history.replaceState(over, ''), over);
   await page.reload();
+}
+
+/** All kinds of pages with puzzles. */
+export const puzzlePages = ['#mixed', '#practice/noHint', '#puzzle', '#test'] as const;
+
+/** Opens one of them and goes on to the first puzzle. */
+export async function openFirstPuzzle(
+  page: Page,
+  address: (typeof puzzlePages)[number],
+): Promise<void> {
+  await page.goto(`./${address}`);
+  if (address === '#practice/noHint') await skipDemo(page);
+  if (address === '#test') await page.getByRole('button', { name: 'Weiß nicht' }).click();
+  await currentPuzzle(page);
 }
 
 /** Waits until it is the player's turn, and says which puzzle is on the board. */

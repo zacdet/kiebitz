@@ -4,8 +4,8 @@ import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { skipDemo } from './support/demo';
 import { blockStorage, readIn } from './support/progress';
-import { answer, isStrategy, play, servePuzzles } from './support/round';
-import { nothingOutside, wideLetters } from './support/window';
+import { answer, currentPuzzle, isStrategy, play, servePuzzles } from './support/round';
+import { everythingFits, largeLettersFit, nothingOutside, wideLetters } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -248,24 +248,59 @@ for (const viewport of [
   });
 }
 
+test.describe('in German', () => {
+  // It has the longer words.
+  test.use({ locale: 'de-DE' });
+
+  test('everything fits from the demo of an exercise to the outcome, in any window and with large letters', async ({
+    page,
+  }) => {
+    const fits = async () => {
+      await everythingFits(page);
+      await largeLettersFit(page);
+    };
+    await servePuzzles(page, { measured: 1, strategy: 0 });
+    await page.goto('./#practice/noHint');
+    await expect(page.getByRole('status')).toBeVisible();
+    await page.addStyleTag({ content: wideLetters });
+    await fits();
+    await skipDemo(page);
+    await currentPuzzle(page);
+    await fits();
+    await answer(page, () => false);
+    await expect(page.getByText('Dein Turm gibt Schach, nichts hilft dagegen.')).toBeVisible();
+    await fits();
+    await page.getByRole('button', { name: 'Auswertung' }).click();
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText('0 von 1 gelöst');
+    await fits();
+  });
+});
+
 test('the list fits on a narrow screen, even with many results, long ago, in wide letters', async ({
   page,
 }) => {
   const time = Date.now() - 340 * DAY;
   const many = exercises.flatMap(({ key }) => {
     const occasion = { kind: 'exercise', round: key, exercise: key } as const;
-    return Array.from({ length: 100 }, (_, i): Result => {
-      return { ...result(time, `${key} ${i}`, 1400, true), ...occasion };
+    // The first one was missed, so there are mistakes to repeat as well.
+    return Array.from({ length: 101 }, (_, i): Result => {
+      return { ...result(time, `${key} ${i}`, 1400, i > 0), ...occasion };
     });
   });
   await page.goto('./#progress');
   await readIn(page, toFile(many));
-  await expect(page.getByRole('status')).toHaveText('New results: 2300');
+  await expect(page.getByRole('status')).toHaveText(`New results: ${many.length}`);
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./#practice');
   await page.addStyleTag({ content: wideLetters });
-  await expect(page.getByText('100 solved, last tried 11 months ago')).toHaveCount(23);
+  await expect(page.getByText('100 solved, last tried 11 months ago')).toHaveCount(
+    exercises.length,
+  );
+  await expect(page.getByRole('link', { name: 'Repeat' })).toBeVisible();
   expect(await tooWide(page)).toBe(0);
+  await page.getByRole('button', { name: 'Deutsch' }).click();
+  expect(await tooWide(page)).toBe(0);
+  await largeLettersFit(page);
 });
 
 /** Checks everything the list says about an exercise. */

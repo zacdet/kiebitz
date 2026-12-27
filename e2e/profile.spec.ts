@@ -5,7 +5,7 @@ import { brightness, contrast, contrastBetween } from './support/colours';
 import { pointsOf, progressAfter } from './support/profile';
 import { blockStorage, keepStorageBusy, readIn } from './support/progress';
 import { answer, servePuzzles } from './support/round';
-import { largeLettersFit, nothingOutside, wideLetters } from './support/window';
+import { enlargeLetters, largeLettersFit, nothingOutside, wideLetters } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -128,11 +128,19 @@ test('shows how to begin as long as there is nothing to see', async ({ page }, t
   await expect(title).toHaveText('Profile');
 });
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`the surer something is, the less pale it looks, in the ${colorScheme}`, async ({
+for (const [colorScheme, forcedColors] of [
+  ['light', 'none'],
+  ['dark', 'none'],
+  ['light', 'active'],
+  ['dark', 'active'],
+] as const) {
+  const forced = forcedColors === 'active' ? ', with the colours of the system' : '';
+  test(`the surer something is, the less pale it looks, in the ${colorScheme}${forced}`, async ({
     page,
+    browserName,
   }) => {
-    await page.emulateMedia({ colorScheme });
+    test.skip(!!forced && browserName !== 'chromium', 'Only Chromium can imitate this.');
+    await page.emulateMedia({ colorScheme, forcedColors });
     const seen: number[] = [];
     for (const { results } of players) {
       await openWith(page, results);
@@ -276,7 +284,8 @@ for (const viewport of [
 test('with large letters, the average still runs through all the boxes', async ({ page }) => {
   await openWith(page, playerAfter(12));
   await expect(bars(page)).toHaveCount(5);
-  await largeLettersFit(page);
+  await page.setViewportSize({ width: 360, height: 2000 });
+  await enlargeLetters(page);
   const places = await bars(page).evaluateAll((all) =>
     all.map((bar) => bar.getBoundingClientRect().toJSON() as Box),
   );

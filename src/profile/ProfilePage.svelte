@@ -161,6 +161,7 @@
     aspect-ratio: 1;
     margin-right: 0.375em;
     background: var(--pale);
+    forced-color-adjust: none;
   }
 
   /* Over the third box */
@@ -193,11 +194,13 @@
     grid-area: 1 / 2 / span 2;
   }
 
+  /* How pale they are says something, so no system may replace that. */
   .boxes {
     position: relative;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 0.25rem;
+    forced-color-adjust: none;
   }
 
   .boxes span {

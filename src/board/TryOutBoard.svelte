@@ -31,14 +31,17 @@
 </div>
 
 <style>
+  /* The text stands next to the buttons, or above them where a word would not fit there. */
   .below {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     margin-top: 0.5rem;
   }
 
   p {
+    flex: 1 1 5rem;
     margin: 0;
   }
 </style>

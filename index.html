@@ -9,7 +9,18 @@
     <title>Freibauer</title>
   </head>
   <body>
+    <!-- Instead of the app, for whoever has a browser that lacks something the app needs -->
+    <div id="old-browser" style="margin: 2rem" hidden>
+      <p lang="de">
+        Freibauer braucht einen neueren Browser: mindestens Safari 17.4, Chrome 117 oder Firefox
+        121.
+      </p>
+      <p lang="en">
+        Freibauer needs a newer browser: at least Safari 17.4, Chrome 117 or Firefox 121.
+      </p>
+    </div>
     <div id="app"></div>
+    <script src="/old-browser.js"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

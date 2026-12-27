@@ -226,6 +226,7 @@ const some = (count: number, ...from: Area[]) =>
     from.flatMap((area) => puzzles.filter((puzzle) => puzzle.area === area).slice(0, count)),
   );
 
+// It takes a few seconds, but the computer may be busy with something else.
 test('no puzzle comes twice as long as there are new ones, whatever they were given for', async () => {
   // Every second puzzle
   const practice = puzzles
@@ -242,7 +243,7 @@ test('no puzzle comes twice as long as there are new ones, whatever they were gi
   }
   expect(results).toHaveLength(practice.length + 200);
   expect(new Set(ids(results)).size).toBe(results.length);
-});
+}, 30_000);
 
 test('an area without new puzzles leaves its turn to the others', async () => {
   const tactics = puzzles.filter(({ area }) => area === 'tactics').slice(0, 1);

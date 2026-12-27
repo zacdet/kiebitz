@@ -42,13 +42,16 @@
 </div>
 
 <style>
+  /* On a phone with large letters, all of them together get as narrow as the page. */
   div {
     display: flex;
+    min-width: 0;
     margin-right: -0.5rem;
   }
 
   div :global(button) {
     width: 2.75rem;
+    min-width: 0;
     height: 2.75rem;
     padding: 0.5rem;
   }

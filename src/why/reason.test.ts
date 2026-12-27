@@ -253,6 +253,33 @@ describe('a pawn that would have become a queen', () => {
   });
 });
 
+// Sentences that no wrong move in `cases.json` needs.
+test.each([
+  {
+    says: 'wasTooWeak',
+    fen: '6k1/2r2R1p/8/7P/5R2/6P1/5P2/2r3K1 w - - 1 31',
+    last: 'g1g2',
+    solution: 'c7f7',
+    wrong: 'c7b7',
+  },
+  {
+    says: 'couldNotTakeBack',
+    fen: 'rn2kb1r/pp2qppp/5n2/2p5/2P3b1/2N2NP1/PP1P1P1P/R1BQKB1R w KQkq - 1 8',
+    last: 'f1e2',
+    solution: 'g4f3',
+    wrong: 'b8a6',
+  },
+  {
+    says: 'nobodyCanTakeBack',
+    fen: '2kr3r/1pN1b1pp/pq2p3/3n4/3P1B2/1Q6/PP3PPP/2R2RK1 b - - 0 17',
+    last: 'b6b3',
+    solution: 'c7d5',
+    wrong: 'a2b3',
+  },
+])('a motif can also be the reason: $says', ({ says, ...example }) => {
+  expect(reasonFor(...linesOf(example))?.says).toBe(says);
+});
+
 describe('is no reason if the wrong move attacks the same', () => {
   test('clearing the way', () => {
     const kingElsewhere = {
@@ -494,15 +521,16 @@ describe('the opponent gives mate after the wrong move', () => {
     expect(saysAbout(rook)).toBe('Grund nicht sicher');
   });
 
-  test('in seven moves: then a rook that hangs is not what matters either', () => {
+  test('in eight moves: then a rook that hangs is not what matters either', () => {
     const rook = {
-      fen: '1k4r1/p7/1nQ1P3/3r4/4N1Pp/4PP1q/P6P/5RK1 b - - 0 31',
-      last: 'g8g4',
-      solution: 'f3g4 h3e3 e4f2',
-      wrong: 'e4g3',
-      moves: 'h4g3 c6e8 b8b7 e8e7 b7a6 e7a3 b6a4 a3d3 d5d3 h2g3 h3g3 g1h1 g4h4',
-      score: { mate: 7 },
+      fen: '8/p4p2/8/8/4k3/P4P1p/1KPR3r/8 b - - 0 36',
+      last: 'e4f3',
+      solution: 'd2h2',
+      wrong: 'b2b1',
+      moves: 'h2d2 b1b2 f3e3 b2c3 h3h2 c3b3 h2h1q c2c3 h1b7 b3c4 b7d5 c4b4 d2b2 b4a4 d5b5',
+      score: { mate: 8 },
     };
+    expect(reasonFor(...linesOf(rook))?.says).toBe('wasUncovered');
     expect(saysAbout(rook)).toBe('Grund nicht sicher');
   });
 
@@ -531,16 +559,17 @@ describe('the opponent gives mate after the wrong move', () => {
     expect(saysAbout(queens)).toBe('Grund nicht sicher');
   });
 
-  test('in eleven moves: that is too far away to matter', () => {
-    const bishop = {
-      fen: '8/3K1k2/4p1p1/4PPBp/7P/8/3b4/8 b - - 0 75',
-      last: 'g6f5',
-      solution: 'g5d2',
-      wrong: 'g5h6',
-      moves: 'd2h6 d7c6 f5f4 c6b5 f4f3 b5c4 f3f2 c4d3 f2f1q d3c3 f1e2 c3b3',
-      score: { mate: 11 },
+  test('in nine moves: that is too far away to matter', () => {
+    const rook = {
+      fen: '7k/8/5P2/pp6/2r3P1/7P/2R3K1/8 w - - 1 44',
+      last: 'c2c4',
+      solution: 'b5c4 g2f2 a5a4',
+      wrong: 'h8h7',
+      moves:
+        'c4f4 h7g8 f6f7 g8f8 g4g5 b5b4 g5g6 f8e7 f7f8q e7e6 f8c8 e6e7 c8c7 e7e6 g6g7 b4b3 g7g8q',
+      score: { mate: 9 },
     };
-    expect(saysAbout(bishop)).toBe('Du konntest den ungedeckten Läufer schlagen.');
+    expect(saysAbout(rook)).toBe('Du hast nicht zurückgeschlagen.');
   });
 });
 
@@ -694,6 +723,17 @@ describe('a piece that the player could have taken', () => {
       moves: 'e8a8 f1g1 f7f5 e2d3 b6c4 d3e4 f5e4 e7d5 c3c2 d5f4 c4e5 d1c1',
     };
     expect(saysAbout(bishop)).toBe('Grund nicht sicher');
+  });
+
+  test('is the reason even if it falls in the end, but not before the fourth move', () => {
+    const rook = {
+      fen: '8/2k3p1/pp1rp1rp/4Qp2/PP1N4/1bP2P2/3RR1PP/2q4K w - - 7 35',
+      last: 'e2e1',
+      solution: 'c1d2',
+      wrong: 'c1e1',
+      moves: 'e5e1 b3c4 b4b5 a6b5 d4b5 c4b5 a4b5 d6d2 e1d2 e6e5 d2a2 g6d6 h2h4 e5e4 f3e4 c7b8',
+    };
+    expect(saysAbout(rook)).toBe('Du konntest den ungedeckten Turm schlagen.');
   });
 
   test('is the reason even if the opponent takes something on the same square', () => {
