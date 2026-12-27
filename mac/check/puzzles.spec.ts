@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { Pack } from '../../src/exercise/puzzle';
+import demo from '../../src/i18n/en/demo';
 import names from '../../src/i18n/en/practice';
 import { exercises } from '../../src/practice/exercises';
 import { toFile } from '../../src/progress/file';
@@ -23,7 +24,7 @@ test('every pack of puzzles arrives in the window', async ({ mac }) => {
   // For a puzzle that it does not know, the app looks through all packs of its area.
   const file = join(mac.home, 'missed.json');
   writeFileSync(file, toFile(missed('tactics', 'calculation', 'endgame', 'strategy')));
-  const app = await mac.start();
+  const app = await mac.openStartPage();
   await app.click('In total: 0');
   await app.pickNext(file);
   await app.click('Read in a file');
@@ -55,11 +56,13 @@ test('every pack of puzzles arrives in the window', async ({ mac }) => {
 });
 
 test('an exercise of every area begins, and its first puzzle can be solved', async ({ mac }) => {
-  const app = await mac.start();
+  const app = await mac.openStartPage();
   await app.click('Practise');
   for (const [area, [exercise]] of Map.groupBy(exercises, ({ area }) => area)) {
     const name = names[exercise!.key];
     await app.click(name);
+    // Before the first round of an exercise, the app shows what it is about.
+    await app.click(demo.skip);
     await app.shows(`${names[area]}: ${name}`);
     await app.solvePuzzle();
     await app.click('Practise');

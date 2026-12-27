@@ -18,8 +18,8 @@ export default defineConfig({
   reporter: 'list',
   projects: [
     { name: 'checks', testIgnore: 'measures.spec.ts' },
-    // At the end, when nothing else keeps the Mac busy.
-    { name: 'measures', testMatch: 'measures.spec.ts', dependencies: ['checks'] },
+    // At the end and one by one, when nothing else keeps the Mac busy.
+    { name: 'measures', testMatch: 'measures.spec.ts', dependencies: ['checks'], workers: 1 },
   ],
 });
 

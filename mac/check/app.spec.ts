@@ -3,13 +3,15 @@ import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import german from '../../src/i18n/de/placement';
 import offline from '../../src/i18n/en/offline';
+import english from '../../src/i18n/en/placement';
 import reminder from '../../src/i18n/en/reminder';
 import { expect, folder, shipped, test } from './app';
 
 test('nobody at this Mac notices the check', async ({ mac }) => {
   const app = await mac.start();
-  await app.shows('Solve a puzzle');
+  await app.shows(english.question);
   const { active, alpha } = await app.look();
   expect({ active, alpha }).toEqual({ active: false, alpha: 0 });
 });
@@ -53,21 +55,21 @@ test('everything is inside the app, and nothing of the Mac it was built on', () 
   expect(used.filter((name) => network.test(name))).toEqual([]);
 });
 
-for (const [language, sayings, entries] of [
+for (const [language, { question }, entries] of [
   [
     'en-GB',
-    'Solve a puzzle',
+    english,
     ['About Freibauer', 'Quit Freibauer ⌘q', 'Close ⌘w', 'Copy ⌘c', 'Enter Full Screen'],
   ],
   [
     'de-DE',
-    'Aufgabe lösen',
+    german,
     ['Über Freibauer', 'Freibauer beenden ⌘q', 'Schließen ⌘w', 'Kopieren ⌘c', 'Vollbildmodus'],
   ],
 ] as const) {
   test(`on a Mac that speaks ${language}, so do the page and the menu`, async ({ mac }) => {
     const app = await mac.start({ language });
-    await app.shows(sayings);
+    await app.shows(question);
     const { menu, dead } = await app.look();
     expect(menu).toEqual(expect.arrayContaining([...entries]));
     expect(dead).toEqual([]);
@@ -116,7 +118,7 @@ test('a worker gets WebAssembly from the app, but nothing from outside', async (
 });
 
 test('the app says nothing that is only true in a browser', async ({ mac }) => {
-  const app = await mac.start();
+  const app = await mac.openStartPage();
   await app.click('Solve a puzzle');
   await app.solvePuzzle();
   await app.click('Freibauer');
@@ -130,7 +132,7 @@ test('the app says nothing that is only true in a browser', async ({ mac }) => {
 });
 
 test('links to websites open in the browser', async ({ mac }) => {
-  const app = await mac.start();
+  const app = await mac.openStartPage();
   await app.click('Sources');
   await app.click('Lichess puzzle database');
   await expect.poll(() => app.links).toEqual(['https://database.lichess.org/#puzzles']);
@@ -138,7 +140,7 @@ test('links to websites open in the browser', async ({ mac }) => {
 });
 
 test('the licences of what the app contains are inside the app', async ({ mac }) => {
-  const app = await mac.start();
+  const app = await mac.openStartPage();
   await app.click('Sources');
   await app.shows('Text of the licence');
   await app.evaluate(() => {
@@ -168,5 +170,5 @@ test('whatever wants to leave this Mac is noticed', async ({ mac }) => {
   await app.evaluateApart((address) => fetch(address).catch(() => {}), address);
   await expect.poll(() => mac.requests).toEqual(['CONNECT example.org:443 HTTP/1.1']);
   mac.requests.length = 0;
-  await app.shows('Solve a puzzle');
+  await app.shows(english.question);
 });

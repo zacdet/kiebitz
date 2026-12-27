@@ -5,8 +5,15 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as wait } from 'node:timers/promises';
 import { test as base, expect } from '@playwright/test';
+import type { Color } from 'chessops/types';
 import { middleOf, piecesOnBoard, type Box } from '../../e2e/support/board';
-import { ownPuzzles, playSolution } from '../../e2e/support/own-puzzles';
+import {
+  ownPuzzles,
+  playSolution,
+  playWrongMove,
+  type Player,
+} from '../../e2e/support/own-puzzles';
+import texts from '../../src/i18n/en/aftermath';
 
 export { expect };
 
@@ -72,6 +79,13 @@ export class Mac {
       await expect(crash).toPass({ intervals: [1] });
     }
     await app.started;
+    return app;
+  }
+
+  /** Starts the app and goes to the start page. New players first meet the test. */
+  async openStartPage(): Promise<App> {
+    const app = await this.start();
+    await app.click('Freibauer');
     return app;
   }
 
@@ -179,30 +193,61 @@ export class App {
 
   /** Solves the puzzle on the board, whichever it is. */
   async solvePuzzle(): Promise<void> {
+    const { puzzle, player } = await this.puzzleOnBoard();
+    await playSolution(puzzle, player);
+    // The word “Solved” is only there for a second.
+    const solved = () => this.evaluate(() => !!document.querySelector('[role=status].right'));
+    await expect.poll(solved, often).toBe(true);
+  }
+
+  /**
+   * Gets the puzzle on the board wrong, whichever it is, and waits for the solution. Says whether
+   * the board has shown the opponent's reply before that, which only the chess engine knows.
+   */
+  async missPuzzle(): Promise<boolean> {
+    const { puzzle, player } = await this.puzzleOnBoard();
+    await playWrongMove(puzzle, player);
+    let replied = false;
+    const isOver = async () => {
+      const text = await this.text();
+      replied ||= text.includes(texts.reply);
+      // On strategy, the app only names the theme.
+      return /^(Solution|Theme): /m.test(text);
+    };
+    await expect.poll(isOver, often).toBe(true);
+    return replied;
+  }
+
+  private async puzzleOnBoard() {
     await this.shows('Find the best move for ');
     const text = await this.text();
     const bottom = text.includes('Find the best move for White') ? 'white' : 'black';
-    const look = () => this.evaluate(piecesOnBoard, bottom === 'black');
+    const find = async () => ownPuzzles[bottom].get(await this.pieces(bottom));
+    await expect.poll(find, often).toBeDefined();
+    return { puzzle: (await find())!, player: this.playerOf(bottom) };
+  }
+
+  /** Whoever plays from this side of the board. */
+  playerOf(bottom: Color): Player {
     const click = async (square: string) => {
       const box = await this.evaluate(
         () => document.querySelector('cg-board')!.getBoundingClientRect().toJSON() as Box,
       );
       await this.clickAt(middleOf(square, box, bottom));
     };
-
-    const find = async () => ownPuzzles[bottom].get(await look());
-    await expect.poll(find, often).toBeDefined();
-    await playSolution((await find())!, {
-      sees: (position) => expect.poll(look, often).toBe(position),
+    return {
+      sees: (position) => expect.poll(() => this.pieces(bottom), often).toBe(position),
       move: async (from, to, piece) => {
         await click(from);
         await click(to);
         if (piece) await this.click(piece);
       },
-    });
-    // The word “Solved” is only there for a second.
-    const solved = () => this.evaluate(() => !!document.querySelector('[role=status].right'));
-    await expect.poll(solved, often).toBe(true);
+    };
+  }
+
+  /** The position on the board, seen from this side of it. */
+  private pieces(bottom: Color): Promise<string> {
+    return this.evaluate(piecesOnBoard, bottom === 'black');
   }
 
   /** Waits until the page shows this text. */
@@ -223,6 +268,26 @@ export class App {
   /** Gives the window another place and another size. */
   async move(frame: string): Promise<void> {
     await this.ask({ do: 'move', frame });
+  }
+
+  /**
+   * Another window lies in front of it from now on, or does not any more. After about half a
+   * minute, the system slows down the timers of a page that nobody sees. This waits until it does,
+   * because the engine is as fast as in front before that.
+   */
+  async cover(covered: boolean): Promise<void> {
+    await this.ask({ do: 'cover', covered });
+    // On a busy Mac, they may seem slow long before that.
+    if (covered) await wait(45_000);
+    const isSlow = () =>
+      this.evaluate(async () => {
+        const begin = performance.now();
+        for (let i = 0; i < 5; i++) await new Promise((next) => setTimeout(next, 50));
+        // It should be 250.
+        return performance.now() - begin > 450;
+      });
+    const message = 'the timers of the page are slowed down';
+    await expect.poll(isSlow, { message, timeout: 90_000 }).toBe(covered);
   }
 
   async photograph(file: string): Promise<void> {
@@ -322,6 +387,7 @@ type Command =
   | { do: 'pick' | 'photograph'; file: string }
   | { do: 'move'; frame: string }
   | { do: 'answer'; button: string }
+  | { do: 'cover'; covered: boolean }
   | { do: 'look' | 'quit' | '⌘Q' | 'close' };
 
 type Work<T, V extends unknown[]> = (...values: V) => T | Promise<T>;

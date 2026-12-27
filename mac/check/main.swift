@@ -1,14 +1,21 @@
-// The app for `pnpm mac:check`. It has the same parts as the real one, but nobody gets to see it. It
-// does what mac/check/app.ts writes to its standard input, one JSON object per line, and answers on
-// its standard output.
+// The app for `pnpm mac:check`. It has the same parts as the real one, but nobody gets to see it.
+// It does what mac/check/app.ts writes to its standard input, one JSON object per line, and answers
+// on its standard output.
 import AppKit
 import Network
 import WebKit
 
 /// The page in it behaves as if somebody looked at it.
 final class UnseenWindow: Window {
+  /// Whether another window lies in front of it. After a while, the system slows it down then.
+  var isCovered = false {
+    didSet {
+      NotificationCenter.default.post(
+        name: NSWindow.didChangeOcclusionStateNotification, object: self)
+    }
+  }
   // Without this, WebKit would stop drawing.
-  override var occlusionState: NSWindow.OcclusionState { .visible }
+  override var occlusionState: NSWindow.OcclusionState { isCovered ? [] : .visible }
   // Like the screens of most Macs. It takes more memory than 1.
   override var backingScaleFactor: CGFloat { 2 }
   // The settings of an app do not lie in its home, and several of them may run at the same time.
@@ -31,7 +38,9 @@ final class CheckedApp: App {
     ]
     let observer = """
       const report = (what) => webkit.messageHandlers.check.postMessage(what);
-      addEventListener('securitypolicyviolation', ({ blockedURI }) => report({ request: blockedURI }));
+      addEventListener('securitypolicyviolation', ({ blockedURI }) =>
+        report({ request: blockedURI }),
+      );
       addEventListener('error', ({ message }) => report({ error: message }));
       addEventListener('unhandledrejection', ({ reason }) => report({ error: String(reason) }));
       """
@@ -124,6 +133,8 @@ final class CheckedApp: App {
       nextButton = command["button"] as? String
     case "move":
       window.setFrame(NSRectFromString(command["frame"] as! String), display: true)
+    case "cover":
+      (window as! UnseenWindow).isCovered = command["covered"] as! Bool
     case "look":
       let entries = entries(of: NSApp.mainMenu!)
       return [

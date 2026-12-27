@@ -1,5 +1,6 @@
 import { chmodSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import texts from '../../src/i18n/en/placement';
 import type {} from '../../src/progress/mac-shell';
 import type { Progress } from '../../src/progress/progress';
 import { expect, test, type App, type Mac } from './app';
@@ -86,7 +87,7 @@ test('the app does not quit without a question while something is not written', 
 });
 
 test('if the page crashes, it comes back and nothing is missing', async ({ mac }) => {
-  const app = await mac.start();
+  const app = await mac.openStartPage();
   await app.click('Solve a puzzle');
   await app.solvePuzzle();
   await app.click('Freibauer');
@@ -99,7 +100,7 @@ test('if the page crashes, it comes back and nothing is missing', async ({ mac }
 
 test('if the page crashes before it is there, the window still comes', async ({ mac }) => {
   const app = await mac.start({ crashAtOnce: true });
-  await app.shows('Solve a puzzle');
+  await app.shows(texts.question);
 });
 
 async function openProgress(mac: Mac, limit?: number): Promise<App> {

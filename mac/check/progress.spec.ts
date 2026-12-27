@@ -8,19 +8,19 @@ import { readIn, save } from '../../e2e/support/progress';
 import { expect, shipped, test } from './app';
 
 test('what was solved is still there after a restart', async ({ mac }) => {
-  const before = await mac.start();
+  const before = await mac.openStartPage();
   await before.shows('Solved today: 0');
   await before.click('Solve a puzzle');
   await before.solvePuzzle();
   await before.quit();
 
-  const after = await mac.start();
+  const after = await mac.openStartPage();
   await after.shows('Solved today: 1');
   await after.shows('In total: 1');
 });
 
 test('if the app is open twice, both count together', async ({ mac }) => {
-  const [first, second] = [await mac.start(), await mac.start()];
+  const [first, second] = [await mac.openStartPage(), await mac.openStartPage()];
   for (const app of [first, second]) {
     await app.click('Solve a puzzle');
     await app.solvePuzzle();
@@ -49,7 +49,7 @@ test('a file moves progress from the browser to the Mac app and back', async ({ 
     build: { outDir: join(shipped, 'Contents/Resources/web') },
     preview: { host: '127.0.0.1', port: 0 },
   });
-  await page.goto(website.resolvedUrls!.local[0]!);
+  await page.goto(`${website.resolvedUrls!.local[0]!}#start`);
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await solveOwnPuzzle(page);
   await page.getByRole('button', { name: 'Next puzzle' }).click();
@@ -59,7 +59,7 @@ test('a file moves progress from the browser to the Mac app and back', async ({ 
   const file = join(mac.home, 'from the browser.json');
   writeFileSync(file, (await save(page)).content);
 
-  const app = await mac.start();
+  const app = await mac.openStartPage();
   await app.click('In total: 0');
   await app.shows('Your progress is kept in a file on this Mac.');
   await app.pickNext(file);
@@ -90,7 +90,7 @@ test('a file moves progress from the browser to the Mac app and back', async ({ 
 });
 
 test('whoever closes a dialog again changes nothing', async ({ mac }) => {
-  const app = await mac.start();
+  const app = await mac.openStartPage();
   await app.click('In total: 0');
   await app.click('Save as a file');
   await app.click('Read in a file');
@@ -102,7 +102,7 @@ test('whoever closes a dialog again changes nothing', async ({ mac }) => {
 
 for (const end of ['quit', 'close'] as const) {
   test(`what is not written yet is there after the player says “${end}”`, async ({ mac }) => {
-    const before = await mac.start();
+    const before = await mac.openStartPage();
     await before.click('Solve a puzzle');
     await before.evaluate(() => {
       // The disk is so slow that nothing is written until then.
@@ -119,7 +119,7 @@ for (const end of ['quit', 'close'] as const) {
     });
     await before.solvePuzzle();
     await before.quit(end);
-    await (await mac.start()).shows('In total: 1');
+    await (await mac.openStartPage()).shows('In total: 1');
   });
 }
 

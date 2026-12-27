@@ -3,8 +3,9 @@ import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { Chess } from 'chessops/chess';
 import { makeBoardFen, parseFen } from 'chessops/fen';
-import { parseUci } from 'chessops/util';
+import { makeSquare, parseUci } from 'chessops/util';
 import type { Pack } from '../../src/exercise/puzzle';
+import { choices } from '../../src/why/steps';
 import { ScreenBoard } from './board';
 
 type Puzzle = Pack['puzzles'][number];
@@ -20,10 +21,10 @@ const promotions: Record<string, string> = { q: 'Queen', r: 'Rook', b: 'Bishop',
 
 const startOf = ({ fen }: Puzzle) => Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
 
-/** Whether the player makes this move. Both sides move in turn, and the player makes the last one. */
+/** Whether the player makes this move. Both sides move in turn, and the player moves last. */
 const isPlayers = (moves: string[], i: number) => (moves.length - i) % 2 === 1;
 
-/** The app's own puzzles by the side of the player, and by the position in which their turn begins. */
+/** The app's own puzzles by the side of the player and by the position at their first turn. */
 export const ownPuzzles = { white: new Map<string, Puzzle>(), black: new Map<string, Puzzle>() };
 for (const puzzle of puzzles) {
   const position = startOf(puzzle);
@@ -53,7 +54,7 @@ export async function solveOwnPuzzle(page: Page): Promise<void> {
 }
 
 /** Whoever solves a puzzle, in a browser or in the Mac app. */
-interface Player {
+export interface Player {
   /** Waits until the board shows this position. */
   sees(position: string): Promise<void>;
   /** If a pawn becomes another piece, the app asks which one. */
@@ -74,4 +75,17 @@ export async function playSolution(puzzle: Puzzle, player: Player): Promise<void
     }
     position.play(parseUci(move)!);
   }
+}
+
+/** Plays another move right away, one after which the game goes on. Every puzzle has one. */
+export async function playWrongMove(puzzle: Puzzle, player: Player): Promise<void> {
+  const position = startOf(puzzle);
+  const moves = puzzle.moves.split(' ');
+  if (!isPlayers(moves, 0)) position.play(parseUci(moves.shift()!)!);
+  const wrong = choices(position)
+    .filter(({ castles, promotion, after }) => !castles && !promotion && !after.isEnd())
+    .map(({ from, to }) => [makeSquare(from), makeSquare(to)] as const)
+    .find((squares) => squares.join('') !== moves[0]!.slice(0, 4))!;
+  await player.sees(makeBoardFen(position.board));
+  await player.move(...wrong);
 }

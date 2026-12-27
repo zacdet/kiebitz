@@ -3,6 +3,7 @@ import { cpSync, existsSync, readdirSync, rmSync, statSync, writeFileSync } from
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { build } from 'vite';
+import { engineFile } from '../../scripts/engine-file.ts';
 import { buildApp, compile, sign } from '../build.ts';
 import { checked, folder, shipped } from './app.ts';
 
@@ -77,6 +78,7 @@ async function buildPages(pages: string): Promise<void> {
   const root = join(import.meta.dirname, 'pages');
   await build({
     configFile: false,
+    plugins: [engineFile()],
     root,
     base: './',
     logLevel: 'warn',
@@ -84,12 +86,12 @@ async function buildPages(pages: string): Promise<void> {
       outDir: pages,
       emptyOutDir: true,
       rolldownOptions: {
-        input: ['progress.html', 'storage.html'].map((page) => join(root, page)),
+        input: ['engine.html', 'progress.html', 'storage.html'].map((page) => join(root, page)),
       },
     },
   });
-  // The chess engine will be a worker as well, and WebAssembly. It gets to know in its own address
-  // where that is. The first bytes are always the same, and this one has nothing else.
+  // The chess engine is a worker with WebAssembly as well. It gets to know in its own address where
+  // that is. The first bytes are always the same, and this one has nothing else.
   writeFileSync(join(pages, 'nothing.wasm'), Uint8Array.of(0, 0x61, 0x73, 0x6d, 1, 0, 0, 0));
   const program = 'WebAssembly.compileStreaming(fetch(location.hash.slice(1)))';
   writeFileSync(

@@ -56,7 +56,7 @@ export function shellBehind(ask: (request: Request) => Promise<unknown>): Shell 
   };
 }
 
-/** The answer, or an error if there is none for too long. Otherwise everything after it would wait. */
+/** The answer, or an error if there is none for too long. Otherwise all that follows would wait. */
 async function inTime<T>(answer: Promise<T>): Promise<T> {
   let timer;
   const tooLate = new Promise<never>((_, reject) => {

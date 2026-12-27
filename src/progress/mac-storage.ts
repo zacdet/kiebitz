@@ -97,7 +97,7 @@ class Contents {
 
 const isEntry = (value: unknown): value is Entry => isRecord(value) && typeof value.id === 'string';
 
-/** As JSON in which every character is one byte, so that positions in the text are those in the file. */
+/** As JSON with one byte per character, so that positions in the text are those in the file. */
 function plainText(value: unknown): string {
   return JSON.stringify(value).replace(
     /[^\x20-\x7e]/g,

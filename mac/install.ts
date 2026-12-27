@@ -48,7 +48,7 @@ function findFolder(name: string): string {
     return realpathSync(name);
   } catch {
     return giveUp(
-      `Nothing can be put into ${name}. Try another folder, such as: pnpm mac:install ~/Applications`,
+      `Nothing can be put into ${name}. Try another folder: pnpm mac:install ~/Applications`,
     );
   }
 }
