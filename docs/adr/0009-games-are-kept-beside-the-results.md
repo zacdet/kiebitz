@@ -1,0 +1,18 @@
+# Games are kept beside the results, as entries that never change
+
+We keep a game as a list of entries: its beginning, a move, an evaluation, a halt, its end. Like a [result](0003-progress-is-a-list-of-results.md), an entry has an id of its own and never changes. So games from two devices are merged by keeping every id once, and a game that was cut off goes on where it was. The entries are not results themselves, because a result belongs to a puzzle with a rating.
+
+## Considered options
+
+- **Games as another kind of result:** a single list, but the app takes a result without the rating of a puzzle for broken and then reads in nothing from that file. Everything that counts results would also have to leave games out.
+- **A file of their own to save:** older versions could go on reading the results from every backup, but players would have to save and read in two files, and one of them gets forgotten.
+- **One entry per game that is replaced after every move:** easier to read, but of two open windows the last one wins.
+- **Only the blunders:** a small file, but no review later, and no better formula for old games.
+
+## Consequences
+
+Both are saved in one file. With games in it, that file has version 2. Versions of the app that do not know it say so and change nothing. Without games it stays at version 1. The results in it keep their own version either way.
+
+In the browser, games have a database of their own. A new version of the old one would lock out windows in which an older app is still open. On the Mac they have [a file that only grows](0006-on-the-mac-progress-is-a-file-that-only-grows.md), next to the one with the results.
+
+An evaluation is an entry of its own, because it only comes after the move. The beginning of a game says for which strength the app decides what is a blunder. Otherwise old moves would turn into blunders whenever a player gets better. An entry of a kind that a version does not know stays where it is and does not count. A game takes up much more room than a result, so how large the file gets has to be measured.
