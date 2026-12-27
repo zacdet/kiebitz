@@ -141,9 +141,9 @@ async function needsSoFar(app: App) {
 }
 
 /**
- * How long the engine takes for a quarter of what the app wants to know after a wrong move. The one
- * in the middle of three counts: the first search has to wait until the engine is loaded, and even
- * an engine that falls asleep is fast now and then.
+ * How long the engine takes for a quarter of its first search after a wrong move. The one in the
+ * middle of three counts: the first search has to wait until the engine is loaded, and even an
+ * engine that falls asleep is fast now and then.
  */
 async function secondsToSearch(app: App): Promise<number> {
   const search = async (fen: string, nodes: number) => {

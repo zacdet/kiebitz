@@ -13,7 +13,10 @@ export interface Case {
   /** How many moves of the puzzle come before the wrong one. */
   ply: number;
   wrong: string;
-  /** What it costs, if somebody has checked that by hand. */
+  /**
+   * What it costs, if somebody has checked that by hand. It is missing at 9RXPO: there the app speaks
+   * of material, but a longer search finds hardly any loss.
+   */
   cost?: Cost;
   /** What the engine finds in the position after it. `pnpm why:cases` asks again. */
   after: WrittenFinding;
