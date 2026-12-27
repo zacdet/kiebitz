@@ -2,8 +2,15 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { setTimeout as wait } from 'node:timers/promises';
 import { expect, test, type App } from './app';
 
-/** What the app may take while nobody does anything, together with all that WebKit starts for it. */
-const limits = { megabytes: 150, percent: 1 };
+/** What the app may take, together with all that WebKit starts for it. */
+const limits = {
+  /** Megabytes, a few seconds after there was something new to see */
+  atRest: 150,
+  /** Megabytes at any moment */
+  atMost: 200,
+  /** Percent of one processor while nobody does anything */
+  processor: 1,
+};
 
 /** How long the app is watched while nobody does anything, in seconds. */
 const idle = 30;
@@ -22,19 +29,17 @@ test('the app needs little and connects to nobody', async ({ mac }) => {
   const app = await start();
   console.log(`    Start: ${starts.join(' s, ')} s`);
 
-  // A few seconds after WebKit has drawn something, it gives back what it needed for that.
+  // WebKit gives back what it needed for drawing.
   await wait(10_000);
-  const first = memory(app);
-  console.log(`    Memory on the first page: ${first.text}`);
+  const onFirstPage = memory(app, 'now');
+  console.log(`    Memory on the first page: ${onFirstPage.text}`);
 
-  const played: Memory[] = [];
   for (const next of ['Solve a puzzle', 'Next puzzle', 'Next puzzle']) {
     await app.click(next);
     await app.solvePuzzle();
-    played.push(memory(app));
   }
-  const most = played.reduce((a, b) => (a.total > b.total ? a : b));
-  console.log(`    Memory while somebody plays: up to ${most.text}`);
+  const atMost = memory(app, 'at most');
+  console.log(`    Memory at most, after three puzzles: ${atMost.text}`);
 
   // Now somebody thinks about a puzzle.
   await app.click('Next puzzle');
@@ -46,33 +51,38 @@ test('the app needs little and connects to nobody', async ({ mac }) => {
   await wait(idle * 1000);
   const percent = ((processorTime(ids) - before) / (performance.now() - begin)) * 100_000;
   console.log(`    Processor while idle: ${percent.toFixed(2)} % over ${idle} s`);
-  const last = memory(app);
-  console.log(`    Memory after that: ${last.text}`);
+  const withPuzzle = memory(app, 'now');
+  console.log(`    Memory with a puzzle on the board: ${withPuzzle.text}`);
 
   const connections = spawnSync('lsof', ['-nP', '-a', '-i', '-p', ids.join()], {
     encoding: 'utf8',
   });
   expect(connections.stdout).toBe('');
-  expect(percent).toBeLessThan(limits.percent);
-  expect(first.total).toBeLessThan(limits.megabytes);
-  expect(last.total).toBeLessThan(limits.megabytes);
+  expect(percent).toBeLessThan(limits.processor);
+  expect(onFirstPage.total).toBeLessThan(limits.atRest);
+  expect(withPuzzle.total).toBeLessThan(limits.atRest);
+  expect(atMost.total).toBeLessThan(limits.atMost);
 });
 
-/** In MB, and as Activity Monitor counts. */
-interface Memory {
-  total: number;
-  text: string;
-}
-
-/** How much memory the app takes together with all that WebKit has started for it. */
-function memory(app: App): Memory {
+/**
+ * How many megabytes the app takes together with all that WebKit has started for it, or has taken at
+ * most since it was started. The system keeps the highest number of every process. They need not
+ * belong to the same moment, so the app has never taken more than all of them together.
+ */
+function memory(app: App, when: 'now' | 'at most'): { total: number; text: string } {
   const ids = app.processes().map(({ id }) => `${id}`);
-  // What two of them share counts only once.
   const report = run('footprint', ['-f', 'bytes', ...ids]);
-  const megabytes = (bytes: string) => Number(bytes) / 1024 ** 2;
-  const parts = [...report.matchAll(/^(?:com\.apple\.WebKit\.)?(\w+) \[.*Footprint: (\d+) B/gm)];
-  const total = megabytes(/^Summary Footprint: (\d+) B/m.exec(report)![1]!);
-  const list = parts.map(([, name, bytes]) => `${name} ${megabytes(bytes!).toFixed(0)}`);
+  const kind = when === 'now' ? 'phys_footprint' : 'phys_footprint_peak';
+  const processes = new RegExp(
+    `^(?:com\\.apple\\.WebKit\\.)?(\\w+) \\[[^]*? ${kind}: (\\d+) B`,
+    'gm',
+  );
+  const sizes = [...report.matchAll(processes)].map(([, name, bytes]) => ({
+    name,
+    megabytes: Number(bytes) / 1024 ** 2,
+  }));
+  const total = sizes.reduce((sum, { megabytes }) => sum + megabytes, 0);
+  const list = sizes.map(({ name, megabytes }) => `${name} ${megabytes.toFixed(0)}`);
   return { total, text: `${total.toFixed(0)} MB (${list.join(', ')})` };
 }
 
