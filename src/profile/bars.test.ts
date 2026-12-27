@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
+import { measuredAreas } from '../exercise/puzzle';
 import type { Estimate, Profile } from '../rating/rating';
-import { barsOf, weakestOf } from './bars';
+import { barsOf, fromWeakest } from './bars';
 
 const nothing: Estimate = { rating: 1500, error: 500, count: 0 };
 const known = (rating: number): Estimate => ({ rating, error: 26, count: 200 });
@@ -118,14 +119,26 @@ test('there are no words for strategy, whatever it is', () => {
   }
 });
 
-test('the area that looks weakest is the one that is furthest behind the others', () => {
-  const weakest = (...strengths: Estimate[]) => weakestOf(profile(strengths));
-  expect(weakest(known(1500), known(1490), known(1510))).toBe('calculation');
+test('the areas come from the one that looks weakest on, which is the furthest behind', () => {
+  const inOrder = (...strengths: Estimate[]) => fromWeakest(profile(strengths));
+  expect(inOrder(known(1500), known(1490), known(1510))).toEqual([
+    'calculation',
+    'tactics',
+    'endgame',
+  ]);
   // Few results are enough to look weak, but the more there are, the more they count.
   const unsure = (rating: number): Estimate => ({ rating, error: 200, count: 4 });
-  expect(weakest(unsure(1600), unsure(1700), unsure(1500))).toBe('endgame');
-  expect(weakest(known(1500), known(1400), unsure(1390))).toBe('calculation');
-  // Nobody is behind, so it is the first one.
-  expect(weakest(known(1500), known(1500), known(1500))).toBe('tactics');
-  expect(weakest(nothing, nothing, nothing)).toBe('tactics');
+  expect(inOrder(unsure(1600), unsure(1700), unsure(1500))).toEqual([
+    'endgame',
+    'tactics',
+    'calculation',
+  ]);
+  expect(inOrder(known(1500), known(1400), unsure(1390))).toEqual([
+    'calculation',
+    'endgame',
+    'tactics',
+  ]);
+  // Nobody is behind, so they stay as they are.
+  expect(inOrder(known(1500), known(1500), known(1500))).toEqual(measuredAreas);
+  expect(inOrder(nothing, nothing, nothing)).toEqual(measuredAreas);
 });
