@@ -3,6 +3,8 @@ import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import offline from '../../src/i18n/en/offline';
+import reminder from '../../src/i18n/en/reminder';
 import { expect, folder, shipped, test } from './app';
 
 test('nobody at this Mac notices the check', async ({ mac }) => {
@@ -104,12 +106,40 @@ test('a worker gets WebAssembly from the app, but nothing from outside', async (
   expect(await load('https://example.org/')).toContain('TypeError');
 });
 
+test('the app says nothing that is only true in a browser', async ({ mac }) => {
+  const app = await mac.start();
+  await app.click('Solve a puzzle');
+  await app.solvePuzzle();
+  await app.click('Freibauer');
+  await app.shows('In total: 1');
+  // In a browser, this would be there after a moment.
+  await wait(1_000);
+  const text = await app.evaluate(() => document.body.innerText);
+  for (const saying of [...Object.values(reminder), ...Object.values(offline)]) {
+    expect(text).not.toContain(saying);
+  }
+});
+
 test('links to websites open in the browser', async ({ mac }) => {
   const app = await mac.start();
   await app.click('Sources');
   await app.click('Lichess puzzle database');
   await expect.poll(() => app.links).toEqual(['https://database.lichess.org/#puzzles']);
   await app.shows('Lichess puzzle database');
+});
+
+test('the licences of what the app contains are inside the app', async ({ mac }) => {
+  const app = await mac.start();
+  await app.click('Sources');
+  await app.shows('Text of the licence');
+  await app.evaluate(() => {
+    for (const details of document.querySelectorAll('details')) details.open = true;
+  });
+  // The first was collected with others when the app was built, the second is a file, and the third
+  // is so short that the build has put it into the program.
+  await app.shows('Version 3, 29 June 2007');
+  await app.shows('Version 2, June 1991');
+  await app.shows('Copyright (c) 2026 neilgd');
 });
 
 test('whatever wants to leave this Mac is noticed', async ({ mac }) => {

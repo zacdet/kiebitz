@@ -13,7 +13,9 @@ final class WebFiles: NSObject, WKURLSchemeHandler {
     // For the chess engine
     "script-src 'self' 'wasm-unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
+    // The build puts small files into the program, each as an address that contains all of it.
     "img-src 'self' data:",
+    "connect-src 'self' data:",
   ].joined(separator: "; ")
 
   private let folder: URL
