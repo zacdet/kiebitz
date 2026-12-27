@@ -4,6 +4,7 @@
   import { texts } from '../i18n/language.svelte';
   import Meaning from '../rating/Meaning.svelte';
   import { textOf } from '../rating/rating';
+  import { scaleFor } from '../rating/scale';
   import Scale from '../rating/Scale.svelte';
   import type { Outcome } from './played';
 
@@ -31,6 +32,9 @@
 
   /** Whether there is a column for changes. The very first round has nothing to compare with. */
   const hasChanges = $derived(rows.some(change));
+
+  /** The rating decides, and the areas come one below the other on the same scale. */
+  const { start, fits } = $derived(scaleFor(outcome.after.overall));
 </script>
 
 <h2>{outcome.solved} {t.of} {outcome.count} {t.solved}</h2>
@@ -38,7 +42,7 @@
   <p role="alert">{t.notKept}</p>
 {/if}
 <dl>{@render row('overall')}</dl>
-{#if outcome.after.overall.count > 0}<Meaning />{/if}
+{#if fits}<Meaning />{/if}
 <dl>
   {#each areas as area (area)}{@render row(area)}{/each}
 </dl>
@@ -55,7 +59,7 @@
       {textOf(estimate)}
       {#if hasChanges}<span>{change(key)}</span>{/if}
     </dd>
-    <dd aria-hidden="true"><Scale {estimate} board={key === 'overall'} /></dd>
+    <dd aria-hidden="true"><Scale {estimate} {start} board={key === 'overall'} /></dd>
   </div>
 {/snippet}
 

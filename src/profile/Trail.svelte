@@ -3,24 +3,26 @@
   import en from '../i18n/en/profile';
   import { texts } from '../i18n/language.svelte';
   import { range, textOf, type Estimate } from '../rating/rating';
-  import { at } from '../rating/Scale.svelte';
+  import { placeOn } from '../rating/scale';
 
   interface Props {
     /** The rating after every round, from the first one to today. It takes two to have a trail. */
     trail: Estimate[];
+    /** Where the scale begins on which the pawn stands. */
+    start: number;
   }
 
-  let { trail }: Props = $props();
+  let { trail, start }: Props = $props();
 
   const t = $derived(texts({ de, en }));
 
-  /** From the bottom up to where the pawn stands today, on the same scale. */
+  /** From the bottom up to where the pawn stands today. */
   const rounds = $derived(
     trail.map((estimate, i) => ({
       y: 100 - (100 * i) / (trail.length - 1),
-      weakest: at(estimate.rating - range(estimate)),
-      likely: at(estimate.rating),
-      strongest: at(estimate.rating + range(estimate)),
+      weakest: placeOn(start, estimate.rating - range(estimate)),
+      likely: placeOn(start, estimate.rating),
+      strongest: placeOn(start, estimate.rating + range(estimate)),
     })),
   );
   const line = $derived(rounds.map(({ likely, y }) => `${likely},${y}`));

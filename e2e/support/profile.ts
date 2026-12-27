@@ -1,19 +1,17 @@
 import { measuredAreas } from '../../src/exercise/puzzle';
-import type { Area, Result } from '../../src/progress/result';
+import type { Result } from '../../src/progress/result';
 import { randomNumbers, solves, suitableRating } from '../../src/rating/simulated-player';
 
-/** Puzzles say nothing about the opening. */
-type Assessed = Exclude<Area, 'opening'>;
+/** How strong a player is in each area. Puzzles say nothing about the opening. */
+type Strengths = Record<(typeof measuredAreas)[number], number> & {
+  /** Without it there are no puzzles on strategy, as for a player whom these do not suit. */
+  strategy?: number;
+};
 
 /**
- * What is kept of a player after the test and so many mixed rounds. How strong the player is in
- * each area is known, and chance is the same every time.
+ * What is kept of a player after the test and so many mixed rounds. Chance is the same every time.
  */
-export function progressAfter(
-  rounds: number,
-  strengths: Record<Assessed, number>,
-  seed: number,
-): Result[] {
+export function progressAfter(rounds: number, strengths: Strengths, seed: number): Result[] {
   const random = randomNumbers(seed);
   const results: Result[] = [];
   let measured = 0;
@@ -21,10 +19,11 @@ export function progressAfter(
     const isTest = round === 0;
     for (let place = 0; place < (isTest ? 20 : 10); place++) {
       // Only a mixed round has places for strategy, and there are two of them.
-      const isStrategy = !isTest && place >= 8;
-      const area: Assessed = isStrategy ? 'strategy' : measuredAreas[measured++ % 3]!;
+      const isStrategy = !isTest && place >= 8 && strengths.strategy !== undefined;
+      const area: keyof Strengths = isStrategy ? 'strategy' : measuredAreas[measured++ % 3]!;
+      const strength = strengths[area]!;
       const id = `${round}-${place}`;
-      const rating = Math.round(suitableRating(strengths[area], random));
+      const rating = Math.round(suitableRating(strength, random));
       const puzzle = { id, rating, deviation: 80, area };
       results.push({
         version: 1,
@@ -34,7 +33,7 @@ export function progressAfter(
         kind: isTest ? 'test' : 'mixed',
         round: `${round}`,
         puzzle,
-        solved: solves(strengths[area], puzzle, random),
+        solved: solves(strength, puzzle, random),
         duration: 20_000,
       });
     }

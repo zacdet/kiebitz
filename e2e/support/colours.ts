@@ -19,6 +19,16 @@ export async function contrast(page: Page, area: Box): Promise<number> {
   }, 1);
 }
 
+/** From where to where the squares of a board are green in an area. */
+export async function greenPart(page: Page, area: Box): Promise<{ from: number; to: number }> {
+  const pixels = await colours(page, area);
+  const width = pixels.length / area.height;
+  // On light and on dark squares, green is much stronger than blue only there.
+  const places = pixels.flatMap(([, green, blue], i) => (green! - blue! > 0.27 ? [i % width] : []));
+  expect(places, 'nothing is green').not.toEqual([]);
+  return { from: area.x + Math.min(...places), to: area.x + Math.max(...places) + 1 };
+}
+
 /** Red, green and blue of every pixel as the player sees it, each from 0 to 1. */
 async function colours(page: Page, area: Box): Promise<number[][]> {
   // WebKit leaves the squares of the board out of a picture that is one pixel wide or high.

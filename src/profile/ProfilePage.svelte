@@ -7,6 +7,7 @@
   import type { Area, NewResult } from '../progress/result';
   import Meaning from '../rating/Meaning.svelte';
   import { assess, textOf, trailOf } from '../rating/rating';
+  import { scaleFor } from '../rating/scale';
   import Scale from '../rating/Scale.svelte';
   import { barsOf } from './bars';
   import Trail from './Trail.svelte';
@@ -33,15 +34,16 @@
 
 <h2>{t.profile}</h2>
 {#await player then { overall, trail, bars }}
+  {const { start, fits } = $derived(scaleFor(overall))}
   {#if progress.notKept}<p role="alert">{t.notKept}</p>{/if}
   <dl class="overall">
     <dt>{t.rating}</dt>
     <dd>{textOf(overall)}</dd>
   </dl>
-  <div aria-hidden="true"><Scale estimate={overall} board /></div>
-  {#if trail.length > 1}<Trail {trail} />{/if}
+  <div aria-hidden="true"><Scale estimate={overall} {start} board /></div>
+  {#if trail.length > 1}<Trail {trail} {start} />{/if}
+  {#if fits}<Meaning />{/if}
   {#if overall.count > 0}
-    <Meaning />
     <p class="legend">{t.pale} <span>{t.average}</span></p>
   {:else}
     <p>{t.notYet}</p>
