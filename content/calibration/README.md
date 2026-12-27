@@ -8,14 +8,14 @@ An experiment, not a part of the app. The puzzles from Lichess have a measured r
 
 Both conditions are met. By the rules below, the experiment has **succeeded**:
 
-1. No group is more than 50 points off. The mean rating of the lowest group is 1633, that of the highest 2152.
+1. The largest difference of a group is 50.1 points, and 75 are allowed.
 2. On strategy, the mean estimate rises from step to step: 1811, 1895, 1968. Both distances are certain.
 
-But it does not show that the app may compare strategy with the other areas:
+That does not mean that the app may compare strategy with the other areas:
 
-- **For a single puzzle, the estimate is only a little better than the mean.** On average it is 244 points off, always naming the mean 276 points. That is 12 % less, and below 10 % it would have been hardly more than the mean. The mean alone would meet the first condition in 78 % of random orders.
-- **The order of the steps is certain, their height is not.** A rating from Lichess counts for the whole solution, but the formula knows only the first move. For solutions with two moves of one's own, the estimate is 35 points too high, for four or more it is 149 points too low. A puzzle on strategy has a single move. So its estimate is probably too high, and these puzzles cannot tell by how much.
-- **For seven in ten puzzles on strategy, it is open whether the formula fits.** Their move is not quiet by the rule below. The check on other first moves was meant to show it, and there the estimate is too low in every group, by 53 to 224 points. But these puzzles have the theme `quietMove` as well. If the first move is not the quiet one, it comes later, and what is hard about the puzzle comes later too. So that check says little about puzzles with one move.
+- **The estimate is weak.** For a single puzzle, it is 244 points off on average. Always naming the mean is 276 points off. That is 12 % less, and below 10 % the estimate would say hardly more than the mean. The first condition shows that the estimate is not skewed, not that it is strong: the mean alone would meet it in 78 % of random orders. What the estimate can tell apart, the groups show. The lowest has a mean rating of 1633, the highest of 2152.
+- **The steps are in the right order, but 1811, 1895 and 1968 are not their ratings.** A weak estimate stays close to the mean, 1865. So the mean estimates of groups that are not sorted by the estimate itself are too close to it, and to each other. Besides, a rating from Lichess counts for the whole solution, while the formula knows only the first move: with two moves of one's own the estimate is 35 points too high, with four or more 149 points too low. A puzzle on strategy has a single move.
+- **It may not carry over to strategy.** In seven of ten puzzles on strategy, the move is not quiet by the rule below. On 1,000 puzzles from Lichess with such a first move, the estimate is too low in all ten groups, by 53 to 224 points, and its error is only 3 % smaller than that of the mean. A part of this may come from later moves. These puzzles have the theme `quietMove` too, so their quiet move comes later, and so may what is hard about them. But that is an explanation from after the check, and it has not been tested.
 
 ## Rules
 
@@ -63,6 +63,8 @@ These show how far the result carries over to strategy:
 ## How to run it
 
 It takes Python 3.14. Everything else is in `~/.cache/freibauer`, outside the repository: the database of Lichess, which `pnpm puzzles` downloads, and in the folder `maia2` the environment of Python, the network (280 MB) and its answers. If a run is stopped, the next one goes on from there. Without `shares.sqlite` in that folder, it asks the network everything again.
+
+The result belongs to the database whose SHA-256 begins with `5ca83388981f`. In another version, puzzles and ratings are different. Then the script stops before the check, because the formula is not the settled one.
 
 In this folder, once:
 
