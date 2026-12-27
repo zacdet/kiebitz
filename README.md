@@ -41,7 +41,7 @@ After a puzzle the app says what the solution brings and marks on the board why 
 
 ## Progress
 
-What you solve stays on your device: on the website in the browser, in a database called `freibauer`, and in the Mac app in `~/Library/Application Support/Freibauer/progress.jsonl`, [a file that only grows](docs/adr/0006-on-the-mac-progress-is-a-file-that-only-grows.md). The two do not see each other. The page behind the numbers on the start page saves progress as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
+What you solve stays on your device: on the website in the browser, in a database called `freibauer`, and in the Mac app in `~/Library/Application Support/Freibauer/progress.jsonl`, [a file that only grows](docs/adr/0006-on-the-mac-progress-is-a-file-that-only-grows.md). The two do not see each other. If you want to put another file in that place, such as an older copy, quit the app first. The page behind the numbers on the start page saves progress as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
 
 `src/progress/index.ts` says where progress is kept. Any other place has to pass the checks in `src/progress/storage.checks.ts` as well.
 
@@ -67,7 +67,7 @@ The workflow `deploy.yml` publishes every merge into `main` on GitHub Pages once
 pnpm mac:install
 ```
 
-This builds the app and puts it into the folder “Applications”, or into another one: `pnpm mac:install ~/Desktop`. It needs macOS 14.4 or newer and Apple's Command Line Tools (`xcode-select --install`), but not Xcode. For a new version, quit the app and run the command again. Your progress stays.
+This builds the app and puts it into the folder “Applications”, or into another one: `pnpm mac:install ~/Desktop`. Building it takes Apple's Command Line Tools with Swift 6 (`xcode-select --install`), but not Xcode. The app runs on macOS 14.4 or newer. For a new version, quit the app and run the command again. Your progress stays.
 
 Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the file with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
 

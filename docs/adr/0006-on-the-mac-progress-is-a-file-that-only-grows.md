@@ -10,4 +10,4 @@ The Mac app keeps progress in `progress.jsonl` in its data folder and only ever 
 
 ## Consequences
 
-The shell only reads from a position on and adds text. What the lines mean is decided in `src/progress/mac-storage.ts`, where it is checked without a Mac. Results that are added together, such as those from a file the player reads in, share a line, so after a crash either all of them are there or none. Each of them carries its version, so the file needs none of its own. If something is in the file twice, the first one counts. Lines of a newer version stay, even if this one cannot read them. Ten thousand results take about 2.5 MB.
+The shell only reads from a position on and adds text. What the lines mean is decided in `src/progress/mac-storage.ts`, where it is checked without a Mac. Results that are added together, such as those from a file the player reads in, share a line, so after a crash either all of them are there or none. Each of them carries its version, so the file needs none of its own. If something is in the file twice, the first one counts. Lines of a newer version stay, even if this one cannot read them. Ten thousand results take about 3 MB.

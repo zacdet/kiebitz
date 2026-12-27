@@ -18,7 +18,7 @@ test('what was solved is still there after a restart, and can be saved and read 
   await shows(page, { today: 1, total: 1 });
 
   await page.getByRole('link', { name: 'Solved today' }).click();
-  await expect(page.getByText('Your progress is kept only in this browser.')).toBeVisible();
+  await expect(page.getByText('Your progress is kept only here.')).toBeVisible();
   const { name, content } = await save(page);
   expect(name).toMatch(/^freibauer-\d{4}-\d\d-\d\d\.json$/);
 

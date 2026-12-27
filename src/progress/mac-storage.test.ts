@@ -155,7 +155,7 @@ for (const [size, count] of [
   });
 }
 
-test('if somebody deletes the file while the app is open, it starts anew', async () => {
+test('if somebody deletes the file while the app is open, a new one begins', async () => {
   const [first, second] = JSON.parse(firstFile).results;
   const mac = new Mac();
   const storage = mac.storage();
