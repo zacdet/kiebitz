@@ -33,6 +33,8 @@ Nothing of this is stored. `src/rating/rating.ts` calculates it from the list of
 
 There are 23 exercises in five areas. `src/practice/exercises.ts` says which puzzles belong to each. A round has ten of them, and you can stop at any time. They get as hard as suits you at this very exercise. The puzzles on strategy hardly go below 1200 or above 1800, so the list says if they are hard or easy for you. Practice never changes your rating, because the name of an exercise gives half of the solution away.
 
+Before the first puzzle, the board shows what the exercise is about: a position, a few moves, arrows and few words. This demo comes by itself as long as you have no result in the exercise, and also when you ask for it during a puzzle. `content/demos/` has one for each exercise. `pnpm test` plays their moves and counts their words. Whether a move is a good one, only an engine can tell, so check every new demo with one.
+
 Whatever you miss in a round comes again after three days under “Your mistakes”, until you solve it. That list keeps the latest 50 and begins with the easiest. What you miss outside of rounds does not count, because those puzzles are for everybody and many may be far too hard for you.
 
 ## Why a solution works
@@ -47,11 +49,11 @@ What you solve stays in your browser, in a database called `freibauer`. The page
 
 ## Checks
 
-| Command      | What it checks                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------ |
-| `pnpm check` | types and style (`pnpm format` corrects the style)                                         |
-| `pnpm test`  | rounds, exercises, rating and progress, why solutions work, all puzzles, sources and texts |
-| `pnpm e2e`   | the whole app in Chromium and WebKit                                                       |
-| `pnpm size`  | the start page loads at most 150 kB of JavaScript, packed with gzip                        |
+| Command      | What it checks                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------- |
+| `pnpm check` | types and style (`pnpm format` corrects the style)                                                |
+| `pnpm test`  | rounds, exercises, demos, rating and progress, why solutions work, all puzzles, sources and texts |
+| `pnpm e2e`   | the whole app in Chromium and WebKit                                                              |
+| `pnpm size`  | the start page loads at most 150 kB of JavaScript, packed with gzip                               |
 
 The last two need browsers, once per machine: `pnpm exec playwright install chromium webkit`.

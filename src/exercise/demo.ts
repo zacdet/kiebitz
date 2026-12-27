@@ -10,8 +10,11 @@ import type { Language } from '../i18n/language.svelte';
 export interface Demo {
   /** The position it begins with. */
   fen: string;
-  /** Where that comes from: it was made for this app. */
-  source: 'own';
+  /**
+   * Where that comes from: made for this app, the first moves of a well-known opening, or a pattern
+   * so old that it belongs to everyone.
+   */
+  source: 'own' | 'opening' | 'classic';
   steps: readonly Step[];
 }
 

@@ -14,10 +14,14 @@
     {#each groups as { topic, works } (topic)}
       <div>
         <dt>{t[topic]}</dt>
-        {#each works as { name, url, by, license } (name)}
+        {#each works as work (work)}
           <dd>
-            {#if url}<a href={url}>{name}</a>{:else}{name}{/if}
-            <span>{[by, license].filter(Boolean).join(', ')}</span>
+            {#if 'text' in work}
+              {t[work.text]}
+            {:else}
+              {#if work.url}<a href={work.url}>{work.name}</a>{:else}{work.name}{/if}
+              <span>{[work.by, work.license].filter(Boolean).join(', ')}</span>
+            {/if}
           </dd>
         {/each}
       </div>

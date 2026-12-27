@@ -6,6 +6,7 @@ import { describe, expect, test } from 'vitest';
 import type { Demo } from '../../src/exercise/demo';
 import { languages } from '../../src/i18n/language.svelte';
 import { exercises } from '../../src/practice/exercises';
+import { sources } from '../../src/sources/sources';
 import { demos } from '.';
 
 test('there is a demo for every exercise', () => {
@@ -33,6 +34,26 @@ describe.each(Object.entries(demos))('the demo for %s', (_, demo) => {
         expect(words).not.toMatch(/[a-h][1-8]|[0O]-[0O]/i);
       }
     }
+  });
+
+  test('says check and checkmate when it is one', () => {
+    const all = positions(demo);
+    demo.steps.forEach(({ move, text }, i) => {
+      if (!move) return;
+      const isMate = all[i]!.isCheckmate();
+      expect(/matt!/i.test(text.de), text.de).toBe(isMate);
+      expect(/checkmate!/i.test(text.en), text.en).toBe(isMate);
+      if (all[i]!.isCheck() && !isMate) {
+        expect(text.de).toMatch(/schach/i);
+        expect(text.en).toMatch(/check/i);
+      }
+    });
+  });
+
+  test('has a source that the page of sources names', () => {
+    const groups = sources.flatMap(({ groups }) => groups);
+    const named = groups.find(({ topic }) => topic === 'demos')?.works;
+    expect(named).toContainEqual({ text: demo.source });
   });
 
   test('draws every arrow from a piece, and something on the last position', () => {

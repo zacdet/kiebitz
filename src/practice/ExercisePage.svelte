@@ -31,12 +31,12 @@
   let isShown = $state(false);
 
   /** The demo comes by itself until there is a first result. */
-  async function isNew() {
+  async function hasNoResult() {
     return standing(exercise.key, await progress.resultsKeptOrNot()).tried === 0;
   }
 </script>
 
-<Loaded load={isNew}>
+<Loaded load={hasNoResult}>
   {#snippet children(isNew)}
     {#if isNew && demo && !isShown}
       <DemoBoard {demo} about={name} onover={() => (isShown = true)} />
