@@ -57,23 +57,19 @@
     background: url('../board/squares.svg') 0 0 / 25% 200%;
   }
 
-  /* The colour of the last move on the board */
   .rank .range {
-    background: rgb(155 199 0 / 41%);
+    background: var(--range);
   }
 
-  /* These look like the coordinates on the board. */
   span {
     position: relative;
     padding-left: 0.3em;
-    font:
-      600 clamp(0.5625rem, 2cqw, 0.8125rem) / 1.4 system-ui,
-      sans-serif;
-    color: #f0d9b5;
+    font: var(--in-square);
+    color: var(--light-square);
   }
 
   span:nth-of-type(odd) {
-    color: #b58863;
+    color: var(--dark-square);
   }
 
   .rank .place {

@@ -2,10 +2,8 @@
 import { measuredAreas } from '../exercise/puzzle';
 import type { NewResult } from '../progress/result';
 import { assess, estimate, strengthIn, type Profile } from '../rating/rating';
-import { randomNumbers, solves } from '../rating/simulated-player';
-import { barsOf, type Word } from './bars';
-
-type Compared = (typeof measuredAreas)[number];
+import { randomNumbers, solves, suitableRating } from '../rating/simulated-player';
+import { barsOf, type Compared, type Word } from './bars';
 
 /** How many players there are in every case. */
 export const players = 2000;
@@ -41,7 +39,7 @@ export function* play(
       const area = measuredAreas[results.length % 3]!;
       // The app looks at the strength again after every puzzle. Later on, that hardly matters.
       const strength = count > 60 ? profile[area] : strengthIn(area, results);
-      const rating = strength.rating - 70 + 50 * (random() - 0.5);
+      const rating = suitableRating(strength.rating, random);
       const puzzle = { id: `${results.length}`, rating, deviation: 80, area };
       const solved = solves(strengths[area], puzzle, random);
       const result: NewResult = { kind: 'mixed', round: `${count}`, puzzle, solved, duration: 1 };
@@ -59,7 +57,7 @@ export function* play(
  * How many of the players who are this many points weaker in one area ever get which word: for that
  * area and for the two others, which are equally strong.
  */
-export function behind(points: number, seed: number) {
+export function sharesWhenBehind(points: number, seed: number) {
   const count = { weakness: 0, others: { weakness: 0, strength: 0 } };
   for (const { player, base, random } of simulate(seed)) {
     const weak = measuredAreas[player % 3]!;

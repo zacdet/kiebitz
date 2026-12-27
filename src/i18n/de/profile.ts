@@ -3,7 +3,7 @@ export default {
   rating: 'Wertung',
   start: 'Start',
   notYet: 'Spiel eine gemischte Runde, dann siehst du hier, wo du stehst.',
-  mixed: 'Gemischte Runde',
+  toStart: 'Zur Startseite',
   pale: 'Blass: noch nicht sicher',
   average: 'dein Schnitt',
   tactics: 'Taktik',

@@ -9,6 +9,13 @@
   --right: light-dark(#15781b, #7fb36a);
   --wrong: light-dark(#882020, #e08a80);
 
+  /* What is drawn on a rank of the board: its squares, the range in the colour of the last move, and
+     numbers like the coordinates. However large the letters are, a number stays in its square. */
+  --light-square: #f0d9b5;
+  --dark-square: #b58863;
+  --range: rgb(155 199 0 / 41%);
+  --in-square: 600 min(clamp(0.5625rem, 2cqw, 0.8125rem), 4cqw) / 1.4 system-ui, sans-serif;
+
   font:
     100%/1.4 system-ui,
     sans-serif;

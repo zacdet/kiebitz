@@ -1,20 +1,23 @@
 <script lang="ts">
+  import { measuredAreas } from '../exercise/puzzle';
   import de from '../i18n/de/profile';
   import en from '../i18n/en/profile';
   import { texts } from '../i18n/language.svelte';
   import { progress } from '../progress';
   import type { Area, NewResult } from '../progress/result';
   import Meaning from '../rating/Meaning.svelte';
-  import { assess, history, textOf } from '../rating/rating';
+  import { assess, textOf, trailOf } from '../rating/rating';
   import Scale from '../rating/Scale.svelte';
   import { barsOf } from './bars';
   import Trail from './Trail.svelte';
 
   const t = $derived(texts({ de, en }));
 
-  const areas = ['tactics', 'calculation', 'endgame', 'strategy', 'opening'] as const;
+  const areas = [...measuredAreas, 'strategy', 'opening'] as const;
 
-  /** What there is to say about an area if it is never compared with others. */
+  const isCompared = (area: Area) => (measuredAreas as readonly Area[]).includes(area);
+
+  /** What there is to say about an area that is never compared with others. */
   const notes: Partial<Record<Area, 'ownScale' | 'fromGames'>> = {
     strategy: 'ownScale',
     opening: 'fromGames',
@@ -22,33 +25,33 @@
 
   function lookAt(results: NewResult[]) {
     const profile = assess(results);
-    return { overall: profile.overall, bars: barsOf(profile), rounds: history(results) };
+    return { overall: profile.overall, trail: trailOf(results), bars: barsOf(profile) };
   }
 
   const player = progress.resultsKeptOrNot().then(lookAt);
 </script>
 
 <h2>{t.profile}</h2>
-{#await player then { overall, bars, rounds }}
+{#await player then { overall, trail, bars }}
   {#if progress.notKept}<p role="alert">{t.notKept}</p>{/if}
   <dl class="overall">
     <dt>{t.rating}</dt>
     <dd>{textOf(overall)}</dd>
   </dl>
   <div aria-hidden="true"><Scale estimate={overall} board /></div>
-  {#if rounds.length > 1}<Trail history={rounds} start={t.start} />{/if}
+  {#if trail.length > 1}<Trail {trail} />{/if}
   {#if overall.count > 0}
     <Meaning />
     <p class="legend">{t.pale} <span>{t.average}</span></p>
   {:else}
     <p>{t.notYet}</p>
-    <p><a class="primary" href="#mixed">{t.mixed}</a></p>
+    <p><a class="primary" href="#start">{t.toStart}</a></p>
   {/if}
   <dl class="areas">
     {#each areas as area (area)}
       {const { boxes, word } = $derived(bars[area])}
       {const note = $derived(word ?? notes[area])}
-      <div class={[area, word, { compared: overall.count > 0 && !notes[area] }]}>
+      <div class={[area, word, { compared: overall.count > 0 && isCompared(area) }]}>
         <dt>{t[area]}</dt>
         <dd class="bar">
           <div class="boxes" role="img" aria-label={boxes > 0 ? `${boxes} ${t.of} 5` : t.empty}>
@@ -74,6 +77,7 @@
 
   .overall {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     margin: 0.25rem 0;
@@ -95,7 +99,8 @@
   .legend,
   .areas > div {
     display: grid;
-    grid-template-columns: 1fr 7.25rem;
+    /* With a large font, half of the width has to do for the boxes. */
+    grid-template-columns: minmax(0, 1fr) min(7.25rem, 50%);
     align-items: center;
   }
 
@@ -115,6 +120,8 @@
     min-height: 2.625rem;
     /* What is said about an area belongs to its name, not to the next one. */
     line-height: 1.2;
+    hyphens: auto;
+    overflow-wrap: break-word;
   }
 
   .bar {
@@ -124,7 +131,7 @@
   .boxes {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(5, 1.25rem);
+    grid-template-columns: repeat(5, 1fr);
     gap: 0.25rem;
   }
 

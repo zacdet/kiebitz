@@ -73,17 +73,19 @@ const wordsOf = (profile: Profile) => {
 const fairly = (rating: number): Estimate => ({ rating, error: 30, count: 100 });
 
 // The difference to the average of the two others has a standard error of 37 points then, and the
-// one to the better of them 42.
+// one to the better of them 42. So the words begin 74 and 111 points behind, and 64 and 98 ahead.
 test.each<[string, number[], object]>([
   ['all the same', [1500, 1500, 1500], {}],
-  ['one a little behind', [1500, 1500, 1440], {}],
-  ['one behind', [1500, 1500, 1410], { endgame: 'probablyWeaker' }],
-  ['one far behind', [1500, 1500, 1360], { endgame: 'weakness' }],
+  ['one 70 points behind', [1500, 1500, 1430], {}],
+  ['one 80 points behind', [1500, 1500, 1420], { endgame: 'probablyWeaker' }],
+  ['one 105 points behind', [1500, 1500, 1395], { endgame: 'probablyWeaker' }],
+  ['one 115 points behind', [1500, 1500, 1385], { endgame: 'weakness' }],
   // The other two only look good beside it. They are no better than each other.
-  ['one very far behind', [1300, 1500, 1500], { tactics: 'weakness' }],
-  ['one a little ahead', [1500, 1550, 1500], {}],
-  ['one ahead', [1500, 1580, 1500], { calculation: 'probablyStronger' }],
-  ['one far ahead', [1500, 1630, 1500], { calculation: 'strength' }],
+  ['one 200 points behind', [1300, 1500, 1500], { tactics: 'weakness' }],
+  ['one 60 points ahead', [1500, 1560, 1500], {}],
+  ['one 70 points ahead', [1500, 1570, 1500], { calculation: 'probablyStronger' }],
+  ['one 95 points ahead', [1500, 1595, 1500], { calculation: 'probablyStronger' }],
+  ['one 100 points ahead', [1500, 1600, 1500], { calculation: 'strength' }],
   [
     'two equally weak ones',
     [1700, 1500, 1500],
@@ -96,9 +98,14 @@ test.each<[string, number[], object]>([
 
 test('there are no words before there are 20 results in each area', () => {
   const after = (count: number) =>
-    wordsOf(profile([fairly(1900), fairly(1900), { rating: 1300, error: 95, count }]));
+    wordsOf(profile([fairly(1900), fairly(1500), { rating: 1500, error: 95, count }]));
+  // Nor are there any for the two others, however much is known about them.
   expect(after(19)).toEqual({});
-  expect(after(20)).toEqual({ endgame: 'weakness' });
+  expect(after(20)).toEqual({
+    tactics: 'strength',
+    calculation: 'weakness',
+    endgame: 'probablyWeaker',
+  });
 });
 
 test('there are no words for strategy, whatever it is', () => {

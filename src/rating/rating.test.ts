@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Area, NewResult, Occasion } from '../progress/result';
-import { assess, estimate, history, range, strengthIn } from './rating';
+import { assess, estimate, range, strengthIn, trailOf } from './rating';
 import { randomNumbers, solves } from './simulated-player';
 
 /** Attempts at puzzles with these ratings. A minus says that the puzzle was not solved. */
@@ -174,19 +174,19 @@ const given = (occasion: Occasion, name: string, ratings: number[], area: Area =
     duration,
   }));
 
-test('the history has the rating after every round that measures', () => {
+test('the trail has the rating after every round that measures', () => {
   const first = given({ kind: 'test', round: 'a' }, 'a', [1430, -1620, 1500]);
   const second = given({ kind: 'mixed', round: 'b' }, 'b', [1700, -1900], 'endgame');
   const third = given({ kind: 'mixed', round: 'c' }, 'c', [-1200, -1300], 'calculation');
-  expect(history([])).toEqual([]);
-  expect(history([...first, ...second, ...third])).toEqual([
+  expect(trailOf([])).toEqual([]);
+  expect(trailOf([...first, ...second, ...third])).toEqual([
     estimate(first),
     estimate([...first, ...second]),
     estimate([...first, ...second, ...third]),
   ]);
 });
 
-test('nothing else shows up in the history', () => {
+test('nothing else shows up in the trail', () => {
   const first = given({ kind: 'mixed', round: 'a' }, 'a', [1430, -1620, 1500]);
   const results = [
     ...given({ kind: 'mixed', round: 'only strategy' }, 'space', [1350], 'strategy'),
@@ -196,10 +196,10 @@ test('nothing else shows up in the history', () => {
     // All of these had been tried before.
     ...first.map((result): NewResult => ({ ...result, kind: 'mixed', round: 'again' })),
   ];
-  expect(history(results)).toEqual([estimate(first)]);
+  expect(trailOf(results)).toEqual([estimate(first)]);
 });
 
-test('the history ends with the rating of today, whatever the rounds are like', () => {
+test('the trail ends with the rating of today, whatever the rounds are like', () => {
   const random = randomNumbers(3);
   const areas = ['tactics', 'calculation', 'endgame', 'strategy'] as const;
   // Far more than count, and two devices are always in the middle of a round.
@@ -216,8 +216,8 @@ test('the history ends with the rating of today, whatever the rounds are like', 
     return round && !results.slice(i + 1).some((other) => roundOf(other) === round) ? [i + 1] : [];
   });
   expect(ends).toHaveLength(70);
-  expect(history(results)).toEqual(ends.map((end) => assess(results.slice(0, end)).overall));
-  expect(history(results).at(-1)).toEqual(assess(results).overall);
+  expect(trailOf(results)).toEqual(ends.map((end) => assess(results.slice(0, end)).overall));
+  expect(trailOf(results).at(-1)).toEqual(assess(results).overall);
 });
 
 /** A player who is good at tactics, and has not tried anything else. */

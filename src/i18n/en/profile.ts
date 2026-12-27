@@ -3,7 +3,7 @@ export default {
   rating: 'Rating',
   start: 'Start',
   notYet: 'Play a mixed round to see where you stand.',
-  mixed: 'Mixed round',
+  toStart: 'To the start page',
   pale: 'Pale: not sure yet',
   average: 'your average',
   tactics: 'Tactics',

@@ -1,6 +1,6 @@
 import { measuredAreas } from '../exercise/puzzle';
 import type { Area } from '../progress/result';
-import type { Estimate, Profile } from '../rating/rating';
+import type { Estimate, Known, Profile } from '../rating/rating';
 
 /** How the profile shows an area. */
 export interface Bar {
@@ -20,8 +20,10 @@ export interface Bar {
 export type Word = 'probablyWeaker' | 'weakness' | 'probablyStronger' | 'strength';
 
 /**
- * How far the areas of one player lie apart, as a standard deviation. The answers of 256 players in
- * the Amsterdam Chess Test suggest 45 to 95 points, and most likely 65.
+ * How far the areas of one player usually lie apart, as a standard deviation. Our estimate is 45 to
+ * 95 points, and most likely 65. It comes from the 256 players who answered everything in the first
+ * part of the Amsterdam Chess Test: https://cran.r-universe.dev/LNIRT/data/AmsterdamChess/csv. For
+ * choosing puzzles, `rating.ts` allows for more.
  */
 const SPREAD = 65;
 
@@ -29,7 +31,7 @@ const SPREAD = 65;
 const ENOUGH = 20;
 
 /** An area that can be compared, because its puzzles are rated on the same scale as the others. */
-type Compared = (typeof measuredAreas)[number];
+export type Compared = (typeof measuredAreas)[number];
 
 export function barsOf(profile: Profile): Record<Area, Bar> {
   const compared = measuredAreas.map((area) => profile[area]).filter(({ count }) => count > 0);
@@ -95,8 +97,5 @@ function others(area: Compared, profile: Profile): [Known, Known] {
     .sort((a, b) => b.rating - a.rating);
   return [better!, worse!];
 }
-
-/** A strength and how well it is known. */
-type Known = Pick<Estimate, 'rating' | 'error'>;
 
 const lead = (a: Known, b: Known) => (a.rating - b.rating) / Math.hypot(a.error, b.error);

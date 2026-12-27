@@ -11,7 +11,7 @@ import {
   readIn,
 } from './support/progress';
 import { answer, isStrategy, servePuzzles } from './support/round';
-import { nothingOutside } from './support/window';
+import { largeLettersFit, nothingOutside } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -349,7 +349,7 @@ test('whoever does not wait for the outcome is left alone on the next page', asy
   await expect(header).toContainText('1 of 10');
 });
 
-// Where the button was, there is now a number, or the space next to one.
+// What is where the button was depends on the window: a number, the link, or nothing at all.
 for (const { width, height, keeps } of [
   { width: 1280, height: 500, keeps: true },
   { width: 1280, height: 500, keeps: false },
@@ -371,18 +371,21 @@ for (const { width, height, keeps } of [
       }
       const title = page.getByRole('heading', { level: 2 });
       await expect(title).toHaveText('10 von 10 gelöst');
+      const clickAgain = async () => {
+        await page.mouse.down({ clickCount: 2 });
+        await page.mouse.up({ clickCount: 2 });
+        expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
+        expect(await page.evaluate(() => location.hash)).toBe('#mixed');
+      };
       // The mouse is still where the button was.
-      await page.mouse.down({ clickCount: 2 });
-      await page.mouse.up({ clickCount: 2 });
-      expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
-
-      // In other windows it is right on the link, and that must not lead away. A new click does.
+      await clickAgain();
+      const number = page.getByRole('definition').filter({ hasText: '±' }).last();
+      await number.hover({ position: onFirstDigit });
+      await clickAgain();
       const link = page.getByRole('link', { name: 'Profil' });
-      const { x, y, width, height } = (await link.boundingBox())!;
-      await page.mouse.move(x + width / 2, y + height / 2);
-      await page.mouse.down({ clickCount: 2 });
-      await page.mouse.up({ clickCount: 2 });
-      expect(await page.evaluate(() => location.hash)).toBe('#mixed');
+      await link.hover();
+      await clickAgain();
+      // A new click does something.
       await link.click();
       await expect(title).toHaveText('Profil');
     });
@@ -424,9 +427,13 @@ for (const viewport of [
         ratio: 1,
       });
       await nothingOutside(page);
+      await largeLettersFit(page);
     });
   });
 }
+
+/** Where a number begins, inside of its box */
+const onFirstDigit = { x: 5, y: 10 };
 
 /** Two results from before: tactics solved, calculation not solved. */
 const earlier = (['tactics', 'calculation'] as const).map((area, i): Result => ({

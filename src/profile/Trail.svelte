@@ -1,20 +1,23 @@
 <script lang="ts">
+  import de from '../i18n/de/profile';
+  import en from '../i18n/en/profile';
+  import { texts } from '../i18n/language.svelte';
   import { range, textOf, type Estimate } from '../rating/rating';
   import { at } from '../rating/Scale.svelte';
 
   interface Props {
-    /** The rating after every round, from the first one to today. */
-    history: Estimate[];
-    /** What the end is called where it begins. */
-    start: string;
+    /** The rating after every round, from the first one to today. It takes two to have a trail. */
+    trail: Estimate[];
   }
 
-  let { history, start }: Props = $props();
+  let { trail }: Props = $props();
+
+  const t = $derived(texts({ de, en }));
 
   /** From the bottom up to where the pawn stands today, on the same scale. */
   const rounds = $derived(
-    history.map((estimate, i) => ({
-      y: 100 - (100 * i) / (history.length - 1),
+    trail.map((estimate, i) => ({
+      y: 100 - (100 * i) / (trail.length - 1),
       weakest: at(estimate.rating - range(estimate)),
       likely: at(estimate.rating),
       strongest: at(estimate.rating + range(estimate)),
@@ -31,12 +34,12 @@
 </script>
 
 <!-- The way the pawn has come: three more ranks below the one it stands on -->
-<div class="trail" role="img" aria-label="{start}: {textOf(history[0]!)}">
+<div class="trail" role="img" aria-label="{t.start}: {textOf(trail[0]!)}">
   <svg viewBox="0 0 100 100" preserveAspectRatio="none">
     <polygon points={edge.join(' ')} />
     <polyline points={line.join(' ')} />
   </svg>
-  <span class={side}>{start}</span>
+  <span class={side}>{t.start}</span>
 </div>
 
 <style>
@@ -53,9 +56,8 @@
     height: 100%;
   }
 
-  /* The colour of the range above */
   polygon {
-    fill: rgb(155 199 0 / 41%);
+    fill: var(--range);
   }
 
   /* As dark as the edge of the pawn, in light and in dark surroundings */
@@ -67,23 +69,20 @@
     vector-effect: non-scaling-stroke;
   }
 
-  /* It looks like the numbers on the rank above. */
   span {
     position: absolute;
     bottom: 0;
     padding: 0 0.3em;
-    font:
-      600 clamp(0.5625rem, 2cqw, 0.8125rem) / 1.4 system-ui,
-      sans-serif;
+    font: var(--in-square);
   }
 
   .left {
     left: 0;
-    color: #f0d9b5;
+    color: var(--light-square);
   }
 
   .right {
     right: 0;
-    color: #b58863;
+    color: var(--dark-square);
   }
 </style>

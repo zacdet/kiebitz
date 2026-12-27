@@ -1,6 +1,6 @@
 import { measuredAreas } from '../../src/exercise/puzzle';
 import type { Area, Result } from '../../src/progress/result';
-import { randomNumbers, solves } from '../../src/rating/simulated-player';
+import { randomNumbers, solves, suitableRating } from '../../src/rating/simulated-player';
 
 /** Puzzles say nothing about the opening. */
 type Assessed = Exclude<Area, 'opening'>;
@@ -18,19 +18,20 @@ export function progressAfter(
   const results: Result[] = [];
   let measured = 0;
   for (let round = 0; round <= rounds; round++) {
-    // The test has 20 puzzles that measure and 4 on strategy, and every round 8 and 2.
-    const [measuring, all] = round === 0 ? [20, 24] : [8, 10];
-    for (let place = 0; place < all; place++) {
-      const area: Assessed = place < measuring ? measuredAreas[measured++ % 3]! : 'strategy';
+    const isTest = round === 0;
+    for (let place = 0; place < (isTest ? 20 : 10); place++) {
+      // Only a round has places for strategy, and there are two of them.
+      const isStrategy = !isTest && place >= 8;
+      const area: Assessed = isStrategy ? 'strategy' : measuredAreas[measured++ % 3]!;
       const id = `${round}-${place}`;
-      const rating = Math.round(strengths[area] - 95 + 50 * random());
+      const rating = Math.round(suitableRating(strengths[area], random));
       const puzzle = { id, rating, deviation: 80, area };
       results.push({
         version: 1,
         id,
         device: 'another one',
         time: Date.UTC(2026, 0, 1 + round, 12, place),
-        kind: round === 0 ? 'test' : 'mixed',
+        kind: isTest ? 'test' : 'mixed',
         round: `${round}`,
         puzzle,
         solved: solves(strengths[area], puzzle, random),
