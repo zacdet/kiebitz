@@ -19,6 +19,10 @@ export interface Bar {
  */
 export type Word = 'probablyWeaker' | 'weakness' | 'probablyStronger' | 'strength';
 
+/** Whether an area is weaker, as far as there is a word for it. */
+export const isWeaker = (word: Word | undefined): word is 'probablyWeaker' | 'weakness' =>
+  word === 'probablyWeaker' || word === 'weakness';
+
 /**
  * How far the areas of one player usually lie apart, as a standard deviation. Our estimate is 45 to
  * 95 points, and most likely 65. It comes from the 256 players whose results are complete in the
@@ -59,11 +63,12 @@ function boxes({ rating, error, count }: Estimate, average: number): number {
   return Math.max(1, Math.min(5, 3 + Math.round((weight * (rating - average)) / 100)));
 }
 
-/** The area that looks weakest, and before there is anything to see, just the first one. */
-export const weakestOf = (profile: Profile): Compared =>
-  measuredAreas.reduce((weakest, area) =>
-    behind(area, profile) > behind(weakest, profile) ? area : weakest,
-  );
+/**
+ * The areas from the one that looks weakest on. Before there is anything to see, they stay as they
+ * are.
+ */
+export const fromWeakest = (profile: Profile): Compared[] =>
+  measuredAreas.toSorted((a, b) => behind(b, profile) - behind(a, profile));
 
 /** The limits are set so that chance alone rarely leads to a verdict. The tests on words say how. */
 function wordFor(area: Compared, profile: Profile): Word | undefined {
