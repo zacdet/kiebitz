@@ -16,6 +16,9 @@ test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 
 const ready = (page: Page) => page.getByText('Ready offline');
 
+/** What the page says about a puzzle once it is the player's turn. */
+const begun = /^Find the best move for (White|Black)$/;
+
 /** The start page does without such files. So only the service worker asks for them. */
 const isPuzzles = (path: string) => packs.test(path);
 
@@ -76,7 +79,7 @@ async function openFrom(profile: string, browser: BrowserType, website: Website)
   const viewport = { width: 360, height: 640 };
   const context = await browser.launchPersistentContext(profile, { viewport });
   const [page = await context.newPage()] = context.pages();
-  await page.goto(website.address);
+  await page.goto(`${website.address}#start`);
   await expect(ready(page)).toBeVisible();
   return page;
 }
@@ -91,7 +94,7 @@ async function hardReload(page: Page): Promise<void> {
 
 test('once it says so, the app works without the internet', async ({ page, website }) => {
   website.cacheControl = 'no-store';
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   await website.stop();
 
@@ -106,6 +109,31 @@ test('once it says so, the app works without the internet', async ({ page, websi
   await expect(solved).toBeVisible();
 });
 
+test('without the internet, a new player still gets the question and the test', async ({
+  page,
+  website,
+}) => {
+  website.cacheControl = 'no-store';
+  await page.goto('./');
+  // Only the start page says whether everything is there.
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await expect(ready(page)).toBeVisible();
+  await website.stop();
+
+  await page.goto('./');
+  await page.getByRole('button', { name: 'I know the rules' }).click();
+  await solveOwnPuzzle(page);
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  const isAtSecond = async () => {
+    await expect(page.getByRole('banner')).toContainText('2 of 20');
+    await expect(page.getByRole('status')).toHaveText(begun);
+  };
+  await isAtSecond();
+  // As if the app was opened again on another day.
+  await page.goto('./');
+  await isAtSecond();
+});
+
 test('without the internet, every exercise and every other way to get puzzles still works', async ({
   page,
   website,
@@ -113,13 +141,12 @@ test('without the internet, every exercise and every other way to get puzzles st
   // It opens 25 pages, one after the other.
   test.slow();
   website.cacheControl = 'no-store';
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   await website.stop();
   await page.reload();
 
   const status = page.getByRole('status');
-  const begun = /^Find the best move for (White|Black)$/;
   for (const link of ['Mixed round', 'Solve a puzzle']) {
     await page.getByRole('link', { name: link }).click();
     await expect(status).toHaveText(begun);
@@ -146,7 +173,7 @@ test('whoever starts at once gets a puzzle, however long it takes to save the ap
   website.files.filter(isPuzzles).forEach((file) => website.halves.set(file, never));
   // Otherwise, Chromium would use the first download of a file for the page as well.
   website.cacheControl = 'no-store';
-  await page.goto('./');
+  await page.goto('./#start');
   await expect.poll(() => [...website.asked].some(isPuzzles)).toBe(true);
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await solveOwnPuzzle(page);
@@ -156,7 +183,7 @@ test('a page gets the whole of a file that is just being saved', async ({ page, 
   const file = website.files.find(isPuzzles)!;
   const rest = Promise.withResolvers<void>();
   website.halves.set(file, rest.promise);
-  await page.goto('./');
+  await page.goto('./#start');
   await expect.poll(() => website.asked.has(file)).toBe(true);
   const answer = page.evaluate(async (file) => (await fetch(file)).text(), file);
   await page.waitForTimeout(500);
@@ -168,7 +195,7 @@ test('it says so once every file is here, and not before', async ({ page, websit
   const last = website.files.find(isPuzzles)!;
   const arrival = Promise.withResolvers<void>();
   website.delays.set(last, arrival.promise);
-  await page.goto('./');
+  await page.goto('./#start');
   await expect.poll(() => [...website.asked]).toEqual(expect.arrayContaining(website.files));
   // The others take no time to arrive.
   await page.waitForTimeout(500);
@@ -209,7 +236,7 @@ for (const [mishap, happen] of Object.entries(mishaps)) {
       'Playwright can do that only there',
     );
     const putRight = await happen(website, page);
-    await page.goto('./');
+    await page.goto('./#start');
     await expect.poll(() => [...website.asked].some(isPuzzles)).toBe(true);
     // The browser gives up. Nothing more is to come.
     await expect
@@ -227,7 +254,7 @@ for (const [mishap, happen] of Object.entries(mishaps)) {
 }
 
 test('a new version waits until the server has all of it', async ({ page, website }) => {
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   // For some minutes after a deployment, GitHub Pages may still send an old file.
   website.contents.set('index.html', await (await page.request.get('./')).text());
@@ -256,7 +283,7 @@ test('a new version waits until the server has all of it', async ({ page, websit
 });
 
 test('it goes on saying so while a new version takes its time', async ({ page, website }) => {
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   const { files } = website;
   website.publish('dist-e2e-next');
@@ -272,7 +299,7 @@ test('what the browser has cleared away is fetched again before it says so', asy
   page,
   website,
 }) => {
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   const gone = website.files.find(isPuzzles)!;
   await clearAway(page, gone);
@@ -293,7 +320,7 @@ test('it does not say so while only the service worker of an older version is th
   website,
 }) => {
   website.cacheControl = 'no-store';
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   // With nothing saved any more, the page comes from the server, and that has a new version by now.
   await clearAway(page, '');
@@ -318,13 +345,13 @@ test('it is still true after some time on other websites', async ({
 }) => {
   test.skip(browserName !== 'webkit', 'This is about a mistake of WebKit');
   test.slow();
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   // After ten seconds, WebKit stops the service worker. From then on, it cannot read any more what
   // was saved in a private window, and that is what the tests run in.
   await page.goto('about:blank');
   await page.waitForTimeout(12_000);
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   await website.stop();
   expect(await gets(page, website.files)).toEqual(website.files);
@@ -337,7 +364,7 @@ test('it looks again when the back button brings the page back', async ({ page }
     page.evaluate(() => {
       dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
     });
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   await comeBack();
   await expect(ready(page)).toBeVisible();
@@ -356,7 +383,7 @@ test('if the browser cannot get at what it has saved, the website still comes fr
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'Playwright gets into service workers only there');
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   const [worker] = page.context().serviceWorkers();
   await worker!.evaluate(() => {
@@ -377,7 +404,7 @@ test('it is also true for a page that has been loaded without the service worker
   website,
 }) => {
   test.skip(browserName !== 'chromium', 'Playwright can do that only there');
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   await hardReload(page);
   await expect(ready(page)).toBeVisible();
@@ -391,13 +418,13 @@ test('a page keeps its files if another one has been loaded without the service 
   website,
 }) => {
   test.skip(browserName !== 'chromium', 'Playwright can do that only there');
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   await page.evaluate(showNewVersion);
   const files = website.files;
   website.publish('dist-e2e-next');
   const visit = await page.context().newPage();
-  await visit.goto('./');
+  await visit.goto('./#start');
   await expect(newVersion(page)).toBeAttached();
   await hardReload(visit);
   await expect(ready(visit)).toBeVisible();
@@ -408,7 +435,7 @@ test('a new version comes with the next visit and leaves a puzzle alone that has
   page,
   website,
 }) => {
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await expect(page.getByRole('status')).toHaveText(/^Find the best move/);
@@ -442,7 +469,7 @@ test('a page that starts while a new version arrives keeps its files as well', a
   page,
   website,
 }) => {
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   await page.addInitScript(showNewVersion);
   // From the next visit on, it takes a while until the page turns to its service worker.
@@ -465,13 +492,13 @@ test('a page keeps its files if one with a newer version is closed while it star
   page,
   website,
 }) => {
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   await page.evaluate(showNewVersion);
   const { files } = website;
   website.publish('dist-e2e-next');
   const visit = await page.context().newPage();
-  await visit.goto('./');
+  await visit.goto('./#start');
   await expect(newVersion(page)).toBeAttached();
 
   // The service worker has to fetch something first, and by then the newer page is gone.
@@ -493,7 +520,7 @@ test('the files of older versions go once nobody needs them, and nothing else', 
   page,
   website,
 }) => {
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   // All websites of an account share this storage. What it says is no business of the app.
   await page.evaluate(async () => {
@@ -513,7 +540,7 @@ test('the files of older versions go once nobody needs them, and nothing else', 
 });
 
 test('a worker still sees what follows the # in its address', async ({ page, website }) => {
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   await website.stop();
   await page.goto('./e2e/pages/worker.html');
@@ -526,7 +553,7 @@ test('version.json names the commit that is online, whatever the browser has sav
 }) => {
   const online = () =>
     page.evaluate(async () => (await fetch('version.json', { cache: 'no-store' })).json());
-  await page.goto('./');
+  await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   expect(await online()).toEqual({ commit });
   website.publish('dist-e2e-next');
@@ -545,7 +572,7 @@ test.describe('in a browser that saves nothing', () => {
   const retry = (page: Page) => page.getByRole('button', { name: 'Try again' }).click();
 
   test('trying again gets the new version as soon as there is one', async ({ page, website }) => {
-    await page.goto('./');
+    await page.goto('./#start');
     holdPuzzles(website, notFound());
     await page.getByRole('link', { name: 'Solve a puzzle' }).click();
     await expect(missing(page)).toBeVisible();
@@ -568,7 +595,7 @@ test.describe('in a browser that saves nothing', () => {
     page,
     website,
   }) => {
-    await page.goto('./');
+    await page.goto('./#start');
     const storage = await page.evaluateHandle(fillStorage);
     await page.getByRole('link', { name: 'Solve a puzzle' }).click();
     await solveOwnPuzzle(page);
@@ -590,7 +617,7 @@ test.describe('in a browser that saves nothing', () => {
     page,
     website,
   }) => {
-    await page.goto('./');
+    await page.goto('./#start');
     await page.evaluate(() => (document.documentElement.id = 'same-page'));
     holdPuzzles(website, notFound());
     await page.getByRole('link', { name: 'Solve a puzzle' }).click();

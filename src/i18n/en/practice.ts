@@ -2,6 +2,12 @@ export default {
   practise: 'Practise',
   changesNothing: 'Practice does not change your rating.',
 
+  test: 'Placement test',
+  findsRating: '20 puzzles find out your rating.',
+  begin: 'Begin',
+  goOnWith: 'Go on with puzzle',
+  goOn: 'Go on',
+
   mistakes: 'Your mistakes',
   comesAgain: 'What you miss in a round comes again after three days.',
   due: 'Due',

@@ -4,7 +4,7 @@ import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { skipDemo } from './support/demo';
 import { blockStorage, readIn } from './support/progress';
-import { answer, isStrategy, servePuzzles } from './support/round';
+import { answer, isStrategy, play, servePuzzles } from './support/round';
 import { nothingOutside, wideLetters } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -17,7 +17,7 @@ test('whoever picks an exercise and solves three puzzles finds that on the list,
   page,
 }) => {
   await servePuzzles(page);
-  await page.goto('./');
+  await page.goto('./#start');
   await page.getByRole('link', { name: 'Practise' }).click();
   await shows(page, 'Fork and discovered attack');
   await page.getByRole('link', { name: 'Fork and discovered attack' }).click();
@@ -279,14 +279,6 @@ const tooWide = (page: Page): Promise<number> =>
     const { scrollWidth, clientWidth } = document.documentElement;
     return scrollWidth - clientWidth;
   });
-
-/** Solves the next puzzles or fails, and goes on each time. */
-async function play(page: Page, solves: boolean[]): Promise<void> {
-  for (const solved of solves) {
-    await answer(page, () => solved);
-    await page.getByRole('button', { name: /Next puzzle|Outcome/ }).click();
-  }
-}
 
 /** After this time in milliseconds, the player opens the list again. */
 async function later(page: Page, time: number): Promise<void> {

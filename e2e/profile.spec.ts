@@ -119,10 +119,13 @@ test('shows how to begin as long as there is nothing to see', async ({ page }, t
   await expect(page.getByRole('img', { name: 'Start' })).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath('profile.png') });
 
-  await page.getByRole('link', { name: 'To the start page' }).click();
-  await expect(page.getByRole('link', { name: 'Mixed round' })).toBeVisible();
+  // Whoever has not solved anything yet has left out the test, and that helps the most here.
+  await page.getByRole('link', { name: 'To the test' }).click();
+  const title = page.getByRole('heading', { level: 2 });
+  await expect(title).toHaveText('How well do you play, roughly?');
+  await page.getByRole('link', { name: 'Freibauer' }).click();
   await page.getByRole('link', { name: 'Profile' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Profile');
+  await expect(title).toHaveText('Profile');
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {

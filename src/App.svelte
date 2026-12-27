@@ -9,12 +9,15 @@
   import { beginPage, ignoreRest } from './page';
   import PracticePage from './practice/PracticePage.svelte';
   import ProfilePage from './profile/ProfilePage.svelte';
+  import { progress } from './progress';
   import ProgressPage from './progress/ProgressPage.svelte';
   import MixedPage from './session/MixedPage.svelte';
+  import { isTestDue } from './session/placement';
   import RoundCounter from './session/RoundCounter.svelte';
+  import TestPage, { hasJustEnded } from './session/TestPage.svelte';
   import Sources from './sources/Sources.svelte';
 
-  /** The pages by the first part of their addresses. Everything else is the start page. */
+  /** The pages by the first part of their addresses. Any other address leads to the start page. */
   const pages: Record<string, Component> = {
     '#mixed': MixedPage,
     '#practice': PracticePage,
@@ -22,12 +25,15 @@
     '#profile': ProfilePage,
     '#progress': ProgressPage,
     '#sources': Sources,
+    '#test': TestPage,
   };
 
   let address = $state(location.hash);
   /** What comes after a slash is up to the page, like the exercise in "#practice/zugzwang". */
   const [name = '', part] = $derived(address.split('/'));
-  const Page = $derived(pages[name] ?? Home);
+  /** What there is to see without any address, as soon as that is clear. */
+  let first = $state.raw<Component>();
+  const Page = $derived(address ? (pages[name] ?? Home) : first);
 
   const t = $derived(texts({ de, en }));
   /** Where the link at the top leads: from an exercise to all of them, otherwise to the start. */
@@ -39,6 +45,17 @@
   $effect(() => {
     document.documentElement.lang = language.current;
   });
+
+  /**
+   * Whoever opens the app gets the test as long as it is due, and after that the start page. But
+   * where a test has just ended, its outcome stays.
+   */
+  async function decide() {
+    const results = await progress.resultsKeptOrNot();
+    first = hasJustEnded() || isTestDue(results) ? TestPage : Home;
+  }
+
+  if (!location.hash) void decide();
 
   /**
    * Makes the board of the start page as large as the window allows. Nobody can know that size
@@ -75,7 +92,9 @@
     };
   }
 
-  function changePage() {
+  async function changePage() {
+    // Until it is clear what comes, the page before stays.
+    if (!location.hash) await decide();
     address = location.hash;
     beginPage();
   }
@@ -87,7 +106,9 @@
   onclickcapture={ignoreRest}
 />
 
-<div class="page" {@attach Page === Home && fit}>
+<!-- Until it is clear which page comes, nobody can know how wide its header is. So all of it comes at
+     once. -->
+<div class="page" hidden={!Page} {@attach Page === Home && fit}>
   <header>
     <h1>
       {#if Page === Home}
@@ -113,6 +134,7 @@
      the page scrolls before the board becomes too small to use. The second width leaves eight
      squares of whole pixels; older browsers cannot round and stay with the first. */
   .page {
+    --header: 3.5rem;
     /* This is enough for a puzzle. What the start page needs is measured. */
     --around: max(11rem, var(--measured, 0px));
     width: min(100% - 1rem, max(20rem, 100dvh - var(--around)), 48rem);
@@ -120,11 +142,24 @@
     margin: auto;
   }
 
+  /* The test has a row of its own at the bottom. What stands around the board is always the same
+     there, so nothing has to be measured, and the board keeps its size to the last puzzle. */
+  .page:has(:global(.test)) {
+    --around: 14rem;
+  }
+
+  /* In a lower window the board is so narrow that the reason stands above the arrows. */
+  @media (height < 45rem) {
+    .page:has(:global(.test)) {
+      --around: 15rem;
+    }
+  }
+
   header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 3.5rem;
+    height: var(--header);
   }
 
   h1 {

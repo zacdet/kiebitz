@@ -23,23 +23,48 @@ export function progressAfter(rounds: number, strengths: Strengths, seed: number
       const isStrategy = !isTest && place >= 8 && strengths.strategy !== undefined;
       const area: keyof Strengths = isStrategy ? 'strategy' : measuredAreas[measured++ % 3]!;
       const strength = strengths[area]!;
-      const id = `${round}-${place}`;
       const rating = Math.round(suitableRating(strength, random));
-      const puzzle = { id, rating, deviation: 80, area };
-      results.push({
-        version: 1,
-        id,
-        device: 'another one',
-        time: Date.UTC(2026, 0, 1 + round, 12, place),
-        kind: isTest ? 'test' : 'mixed',
-        round: `${round}`,
-        puzzle,
-        solved: solves(strength, puzzle, random),
-        duration: 20_000,
-      });
+      const puzzle = { rating, deviation: 80, area };
+      results.push(resultOf(round, place, puzzle, solves(strength, puzzle, random)));
     }
   }
   return results;
+}
+
+/**
+ * What is kept of the test and the mixed rounds after it, given the ratings of their puzzles. A
+ * minus says that the puzzle was not solved.
+ */
+export function progressOf(...rounds: number[][]): Result[] {
+  let measured = 0;
+  return rounds.flatMap((ratings, round) =>
+    ratings.map((rating, place) => {
+      const area = measuredAreas[measured++ % 3]!;
+      const puzzle = { rating: Math.abs(rating), deviation: 80, area };
+      return resultOf(round, place, puzzle, rating > 0);
+    }),
+  );
+}
+
+/** What is kept of one puzzle. The test is round 0. */
+function resultOf(
+  round: number,
+  place: number,
+  puzzle: Omit<Result['puzzle'], 'id'>,
+  solved: boolean,
+): Result {
+  const id = `${round}-${place}`;
+  return {
+    version: 1,
+    id,
+    device: 'another one',
+    time: Date.UTC(2026, 0, 1 + round, 12, place),
+    kind: round === 0 ? 'test' : 'mixed',
+    round: `${round}`,
+    puzzle: { id, ...puzzle },
+    solved,
+    duration: 20_000,
+  };
 }
 
 /**
