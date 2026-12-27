@@ -49,7 +49,7 @@ test('the page of sources names everyone who made the engine, and leads to its s
     findPackage('stockfish', join(import.meta.dirname, '../package.json')),
   );
   const [header] = readFileSync(engineFile, 'utf8').split('*/') as [string];
-  const [, others] = header.match(/Based on Stockfish \(c\) (.+) and other contributors/)!;
+  const [, others] = header.match(/Based on Stockfish \(c\) (.+)\.\n/)!;
   const makers = [author, ...contributors].map(({ name }) => name);
   const engine = works.find(({ name }) => name === 'stockfish')!;
   expect(engine.by).toBe([...makers, others].join(', '));
@@ -57,7 +57,7 @@ test('the page of sources names everyone who made the engine, and leads to its s
 
   const net = works.find(({ name }) => name.startsWith('nn-'))!;
   const [, maker, address] = header.match(/Nets by (.+)\n \* (.+)/)!;
-  expect(net).toMatchObject({ by: maker, url: address });
+  expect(net).toMatchObject({ by: maker, url: address, license: 'CC0-1.0' });
   const program = readFileSync(engineFile.replace(/js$/, 'wasm'), 'latin1');
   expect(program).toContain(`${net.name}.nnue`);
 });

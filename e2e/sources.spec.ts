@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { openBoard } from './support/board';
 
@@ -24,4 +25,24 @@ test('the start page leads to the sources, and their page leads back', async ({ 
   await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Sources' })).toBeVisible();
+});
+
+test('the page of sources leads to the code of the app, even if that came without its history', async ({
+  page,
+}) => {
+  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const code = 'https://github.com/zacdet/freibauer';
+  const app = page.getByRole('definition').last();
+  await page.goto('./#sources');
+  await expect(app).toContainText('GPL-3.0-or-later');
+  await expect(app.getByRole('link')).toHaveAttribute('href', `${code}/tree/${commit}`);
+
+  // As if somebody had downloaded the code as an archive and built the app from that
+  await page.route('**/assets/*.js', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replaceAll(commit, '') });
+  });
+  await page.reload();
+  await expect(app).toHaveText('zacdet/freibauer GPL-3.0-or-later');
+  await expect(app.getByRole('link')).toHaveAttribute('href', code);
 });
