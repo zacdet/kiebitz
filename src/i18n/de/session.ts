@@ -7,6 +7,7 @@ export default {
   endgame: 'Endspiel',
   strategy: 'Strategie (eigene Skala)',
   notKept: 'Nicht gespeichert',
+  onward: 'Weiter',
   again: 'Noch eine Runde',
   profile: 'Profil',
 };

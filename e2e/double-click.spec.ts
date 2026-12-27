@@ -31,7 +31,7 @@ test('on the way to an exercise and back, a double click goes only one step', as
   await expect(up).toHaveText('Freibauer');
   await clickAgain(page);
   await up.click();
-  await expect(page.getByRole('link', { name: 'Gemischte Runde' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Aufgabe lösen' })).toBeVisible();
 });
 
 test('a double click does nothing on the outcome of an exercise, nor in the round after it', async ({
@@ -56,18 +56,20 @@ test('a double click does nothing on the outcome of an exercise, nor in the roun
   // White is still at the bottom, or this would play something else.
   await answer(page, () => true);
   await page.getByRole('button', { name: 'Auswertung' }).click();
-  await all.click();
-  await expect(title).toHaveText('Üben');
+  await page.getByRole('link', { name: 'Weiter' }).click();
+  await clickAgain(page);
+  await expect(page.getByRole('link', { name: 'Aufgabe lösen' })).toBeVisible();
 });
 
 test('a double click on any link of the start page goes only one step', async ({ page }) => {
   await servePuzzles(page);
   await page.goto('./#start');
-  const links = page.getByRole('navigation').getByRole('link');
+  const links = page.getByRole('main').getByRole('link');
   const back = page.getByRole('banner').getByRole('link', { name: 'Freibauer' });
-  const count = await links.count();
-  expect(count).toBeGreaterThan(1);
+  const count = 5;
   for (let i = 0; i < count; i++) {
+    // What is next is the first of them, and it comes a moment later than the others.
+    await expect(links).toHaveCount(count);
     await links.nth(i).click();
     await back.hover();
     await clickAgain(page);
@@ -106,7 +108,7 @@ test('whoever uses the keyboard gets from page to page as well', async ({ page }
   for (const name of ['Üben', 'Doppelangriff und Abzug', 'Üben', 'Freibauer']) {
     await page.getByRole('link', { name }).press('Enter');
   }
-  await expect(page.getByRole('link', { name: 'Gemischte Runde' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Aufgabe lösen' })).toBeVisible();
 });
 
 // The buttons stand next to the text on a wide screen, and below it on a narrow one.

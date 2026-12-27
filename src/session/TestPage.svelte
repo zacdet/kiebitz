@@ -68,11 +68,7 @@
 
 {#await looking then}
   {#if round && over}
-    <Outcome
-      outcome={outcomeOf(round.occasion.round, over)!}
-      notKept={progress.notKept}
-      onagain={() => (location.hash = '#mixed')}
-    />
+    <Outcome outcome={outcomeOf(round.occasion.round, over)!} notKept={progress.notKept} />
   {:else if round}
     <div class="test">
       <div><Flow {round} onlast={remember} onover={finish} /></div>
