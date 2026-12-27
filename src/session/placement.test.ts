@@ -38,11 +38,26 @@ test('a test that was interrupted goes on with the same puzzle', async () => {
   }
 });
 
+test('a test that goes on in two windows still has 20 puzzles', async () => {
+  const round = placementTest('a');
+  const results = await play(round, upTo(1500));
+  // Whoever answers a puzzle in one of them still has it on the board in the other.
+  const twice = results.flatMap((result) => [result, result]);
+  for (let done = 1; done <= 20; done++) {
+    const soFar = twice.slice(0, 2 * done);
+    expect(testSoFar(soFar)).toMatchObject({ done, isOver: done === 20 });
+    const next = await following(round, soFar, fullSupply);
+    expect(next?.puzzle.id).toBe(results[done]?.puzzle.id);
+    expect(next?.place).toBe(done < 20 ? done + 1 : undefined);
+  }
+});
+
+let made = 0;
 /** This many results of a round, or of puzzles that were solved freely. */
 const some = (count: number, occasion: Occasion): NewResult[] =>
   Array.from({ length: count }, () => ({
     ...occasion,
-    puzzle: { id: 'any', rating: 1500, deviation: 80, area: 'tactics' },
+    puzzle: { id: `${made++}`, rating: 1500, deviation: 80, area: 'tactics' },
     solved: true,
     duration: 5000,
   }));

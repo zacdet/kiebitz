@@ -75,7 +75,8 @@
     </div>
   {:else}
     <h2>{t.question}</h2>
-    <p>{t.purpose} {t.effect}</p>
+    <p>{t.purpose}</p>
+    <p>{t.effect}</p>
     <div class="answers">
       {#each selfAssessments as { key, rating } (key)}
         <button onclick={() => begin(rating)}>{t[key]}</button>
@@ -95,13 +96,14 @@
   }
 
   p {
-    margin: 0.25rem 0 1rem;
+    margin: 0.25rem 0 0;
     color: var(--quiet);
   }
 
   .answers {
     display: grid;
     gap: 0.5rem;
+    margin-top: 1rem;
   }
 
   button {

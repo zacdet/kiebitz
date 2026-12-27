@@ -3,7 +3,7 @@ import type { Supply, Wish } from '../exercise/supply';
 import type { Area, NewResult, Occasion } from '../progress/result';
 import { measures, strengthIn, type Known } from '../rating/rating';
 import { lot } from './lot';
-import { isFrom, profileWithout } from './played';
+import { isFrom, playedRounds, profileWithout } from './played';
 
 /** What a player does in one go. Only the placement test may go on another day. */
 export interface Round {
@@ -40,7 +40,8 @@ export async function following(
   results: readonly NewResult[],
   supply: Supply,
 ): Promise<Step | undefined> {
-  const place = results.filter(isFrom(round.occasion.round)).length + 1;
+  const [played] = playedRounds(results.filter(isFrom(round.occasion.round)));
+  const place = (played?.results.length ?? 0) + 1;
   const puzzle = place <= round.length ? await round.next(results, supply) : undefined;
   if (!puzzle && place === 1) throw new Error('There are no puzzles for this round');
   return puzzle && { puzzle, place };

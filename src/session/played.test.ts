@@ -31,6 +31,12 @@ test('rounds are told apart by their ids, and free practice belongs to none', ()
   expect(playedRounds([])).toEqual([]);
 });
 
+test('a puzzle that was answered twice in a round counts once, as it was answered first', () => {
+  const results = [result(test1, 'a', false), result(test1, 'b'), result(test1, 'a')];
+  expect(playedRounds(results)).toEqual([{ ...test1, results: results.slice(0, 2), end: 2 }]);
+  expect(outcomeOf('test', results)).toMatchObject({ solved: 1, count: 2 });
+});
+
 test('the outcome of a round is what it changed, whatever came after it', () => {
   const before = [result(test1, 'a'), result(test1, 'b', false)];
   const round = [result(mixed, 'c'), result(mixed, 'd'), result(mixed, 'e', false, 1700)];

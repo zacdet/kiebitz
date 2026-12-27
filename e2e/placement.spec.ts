@@ -100,9 +100,9 @@ test('in two windows, it is one test', async ({ page, context }) => {
   await play(other, [true, true]);
   await expect(other.getByRole('banner')).toContainText('4 of 20');
 
-  // With this one, there are four results.
+  // This one still has a puzzle on the board that is done already. It does not count twice.
   await play(page, [true]);
-  await expect(page.getByRole('banner')).toContainText('5 of 20');
+  await expect(page.getByRole('banner')).toContainText('4 of 20');
 });
 
 test('whoever skips the test gets a mixed round, and is not asked again after it has begun', async ({

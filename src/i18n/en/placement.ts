@@ -1,7 +1,7 @@
 export default {
   question: 'How well do you play, roughly?',
   purpose: '20 puzzles show you where you stand. Take a break anytime.',
-  effect: 'Your self-assessment only decides how hard the first puzzles are.',
+  effect: 'Your self-assessment only decides how hard it is at first.',
   rules: 'I know the rules',
   sometimes: 'I play now and then',
   regularly: 'I play regularly',

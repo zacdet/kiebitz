@@ -19,7 +19,11 @@ export const isFrom =
 export const profileWithout = (id: string, results: readonly NewResult[]): Profile =>
   assess(results.filter((result) => !isFrom(id)(result)));
 
-/** All rounds, in the order in which they began. The results have to be in order as well. */
+/**
+ * All rounds, in the order in which they began. The results have to be in order as well. A puzzle
+ * counts once in a round, as it was answered first: when a test goes on in another window, the same
+ * puzzle may be answered in both.
+ */
 export function playedRounds<R extends NewResult>(results: readonly R[]): PlayedRound<R>[] {
   const rounds = new Map<string, PlayedRound<R>>();
   results.forEach((result, i) => {
@@ -36,6 +40,7 @@ export function playedRounds<R extends NewResult>(results: readonly R[]): Played
       round = { ...occasion, results: [], end: 0 };
       rounds.set(id, round);
     }
+    if (round.results.some(({ puzzle }) => puzzle.id === result.puzzle.id)) return;
     round.results.push(result);
     round.end = i + 1;
   });
