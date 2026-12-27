@@ -53,13 +53,21 @@ After a puzzle the app says what the solution brings and marks on the board why 
 
 ## What a wrong move costs
 
-After a wrong move the board plays the best reply, and the app says what the move costs: it leads to mate, it costs material, your position gets worse, or you have just missed a chance. Then the board goes back and shows the solution. `src/why/aftermath.ts` says when it is which, and how far the board plays on. On strategy there is only the solution, because nobody can say for sure what a quiet move loses.
+After a wrong move the board plays the best reply, and the app says what the move costs: it leads to mate, it costs material, your position gets worse, or you have just missed a chance. Then the board goes back and shows [the better move](#why-a-move-was-wrong). `src/why/aftermath.ts` says when it is which, and how far the board plays on. On strategy there is only the solution, because nobody can say for sure what a quiet move loses.
 
 The reply comes from [Stockfish](https://stockfishchess.org), in the small version of [Stockfish.js](https://github.com/nmrugg/stockfish.js) that runs in every browser. It starts with the first wrong move and stops when you go on. Each search looks at [the same number of positions everywhere](docs/adr/0008-the-engine-counts-positions-not-seconds.md), so the same move gets the same reply on every device. If it takes too long or does not work at all, the solution comes without the reply.
 
-In the app, only `src/engine/` knows Stockfish. `scripts/engine-file.ts` changes one of its files a little and says why. `src/why/cases.json` holds wrong moves with a known cost and what the engine finds there. After a new version of the engine, `pnpm why:cases` asks it again, and `pnpm test` shows whether the costs are still the same.
+In the app, only `src/engine/` knows Stockfish. `scripts/engine-file.ts` changes one of its files a little and says why. `src/why/cases.json` holds wrong moves with a known cost and a known reason, and what the engine finds there. After a new version of the engine, `pnpm why:cases` asks it again, and `pnpm test` shows whether both are still the same.
 
 `pnpm why:measure` shows how often the app is right. It draws wrong moves by chance, asks the engine the way the app does, and has it look again at ten times as many positions wherever the app speaks of mate or material. It takes about 25 minutes for 300 moves.
+
+## Why a move was wrong
+
+After the reply the board goes back to the position before the wrong move and shows the better one. There the app says in one sentence what you have missed, and marks it on the board: a mate, taking back, or a piece or a new queen that you could have won. `src/why/reason.ts` holds the rules. They look at the solution first, and then at what the engine finds after the wrong move. It looks there twice, the second time at twice as many positions, and the sentence has to stand both times. In all other cases the app says that the reason is not certain, also if the engine takes too long.
+
+What the wrong move loses is not among the reasons. The board shows that with the reply, and the app says what it costs.
+
+`pnpm why:sample --seed 21` draws wrong moves by chance and writes down what the app says about each of them. That is how to find out whether the sentences are right. No puzzle can tell that twice: once somebody has looked at it to make the rules better, it says nothing about how good they are. `scripts/why-used.txt` names all of those, and the command adds the ones it draws.
 
 ## Progress
 
@@ -85,11 +93,11 @@ The workflow `deploy.yml` publishes every merge into `main` on GitHub Pages once
 
 ## Checks
 
-| Command      | What it checks                                                                                                                    |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check` | types and style (`pnpm format` corrects the style)                                                                                |
-| `pnpm test`  | rounds, exercises, demos, rating, profile and progress, why solutions work, what wrong moves cost, all puzzles, sources and texts |
-| `pnpm e2e`   | the whole app in Chromium and WebKit                                                                                              |
-| `pnpm size`  | the app starts with at most 150 kB of JavaScript, packed with gzip                                                                |
+| Command      | What it checks                                                                                                                                     |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check` | types and style (`pnpm format` corrects the style)                                                                                                 |
+| `pnpm test`  | rounds, exercises, demos, rating, profile and progress, why solutions work, why moves are wrong and what they cost, all puzzles, sources and texts |
+| `pnpm e2e`   | the whole app in Chromium and WebKit                                                                                                               |
+| `pnpm size`  | the app starts with at most 150 kB of JavaScript, packed with gzip                                                                                 |
 
 The last two need browsers, once per machine: `pnpm exec playwright install chromium webkit`.

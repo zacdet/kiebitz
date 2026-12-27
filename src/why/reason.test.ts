@@ -61,13 +61,12 @@ const expected: [sentence: string, puzzles: string[]][] = [
   ['Gabel: Dein Springer greift König und Turm an.', ['MxNim']],
   ['Spieß: Der König muss weichen, dahinter fällt der Turm.', ['WHz8z']],
   ['Abzug: Dein Springer gibt deinem Läufer den Weg zur Dame frei.', ['W5U35']],
-  ['Die gegnerische Dame war gefesselt und konnte nicht weg.', ['7QC3z', 'ZxytZ']],
   [
     'Grund nicht sicher',
     [
       ...['KJT33', 'fVvyO', 'dV1HM', 'b4VD1', 'PqRQw', 'Ps9GL', 'Fjwg7', 'rQmJc', 'TUixM'],
       ...['RHBpL', 'BAQCm', 'Kwgqq', 'MW8M6', 'd1eEK', 'gjIZO', '0tVWZ', 'OjhXd', '62AXb'],
-      ...['4o16w', 'y1WjB', 'YWNb6', 'fg9dF', 'XbyX1'],
+      ...['4o16w', 'y1WjB', 'YWNb6', 'fg9dF', 'XbyX1', '7QC3z', 'ZxytZ'],
     ],
   ],
 ];
@@ -90,7 +89,6 @@ describe('the marks show what the better move is about', () => {
     ['MxNim', 'both targets of a fork, and the one that falls', 'b4 c2b4 c2e3'],
     ['WHz8z', 'the piece behind the king', 'a1f1 f1'],
     ['W5U35', 'the piece at the end of the line that opens', 'd4 g7d4'],
-    ['ZxytZ', 'the piece that is pinned', 'b4d2 c3'],
     ['u8GDF', 'the square of the new queen', 'g1'],
   ])('%s: %s', (id, _, marks) => {
     const one = caseOf(id);

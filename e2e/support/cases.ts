@@ -62,7 +62,9 @@ export async function showsWhatFollows(page: Page, example: Case): Promise<numbe
   await expect(page.getByText(says, { exact: true })).toBeVisible();
   const better = puzzle.moves.split(' ')[ply]!.slice(0, 4);
   const marks = reason ? written(reason.marks) : [];
-  expect(await board.drawings()).toEqual([better, ...marks].sort());
+  // Drawings wait for the next frame, and there is none as long as the clock stands still.
+  const [drawings] = await Promise.all([board.drawings(), page.clock.runFor(100)]);
+  expect(drawings).toEqual([better, ...marks].sort());
   const last = positions(solution).at(-1)!;
   const solved = await board.watchUntil((seen) => seen.at(-1) === last);
   expect(solved).toEqual(positions(solution).slice(ply));

@@ -25,7 +25,6 @@ export interface Reason extends Pick<Motif, 'pieces'> {
     | 'wouldClearTheWay'
     | 'wouldHaveToMove'
     | 'couldNotTakeBack'
-    | 'couldNotLeave'
     | 'wouldAttackBoth'
     | 'nobodyCanTakeBack'
     | 'gainsTime'
@@ -46,15 +45,17 @@ const LONGEST_MATE = 5;
 /** Whatever the solution wins after so many half-moves is hard to see beforehand. */
 const EARLY = 3;
 
-/** What there is to say about a motif if the player has missed it. */
-const missed: Record<Exclude<Motif['says'], 'givesMate' | 'giveMate'>, Reason['says']> = {
+/**
+ * What there is to say about a motif if the player has missed it. A mate is a kind of its own. And
+ * where the reason stands, a piece that cannot leave is not pinned yet: the better move does that.
+ */
+const missed: Partial<Record<Motif['says'], Reason['says']>> = {
   getsThrough: 'wouldGetThrough',
   clearsTheWay: 'wouldClearTheWay',
   nobodyCanTakeBack: 'nobodyCanTakeBack',
   gainsTime: 'gainsTime',
   hasToMove: 'wouldHaveToMove',
   cannotTakeBack: 'couldNotTakeBack',
-  cannotLeave: 'couldNotLeave',
   attacksBoth: 'wouldAttackBoth',
   attacksTwo: 'attacksTwo',
   hasNoCover: 'wasUncovered',
@@ -117,7 +118,8 @@ function chance(wrong: Line, solution: Line): Reason | undefined {
   // Whatever the opponent has just taken, the player could win something from here on.
   const better = Line.from(solution.position).followedBy(solution.rest);
   const motif = best(motifs(better, better.position.turn).filter((one) => isEarly(one, better)));
-  if (!motif || motif.kind === 'mate') return undefined;
+  const says = motif && missed[motif.says];
+  if (!says) return undefined;
   const total = won(better);
   if (motif.paysOff && motif.kind !== 'passedPawn' && total < ENOUGH) return undefined;
   if (isSecondary(better, motif.value)) return undefined;
@@ -129,7 +131,7 @@ function chance(wrong: Line, solution: Line): Reason | undefined {
     mark.kind === 'arrow' && mark.from === first.from && mark.to === first.to;
   return {
     kind: 'chance',
-    says: missed[motif.says as keyof typeof missed],
+    says,
     pieces: motif.pieces,
     marks: motif.marks.filter((mark) => !isFirst(mark)),
     about,

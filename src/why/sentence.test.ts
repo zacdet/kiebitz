@@ -222,11 +222,6 @@ test.each<{ reason: Parameters<typeof sentence>[0]; de: string; en: string }>([
     en: 'Pin: The enemy pawn was not allowed to take back.',
   },
   {
-    reason: { says: 'couldNotLeave', pieces: ['queen'] },
-    de: 'Die gegnerische Dame war gefesselt und konnte nicht weg.',
-    en: 'The enemy queen was pinned and could not get away.',
-  },
-  {
     reason: { says: 'wouldAttackBoth', pieces: ['queen', 'king', 'rook'] },
     de: 'Gabel: Deine Dame greift König und Turm an.',
     en: 'Fork: Your queen attacks the king and the rook.',
