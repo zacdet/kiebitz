@@ -1,6 +1,6 @@
 # Freibauer
 
-A chess trainer. So far it finds out in a short test how strong you are, plays mixed rounds with you that keep your rating up to date, and tells you which parts of your game are weaker or stronger than the rest. It lets you practise one theme at a time, and brings back what you have missed. It also gives you puzzles to solve, from easy to hard, shows why their solutions work and what follows a wrong move, counts what you have solved, and has a board to try things out on.
+A chess trainer. So far it finds out in a short test how strong you are, plays mixed rounds with you that keep your rating up to date, and tells you which parts of your game are weaker or stronger than the rest. It lets you practise one theme at a time, and brings back what you have missed. The start page always names the one round to do next, and says why. It also gives you puzzles to solve, from easy to hard, shows why their solutions work and what follows a wrong move, counts what you have solved, and has a board to try things out on.
 
 ## Start
 
@@ -47,6 +47,20 @@ Before the first puzzle, the board shows what the exercise is about: a position,
 
 Whatever you miss in a round comes again after three days under “Your mistakes”, until you solve it. That list keeps the latest 50 and begins with the easiest. What you miss outside of rounds does not count, because those puzzles are for everybody and many may be far too hard for you.
 
+## What is next
+
+The start page names one round and says in a sentence why it is next. While the placement test is due, that is the test. After practice it is a mixed round, and after the test or a mixed round it is practice. Rounds that you have chosen yourself count as well.
+
+Every second practice is “Your mistakes”, as soon as five of them are due. Otherwise it is an exercise from the area that looks weakest, and of these the one with the fewest attempts. There are three exceptions:
+
+- As long as one of tactics, calculation and endgame has fewer than six results, nobody can compare them, so it is tactics.
+- At a rating from 1200 to 1800, every third exercise is on strategy, which has a scale of its own and cannot be compared either.
+- If your last two exercises were from the weakest area and you have solved two more puzzles than expected, usually 14 of 20, the second weakest has a turn. You are probably better by then than your rating says, which takes a while to follow.
+
+An exercise on the opening never comes up by itself. The sentence claims no more than the profile does: as long as its boxes are pale, an area “may be” your weakest, after that it “probably” is, and only a weakness is called one.
+
+`src/home/suggestion.ts` holds the rule. It needs the results, the time and the puzzles there are, and nothing is stored or left to chance. `pnpm test` checks it with fixed lists of results, and plays 40 rounds with each of four simulated players who do what it says.
+
 ## Why a solution works
 
 After a puzzle the app says what the solution brings and marks on the board why it works: a fork, a pin, a skewer and so on. `src/why/` works that out from the position and the moves; only whether a puzzle ends in a clear advantage or in equality comes from its themes. It names a motif only where a rule proves it, and otherwise just the theme of the puzzle, because [a wrong reason does more harm than none](docs/adr/0005-a-reason-needs-proof-on-the-board.md). On strategy there is nothing to prove, so there it only ever names the theme. An exercise names one of its own themes before any other, unless that is only the material, as in pawn endgames.
@@ -63,7 +77,7 @@ In the app, only `src/engine/` knows Stockfish. `scripts/engine-file.ts` changes
 
 ## Progress
 
-What you solve stays in your browser, in a database called `freibauer`. The page behind the numbers on the start page saves it as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
+What you solve stays in your browser, in a database called `freibauer`. The page behind the numbers on the profile saves it as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
 
 `src/progress/index.ts` says where progress is kept. Any other place has to pass the checks in `src/progress/storage.checks.ts` as well.
 
@@ -85,11 +99,11 @@ The workflow `deploy.yml` publishes every merge into `main` on GitHub Pages once
 
 ## Checks
 
-| Command      | What it checks                                                                                                                    |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check` | types and style (`pnpm format` corrects the style)                                                                                |
-| `pnpm test`  | rounds, exercises, demos, rating, profile and progress, why solutions work, what wrong moves cost, all puzzles, sources and texts |
-| `pnpm e2e`   | the whole app in Chromium and WebKit                                                                                              |
-| `pnpm size`  | the app starts with at most 150 kB of JavaScript, packed with gzip                                                                |
+| Command      | What it checks                                                                                                                                  |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check` | types and style (`pnpm format` corrects the style)                                                                                              |
+| `pnpm test`  | what is next, rounds, exercises, demos, rating, profile and progress, why solutions work, what wrong moves cost, all puzzles, sources and texts |
+| `pnpm e2e`   | the whole app in Chromium and WebKit                                                                                                            |
+| `pnpm size`  | the app starts with at most 150 kB of JavaScript, packed with gzip                                                                              |
 
 The last two need browsers, once per machine: `pnpm exec playwright install chromium webkit`.
