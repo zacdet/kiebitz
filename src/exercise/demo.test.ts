@@ -85,7 +85,9 @@ test('whoever has a closer look stops it as well', () => {
 
 test('it can be played again at any time', () => {
   const start = Playback.of(demo);
-  for (const playback of [start.proceed().proceed(), start.forward().back(), start.stop()]) {
+  const last = start.forward().forward().forward();
+  expect(last.isOver).toBe(true);
+  for (const playback of [start.proceed().proceed(), start.forward().back(), start.stop(), last]) {
     const again = playback.again();
     expect(shown(again)).toEqual(goal);
     expect(again.runs).toBe(true);

@@ -14,10 +14,9 @@ test('there is a demo for every exercise', () => {
 });
 
 describe.each(Object.entries(demos))('the demo for %s', (_, demo) => {
-  test('has three to eight steps, and the last one is a question', () => {
-    const shown = [...demo.steps.map(({ text }) => text), demo.question];
-    expect(shown.length).toBeGreaterThanOrEqual(3);
-    expect(shown.length).toBeLessThanOrEqual(8);
+  test('has three to eight steps, with the question at the end or without it', () => {
+    expect(demo.steps.length).toBeGreaterThanOrEqual(3);
+    expect(demo.steps.length + 1).toBeLessThanOrEqual(8);
     for (const words of Object.values(demo.question)) expect(words).toContain('?');
   });
 

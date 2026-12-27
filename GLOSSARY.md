@@ -26,8 +26,8 @@ _Avoid_: Lesson, course
 How a player is doing in an exercise: how many attempts at its puzzles were successful, how many of the latest 20, and when the last one was. A puzzle that came twice counts twice.
 _Avoid_: Score, level
 
-**Demo** (Vormachen):
-The short example the board plays before an exercise.
+**Demo** (Beispiel):
+The short example the board plays before an exercise, the first time and whenever a player asks for it.
 _Avoid_: Tutorial, lesson
 
 **Placement test** (Test):

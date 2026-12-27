@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { NormalMove } from 'chessops/types';
   import { untrack } from 'svelte';
-  import { on } from 'svelte/events';
   import Board from '../board/Board.svelte';
   import Controls from '../board/Controls.svelte';
   import de from '../i18n/de/exercise';
@@ -105,30 +104,23 @@
       });
     }
   }
-
-  /** The solution waits for a player who draws, with the right button or with shift. */
-  function waitForDrawings(element: HTMLElement) {
-    return on(element, 'pointerdown', ({ button, shiftKey }) => {
-      if (button === 2 || shiftKey) attempt = attempt.stop();
-    });
-  }
 </script>
 
 {#if demo && asked !== undefined}
-  <DemoBoard {demo} {about} onover={goOn} />
+  <DemoBoard {demo} {about} onleave={goOn} />
 {/if}
 <!-- It stays there even behind the demo, and with it whatever the player has drawn. -->
 <div hidden={asked !== undefined}>
-  <div {@attach waitForDrawings}>
-    <Board
-      position={attempt.line.position}
-      lastMove={attempt.line.lastMove}
-      {orientation}
-      canMove={attempt.canMove}
-      marks={attempt.marks}
-      onmove={play}
-    />
-  </div>
+  <!-- The solution waits for a player who draws. -->
+  <Board
+    position={attempt.line.position}
+    lastMove={attempt.line.lastMove}
+    {orientation}
+    canMove={attempt.canMove}
+    marks={attempt.marks}
+    onmove={play}
+    ondraw={() => (attempt = attempt.stop())}
+  />
   <div class="message">
     <div class={{ tight: notKept }}>
       <p

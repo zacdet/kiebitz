@@ -3,7 +3,7 @@ import { languages } from '../i18n/language.svelte';
 
 /**
  * Everything there is to read while solving puzzles: next to the board and about the round. The
- * name of a piece is always one word.
+ * name of a piece is always one word. What the demos say is checked in `content/demos/`.
  */
 const files = import.meta.glob<Record<string, string>>(
   '../i18n/*/{board,demo,exercise,practice,rating,session,why}.ts',

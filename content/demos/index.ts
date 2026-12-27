@@ -6,7 +6,10 @@ import { opening } from './opening';
 import { strategy } from './strategy';
 import { tactics } from './tactics';
 
-/** What the board shows before each exercise. */
+/**
+ * What the board shows before each exercise. What a step says belongs to its move and its arrows, so
+ * it stands next to them in every language, and not with the other texts in `src/i18n/`.
+ */
 export const demos: Record<ExerciseKey, Demo> = {
   ...tactics,
   ...calculation,

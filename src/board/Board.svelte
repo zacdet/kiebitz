@@ -33,6 +33,8 @@
      * from chessops turns both into the second.
      */
     onmove: (move: NormalMove) => void;
+    /** The player begins to draw. */
+    ondraw?: () => void;
   }
 
   let {
@@ -42,6 +44,7 @@
     canMove = true,
     marks = [],
     onmove,
+    ondraw,
   }: Props = $props();
 
   let ground: Api;
@@ -87,6 +90,10 @@
     const forget = () => ground.state.dom.bounds.clear();
     element.addEventListener('mousedown', forget, { capture: true });
     element.addEventListener('touchstart', forget, { capture: true, passive: true });
+    // Chessground draws with the right button, and with shift.
+    element.addEventListener('pointerdown', ({ button, shiftKey }) => {
+      if (button === 2 || shiftKey) ondraw?.();
+    });
     return () => {
       // Whatever the player is about to move or draw would otherwise be followed for ever.
       ground.state.draggable.current = undefined;

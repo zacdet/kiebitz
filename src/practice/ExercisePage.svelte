@@ -28,8 +28,8 @@
 
   const demo = untrack(() => demos[exercise.key]);
 
-  /** Whether the player has seen the demo, or enough of it. */
-  let isShown = $state(false);
+  /** The player has gone on without the demo, whether it was over or not. */
+  let hasLeftDemo = $state(false);
 
   /** The demo comes by itself until there is a first result. */
   async function hasNoResult() {
@@ -37,15 +37,15 @@
   }
 
   function goOn() {
-    isShown = true;
+    hasLeftDemo = true;
     beginPage();
   }
 </script>
 
 <Loaded load={hasNoResult}>
   {#snippet children(isNew)}
-    {#if isNew && !isShown}
-      <DemoBoard {demo} about={name} onover={goOn} />
+    {#if isNew && !hasLeftDemo}
+      <DemoBoard {demo} about={name} onleave={goOn} />
     {:else}
       <RoundPage begin={(id) => exerciseRound(exercise, id)} about={name} {demo}>
         {#snippet children(over)}

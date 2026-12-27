@@ -3,8 +3,8 @@ import type { Square } from 'chessops/types';
 import { makeSquare } from 'chessops/util';
 
 /**
- * Something the program shows on the board. In the whole app, blue belongs to the player and red to
- * the opponent, no matter who has White.
+ * Something the program shows on the board. In the whole app, blue arrows belong to the player and
+ * red ones to the opponent, no matter who has White.
  */
 export type Mark =
   /**

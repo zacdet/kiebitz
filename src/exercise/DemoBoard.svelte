@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { on } from 'svelte/events';
   import Board from '../board/Board.svelte';
+  import StepButtons from '../board/StepButtons.svelte';
   import de from '../i18n/de/demo';
   import en from '../i18n/en/demo';
   import { texts } from '../i18n/language.svelte';
@@ -12,11 +12,11 @@
     demo: Demo;
     /** What it is an example of. */
     about: string | undefined;
-    /** The player has seen enough, whether it is over or not. */
-    onover: () => void;
+    /** The player goes on without the demo, whether it is over or not. */
+    onleave: () => void;
   }
 
-  let { demo, about, onover }: Props = $props();
+  let { demo, about, onleave }: Props = $props();
 
   const t = $derived(texts({ de, en }));
 
@@ -38,72 +38,30 @@
       key: 'ArrowUp',
       label: t.again,
       to: playback.again(),
-      isPossible: true,
       icon: 'M5 12a7 7 0 1 0 2.5-5.4M5 4v5h5',
     },
-    {
-      key: 'ArrowLeft',
-      label: t.back,
-      to: playback.back(),
-      isPossible: playback.back() !== playback,
-      icon: 'M16 6l-8 6 8 6z',
-    },
-    {
-      key: 'ArrowRight',
-      label: t.forward,
-      to: playback.forward(),
-      isPossible: !playback.isOver,
-      icon: 'M8 6l8 6-8 6z',
-    },
+    { key: 'ArrowLeft', label: t.back, to: playback.back(), icon: 'M16 6l-8 6 8 6z' },
+    { key: 'ArrowRight', label: t.forward, to: playback.forward(), icon: 'M8 6l8 6-8 6z' },
   ]);
-
-  function onkeydown(event: KeyboardEvent) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const step = steps.find(({ key }) => key === event.key);
-    if (!step) return;
-    // The page must not scroll as well.
-    event.preventDefault();
-    playback = step.to;
-  }
-
-  /** It waits for a player who draws, with the right button or with shift. */
-  function waitForDrawings(element: HTMLElement) {
-    return on(element, 'pointerdown', ({ button, shiftKey }) => {
-      if (button === 2 || shiftKey) playback = playback.stop();
-    });
-  }
 </script>
 
-<svelte:window {onkeydown} />
-
-<div {@attach waitForDrawings}>
-  <Board
-    position={playback.line.position}
-    lastMove={playback.line.lastMove}
-    canMove={false}
-    marks={playback.marks}
-    onmove={() => {}}
-  />
-</div>
+<!-- It waits for a player who draws. -->
+<Board
+  position={playback.line.position}
+  lastMove={playback.line.lastMove}
+  canMove={false}
+  marks={playback.marks}
+  onmove={() => {}}
+  ondraw={() => (playback = playback.stop())}
+/>
 <div class="below">
   <div class="rows">
     <p class="text" role="status">{text}</p>
-    <button class={{ over: true, primary: playback.isOver }} onclick={onover}>
+    <button class={{ leave: true, primary: playback.isOver }} onclick={onleave}>
       {playback.isOver ? t.start : t.skip}
     </button>
     <p class="about">{t.demo}<br />{about}</p>
-    <div class="controls">
-      {#each steps as { key, label, to, isPossible, icon } (key)}
-        <button
-          aria-label={label}
-          title={label}
-          disabled={!isPossible}
-          onclick={() => (playback = to)}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
-        </button>
-      {/each}
-    </div>
+    <div class="steps"><StepButtons {steps} bind:at={playback} /></div>
   </div>
 </div>
 
@@ -116,7 +74,7 @@
   /* The same rows as below a puzzle, and as high. So nothing moves, whatever a step has to say. */
   .rows {
     display: grid;
-    grid-template: 'text over' minmax(3rem, auto) 'about controls' 2.75rem / 1fr auto;
+    grid-template: 'text leave' minmax(3rem, auto) 'about steps' 2.75rem / 1fr auto;
     align-items: center;
     column-gap: 0.5rem;
   }
@@ -135,34 +93,20 @@
     color: var(--quiet);
   }
 
-  .over {
-    grid-area: over;
+  .leave {
+    grid-area: leave;
     height: 2.75rem;
   }
 
-  .over:not(.primary) {
+  .leave:not(.primary) {
     padding: 0 0.5rem;
     margin-right: -0.5rem;
   }
 
-  .controls {
-    grid-area: controls;
-    display: flex;
-    margin-right: -0.5rem;
-  }
-
-  .controls button {
-    width: 2.75rem;
-    height: 2.75rem;
-    padding: 0.5rem;
-  }
-
-  path {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  /* They stay at the edge when the button above them gets wider. */
+  .steps {
+    grid-area: steps;
+    justify-self: end;
   }
 
   /* On a narrow page, the text needs all of the first row. The button goes next to the arrows. */
@@ -171,14 +115,14 @@
       grid-template:
         'text text' minmax(3rem, auto)
         'about about' 2.5rem
-        'over controls' 2.75rem / 1fr auto;
+        'leave steps' 2.75rem / 1fr auto;
     }
 
-    .over {
+    .leave {
       justify-self: start;
     }
 
-    .over:not(.primary) {
+    .leave:not(.primary) {
       margin-left: -0.5rem;
     }
   }

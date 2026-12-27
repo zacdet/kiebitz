@@ -41,7 +41,7 @@ At first the boxes are pale. When an area seems to differ from the others, the p
 
 There are 23 exercises in five areas. `src/practice/exercises.ts` says which puzzles belong to each. A round has ten of them, and you can stop at any time. They get as hard as suits you at this very exercise. The puzzles on strategy hardly go below 1200 or above 1800, so the list says if they are hard or easy for you. Practice never changes your rating, because the name of an exercise gives half of the solution away.
 
-Before the first puzzle, the board shows what the exercise is about: a position, a few moves, arrows and few words. This demo comes by itself as long as you have no result in the exercise, and also when you ask for it during a puzzle. `content/demos/` has one for each exercise. `pnpm test` plays their moves and counts their words. Whether a move is a good one, only an engine can tell, so check every new demo with one.
+Before the first puzzle, the board shows what the exercise is about: a position, a few moves, arrows and few words. This demo comes by itself as long as you have no result in the exercise, and also when you ask for it during a puzzle. `content/demos/` has one for each exercise, with its words in every language. `pnpm test` plays their moves and counts their words. Whether a move is a good one, only an engine can tell, so check every new demo with one.
 
 Whatever you miss in a round comes again after three days under “Your mistakes”, until you solve it. That list keeps the latest 50 and begins with the easiest. What you miss outside of rounds does not count, because those puzzles are for everybody and many may be far too hard for you.
 

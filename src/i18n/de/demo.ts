@@ -2,7 +2,7 @@ export default {
   demo: 'Beispiel',
   again: 'Noch einmal',
   back: 'Zurück',
-  forward: 'Weiter',
+  forward: 'Vor',
   skip: 'Überspringen',
   start: 'Du bist dran',
 };
