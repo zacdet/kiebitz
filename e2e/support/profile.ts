@@ -20,7 +20,7 @@ export function progressAfter(
   for (let round = 0; round <= rounds; round++) {
     const isTest = round === 0;
     for (let place = 0; place < (isTest ? 20 : 10); place++) {
-      // Only a round has places for strategy, and there are two of them.
+      // Only a mixed round has places for strategy, and there are two of them.
       const isStrategy = !isTest && place >= 8;
       const area: Assessed = isStrategy ? 'strategy' : measuredAreas[measured++ % 3]!;
       const id = `${round}-${place}`;

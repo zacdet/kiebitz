@@ -21,9 +21,9 @@ export type Word = 'probablyWeaker' | 'weakness' | 'probablyStronger' | 'strengt
 
 /**
  * How far the areas of one player usually lie apart, as a standard deviation. Our estimate is 45 to
- * 95 points, and most likely 65. It comes from the 256 players who answered everything in the first
- * part of the Amsterdam Chess Test: https://cran.r-universe.dev/LNIRT/data/AmsterdamChess/csv. For
- * choosing puzzles, `rating.ts` allows for more.
+ * 95 points, and most likely 65. It comes from the 256 players whose results are complete in the
+ * first part of the Amsterdam Chess Test, https://cran.r-universe.dev/LNIRT/data/AmsterdamChess/csv.
+ * For choosing puzzles, `rating.ts` allows for more.
  */
 const SPREAD = 65;
 

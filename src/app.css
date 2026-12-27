@@ -9,8 +9,9 @@
   --right: light-dark(#15781b, #7fb36a);
   --wrong: light-dark(#882020, #e08a80);
 
-  /* What is drawn on a rank of the board: its squares, the range in the colour of the last move, and
-     numbers like the coordinates. However large the letters are, a number stays in its square. */
+  /* What is drawn on a rank of the board: the range in the colour of the last move, and numbers like
+     the coordinates, light on dark squares and dark on light ones. The squares themselves come from
+     board/squares.svg. However large the letters are, a number stays in its square. */
   --light-square: #f0d9b5;
   --dark-square: #b58863;
   --range: rgb(155 199 0 / 41%);
@@ -64,7 +65,8 @@ button:disabled {
 /* The one thing to do next, as a button or as a link */
 .primary,
 .primary:hover:enabled {
-  padding: 0 1rem;
+  /* On a narrow screen with large letters, the text needs the room more than its sides do. */
+  padding: 0 min(1rem, 5vw);
   border-radius: 0.375rem;
   line-height: 2.75rem;
   text-decoration: none;

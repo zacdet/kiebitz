@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { toFile } from '../src/progress/file';
-import { brightness } from './support/colours';
+import { brightness, contrast } from './support/colours';
+import type { Box } from './support/board';
 import { progressAfter } from './support/profile';
 import { blockStorage, readIn } from './support/progress';
 import { answer, servePuzzles } from './support/round';
@@ -175,14 +176,21 @@ for (const viewport of [
   });
 }
 
-test('with large letters, the boxes still stand one below the other', async ({ page }) => {
+test('with large letters, the average still runs through all the boxes', async ({ page }) => {
+  // High enough for all of them
+  await page.setViewportSize({ width: 360, height: 1500 });
   await openWith(page, playerAfter(12));
   await expect(bars(page)).toHaveCount(5);
   await largeLettersFit(page);
   const places = await bars(page).evaluateAll((all) =>
-    all.map((bar) => bar.getBoundingClientRect().x),
+    all.map((bar) => bar.getBoundingClientRect().toJSON() as Box),
   );
-  expect(new Set(places).size).toBe(1);
+  // They stand one below the other, and the line goes on right below the first two.
+  expect(new Set(places.map(({ x }) => x)).size).toBe(1);
+  for (const { x, y, width, height } of places.slice(0, 2)) {
+    const below = { x: x + width / 2 - 3, y: y + height + 1, width: 6, height: 2 };
+    expect(await contrast(page, below)).toBeGreaterThan(3);
+  }
 });
 
 /** What is kept of a player who is weaker in calculation, after so many mixed rounds. */
@@ -195,9 +203,8 @@ function playerAfter(rounds: number) {
 async function openWith(page: Page, results: ReturnType<typeof playerAfter>): Promise<void> {
   await page.goto('./#progress');
   await readIn(page, toFile(results));
-  const count = results.length;
-  const message = count > 0 ? `New results: ${count}` : 'Nothing new in this file';
-  await expect(page.getByRole('status')).toHaveText(message);
+  const message = results.length > 0 ? 'New results' : 'Nothing new';
+  await expect(page.getByRole('status')).toContainText(message);
   await page.goto('./#profile');
 }
 

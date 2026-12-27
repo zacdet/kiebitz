@@ -92,7 +92,7 @@
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: baseline;
-    row-gap: 0.25rem;
+    gap: 0.25rem 0.5rem;
   }
 
   dt {

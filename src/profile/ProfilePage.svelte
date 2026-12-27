@@ -154,18 +154,36 @@
     --sure: 100%;
   }
 
-  /* The average runs through the third box of the areas that are compared, from row to row. */
-  .compared .boxes::before {
+  /* The average runs through the third box of the areas that are compared, from row to row. It is
+     long enough for any row, and every row cuts it off at its edge. */
+  .compared {
+    overflow: clip;
+  }
+
+  .compared .boxes::before,
+  .compared .boxes::after {
     content: '';
     position: absolute;
-    bottom: 100%;
     left: calc(50% - 0.5px);
-    height: 1.375rem;
+    height: 100vh;
     border-left: 1px solid var(--quiet);
   }
 
-  .compared:first-child .boxes::before {
+  .compared .boxes::before {
+    bottom: 100%;
+  }
+
+  .compared .boxes::after {
+    top: 100%;
+  }
+
+  /* It begins below its name and ends in the last box. */
+  .tactics .boxes::before {
     height: 0.5625rem;
+  }
+
+  .endgame .boxes::after {
+    content: none;
   }
 
   .note {
