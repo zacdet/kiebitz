@@ -8,7 +8,7 @@ import type { WrongMove } from '../progress/result';
 import type { Cost } from '../why/aftermath';
 import type { Answer, Question } from '../why/ask';
 import type { Motif } from '../why/motifs';
-import { isProven, reasonFor, type Reason } from '../why/reason';
+import { isProven, reasonFor, withoutReason, type Reason } from '../why/reason';
 import { why, type Why } from '../why/why';
 import type { Puzzle } from './puzzle';
 
@@ -155,8 +155,8 @@ export class Attempt {
 
   /**
    * What there is to say about the solution that is on the board: from its start what it brings, but
-   * the motif only from where one can see it. After a wrong move, the reason stands at the position
-   * before it, and there until the solution has something else to show.
+   * the motif only from where one can see it. After a wrong move, the reason stands from the
+   * position before it on, until the solution has something else to show.
    */
   get why(): Why | undefined {
     const { why, solution } = this.state;
@@ -168,7 +168,7 @@ export class Attempt {
     // What one can see there already belongs to the reason.
     const later = motif && motif.ply > solution.ply ? motif : undefined;
     if (later && later.ply <= ply) return { gain, motif: later };
-    const isOver = reason === 'unsure' && ply > solution.ply && !later;
+    const isOver = typeof reason === 'string' && ply > solution.ply && !later;
     return isOver && theme ? { gain, theme } : { gain, reason };
   }
 
@@ -178,8 +178,8 @@ export class Attempt {
     return motif?.ply === this.line.ply ? motif : undefined;
   }
 
-  /** Why the move was wrong, at the position before it, if that is certain. */
-  private get reason(): Reason | undefined {
+  /** What there is to say about the wrong move, at the position before it, if anything is certain. */
+  private get reason(): Reason | 'opponentMates' | undefined {
     const reason = this.why?.reason;
     const isThere = this.line.ply === this.state.solution.ply;
     return isThere && reason !== 'unsure' ? reason : undefined;
@@ -199,8 +199,11 @@ export class Attempt {
         return this.nextMove();
       case 'back':
         return [];
-      case 'solution':
-        return this.motif?.marks ?? [...this.nextMove(), ...(this.reason?.marks ?? [])];
+      case 'solution': {
+        const { motif, reason } = this;
+        const marks = typeof reason === 'object' ? reason.marks : [];
+        return motif?.marks ?? [...this.nextMove(), ...marks];
+      }
     }
   }
 
@@ -325,10 +328,12 @@ export class Attempt {
     const { why, reason, answer, wrongMove, puzzle, question } = this.state;
     const isSure = answer?.isSure || (reason && isProven(reason));
     const hasReason = wrongMove && puzzle.area !== 'strategy';
+    // It goes by the cost that the message names, so that the two never contradict each other.
+    const said = (isSure && reason) || withoutReason(answer?.cost);
     return this.with({
       line,
       phase: 'solution',
-      why: { ...why, ...(hasReason && { reason: (isSure && reason) || 'unsure' }) },
+      why: { ...why, ...(hasReason && { reason: said }) },
       question: answer ? undefined : question,
     });
   }

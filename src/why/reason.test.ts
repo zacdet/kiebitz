@@ -5,7 +5,7 @@ import { written } from '../board/marks.test-support';
 import type { Finding, Score } from '../engine/engine';
 import de from '../i18n/de/why';
 import cases from './cases.json';
-import { gameUpTo, readFinding, reasonOf, solutionOf, type Case } from './cases.test-support';
+import { gameUpTo, readFinding, saidAbout, solutionOf, type Case } from './cases.test-support';
 import { play } from './play.test-support';
 import { holds, reasonFor, type Reason } from './reason';
 import { sentence } from './sentence';
@@ -20,7 +20,7 @@ function says(wrong: Line, solution: Line, findings: Finding[]): string {
 const caseOf = (id: string) => (cases as Case[]).find(({ puzzle }) => puzzle.id === id)!;
 
 /** The same for a wrong move in `cases.json`. */
-const saysOf = (id: string) => sentence(reasonOf(caseOf(id)) ?? 'unsure', de);
+const saysOf = (id: string) => sentence(saidAbout(caseOf(id)), de);
 
 /** A position with the opponent's last move in it, and what the player does then. */
 interface Example {
@@ -57,13 +57,14 @@ const expected: [sentence: string, puzzles: string[]][] = [
   ['Gabel: Deine Dame greift König und Turm an.', ['jATUl']],
   ['Gabel: Dein Springer greift König und Turm an.', ['MxNim']],
   ['Spieß: Der König muss weichen, dahinter fällt der Turm.', ['WHz8z']],
-  ['Abzug: Dein Springer gibt deinem Läufer den Weg zur Dame frei.', ['W5U35']],
+  ['Abzug: Dein Springer gibt deinem Läufer den Weg zur gegnerischen Dame frei.', ['W5U35']],
+  ['Nach deinem Zug setzt der Gegner matt.', ['Fjwg7', 'YWNb6']],
   [
     'Grund nicht sicher',
     [
-      ...['KJT33', 'fVvyO', 'dV1HM', 'b4VD1', 'PqRQw', 'Ps9GL', 'Fjwg7', 'rQmJc', 'TUixM'],
-      ...['RHBpL', 'BAQCm', 'Kwgqq', 'MW8M6', 'd1eEK', 'gjIZO', '0tVWZ', 'OjhXd', '62AXb'],
-      ...['4o16w', 'y1WjB', 'YWNb6', 'fg9dF', 'XbyX1', '7QC3z', 'ZxytZ'],
+      ...['KJT33', 'fVvyO', 'dV1HM', 'b4VD1', 'PqRQw', 'Ps9GL', 'rQmJc', 'TUixM', 'RHBpL'],
+      ...['BAQCm', 'Kwgqq', 'MW8M6', 'd1eEK', 'gjIZO', '0tVWZ', 'OjhXd', '62AXb', '4o16w'],
+      ...['y1WjB', 'fg9dF', 'XbyX1', '7QC3z', 'ZxytZ'],
     ],
   ],
 ];
@@ -263,6 +264,16 @@ describe('is no reason if the wrong move attacks the same', () => {
     expect(reasonFor(...linesOf(kingElsewhere))).toBe(undefined);
   });
 
+  test('clearing the way with a pawn that becomes another piece', () => {
+    const queenInstead = {
+      fen: '6r1/1pq1Pk1Q/p4P2/7p/1P1p4/P7/6PP/5K2 b - - 2 43',
+      last: 'f7f6',
+      solution: 'e7e8n g8e8 h7c7',
+      wrong: 'e7e8q',
+    };
+    expect(reasonFor(...linesOf(queenInstead))).toBe(undefined);
+  });
+
   test('a fork from another square', () => {
     const queenElsewhere = {
       fen: 'rn1q1r2/p1pp1ppk/1p6/3Q4/6n1/P3BN2/2P2PPP/R3K2R b KQ - 0 13',
@@ -282,6 +293,66 @@ describe('is no reason if the wrong move attacks the same', () => {
     };
     expect(reasonFor(...linesOf(knightElsewhere))).toBe(undefined);
   });
+
+  test('a fork with the other rook', () => {
+    const otherRook = {
+      fen: '1r1r2k1/p4ppp/R1p1pn2/8/8/4BB2/2q2PPP/Q5KR w - - 0 20',
+      last: 'h2h3',
+      solution: 'b8b1 g1h2 b1a1',
+      wrong: 'd8d1',
+    };
+    expect(reasonFor(...linesOf(otherRook))).toBe(undefined);
+  });
+
+  test('a fork with another one of the two rooks', () => {
+    const bishopElsewhere = {
+      fen: '1r1q1rk1/1p3pbp/p1nB2p1/2pN4/P1P1N3/1P4P1/5P1P/3Q1BK1 b - - 0 20',
+      last: 'c6d4',
+      solution: 'd6c7 d8c7 d5c7',
+      wrong: 'd6e7',
+    };
+    expect(reasonFor(...linesOf(bishopElsewhere))).toBe(undefined);
+  });
+
+  test('a fork with a knight that was a pawn before', () => {
+    const newKnight = {
+      fen: '6k1/p1p1P2p/3r1qp1/5p2/2B1bN2/8/2P5/2K3R1 b - - 0 30',
+      last: 'g8g7',
+      solution: 'f4h5 g7h6 h5f6',
+      wrong: 'e7e8n',
+    };
+    expect(reasonFor(...linesOf(newKnight))).toBe(undefined);
+  });
+
+  test('a skewer with the other rook', () => {
+    const otherRook = {
+      fen: 'r4rk1/ppp3pp/4p1n1/8/2N5/6Q1/PPP2qPP/2KR3R w - - 0 17',
+      last: 'g3c7',
+      solution: 'a8c8 c7b7 c8c4',
+      wrong: 'f8c8',
+    };
+    expect(reasonFor(...linesOf(otherRook))).toBe(undefined);
+  });
+
+  test('a skewer with the queen instead of the rook', () => {
+    const queenInstead = {
+      fen: '2r2rkQ/1p2q3/p3ppp1/1b1p4/8/P1P4R/2P2PPP/R5K1 b - - 1 25',
+      last: 'g8f7',
+      solution: 'h3h7 f7e8 h7e7',
+      wrong: 'h8g7',
+    };
+    expect(reasonFor(...linesOf(queenInstead))).toBe(undefined);
+  });
+
+  test('a discovered check that attacks the other knight', () => {
+    const knightElsewhere = {
+      fen: '3k1b1r/1pBbpppp/p4n2/8/1n6/2N1P3/PP2BPPP/2R1K2R b K - 0 14',
+      last: 'd8c7',
+      solution: 'c3d5 c7b8 d5b4',
+      wrong: 'c3e4',
+    };
+    expect(reasonFor(...linesOf(knightElsewhere))).toBe(undefined);
+  });
 });
 
 test('a fork is still the reason if the wrong move attacks the same with another piece', () => {
@@ -292,6 +363,16 @@ test('a fork is still the reason if the wrong move attacks the same with another
     wrong: 'e1e2',
   };
   expect(reasonFor(...linesOf(rookOrKnight))?.says).toBe('wouldAttackBoth');
+});
+
+test('a discovered attack is still the reason if another piece clears the way for the other rook', () => {
+  const bishopInsteadOfKnight = {
+    fen: 'r1b1k2r/ppp2ppp/2p4n/8/4P3/2Q2P2/P1P2KPP/RNq2B1R b kq - 3 11',
+    last: 'c8e6',
+    solution: 'b1d2 c1a1 c3a1',
+    wrong: 'f1e2',
+  };
+  expect(reasonFor(...linesOf(bishopInsteadOfKnight))?.says).toBe('wouldClearTheWay');
 });
 
 test('a fork is still the reason if the piece that it takes stands between the same two', () => {
@@ -312,6 +393,56 @@ test('a skewer is still the reason if the wrong move attacks the piece behind th
     wrong: 'e8e2',
   };
   expect(reasonFor(...linesOf(rookFromTheSide))?.says).toBe('wouldHaveToMove');
+});
+
+test('a fork of two rooks is still the reason if the wrong move only attacks one of them', () => {
+  const oneRook = {
+    fen: '2kr1bnr/pppq1ppp/2n1p3/6N1/2Q5/1PN1P3/P2P1PPP/R1B1K2R b KQ - 2 9',
+    last: 'f8e7',
+    solution: 'g5f7 d8f8 f7h8',
+    wrong: 'g5e6',
+  };
+  expect(reasonFor(...linesOf(oneRook))?.says).toBe('attacksTwo');
+});
+
+test('a discovered attack is still the reason if the other bishop was attacked all along', () => {
+  const pawnElsewhere = {
+    fen: 'r4rk1/ppp2pp1/1b1p4/6B1/4q1pn/7P/PP2BPP1/2RQ1RK1 w - - 0 19',
+    last: 'g5h4',
+    solution: 'g4h3 g2h3 e4h4',
+    wrong: 'f7f6',
+  };
+  expect(reasonFor(...linesOf(pawnElsewhere))?.says).toBe('wouldClearTheWay');
+});
+
+test('a discovered attack is still the reason if the piece in front attacks a rook itself', () => {
+  const bishopElsewhere = {
+    fen: '3r1rk1/pp3pb1/7p/2p3p1/1nP5/1P1B1PB1/P2R1P1P/3R2K1 b - - 2 21',
+    last: 'g7c3',
+    solution: 'd3h7 g8h7 d2d8 f8d8 d1d8',
+    wrong: 'g3d6',
+  };
+  expect(reasonFor(...linesOf(bishopElsewhere))?.says).toBe('wouldClearTheWay');
+});
+
+test('a skewer is still the reason if only a pawn stands in front of the rook', () => {
+  const queenFromBelow = {
+    fen: 'r2q1b1r/2p2pp1/p1Qp1k1p/3P4/8/6P1/PP3PP1/RNB2K2 b - - 0 20',
+    last: 'g7g5',
+    solution: 'c6c3 f6g6 c3h8 f8g7 h8d8',
+    wrong: 'c6a4',
+  };
+  expect(reasonFor(...linesOf(queenFromBelow))?.says).toBe('wouldHaveToMove');
+});
+
+test('a skewer is still the reason if only a pawn stands behind the king', () => {
+  const queenFromTheSide = {
+    fen: 'r2q1b1r/2p2pp1/p1Qp1k1p/3P4/8/6P1/PP3PP1/RNB2K2 b - - 0 20',
+    last: 'g7g5',
+    solution: 'c6c3 f6g6 c3h8 f8g7 h8d8',
+    wrong: 'c6d6',
+  };
+  expect(reasonFor(...linesOf(queenFromTheSide))?.says).toBe('wouldHaveToMove');
 });
 
 test('a discovered check is still the reason if only the better move attacks the queen', () => {
@@ -387,6 +518,19 @@ describe('the opponent gives mate after the wrong move', () => {
     expect(saysAbout(queen)).toBe('Du konntest die ungedeckte Dame schlagen.');
   });
 
+  test('in seven moves, and before that more than a queen is lost: that weighs even more', () => {
+    const queens = {
+      fen: '1rr5/2Q2pkp/p2RN1p1/4q3/8/7P/P4PP1/2R3K1 b - - 0 27',
+      last: 'e5e6',
+      solution: 'd6e6 c8c7 c1c7 b8b1 g1h2',
+      wrong: 'c1b1',
+      moves: 'b8b1 g1h2 e6e5 g2g3 c8c7 h3h4 e5e4 d6g6 h7g6 g3g4 e4f3 h4h5 b1h1',
+      score: { mate: 7 },
+    };
+    expect(reasonFor(...linesOf(queens))?.says).toBe('notTakenBack');
+    expect(saysAbout(queens)).toBe('Grund nicht sicher');
+  });
+
   test('in eleven moves: that is too far away to matter', () => {
     const bishop = {
       fen: '8/3K1k2/4p1p1/4PPBp/7P/8/3b4/8 b - - 0 75',
@@ -397,6 +541,69 @@ describe('the opponent gives mate after the wrong move', () => {
       score: { mate: 11 },
     };
     expect(saysAbout(bishop)).toBe('Du konntest den ungedeckten Läufer schlagen.');
+  });
+});
+
+describe('the wrong move wins something itself', () => {
+  test('a rook for a rook: then it is no reason', () => {
+    const otherRook = {
+      fen: '2r1r1k1/5p1p/1p1p1qp1/3P4/4R1Q1/3n2P1/P2B1P1P/5RK1 b - - 0 30',
+      last: 'e8e4',
+      solution: 'g4c8 g8g7 d2c3',
+      wrong: 'g4e4',
+      moves:
+        'd3c5 e4g4 c8a8 d2h6 c5d3 g4e4 d3e5 a2a4 g6g5 f2f4 g5f4 h6f4 h7h5 h2h3 a8a7 e4d4 f6f5 d4b6 a7a4 b6d6',
+      score: { cp: -11 },
+    };
+    expect(reasonFor(...linesOf(otherRook))?.says).toBe('wasUncovered');
+    expect(saysAbout(otherRook)).toBe('Grund nicht sicher');
+  });
+
+  test('more than the piece that the player could have taken back: then that is no reason', () => {
+    const rookInstead = {
+      fen: 'rn2k2r/pp3ppp/2p1p1b1/3P4/1b1P4/2B2QN1/Pq3PPP/R3KBNR w KQkq - 2 13',
+      last: 'c3b4',
+      solution: 'b2b4',
+      wrong: 'b2a1',
+      moves:
+        'f3d1 a1b2 d1b3 b2b3 a2b3 a7a5 b4a3 a5a4 b3b4 c6d5 b4b5 b8d7 h2h4 h7h5 e1d2 a8c8 f1d3 d7b6 g1f3 b6c4 d3c4 c8c4 f3e5',
+      score: { cp: -41 },
+    };
+    expect(reasonFor(...linesOf(rookInstead))?.says).toBe('notTakenBack');
+    expect(saysAbout(rookInstead)).toBe('Grund nicht sicher');
+  });
+
+  test('two pawns instead of a knight: that is about the same', () => {
+    const pawnsForward = {
+      fen: '2kr3r/1ppn1pp1/p1q5/4p3/2P4p/1Q1PBN1b/PP3PP1/2R2RK1 w - - 0 18',
+      last: 'g2h3',
+      solution: 'c6f3',
+      wrong: 'f7f5',
+      moves:
+        'b3d1 g7g5 e3g5 d8g8 g1h2 e5e4 d3e4 f5e4 d1d5 e4f3 d5c6 b7c6 f1g1 g8e8 g5e3 d7e5 b2b3 h8g8 c1d1 a6a5 g1g8 e8g8 d1g1 g8g1 h2g1 c8d7',
+      score: { cp: 156 },
+    };
+    expect(reasonFor(...linesOf(pawnsForward))?.says).toBe('wasUncovered');
+    expect(saysAbout(pawnsForward)).toBe('Grund nicht sicher');
+  });
+
+  const onePawn = {
+    fen: '2kr2r1/1p1n4/p1p1Q3/4P3/2P2P2/P1q5/4B1PP/1RB4K w - - 0 27',
+    last: 'c1e3',
+    solution: 'c3e3',
+    wrong: 'a6a5',
+    moves:
+      'e6h3 c3a3 h3f3 a5a4 f3f2 a3a2 b1g1 a2b3 e3d4 g8e8 h2h3 c8b8 g1c1 a4a3 h1h2 a3a2 d4a1 d7b6 f4f5',
+    score: { cp: 292 },
+  };
+
+  test('only a pawn instead of a bishop: then it is still the reason', () => {
+    expect(saysAbout(onePawn)).toBe('Du konntest den ungedeckten Läufer schlagen.');
+  });
+
+  test('a mate, even a late one: that is worth more than any piece', () => {
+    // The engine has not found that in any puzzle yet, so only the moves are real.
+    expect(saysAbout({ ...onePawn, score: { mate: -12 } })).toBe('Grund nicht sicher');
   });
 });
 

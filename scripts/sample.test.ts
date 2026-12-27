@@ -37,6 +37,17 @@ test('the list says what the app says and shows after a wrong move', async () =>
   });
 });
 
+test('that the opponent gives mate is no reason, but it stands in the list', async () => {
+  const { cost, kind, says, reason, marks } = await said('Fjwg7');
+  expect({ cost, kind, says, reason, marks }).toEqual({
+    cost: 'mate',
+    kind: undefined,
+    says: undefined,
+    reason: 'Nach deinem Zug setzt der Gegner matt.',
+    marks: ['g3f4'],
+  });
+});
+
 test('and if the reason is not certain, it says that as well', async () => {
   const { kind, says, reason, marks } = await said('b4VD1');
   expect({ kind, says, reason, marks }).toEqual({

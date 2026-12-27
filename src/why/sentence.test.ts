@@ -147,6 +147,11 @@ test.each<{ name: string; fen: string; moves: string; side: Color; de: string; e
 // What the app says about a wrong move. The queen changes the words around her in German.
 test.each<{ reason: Parameters<typeof sentence>[0]; de: string; en: string }>([
   {
+    reason: 'opponentMates',
+    de: 'Nach deinem Zug setzt der Gegner matt.',
+    en: 'After your move, the opponent gives mate.',
+  },
+  {
     reason: { says: 'mateAtOnce', pieces: [], moves: 1 },
     de: 'Du konntest sofort mattsetzen.',
     en: 'You could have given mate at once.',
@@ -198,13 +203,13 @@ test.each<{ reason: Parameters<typeof sentence>[0]; de: string; en: string }>([
   },
   {
     reason: { says: 'wouldClearTheWay', pieces: ['knight', 'bishop', 'queen'] },
-    de: 'Abzug: Dein Springer gibt deinem Läufer den Weg zur Dame frei.',
-    en: 'Discovered attack: Your knight opens your bishop’s way to the queen.',
+    de: 'Abzug: Dein Springer gibt deinem Läufer den Weg zur gegnerischen Dame frei.',
+    en: 'Discovered attack: Your knight opens your bishop’s way to the enemy queen.',
   },
   {
     reason: { says: 'wouldClearTheWay', pieces: ['pawn', 'queen', 'rook'] },
-    de: 'Abzug: Dein Bauer gibt deiner Dame den Weg zum Turm frei.',
-    en: 'Discovered attack: Your pawn opens your queen’s way to the rook.',
+    de: 'Abzug: Dein Bauer gibt deiner Dame den Weg zum gegnerischen Turm frei.',
+    en: 'Discovered attack: Your pawn opens your queen’s way to the enemy rook.',
   },
   {
     reason: { says: 'wouldHaveToMove', pieces: ['king', 'queen'] },

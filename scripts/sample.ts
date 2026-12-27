@@ -22,7 +22,7 @@ export interface Said {
   /** What follows the wrong move on the board. */
   reply?: string;
   cost?: Cost;
-  /** Missing if the reason is not certain. */
+  /** Missing if no reason is certain. That the opponent gives mate only stands in the sentence. */
   kind?: Reason['kind'];
   says?: Reason['says'];
   /** The sentence that stands at the better move, in German. */
@@ -53,7 +53,7 @@ export async function whatTheAppSays(puzzle: Puzzle, wrong: Line, engine: Engine
   }
   const { line, marks, why } = attempt;
   const said = why?.reason ?? 'unsure';
-  const reason = said === 'unsure' ? undefined : said;
+  const reason = typeof said === 'string' ? undefined : said;
   return {
     fen: makeFen(line.position.toSetup()),
     last: makeUci(line.lastMove!),

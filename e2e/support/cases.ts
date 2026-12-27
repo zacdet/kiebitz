@@ -5,7 +5,7 @@ import type { Line } from '../../src/board/line';
 import { written } from '../../src/board/marks.test-support';
 import texts from '../../src/i18n/en/aftermath';
 import reasons from '../../src/i18n/en/why';
-import { gameUpTo, readFinding, reasonOf, type Case } from '../../src/why/cases.test-support';
+import { gameUpTo, readFinding, saidAbout, type Case } from '../../src/why/cases.test-support';
 import { play } from '../../src/why/play.test-support';
 import { sentence } from '../../src/why/sentence';
 import { ScreenBoard } from './board';
@@ -57,11 +57,10 @@ export async function showsWhatFollows(page: Page, example: Case): Promise<numbe
   expect(seen).toEqual([...found.slice(failed.ply + 1).slice(0, shown), before]);
 
   // There the solution begins, with the better move and the reason.
-  const reason = reasonOf(example);
-  const says = sentence(reason ?? 'unsure', reasons);
-  await expect(page.getByText(says, { exact: true })).toBeVisible();
+  const said = saidAbout(example);
+  await expect(page.getByText(sentence(said, reasons), { exact: true })).toBeVisible();
   const better = puzzle.moves.split(' ')[ply]!.slice(0, 4);
-  const marks = reason ? written(reason.marks) : [];
+  const marks = typeof said === 'string' ? [] : written(said.marks);
   // Drawings wait for the next frame, and there is none as long as the clock stands still.
   const [drawings] = await Promise.all([board.drawings(), page.clock.runFor(100)]);
   expect(drawings).toEqual([better, ...marks].sort());

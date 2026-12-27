@@ -1,13 +1,13 @@
 import type en from '../i18n/en/why';
 import type { Motif } from './motifs';
-import type { Reason } from './reason';
+import type { NoReason, Reason } from './reason';
 
 /** What a motif or a reason looks like in words, also if the reason is not certain. */
 export function sentence(
-  about: (Pick<Motif | Reason, 'says' | 'pieces'> & { moves?: number }) | 'unsure',
+  about: (Pick<Motif | Reason, 'says' | 'pieces'> & { moves?: number }) | NoReason,
   t: typeof en,
 ): string {
-  if (about === 'unsure') return t.unsure;
+  if (typeof about === 'string') return t[about];
   const { says, pieces, moves } = about;
   const text = t[says].replace('{moves}', `${moves}`);
   return text.replace(/\{(\d)(?::(\w*)\|(\w*))?\}/g, (_, place, ending, forQueens) => {

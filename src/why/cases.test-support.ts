@@ -3,9 +3,9 @@ import { makeUci, parseUci } from 'chessops/util';
 import type { Line } from '../board/line';
 import type { Finding, Score } from '../engine/engine';
 import type { Pack } from '../exercise/puzzle';
-import type { Cost } from './aftermath';
+import { aftermath, type Cost } from './aftermath';
 import { play } from './play.test-support';
-import { holds, reasonFor, type Reason } from './reason';
+import { holds, reasonFor, withoutReason, type NoReason, type Reason } from './reason';
 
 /** A wrong move at a puzzle from Lichess, as in `cases.json`. */
 export interface Case {
@@ -50,4 +50,11 @@ export function reasonOf(example: Case): Reason | undefined {
   const { after, deeper } = example;
   const isSure = reason && [after, deeper].every((one) => holds(reason, wrong, readFinding(one)));
   return isSure ? reason : undefined;
+}
+
+/** What the app says about the move after all that, also if the reason is not certain. */
+export function saidAbout(example: Case): Reason | NoReason {
+  const { after, start } = example;
+  const { cost } = aftermath(gameUpTo(example), readFinding(after), readFinding(start));
+  return reasonOf(example) ?? withoutReason(cost);
 }

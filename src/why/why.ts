@@ -3,7 +3,7 @@ import type { Line } from '../board/line';
 import type { Puzzle } from '../exercise/puzzle';
 import { gain, type Gain } from './gain';
 import { best, motifs, type Motif } from './motifs';
-import type { Reason } from './reason';
+import type { NoReason, Reason } from './reason';
 import { mainTheme, type Theme } from './themes';
 
 /** What the app shows about the solution of a puzzle. */
@@ -14,8 +14,11 @@ export interface Why {
   motif?: Motif;
   /** What the puzzle is about. It is shown if there is no motif. */
   theme?: Theme;
-  /** Why the player's move was wrong. Only there after a wrong move, and never on strategy. */
-  reason?: Reason | 'unsure';
+  /**
+   * Why the player's move was wrong, or what the app says if that is not certain. Only there after
+   * a wrong move, and never on strategy.
+   */
+  reason?: Reason | NoReason;
 }
 
 /**

@@ -259,7 +259,7 @@ describe('why the move was wrong', () => {
   const failed = ready(fork).play(move('f4h5'));
   const says = (attempt: Attempt) => {
     const { reason, motif, theme } = attempt.why ?? {};
-    return (reason === 'unsure' ? reason : reason?.says) ?? motif?.says ?? theme;
+    return (typeof reason === 'string' ? reason : reason?.says) ?? motif?.says ?? theme;
   };
   /** The engine finds a reply, what the move costs, and whether the reason still stands. */
   const answer = (isSure?: boolean) =>
@@ -272,6 +272,13 @@ describe('why the move was wrong', () => {
     expect(first!.marks).toEqual([arrow('f4', 'e2'), ...forked]);
     expect(says(second!), 'here one can see it').toBe('attacksBoth');
     expect(second!.marks).toEqual(forked);
+  });
+
+  test('is also there when the player comes back to it by hand', () => {
+    const back = watch(answer(true)).find(({ phase }) => phase === 'back')!;
+    const forward = back.browse(back.line.forward());
+    expect(says(forward)).toBe('attacksBoth');
+    expect(says(forward.browse(forward.line.back()))).toBe('wouldAttackBoth');
   });
 
   test('stays open if the engine contradicts it, does not work, or has not looked twice', () => {
@@ -307,6 +314,21 @@ describe('why the move was wrong', () => {
     }
   });
 
+  test('or else is at least that the opponent gives mate, if the move costs that', () => {
+    const costs = (cost?: Cost, isSure = false) =>
+      solution(failed.answer({ ...follows(failed, 'g3g4', cost), isSure }))[0]!;
+    expect(says(costs('mate'))).toBe('opponentMates');
+    expect(costs('mate').marks, 'only the better move').toEqual([arrow('f4', 'e2')]);
+    for (const cost of ['material', 'missed', 'worse', undefined] as const) {
+      expect(says(costs(cost)), cost).toBe('unsure');
+    }
+
+    expect(says(costs('mate', true)), 'what is certain matters more').toBe('wouldAttackBoth');
+    const missed = ready(twoMates).play(move('b1b7'));
+    const [first] = solution(missed.answer(follows(missed, 'c5b7', 'mate')));
+    expect(says(first!), 'and so does the player’s own mate').toBe('mateAtOnce');
+  });
+
   /** https://lichess.org/training/W2kmg: the king leaves his rook without cover. */
   const hangs = {
     fen: '1R6/2pr4/5p2/R1k2r2/1p6/7P/6P1/6K1 b - - 1 44',
@@ -319,6 +341,7 @@ describe('why the move was wrong', () => {
     const missed = ready(hangs).play(move('a5a4'));
     const steps = solution(missed.answer({ ...follows(missed, 'c7c5', 'worse'), isSure: true }));
     expect(steps[0]!.marks).toEqual([arrow('a5', 'f5'), circle('f5')]);
+    expect(steps[1]!.marks, 'the rook has already fallen').toEqual([theirs('d7', 'd8')]);
     expect(steps.map(says)).toEqual(Array(4).fill('wasUncovered'));
     const [first] = steps;
     expect(says(first!.browse(first!.line.back())), 'the king still covers it').toBeUndefined();
@@ -332,14 +355,44 @@ describe('why the move was wrong', () => {
       area: 'tactics' as const,
       themes: ['deflection'],
     };
-    const steps = solution(ready(deflection).play(move('a1a2')).answer());
-    expect(steps.map(says)).toEqual(['unsure', 'deflection', 'deflection', 'deflection']);
+    const missed = ready(deflection).play(move('a1a2'));
+    const theme = Array(3).fill('deflection');
+    expect(solution(missed.answer()).map(says)).toEqual(['unsure', ...theme]);
+    const mated = missed.answer(follows(missed, 'f2a2', 'mate'));
+    expect(solution(mated).map(says)).toEqual(['opponentMates', ...theme]);
+  });
+
+  test('stays open until one can see why the solution works', () => {
+    // https://lichess.org/training/eEjFA: the queen gives herself up, and only then comes the skewer.
+    const skewer = {
+      fen: 'r3k2r/pp1b1pp1/1q2p2p/3pPn2/1P3B2/P1Q2N2/5PPP/2R2RK1 b kq - 0 16',
+      moves: ['a8c8', 'c3c8', 'd7c8', 'c1c8', 'e8d7', 'c8h8'],
+      area: 'tactics' as const,
+      themes: ['skewer'],
+    };
+    const steps = solution(ready(skewer).play(move('c1a1')).answer());
+    expect(steps.map(says)).toEqual([...Array(3).fill('unsure'), ...Array(3).fill('hasToMove')]);
+  });
+
+  test('is about what comes after it, not about what the player has already found', () => {
+    // https://lichess.org/training/RYTcL: the king has taken the queen, now the knight forks.
+    const laterFork = {
+      fen: 'r3k2r/pppb1ppp/4p3/8/Q2nq3/P4P2/1P2N1PP/R3KB1R w KQkq - 0 13',
+      moves: ['a4d7', 'e8d7', 'f3e4', 'd4c2', 'e1d2', 'c2a1'],
+      area: 'tactics' as const,
+      themes: ['fork'],
+    };
+    const missed = ready(laterFork).play(move('e8d7')).proceed().play(move('d4e2'));
+    const steps = solution(missed.answer());
+    expect(steps.map(says)).toEqual(['unsure', ...Array(3).fill('attacksBoth')]);
   });
 
   test('takes time to read, but not if there is none', () => {
     const pauses = (attempt: Attempt) => solution(attempt).map(({ pause }) => pause);
     expect(pauses(answer(true))).toEqual(['reading', 'reading', 'solution', 'solution']);
     expect(pauses(answer(false))).toEqual(['solution', 'reading', 'solution', 'solution']);
+    const mated = failed.answer(follows(failed, 'g3g4', 'mate'));
+    expect(pauses(mated)).toEqual(['reading', 'reading', 'solution', 'solution']);
   });
 });
 

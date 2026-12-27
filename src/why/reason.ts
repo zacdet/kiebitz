@@ -1,10 +1,10 @@
 import type { Chess } from 'chessops/chess';
-import type { NormalMove, Square } from 'chessops/types';
+import type { Square } from 'chessops/types';
 import { opposite } from 'chessops/util';
 import { Line } from '../board/line';
 import type { Mark } from '../board/marks';
 import type { Finding } from '../engine/engine';
-import { LONGEST_MATE, lossesUntilQuiet } from './aftermath';
+import { LONGEST_MATE, lossesUntilQuiet, type Cost } from './aftermath';
 import { balance, ENOUGH, exchangeFrom, kept, value, worth } from './material';
 import { best, circle, motifs, type Motif } from './motifs';
 import { threatens } from './outcome';
@@ -77,6 +77,13 @@ export function reasonFor(wrong: Line, solution: Line): Reason | undefined {
 /** Whether the solution alone proves a reason, whatever the engine finds. */
 export const isProven = ({ kind }: Reason): boolean => kind === 'mate';
 
+/** What the app says if no reason is certain. */
+export type NoReason = 'opponentMates' | 'unsure';
+
+/** That the opponent gives mate, the board has just shown. It is no reason of its own. */
+export const withoutReason = (cost?: Cost): NoReason =>
+  cost === 'mate' ? 'opponentMates' : 'unsure';
+
 /** The solution gives mate. */
 function mate(better: Line): Reason | undefined {
   const { position, ply } = better.last();
@@ -136,8 +143,8 @@ function winning(wrong: Line, solution: Line): Reason | undefined {
   const marks = motif.marks.filter(
     (mark) => mark.kind !== 'arrow' || mark.from !== first.from || mark.to !== first.to,
   );
-  const isAttack = motif.kind === 'fork' || motif.kind === 'discoveredAttack';
-  if (isAttack && attacksTheSame(wrong, first, marks)) return undefined;
+  if (aboutAttacks.has(motif.kind) && attacksTheSame(wrong, better.forward(), marks))
+    return undefined;
   const isInCheck = motif.says === 'hasToMove' && motif.pieces[0] === 'king';
   if (isInCheck && !hasToMoveKing(better.forward().position)) return undefined;
   return {
@@ -157,18 +164,55 @@ function isEarly({ kind, ply, paysOff }: Motif, better: Line): boolean {
   return (ply <= 1 || kind === 'passedPawn') && (paysOff ?? better.last().ply + 2) <= EARLY;
 }
 
+/** Of these motifs, the sentence says who attacks whom. */
+const aboutAttacks = new Set<Motif['kind']>(['fork', 'discoveredAttack', 'skewer']);
+
 /**
- * Whether the same piece also attacks everything after the wrong move that it does after the better
- * one, or opens the same line. Then something else makes the difference.
+ * Whether the wrong move attacks the same as the better one, be it with other pieces of the same
+ * kind. Then something else makes the difference.
  */
-function attacksTheSame(wrong: Line, better: NormalMove, marks: Mark[]): boolean {
-  const { from, to } = wrong.lastMove!;
-  const attacks = (square: Square, target: Square) =>
-    reach(wrong.position, square === better.to ? to : square).has(target);
-  return (
-    from === better.from &&
-    marks.every((mark) => mark.kind !== 'arrow' || attacks(mark.from, mark.to))
-  );
+function attacksTheSame(wrong: Line, better: Line, marks: Mark[]): boolean {
+  const isMarked = ({ by, target }: Attack) =>
+    marks.some((mark) => mark.kind === 'arrow' && mark.from === by && mark.to === target);
+  const missed = attacksMade(better).filter(isMarked);
+  const made = attacksMade(wrong);
+  const count = (attacks: Attack[], { names }: Attack) =>
+    attacks.filter((attack) => attack.names === names).length;
+  return missed.every((attack) => count(made, attack) >= count(missed, attack));
+}
+
+interface Attack {
+  by: Square;
+  target: Square;
+  /** The names of the pieces that a sentence speaks of. */
+  names: string;
+}
+
+/** What the last move attacks that was not attacked before, also behind another piece. */
+function attacksMade(line: Line): Attack[] {
+  const { position } = line;
+  const { position: before } = line.back();
+  const { board, turn } = position;
+  const { from, to } = line.lastMove!;
+  const role = (square: Square) => board.getRole(square);
+  return [...board[before.turn]].flatMap((by) => {
+    const seen = reach(position, by);
+    const isNew = by === to ? seen : seen.diff(reach(before, by));
+    // What stays where it was attacks something new because the other piece clears the way.
+    const cleared = by !== to && before.board.getRole(from);
+    return [...isNew.intersect(board[turn])].flatMap((front) => {
+      const behind = reach(position, by, board.occupied.without(front)).diff(seen);
+      return [
+        { by, target: front, names: [cleared, role(by), role(front)].join() },
+        // A skewer says nothing about the piece that attacks.
+        ...[...behind.intersect(board[turn])].map((target) => ({
+          by,
+          target,
+          names: [role(front), role(target)].join(),
+        })),
+      ];
+    });
+  });
 }
 
 /** Whether nothing else helps against a check, such as putting a piece in between. */
@@ -212,18 +256,19 @@ function isSecondary(better: Line, wins: number): boolean {
 export function holds(reason: Reason, wrong: Line, { score, moves }: Finding): boolean {
   if (isProven(reason)) return true;
   const line = wrong.followedBy(moves);
-  const mate = 'mate' in score && score.mate > 0 ? score.mate : Infinity;
+  // Below zero it is the player who gives mate.
+  const mate = 'mate' in score ? score.mate : Infinity;
   if (mate <= LONGEST_MATE) return false;
   const { position } = wrong.back();
   const player = position.turn;
   const about = reason.about!;
   if (position.board[player].has(about) ? promotes(line) : falls(line, about)) return false;
-  // If the player loses more than that, the wrong move is wrong for another reason.
   const atEnd = balance(position, player) - balance(line.last().position, player);
-  const loss = Math.max(
-    lossesUntilQuiet(line)?.at(-1) ?? atEnd,
-    mate <= LATE_MATE ? worth.queen : 0,
-  );
+  const material = lossesUntilQuiet(line)?.at(-1) ?? atEnd;
+  // Whoever wins about as much with the wrong move has not missed it.
+  if (reason.wins + material < ENOUGH) return false;
+  // If the player loses more than that, the wrong move is wrong for another reason.
+  const loss = Math.max(material, mate <= LATE_MATE ? worth.queen : 0);
   return loss - reason.wins < ENOUGH;
 }
 

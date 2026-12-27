@@ -23,6 +23,7 @@ export default {
   hasTooLittleCover: 'Hängende Figur: D{1:er|ie} gegnerische {1} ist zu wenig gedeckt.',
 
   unsure: 'Grund nicht sicher',
+  opponentMates: 'Nach deinem Zug setzt der Gegner matt.',
   mateAtOnce: 'Du konntest sofort mattsetzen.',
   mateIn: 'Du hattest Matt in {moves} Zügen.',
   notTakenBack: 'Du hast nicht zurückgeschlagen.',
@@ -30,7 +31,8 @@ export default {
   couldTake: 'Dein{2:|e} {2} konnte d{1:en|ie} {1} schlagen.',
   wasTooWeak: 'D{1:er|ie} gegnerische {1} war zu schwach gedeckt.',
   wouldGetThrough: 'Dein Bauer wäre zur Dame geworden.',
-  wouldClearTheWay: 'Abzug: Dein{1:|e} {1} gibt dein{2:em|er} {2} den Weg z{3:um|ur} {3} frei.',
+  wouldClearTheWay:
+    'Abzug: Dein{1:|e} {1} gibt dein{2:em|er} {2} den Weg z{3:um|ur} gegnerischen {3} frei.',
   wouldHaveToMove: 'Spieß: D{1:er|ie} {1} muss weichen, dahinter fällt d{2:er|ie} {2}.',
   couldNotTakeBack: 'Fesselung: D{1:er|ie} gegnerische {1} durfte nicht zurückschlagen.',
   wouldAttackBoth: 'Gabel: Dein{1:|e} {1} greift {2} und {3} an.',
