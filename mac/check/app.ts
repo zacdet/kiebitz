@@ -200,7 +200,9 @@ export class App {
         if (piece) await this.click(piece);
       },
     });
-    await this.shows('Solved');
+    // The word “Solved” is only there for a second.
+    const solved = () => this.evaluate(() => !!document.querySelector('[role=status].right'));
+    await expect.poll(solved, often).toBe(true);
   }
 
   /** Waits until the page shows this text. */

@@ -48,7 +48,8 @@ export async function solveOwnPuzzle(page: Page): Promise<void> {
       if (piece) await page.getByRole('button', { name: piece }).click();
     },
   });
-  await expect(status).toHaveText('Solved');
+  // The word “Solved” is only there for a second.
+  await expect(status).toHaveClass(/\bright\b/);
 }
 
 /** Whoever solves a puzzle, in a browser or in the Mac app. */
@@ -59,13 +60,18 @@ interface Player {
   move(from: string, to: string, piece?: string): Promise<void>;
 }
 
+/**
+ * Plays the player's moves. The board waits for the player only before each of them. Every other
+ * position is gone after a moment, and a busy computer could miss it.
+ */
 export async function playSolution(puzzle: Puzzle, player: Player): Promise<void> {
   const position = startOf(puzzle);
   const moves = puzzle.moves.split(' ');
   for (const [i, move] of moves.entries()) {
-    const [from, to, letter = ''] = [move.slice(0, 2), move.slice(2, 4), move[4]];
-    if (isPlayers(moves, i)) await player.move(from, to, promotions[letter]);
+    if (isPlayers(moves, i)) {
+      await player.sees(makeBoardFen(position.board));
+      await player.move(move.slice(0, 2), move.slice(2, 4), promotions[move[4] ?? '']);
+    }
     position.play(parseUci(move)!);
-    await player.sees(makeBoardFen(position.board));
   }
 }

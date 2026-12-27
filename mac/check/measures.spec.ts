@@ -58,10 +58,10 @@ test('the app needs little and connects to nobody', async ({ mac }) => {
   const withPuzzle = memory(app, 'now');
   console.log(`    Memory with a puzzle on the board: ${withPuzzle.text}`);
 
-  const connections = spawnSync('lsof', ['-nP', '-a', '-i', '-p', ids.join()], {
+  const connections = spawnSync('lsof', ['-wnP', '-a', '-i', '-p', ids.join()], {
     encoding: 'utf8',
   });
-  expect(connections.stdout).toBe('');
+  expect(connections).toMatchObject({ stdout: '', stderr: '' });
   expect(percent).toBeLessThan(limits.processor);
   expect(onFirstPage.total).toBeLessThan(limits.atRest);
   expect(withPuzzle.total).toBeLessThan(limits.atRest);
@@ -85,6 +85,8 @@ function memory(app: App, when: 'now' | 'at most'): { total: number; text: strin
     name,
     megabytes: Number(bytes) / 1024 ** 2,
   }));
+  // Should the report ever look different, this must not find that the app needs nothing.
+  expect(sizes, report).toHaveLength(ids.length);
   const total = sizes.reduce((sum, { megabytes }) => sum + megabytes, 0);
   const list = sizes.map(({ name, megabytes }) => `${name} ${megabytes.toFixed(0)}`);
   return { total, text: `${total.toFixed(0)} MB (${list.join(', ')})` };
