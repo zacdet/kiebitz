@@ -11,11 +11,13 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { puzzles } from '../content/packs.test-support';
+import type { Reason } from '../src/why/reason';
 import { addDrawn, draw, usedBefore, wrongMoveFor } from './draw';
 import { whatTheAppSays } from './sample';
 import { withStockfish } from './stockfish';
 
 const list = 'scripts/why-used.txt';
+const kinds: Reason['kind'][] = ['mate', 'takingBack', 'winning'];
 
 const { values } = parseArgs({
   args: process.argv.slice(3),
@@ -49,7 +51,7 @@ const share = (of: typeof rows, all: typeof rows) =>
   `${of.length}`.padStart(5) + `${Math.round((100 * of.length) / all.length)} %`.padStart(7);
 const withReason = rows.filter(({ kind }) => kind);
 console.log('With a reason'.padEnd(20), share(withReason, rows), ` of ${rows.length}`);
-for (const kind of ['mate', 'takingBack', 'chance'] as const) {
+for (const kind of kinds) {
   console.log(
     `  ${kind}`.padEnd(20),
     share(

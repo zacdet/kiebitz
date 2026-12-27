@@ -20,6 +20,9 @@ export interface Draw {
   seed: string;
 }
 
+/** What a pawn may become. */
+const promotions = ['queen', 'rook', 'bishop', 'knight'] as const;
+
 /** Enough to tell a plausible move from a bad one, in no time. */
 const GLANCE = 20_000;
 
@@ -105,7 +108,11 @@ function wrongMoves({ puzzle, ply }: Pick<Draw, 'puzzle' | 'ply'>): Line[] {
   const solution = play(puzzle.fen, puzzle.moves.slice(0, ply + 1).join(' '));
   const before = solution.back();
   return choices(before.position)
-    .map(({ from, to, promotion }) => before.play({ from, to, promotion }))
+    .flatMap(({ from, to, promotion }) =>
+      (promotion ? promotions : [undefined]).map((piece) =>
+        before.play({ from, to, promotion: piece }),
+      ),
+    )
     .filter(
       (line) => !moveEquals(line.lastMove!, solution.lastMove!) && !line.position.isCheckmate(),
     );

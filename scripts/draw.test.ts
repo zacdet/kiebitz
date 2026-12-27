@@ -74,6 +74,15 @@ test('the wrong move is a move of the player that neither solves the puzzle nor 
   expect(new Set(draws.map(({ ply }) => ply)).size).toBeGreaterThan(2);
 });
 
+test('a pawn may become any piece', async () => {
+  const isPromotion = ({ puzzle, ply }: Draw) => puzzle.moves[ply]!.length === 5;
+  const drawn = { ...draw(puzzles, 'a', 170).find(isPromotion)!, plausible: false };
+  const seeds = Array.from({ length: 200 }, (_, i) => `${i}`);
+  const wrong = await Promise.all(seeds.map((seed) => wrongMoveFor({ ...drawn, seed }, engine)));
+  const pieces = new Set(wrong.map(({ lastMove }) => lastMove!.promotion));
+  for (const piece of ['rook', 'bishop', 'knight']) expect(pieces).toContain(piece);
+});
+
 test('every other wrong move is one of the five best', async () => {
   const draws = draw(puzzles, 'a', 34);
   expect(draws.filter(({ plausible }) => plausible)).toHaveLength(17);
