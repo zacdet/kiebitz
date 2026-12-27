@@ -3,6 +3,21 @@ import { expect, type Page } from '@playwright/test';
 /** A style for the page. Of the fonts that are common, these two need the most room. */
 export const wideLetters = ":root { font-family: 'DejaVu Sans', Verdana, sans-serif }";
 
+/**
+ * Sets letters that are about as wide as on most phones. The system's own font would not do: on
+ * Linux it is much wider than on a Mac, so a test would not check the same everywhere.
+ */
+export async function usePhoneLetters(page: Page): Promise<void> {
+  await page.addStyleTag({ content: ":root { font-family: Arial, 'Liberation Sans' }" });
+  const width = await page.evaluate(() => {
+    const context = document.createElement('canvas').getContext('2d')!;
+    context.font = `100px ${getComputedStyle(document.body).fontFamily}`;
+    return context.measureText('mmmmmmmmmm').width;
+  });
+  // The same in both of them. Without either, the browser silently takes another font.
+  expect(width).toBeCloseTo(833, 0);
+}
+
 /** From the next page on, the browser says that the website was opened from the Dock. */
 export async function putIntoDock(page: Page): Promise<void> {
   await page.addInitScript(() => {

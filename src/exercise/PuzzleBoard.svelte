@@ -238,9 +238,11 @@
     padding: 0 0.5rem;
   }
 
-  /* On a phone with large letters, the button gets a row of its own, below the text. The one for the
-     demo stands in that row until there is a result, so nothing moves here either. */
-  @container (width < 18rem) {
+  /* On a phone with large letters, the button gets a row of its own, below the text: wherever the
+     letters leave less room than ordinary ones do on the smallest phone, which is 320 pixels wide.
+     The button for the demo stands in that row until there is a result, so nothing moves here
+     either. */
+  @container (width < 18.5rem) {
     .rows {
       display: grid;
       grid-template:
