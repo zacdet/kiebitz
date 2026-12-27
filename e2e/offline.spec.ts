@@ -563,13 +563,22 @@ test.describe('in a browser that saves nothing', () => {
     await page.getByRole('link', { name: 'Solve a puzzle' }).click();
     await expect(missing(page)).toBeVisible();
 
-    await retry(page);
-    await expect(missing(page)).toBeVisible();
-    await expect(page.locator('#same-page')).toBeAttached();
+    const staysThere = async () => {
+      await retry(page);
+      await expect(missing(page)).toBeVisible();
+      await expect(page.locator('#same-page')).toBeAttached();
+    };
+    await staysThere();
+    // An error says nothing about versions.
+    for (const error of [
+      { status: 500, json: { commit: 'next' } },
+      { status: 200, json: { message: 'error' } },
+    ]) {
+      await page.route('**/version.json', (route) => route.fulfill(error), { times: 1 });
+      await staysThere();
+    }
     await website.stop();
-    await retry(page);
-    await expect(missing(page)).toBeVisible();
-    await expect(page.locator('#same-page')).toBeAttached();
+    await staysThere();
   });
 });
 
