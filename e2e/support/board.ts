@@ -31,10 +31,13 @@ export class ScreenBoard {
   }
 
   /** Waits until the pieces have come to rest in one of these positions, and says which. */
-  async showsOneOf(positions: string[]): Promise<string> {
+  async showsOneOf(positions: Pick<ReadonlySet<string>, 'has'>): Promise<string> {
     let pieces = '';
-    const look = async () => (pieces = await this.pieces());
-    await expect.poll(look, { intervals: [50] }).toMatch(new RegExp(`^(${positions.join('|')})$`));
+    const look = async () => {
+      pieces = await this.pieces();
+      return positions.has(pieces) ? 'one of them' : pieces;
+    };
+    await expect.poll(look, { intervals: [50] }).toBe('one of them');
     return pieces;
   }
 
@@ -138,14 +141,7 @@ export class ScreenBoard {
 
   /** The middle of a square on the screen. */
   async point(square: string): Promise<Point> {
-    const box = await this.box();
-    let column = square.charCodeAt(0) - 'a'.charCodeAt(0);
-    let row = 8 - Number(square[1]);
-    if (this.bottom === 'black') [column, row] = [7 - column, 7 - row];
-    return {
-      x: box.x + ((column + 0.5) * box.width) / 8,
-      y: box.y + ((row + 0.5) * box.height) / 8,
-    };
+    return middleOf(square, await this.box(), this.bottom);
   }
 
   /** How many pixels lie between the middle of a square and the middle of something on the page. */
@@ -180,27 +176,43 @@ export class ScreenBoard {
   }
 
   private pieces(): Promise<string> {
-    return this.page.locator('cg-board').evaluate((board, flipped) => {
-      const whole = board.getBoundingClientRect();
-      const squares = Array.from({ length: 8 }, () => Array<string>(8).fill('1'));
-      for (const piece of board.querySelectorAll('piece')) {
-        const box = piece.getBoundingClientRect();
-        const file = ((box.x + box.width / 2 - whole.x) / whole.width) * 8 - 0.5;
-        const rank = ((box.y + box.height / 2 - whole.y) / whole.height) * 8 - 0.5;
-        const [column, row] = [Math.round(file), Math.round(rank)];
-        const settled = Math.hypot(file - column, rank - row) < 0.05;
-        if (!settled || !squares[row]?.[column]) return 'a piece is between squares';
-        const role = [...piece.classList].find((name) => name !== 'white' && name !== 'black')!;
-        const letter = role === 'knight' ? 'n' : role[0]!;
-        squares[flipped ? 7 - row : row]![flipped ? 7 - column : column] = piece.classList.contains(
-          'white',
-        )
-          ? letter.toUpperCase()
-          : letter;
-      }
-      return squares
-        .map((row) => row.join('').replace(/1+/g, (empty) => String(empty.length)))
-        .join('/');
-    }, this.bottom === 'black');
+    return this.page.evaluate(piecesOnBoard, this.bottom === 'black');
   }
+}
+
+/** Where the middle of a square is, on a board that takes up this box. */
+export function middleOf(square: string, box: Box, bottom: 'white' | 'black'): Point {
+  let column = square.charCodeAt(0) - 'a'.charCodeAt(0);
+  let row = 8 - Number(square[1]);
+  if (bottom === 'black') [column, row] = [7 - column, 7 - row];
+  return {
+    x: box.x + ((column + 0.5) * box.width) / 8,
+    y: box.y + ((row + 0.5) * box.height) / 8,
+  };
+}
+
+/** Runs in the page: the pieces as in the first field of a FEN, or why there is no position yet. */
+export function piecesOnBoard(flipped: boolean): string {
+  const board = document.querySelector('cg-board');
+  if (!board) return 'there is no board';
+  const whole = board.getBoundingClientRect();
+  const squares = Array.from({ length: 8 }, () => Array<string>(8).fill('1'));
+  for (const piece of board.querySelectorAll('piece')) {
+    const box = piece.getBoundingClientRect();
+    const file = ((box.x + box.width / 2 - whole.x) / whole.width) * 8 - 0.5;
+    const rank = ((box.y + box.height / 2 - whole.y) / whole.height) * 8 - 0.5;
+    const [column, row] = [Math.round(file), Math.round(rank)];
+    const settled = Math.hypot(file - column, rank - row) < 0.05;
+    if (!settled || !squares[row]?.[column]) return 'a piece is between squares';
+    const role = [...piece.classList].find((name) => name !== 'white' && name !== 'black')!;
+    const letter = role === 'knight' ? 'n' : role[0]!;
+    squares[flipped ? 7 - row : row]![flipped ? 7 - column : column] = piece.classList.contains(
+      'white',
+    )
+      ? letter.toUpperCase()
+      : letter;
+  }
+  return squares
+    .map((row) => row.join('').replace(/1+/g, (empty) => String(empty.length)))
+    .join('/');
 }

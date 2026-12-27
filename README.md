@@ -77,7 +77,7 @@ In the app, only `src/engine/` knows Stockfish. `scripts/engine-file.ts` changes
 
 ## Progress
 
-What you solve stays in your browser, in a database called `freibauer`. The page behind the numbers on the profile saves it as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
+What you solve stays on your device: on the website in the browser, in a database called `freibauer`, and in the Mac app in `~/Library/Application Support/Freibauer/progress.jsonl`, [a file that only grows](docs/adr/0006-on-the-mac-progress-is-a-file-that-only-grows.md). The two do not see each other. If you want to put another file in that place, such as an older copy, quit the app first. The page behind the numbers on the profile saves progress as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
 
 `src/progress/index.ts` says where progress is kept. Any other place has to pass the checks in `src/progress/storage.checks.ts` as well.
 
@@ -97,13 +97,28 @@ The workflow `deploy.yml` publishes every merge into `main` on GitHub Pages once
 
 `version.json` on the website names the commit that is online. The app never saves it. After a deployment, browsers may go on showing the last one for up to ten minutes. Which version somebody is using stands at the end of the page of sources.
 
+## Mac app
+
+```sh
+pnpm mac:install
+```
+
+This builds the app and puts it into the folder “Applications”, or into another one: `pnpm mac:install ~/Desktop`. Building it takes Apple's Command Line Tools with Swift 6 (`xcode-select --install`), but not Xcode. The app runs on macOS 14.4 or newer. For a new version, quit the app and run the command again. Your progress stays.
+
+Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the file with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
+
+If something goes wrong in the window, Safari shows its console in the menu “Develop”.
+
 ## Checks
 
-| Command      | What it checks                                                                                                                                  |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check` | types and style (`pnpm format` corrects the style)                                                                                              |
-| `pnpm test`  | what is next, rounds, exercises, demos, rating, profile and progress, why solutions work, what wrong moves cost, all puzzles, sources and texts |
-| `pnpm e2e`   | the whole app in Chromium and WebKit                                                                                                            |
-| `pnpm size`  | the app starts with at most 150 kB of JavaScript, packed with gzip                                                                              |
+| Command          | What it checks                                                                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`     | types and style (`pnpm format` corrects the style)                                                                                              |
+| `pnpm test`      | what is next, rounds, exercises, demos, rating, profile and progress, why solutions work, what wrong moves cost, all puzzles, sources and texts |
+| `pnpm e2e`       | the whole app in Chromium and WebKit                                                                                                            |
+| `pnpm size`      | the app starts with at most 150 kB of JavaScript, packed with gzip                                                                              |
+| `pnpm mac:check` | the Mac app: progress, crashes, the chess engine, connections to the outside, memory (only on a Mac)                                            |
 
-The last two need browsers, once per machine: `pnpm exec playwright install chromium webkit`.
+The last three need browsers, once per machine: `pnpm exec playwright install chromium webkit`.
+
+`pnpm mac:check` takes about ten minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make the measurements at the end fail. The checks on GitHub do without a Mac, so the output of this one belongs into every pull request that changes `mac/`, `src/progress/` or the chess engine.
