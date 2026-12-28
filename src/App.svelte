@@ -137,7 +137,7 @@
     --puzzle: 11rem;
     --around: max(var(--puzzle), var(--measured, 0px));
     --board: max(320px, 100dvh - var(--around));
-    /* Only the analysis board has something there. */
+    /* Only the analysis board and the board to play on have something there. */
     --beside: 0px;
     width: min(100% - 1rem, max(20rem, var(--board) + var(--beside)), 48rem + var(--beside));
     margin: auto;
