@@ -154,6 +154,7 @@ test('whoever finds the better move at once waits for the reason, and knows that
   await board.shows(beforeKnight);
   await board.drag('f4', 'h5');
   await page.getByRole('button', { name: 'Hint' }).click();
+  await board.shows(beforeKnight);
   await board.drag('f4', 'e2');
   await expect(status).toHaveText('Found');
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
@@ -177,8 +178,9 @@ test('with the keyboard, the buttons come in the order they stand in, and keep t
   await board.drag('f4', 'h5');
   await says(page, 'Find a better move');
   await button('Your move').focus();
-  // On a Mac, WebKit only stops at buttons with this other key held down.
-  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  // Only on a Mac, WebKit passes over the buttons without this other key.
+  const isOnMac = process.platform === 'darwin';
+  const tab = browserName === 'webkit' && isOnMac ? 'Alt+Tab' : 'Tab';
   for (const name of ['Hint', 'Show solution', 'Next puzzle', 'To the start']) {
     await page.keyboard.press(tab);
     await expect(button(name)).toBeFocused();
