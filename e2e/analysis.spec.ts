@@ -443,5 +443,11 @@ test.describe('in German, with wide letters', () => {
     await page.keyboard.press('ArrowUp');
     await expect(moves(page).first()).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => scrollY)).toBe(0);
+
+    // Whoever looks at another part of it keeps that while the board plays by itself.
+    await moves(page).last().scrollIntoViewIfNeeded();
+    await best(page).last().click();
+    await expect(status(page)).toHaveText('So kann es weitergehen');
+    await expect(moves(page).last()).toBeInViewport({ ratio: 1 });
   });
 });
