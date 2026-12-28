@@ -457,6 +457,23 @@ describe('how it goes on after the reply', () => {
       'c5e4 b1b7 h7h6 b7b8',
     );
   });
+
+  test('never ends before the reply, even if a move of the solution leads over the same squares', () => {
+    // White takes the rook on f7, and from there gives mate on f8.
+    const takesFirst = {
+      ...fork,
+      fen: '7k/pp3rpp/8/8/8/8/6PP/5RK1 b - - 0 1',
+      moves: ['b7b6', 'f1f7', 'a7a6', 'f7f8'],
+    };
+    const failed = ready(takesFirst).play(move('f1a1'));
+    expect(shownAfter(failed.answer(follows(failed, 'f7f8 a1a7', 'missed')))).toBe('f7f8 a1a7');
+  });
+
+  test('shows all of it in the test, where the solution comes next anyway', () => {
+    const failed = Attempt.at(fork).proceed().play(move('f4h5'));
+    const moves = 'g3g4 h5f4 g4g3 f4e2 g1h2';
+    expect(shownAfter(failed.answer(follows(failed, moves, 'missed', true)))).toBe(moves);
+  });
 });
 
 describe('a hint', () => {
