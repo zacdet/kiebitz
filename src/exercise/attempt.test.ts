@@ -9,6 +9,7 @@ import {
   fork,
   forked,
   hangs,
+  losesKnight,
   move,
   shown,
   square,
@@ -299,6 +300,23 @@ describe('why the move was wrong', () => {
     const missed = ready(twoMates).play(move('b1b7'));
     const [first] = solution(missed.answer(follows(missed, 'c5b7', 'mate')));
     expect(says(first!), 'and so does the player’s own mate').toBe('mateAtOnce');
+  });
+
+  test('leaves out what the move loses, and the engine does not look for that', () => {
+    for (const lost of [losesKnight, 'open'] as const) {
+      const found = { ...follows(failed, 'g3h4 b5c4', 'material', false), lost };
+      const attempt = failed.answer(found);
+      expect(attempt.question, 'nothing is left to find out').toBeUndefined();
+      const steps = watch(attempt);
+      expect(steps.map(({ phase }) => phase)).toEqual([
+        ...['reply', 'reply', 'reply', 'back'],
+        ...Array(4).fill('solution'),
+      ]);
+      expect(steps.map(says)).toEqual([
+        ...Array(4).fill(undefined),
+        ...['unsure', 'attacksBoth', 'attacksBoth', 'attacksBoth'],
+      ]);
+    }
   });
 
   test('stays there if the solution shows nothing else later on', () => {

@@ -1,9 +1,18 @@
 import { makeUci } from 'chessops/util';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { puzzles as all } from '../content/packs.test-support';
 import type { Engine } from '../src/engine/engine';
 import { belongsTo, exercises } from '../src/practice/exercises';
-import { addDrawn, draw, usedBefore, wrongMoveFor, type Draw } from './draw';
+import {
+  addDrawn,
+  blunderOf,
+  draw,
+  drawBlunders,
+  usedBefore,
+  wrongMoveFor,
+  type Draw,
+} from './draw';
+import { blundersIn, type Game } from './games';
 
 /** Enough for these tests, and much faster than all of them. */
 const puzzles = all.filter((_, i) => i % 10 === 0);
@@ -18,6 +27,7 @@ const engine: Engine = {
   },
 };
 
+const idsOf = (draws: Draw[]) => draws.map(({ puzzle }) => puzzle.id);
 const ids = (draws: Draw[]) => draws.map(({ puzzle, ply }) => `${puzzle.id} ${ply}`);
 
 /** The exercises it draws from. */
@@ -49,15 +59,15 @@ test('it leaves out puzzles that were used before', () => {
 test('the same seed draws the same again, even though its puzzles count as used for others', () => {
   const before = '# Not a puzzle\naaaaa\n';
   const first = draw(puzzles, '21', 34, usedBefore(before, '21'));
-  const then = addDrawn(before, '21', first);
+  const then = addDrawn(before, '21', idsOf(first));
   const second = draw(puzzles, '22', 34, usedBefore(then, '22'));
   const drawn = new Set(first.map(({ puzzle }) => puzzle.id));
   for (const { puzzle } of second) expect(drawn).not.toContain(puzzle.id);
 
-  const now = addDrawn(then, '22', second);
+  const now = addDrawn(then, '22', idsOf(second));
   expect(ids(draw(puzzles, '21', 34, usedBefore(now, '21')))).toEqual(ids(first));
   expect(ids(draw(puzzles, '22', 34, usedBefore(now, '22')))).toEqual(ids(second));
-  expect(addDrawn(now, '21', first), 'nothing stands there twice').toBe(now);
+  expect(addDrawn(now, '21', idsOf(first)), 'nothing stands there twice').toBe(now);
   expect(usedBefore(now, '23').size).toBe(1 + 34 + 34);
 });
 
@@ -102,4 +112,63 @@ test('every other wrong move is one of the five best', async () => {
     const better = asked.filter((cp) => cp < (score as { cp: number }).cp);
     expect(better.length).toBeLessThan(5);
   }
+});
+
+describe('blunders from games', () => {
+  /** 300 games between players of any strength, some of them with several blunders on both sides. */
+  const games = Array.from({ length: 300 }, (_, i): Game => {
+    const evaluations = Array.from(
+      { length: 20 },
+      (_, ply) => ((i * 7 + ply * ply) % 5) * 150 - 300,
+    );
+    return {
+      id: `game${`${i}`.padStart(4, '0')}`,
+      elo: { white: 700 + ((i * 37) % 1700), black: 700 + ((i * 91) % 1700) },
+      moves: evaluations.map((cp) => ({ san: 'e4', score: { cp } })),
+    };
+  });
+
+  const places = (count: number, seed = 'a', from = games) =>
+    drawBlunders(from, seed, count).map(({ game, ply }) => `${game.id} ${ply}`);
+
+  test('the same seed always draws the same, in whatever order the games come', () => {
+    expect(places(60, 'a', games.toReversed())).toEqual(places(60));
+    expect(places(30)).toEqual(places(60).slice(0, 30));
+    expect(places(60, 'b')).not.toEqual(places(60));
+  });
+
+  test('it draws equally from weak, average and strong players, by who has blundered', () => {
+    const elos = drawBlunders(games, 'a', 90).map(
+      ({ game, ply }) => game.elo[ply % 2 ? 'black' : 'white'],
+    );
+    expect(elos.filter((elo) => elo < 1200)).toHaveLength(30);
+    expect(elos.filter((elo) => elo >= 1200 && elo < 1800)).toHaveLength(30);
+    expect(elos.filter((elo) => elo >= 1800)).toHaveLength(30);
+  });
+
+  test('it draws any blunder of a game, but only one, and only blunders', () => {
+    const draws = drawBlunders(games, 'a', 120);
+    expect(new Set(draws.map(({ game }) => game.id)).size).toBe(120);
+    for (const { game, ply } of draws) expect(blundersIn(game)).toContain(ply);
+    const isFirst = ({ game, ply }: (typeof draws)[number]) => blundersIn(game)[0] === ply;
+    expect(draws.filter(isFirst).length).toBeLessThan(100);
+  });
+
+  test('it leaves out games that were used before', () => {
+    const used = new Set(drawBlunders(games, 'a', 60).map(({ game }) => game.id));
+    for (const { game } of drawBlunders(games, 'a', 60, used)) expect(used).not.toContain(game.id);
+  });
+
+  test('it says so if there are not enough', () => {
+    expect(() => drawBlunders(games, 'a', 600)).toThrow('not enough');
+  });
+});
+
+test('the game up to a blunder, with the move of the opponent before it', () => {
+  const moves = ['f3', 'e5', 'g4', 'Qh4#'].map((san) => ({ san }));
+  const game = { id: 'aaaaaaaa', elo: { white: 1100, black: 1850 }, moves };
+  const line = blunderOf({ game, ply: 2, strength: 0 });
+  expect([line.back().lastMove!, line.lastMove!].map(makeUci)).toEqual(['e7e5', 'g2g4']);
+  expect(line.first().ply).toBe(0);
+  expect(line.last()).toBe(line);
 });

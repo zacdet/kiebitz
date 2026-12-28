@@ -4,8 +4,10 @@ import type { Line } from '../board/line';
 import type { Finding, Score } from '../engine/engine';
 import type { Pack } from '../exercise/puzzle';
 import { aftermath, type Cost } from './aftermath';
+import { named } from './kinds';
+import { lostBy, type Lost } from './lost';
 import { play } from './play.test-support';
-import { holds, reasonFor, withoutReason, type NoReason, type Reason } from './reason';
+import { agreed, holds, reasonFor, withoutReason, type Missed, type NoReason } from './reason';
 
 /** A wrong move at a puzzle from Lichess, as in `cases.json`. */
 export interface Case {
@@ -47,7 +49,7 @@ export const readFinding = ({ moves, ...score }: WrittenFinding): Finding => ({
 });
 
 /** Why the move was wrong, if that is certain after everything that the engine has found. */
-export function reasonOf(example: Case): Reason | undefined {
+export function reasonOf(example: Case): Missed | undefined {
   const wrong = gameUpTo(example);
   const reason = reasonFor(wrong, solutionOf(example));
   const { after, deeper } = example;
@@ -55,9 +57,23 @@ export function reasonOf(example: Case): Reason | undefined {
   return isSure ? reason : undefined;
 }
 
-/** What the app says about the move after all that, also if the reason is not certain. */
-export function saidAbout(example: Case): Reason | NoReason {
+/** What the move loses, if that is certain after everything that the engine has found. */
+function lostAt(example: Case): Lost | undefined {
+  const [wrong, solution] = [gameUpTo(example), solutionOf(example)];
+  const findings = [example.after, example.deeper].map(readFinding);
+  return agreed(findings.map((finding) => lostBy(wrong, solution, finding)));
+}
+
+/** What the app says next to the reply, if anything. */
+export const saidAtReply = (example: Case): Lost | undefined => named('puzzles', lostAt(example));
+
+/**
+ * What the app says where the solution begins, also if no reason is certain. If it has only said next
+ * to the reply what the move loses, it says nothing about it there.
+ */
+export function saidAbout(example: Case): Missed | NoReason | undefined {
   const { after, start } = example;
   const { cost } = aftermath(gameUpTo(example), readFinding(after), readFinding(start));
-  return reasonOf(example) ?? withoutReason(cost);
+  const missed = named('puzzles', reasonOf(example));
+  return missed ?? (saidAtReply(example) ? undefined : withoutReason(cost));
 }

@@ -1,10 +1,11 @@
 import { makeFen } from 'chessops/fen';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { NODES, type Engine } from '../src/engine/engine';
 import { readPack } from '../src/exercise/puzzle';
 import cases from '../src/why/cases.json';
 import { gameUpTo, readFinding, type Case } from '../src/why/cases.test-support';
-import { whatTheAppSays } from './sample';
+import { play } from '../src/why/play.test-support';
+import { whatTheAppSays, whyItWasABlunder } from './sample';
 
 /** What the app says about a wrong move in `cases.json`, with an engine that knows only that one. */
 async function said(id: string) {
@@ -30,10 +31,33 @@ test('the list says what the app says and shows after a wrong move', async () =>
     wrong: 'a5a4',
     reply: 'c7c5',
     cost: 'worse',
+    lost: undefined,
+    loses: undefined,
     kind: 'winning',
     says: 'wasUncovered',
     reason: 'Du konntest den ungedeckten Turm schlagen.',
     marks: ['a5f5', 'f5'],
+  });
+});
+
+test('what stands next to the reply is there as well', async () => {
+  const both = await said('systE');
+  expect(both).toMatchObject({
+    reply: 'd2f2',
+    cost: 'material',
+    lost: 'newSquare',
+    loses: 'Dein Springer wird auf dem neuen Feld geschlagen.',
+    kind: 'winning',
+    reason: 'Gabel: Dein Springer greift König und Turm an.',
+  });
+  // Where the solution begins, it does not come up again.
+  const { lost, loses, kind, reason, marks } = await said('XbyX1');
+  expect({ lost, loses, kind, reason, marks }).toEqual({
+    lost: 'newSquare',
+    loses: 'Deine Dame wird auf dem neuen Feld geschlagen.',
+    kind: undefined,
+    reason: undefined,
+    marks: ['e2c2'],
   });
 });
 
@@ -55,5 +79,34 @@ test('and if the reason is not certain, it says that as well', async () => {
     says: undefined,
     reason: 'Grund nicht sicher',
     marks: ['g6d3'],
+  });
+});
+
+describe('about a blunder from a game', () => {
+  // White has a knight more, and a pawn could take it on its new square.
+  const fen = '5k2/5ppp/3p4/8/8/3N4/5PPP/6K1 b - - 0 1';
+  const best = 'd3b4 h7h6 h2h3 g8h7 g1h2';
+  const reply = 'd6e5 h2h3 h7h6 g1f1 g8h7';
+
+  test('the list says what the move loses and what the engine expects', async () => {
+    const search: Engine['search'] = ({ turn }) =>
+      Promise.resolve(
+        readFinding(turn === 'white' ? { cp: 400, moves: best } : { cp: 150, moves: reply }),
+      );
+    expect(await whyItWasABlunder(play(fen, 'f8g8 d3e5'), { search })).toEqual({
+      fen: '6k1/5ppp/3p4/8/8/3N4/5PPP/6K1 w - - 1 2',
+      last: 'f8g8',
+      blunder: 'd3e5',
+      best,
+      reply,
+      lost: 'newSquare',
+      loses: 'Dein Springer wird auf dem neuen Feld geschlagen.',
+    });
+  });
+
+  test('there is no list if the engine does not work', async () => {
+    const search = () => Promise.resolve(undefined);
+    const blunder = play(fen, 'f8g8 d3e5');
+    await expect(whyItWasABlunder(blunder, { search })).rejects.toThrow('does not work');
   });
 });

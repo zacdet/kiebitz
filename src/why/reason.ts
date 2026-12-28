@@ -4,14 +4,18 @@ import { opposite } from 'chessops/util';
 import { Line } from '../board/line';
 import type { Mark } from '../board/marks';
 import type { Finding } from '../engine/engine';
-import { LONGEST_MATE, lossesUntilQuiet, type Cost } from './aftermath';
-import { balance, ENOUGH, exchangeFrom, kept, value, worth } from './material';
+import { LATE_MATE, LONGEST_MATE, lossesUntilQuiet, type Cost } from './aftermath';
+import type { Lost } from './lost';
+import { balance, ENOUGH, exchangeFrom, value, won, worth } from './material';
 import { best, circle, motifs, type Motif } from './motifs';
 import { threatens } from './outcome';
 import { choices, reach, steps } from './steps';
 
-/** Why a move was wrong: what the better one would have brought. */
-export interface Reason extends Pick<Motif, 'pieces'> {
+/** Why a move was wrong, in one sentence. All of it can be kept as JSON. */
+export type Reason = Lost | Missed;
+
+/** Why a move was wrong: what the player has missed, because the better one would have brought it. */
+export interface Missed extends Pick<Motif, 'pieces'> {
   kind: 'mate' | 'takingBack' | 'winning';
   says:
     | 'mateAtOnce'
@@ -34,12 +38,9 @@ export interface Reason extends Pick<Motif, 'pieces'> {
   moves?: number;
   /** Where the piece stands that would fall, or the pawn that would become a queen. */
   about?: Square;
-  /** How much the better move brings, in pawns. The app does not show it. */
-  wins: number;
+  /** How much the better move brings, in pawns. The app does not show it. Not there for a mate. */
+  wins?: number;
 }
-
-/** A mate of the opponent that takes no longer still weighs as much as a queen. */
-const LATE_MATE = 8;
 
 /** Whatever the solution wins after so many half-moves is hard to see beforehand. */
 const EARLY = 3;
@@ -51,7 +52,7 @@ const SOON = 6;
  * What there is to say about a motif that the player has missed. A mate is a kind of its own. And
  * nothing is said about a piece that cannot leave: often it is only the better move that pins it.
  */
-const inHindsight: Partial<Record<Motif['says'], Reason['says']>> = {
+const inHindsight: Partial<Record<Motif['says'], Missed['says']>> = {
   getsThrough: 'wouldGetThrough',
   clearsTheWay: 'wouldClearTheWay',
   nobodyCanTakeBack: 'nobodyCanTakeBack',
@@ -69,13 +70,27 @@ const inHindsight: Partial<Record<Motif['says'], Reason['says']>> = {
  * The reason why a move is wrong, as far as the solution alone can tell. The first kind that fits
  * counts. If there is nothing to say about that one, no other takes its place.
  */
-export function reasonFor(wrong: Line, solution: Line): Reason | undefined {
+export function reasonFor(wrong: Line, solution: Line): Missed | undefined {
   const better = solution.at(wrong.ply - 1);
   return mate(better) ?? (canTakeBack(wrong, better) ? takingBack(better) : winning(wrong, better));
 }
 
-/** Whether the solution alone proves a reason, whatever the engine finds. */
-export const isProven = ({ kind }: Reason): boolean => kind === 'mate';
+/** Whether a reason is about the better move, and not only about what the wrong one loses. */
+export const isMissed = (reason?: Reason | NoReason): reason is Missed =>
+  typeof reason === 'object' && 'marks' in reason;
+
+/** Whether the board alone proves a reason: then it is certain, however long the engine looks. */
+export const isProven = ({ kind }: Reason): boolean => kind === 'mate' || kind === 'mateThreatened';
+
+/** What all searches have led to, as long as it is the same. The last one has looked for longest. */
+export function agreed<T extends Reason>(reasons: (T | undefined)[]): T | undefined {
+  const last = reasons.at(-1);
+  return last && reasons.every((one) => one && gist(one) === gist(last)) ? last : undefined;
+}
+
+/** What a reason comes down to: everything but the marks and how much there is to win. */
+const gist = ({ says, pieces, about, ...more }: Reason): string =>
+  [says, ...pieces, about, 'moves' in more && more.moves].join();
 
 /** What the app says if no reason is certain. */
 export type NoReason = 'opponentMates' | 'unsure';
@@ -85,7 +100,7 @@ export const withoutReason = (cost?: Cost): NoReason =>
   cost === 'mate' ? 'opponentMates' : 'unsure';
 
 /** The solution gives mate. */
-function mate(better: Line): Reason | undefined {
+function mate(better: Line): Missed | undefined {
   const { position, ply } = better.last();
   const moves = Math.ceil((ply - better.ply) / 2);
   if (!position.isCheckmate() || moves > LONGEST_MATE) return undefined;
@@ -96,7 +111,6 @@ function mate(better: Line): Reason | undefined {
     pieces: [],
     marks: [circle(board.kingOf(opposite(turn))!)],
     moves,
-    wins: Infinity,
   };
 }
 
@@ -109,7 +123,7 @@ function canTakeBack(wrong: Line, better: Line): boolean {
 }
 
 /** The solution wins back what the opponent has just taken. */
-function takingBack(better: Line): Reason | undefined {
+function takingBack(better: Line): Missed | undefined {
   const { from, to } = better.rest[0]!;
   const wins = value(better.position, to);
   // Whoever takes back a pawn mostly wants something bigger, such as a new queen.
@@ -127,7 +141,7 @@ function takingBack(better: Line): Reason | undefined {
 }
 
 /** The solution wins a piece or a new queen, and a motif proves it. */
-function winning(wrong: Line, solution: Line): Reason | undefined {
+function winning(wrong: Line, solution: Line): Missed | undefined {
   // Whatever the opponent has just taken, the player could win something from here on.
   const better = Line.from(solution.position).followedBy(solution.rest);
   const motif = best(motifs(better, better.position.turn).filter((one) => isEarly(one, better)));
@@ -226,13 +240,6 @@ function pawnOf({ marks }: Motif, better: Line): Square {
   return from === first.to ? first.from : from;
 }
 
-/** What the player wins in a line from here to its end, in pawns. */
-function won(line: Line): number {
-  const player = line.position.turn;
-  const { position, lastMove } = line.last();
-  return kept(position, player, lastMove!.to) - balance(line.position, player);
-}
-
 /** Whether the solution goes on to win something bigger than what the reason speaks of. */
 function isSecondary(better: Line, wins: number): boolean {
   const player = better.position.turn;
@@ -253,8 +260,9 @@ function isSecondary(better: Line, wins: number): boolean {
 }
 
 /** Whether a reason still stands after what the engine has found about the wrong move. */
-export function holds(reason: Reason, wrong: Line, { score, moves }: Finding): boolean {
+export function holds(reason: Missed, wrong: Line, { score, moves }: Finding): boolean {
   if (isProven(reason)) return true;
+  const wins = reason.wins!;
   const line = wrong.followedBy(moves);
   // Below zero it is the player who gives mate.
   const mate = 'mate' in score ? score.mate : Infinity;
@@ -266,10 +274,10 @@ export function holds(reason: Reason, wrong: Line, { score, moves }: Finding): b
   const atEnd = balance(position, player) - balance(line.last().position, player);
   const material = lossesUntilQuiet(line)?.at(-1) ?? atEnd;
   // Whoever wins about as much with the wrong move has not missed it.
-  if (reason.wins + material < ENOUGH) return false;
+  if (wins + material < ENOUGH) return false;
   // If the player loses more than that, the wrong move is wrong for another reason.
   const loss = Math.max(material, mate <= LATE_MATE ? worth.queen : 0);
-  return loss - reason.wins < ENOUGH;
+  return loss - wins < ENOUGH;
 }
 
 /** Whether the player gets a new piece anyway, with the wrong move or after it. */
