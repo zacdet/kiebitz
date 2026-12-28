@@ -1,0 +1,56 @@
+// For tests: puzzles, moves, and what an attempt at them shows.
+import { makeBoardFen } from 'chessops/fen';
+import type { NormalMove, SquareName } from 'chessops/types';
+import { parseSquare, parseUci } from 'chessops/util';
+import type { Mark } from '../board/marks';
+import type { Cost } from '../why/aftermath';
+import type { Answer } from '../why/ask';
+import type { Attempt } from './attempt';
+
+export const move = (uci: string) => parseUci(uci) as NormalMove;
+
+const square = (name: SquareName) => parseSquare(name);
+export const arrow = (from: SquareName, to: SquareName): Mark => ({
+  kind: 'arrow',
+  from: square(from),
+  to: square(to),
+});
+/** What the opponent does has another colour. */
+export const theirs = (from: SquareName, to: SquareName): Mark => ({
+  ...(arrow(from, to) as Mark & { kind: 'arrow' }),
+  theirs: true,
+});
+export const circle = (name: SquareName): Mark => ({ kind: 'circle', square: square(name) });
+export const right = (name: SquareName): Mark => ({ kind: 'right', square: square(name) });
+export const wrong = (name: SquareName): Mark => ({ kind: 'wrong', square: square(name) });
+
+export const board = (attempt: Attempt) => makeBoardFen(attempt.line.position.board);
+
+/** What happens without the player, up to the point where it is up to them. */
+export function watch(attempt: Attempt): Attempt[] {
+  const next = attempt.proceed();
+  return next === attempt ? [] : [next, ...watch(next)];
+}
+
+/** The same, but only where it leads. */
+export const rest = (attempt: Attempt): Attempt => watch(attempt).at(-1) ?? attempt;
+
+/** What the engine says about the wrong move: these moves follow. */
+export const follows = (
+  attempt: Attempt,
+  moves: string,
+  cost?: Cost,
+  isSure?: boolean,
+): Answer => ({
+  line: attempt.question!.wrong.followedBy(moves.split(' ').map(move)),
+  cost,
+  isSure,
+});
+
+/** https://lichess.org/training/y0Utw: Black wins the queen with a fork, in two moves. */
+export const fork = {
+  fen: '4r3/2p3k1/p2ppqpp/Np6/2P1pn2/PP4QP/5PP1/3R1RK1 w - - 0 31',
+  moves: ['a5c6', 'f4e2', 'g1h2', 'e2g3'],
+  area: 'tactics' as const,
+  themes: ['fork', 'short'],
+};
