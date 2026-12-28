@@ -42,7 +42,12 @@ export function lostBy(wrong: Line, solution: Line, { score, moves }: Finding): 
   const isMatedLater = mate > 0 && mate <= LATE_MATE;
   if (isMatedLater && value(reply.before, about) < worth.queen) return undefined;
   const isNew = about === wrong.lastMove!.to;
-  const wasThreat = threat && pays(threat) && !fallsAnyway(solution.at(wrong.ply - 1), about);
+  const wasThreat =
+    threat &&
+    pays(threat) &&
+    // If less than half of it was a threat, the move has given up something bigger.
+    gain(reply) <= 2 * gain(threat) &&
+    !fallsAnyway(solution.at(wrong.ply - 1), about);
   if (!isNew && !wasThreat) return undefined;
   const kind = isNew ? 'newSquare' : 'threatened';
   return { kind, says: kind, pieces: [reply.before.board.getRole(about)!], about };
@@ -81,11 +86,11 @@ function isMated(position: Chess, moves: number): boolean {
 
 /**
  * Where the piece stood that the reply takes, if it is most of what the wrong move loses: the player
- * does not get it back, and nothing bigger falls after it.
+ * does not get it back, no pawn becomes a queen there, and nothing bigger falls after it.
  */
-function fallen(line: Line, { taken, before }: Step): Square | undefined {
+function fallen(line: Line, { taken, promotion, before }: Step): Square | undefined {
   const losses = lossesUntilQuiet(line);
-  if (taken === undefined || !losses) return undefined;
+  if (taken === undefined || promotion || !losses) return undefined;
   const inTheEnd = losses.at(-1)!;
   // Every other half-move is the player's, and may win something back.
   const isForGood = [...losses.filter((_, i) => i % 2), inTheEnd].every((loss) => loss >= ENOUGH);
@@ -93,13 +98,15 @@ function fallen(line: Line, { taken, before }: Step): Square | undefined {
   return isForGood && inTheEnd <= 2 * atOnce ? taken : undefined;
 }
 
+/** How much a move wins on the square where it goes, in pawns. */
+const gain = ({ from, to, before }: Step): number => exchangeFrom(before, from, to);
+
 /** Whether a threat to take a piece wins it, and the player has nothing just as good in return. */
-function pays({ from, to, before, after }: Step): boolean {
-  const gain = exchangeFrom(before, from, to);
+function pays(threat: Step): boolean {
+  const wins = gain(threat);
   const isAnswer = (answer: Step) =>
-    answer.after.isCheckmate() ||
-    (answer.to !== to && exchangeFrom(after, answer.from, answer.to) >= gain);
-  return gain >= ENOUGH && !choices(after).some(isAnswer);
+    answer.after.isCheckmate() || (answer.to !== threat.to && gain(answer) >= wins);
+  return wins >= ENOUGH && !choices(threat.after).some(isAnswer);
 }
 
 /** Whether a piece falls on a square after the better move as well, or still hangs at the end. */

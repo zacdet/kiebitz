@@ -7,15 +7,7 @@ import { aftermath, type Cost } from './aftermath';
 import { named } from './kinds';
 import { lostBy, type Lost } from './lost';
 import { play } from './play.test-support';
-import {
-  agreed,
-  holds,
-  reasonFor,
-  withoutReason,
-  type Missed,
-  type NoReason,
-  type Reason,
-} from './reason';
+import { agreed, holds, reasonFor, withoutReason, type Missed, type NoReason } from './reason';
 
 /** A wrong move at a puzzle from Lichess, as in `cases.json`. */
 export interface Case {
@@ -75,9 +67,13 @@ export function lostAt(example: Case): Lost | undefined {
 /** What the app says next to the reply, if anything. */
 export const saidAtReply = (example: Case): Lost | undefined => named('puzzles', lostAt(example));
 
-/** What the app says where the solution begins, also if no reason is certain. */
-export function saidAbout(example: Case): Reason | NoReason {
+/**
+ * What the app says where the solution begins, also if no reason is certain. If it has only said next
+ * to the reply what the move loses, it says nothing about it there.
+ */
+export function saidAbout(example: Case): Missed | NoReason | undefined {
   const { after, start } = example;
   const { cost } = aftermath(gameUpTo(example), readFinding(after), readFinding(start));
-  return named('puzzles', reasonOf(example)) ?? saidAtReply(example) ?? withoutReason(cost);
+  const missed = named('puzzles', reasonOf(example));
+  return missed ?? (saidAtReply(example) ? undefined : withoutReason(cost));
 }

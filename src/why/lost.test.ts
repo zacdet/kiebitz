@@ -60,6 +60,7 @@ const silent: [puzzle: string, because: string][] = [
   ['Tsr3G', 'whoever took the knight before was mated, as long as the queen stood there'],
   ['T6MU3', 'whoever took the rook before lost a bishop, as long as the queen stood there'],
   ['OZHsI', 'the player gets a rook as well, and what matters is the new queen'],
+  ['xQitI', 'a pawn covered the rook, and the move gives that up'],
   // A piece gets taken on its new square, but that is not what matters.
   ['X6Uzw', 'the queen is taken back, and both are gone'],
   ['7xH4y', 'the rook has just taken another one'],

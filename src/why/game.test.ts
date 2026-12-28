@@ -157,6 +157,25 @@ test.each<{ name: string; example: Example; lost?: string; missed?: string }>([
     lost: 'Deine Dame wird auf dem neuen Feld geschlagen.',
   },
   {
+    name: 'FR0QqOwh#22, the bishop takes a pawn, and the best move may lose one as well',
+    example: {
+      fen: 'r2qk2r/pp1nnppp/4p3/b2pPb2/2pP4/P1N1BN2/1PPQBPPP/2KR3R w kq - 2 11',
+      last: 'f3h4',
+      move: 'f5c2',
+      looks: [
+        {
+          before: { cp: 86, moves: 'b7b5 e3g5 f5e4 f2f3 e4g6 d2e3 d8b6 g5e7 e8e7 f3f4 b5b4 c3d5' },
+          after: { cp: 318, moves: 'd2c2 e8g8 g2g3 f7f6 h4g2 a5c3 c2c3 b7b5 g2f4 a7a5 f4e6 b5b4' },
+        },
+        {
+          before: { cp: 67, moves: 'b7b5 e3g5 f5e4 f2f3 e4g6 d2e3 d8b6 g5e7 e8e7 f3f4 b5b4 c3d5' },
+          after: { cp: 319, moves: 'd2c2 e8g8 c1d2 f7f6 e5f6 d7f6 d2e1 f6e4 e2g4 b7b5 h4f3 e7f5' },
+        },
+      ],
+    },
+    lost: 'Dein Läufer wird auf dem neuen Feld geschlagen.',
+  },
+  {
     name: 'yDYCdYfm#12, the knight already threatened mate in two moves',
     example: {
       fen: 'rnb1kb1r/pppp1ppp/8/8/4Np1q/8/PPPPQ1PP/R1B1KBNR w KQkq - 2 6',
@@ -339,6 +358,55 @@ describe('it says nothing', () => {
       }),
     };
     expect(await says(isMated)).toEqual(nothing);
+  });
+
+  test('if the best move loses as much', async () => {
+    // fR3OIuQS#51: a pawn attacks the bishop, which has nowhere to go.
+    const trapped: Example = {
+      fen: '2r2rk1/4bpp1/1q2pn2/pp1p3b/3P3P/1B1NBP2/PPPQ4/2KR2NR b - - 1 25',
+      last: 'a5a4',
+      move: 'b3d5',
+      looks: [
+        {
+          before: { cp: -93, moves: 'c1b1 a4b3 c2b3 b5b4 d3f4 b6a7 f4h5 f6h5 g1e2 c8c6 e2c1' },
+          after: {
+            cp: 393,
+            moves: 'f6d5 g1e2 b5b4 d3c5 d5e3 d2e3 e7c5 d4c5 c8c5 e2d4 f8c8 c1b1 c5d5 h1g1',
+          },
+        },
+        {
+          before: { cp: -97, moves: 'c1b1 a4b3 c2b3 b5b4 d3f4 b6a7 f4h5 f6h5 g1e2 c8c6 e2c1' },
+          after: { cp: 349, moves: 'f6d5 g1e2 b5b4 d1g1 b4b3 a2b3 a4b3 c2c3 b6a6 c1d1 a6a1 d3c1' },
+        },
+      ],
+    };
+    expect(await says(trapped)).toEqual(nothing);
+  });
+
+  test('if a pawn takes the piece and becomes a queen', async () => {
+    // zwpUwdbt#75: the rook takes the one that has protected the pawn.
+    const promotes: Example = {
+      fen: 'n7/7p/6k1/1BK3p1/3P4/6N1/pr3PPP/7R b - - 1 37',
+      last: 'b2b1',
+      move: 'h1b1',
+      looks: [
+        {
+          before: {
+            cp: 736,
+            moves: 'b5d3 g6f6 g3e4 f6e7 h1b1 a2b1r d3b1 a8c7 d4d5 c7a6 c5d4 g5g4',
+          },
+          after: { cp: 571, moves: 'a2b1q c5c4 b1c2 c4b4 g5g4 b5a4 c2b2 a4b3 g6g7 g3f5 g7h8 f5h6' },
+        },
+        {
+          before: {
+            cp: 750,
+            moves: 'b5d3 g6f6 h1b1 a2b1b d3b1 a8c7 g3e4 f6e6 e4g5 e6e7 d4d5 e7f6',
+          },
+          after: { cp: 591, moves: 'a2b1q b5e2 b1c1 c5b4 c1b2 b4c4 g6g7 e2d1 g7h8 g3e4 a8b6 c4c5' },
+        },
+      ],
+    };
+    expect(await says(promotes)).toEqual(nothing);
   });
 
   test('if the move is the best one', async () => {

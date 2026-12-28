@@ -246,9 +246,10 @@ describe('the reason comes in time', () => {
         await after(100);
       }
       expect(player.attempt.line.ply, 'it does not go on by itself').toBe(start.ply);
-      expect(player.attempt.why!.reason).toEqual(saidAbout(example));
+      const said = saidAbout(example);
+      expect(player.attempt.why!.reason).toEqual(said);
       // Nothing else has stood there before.
-      expect(new Set(read)).toEqual(new Set([saidAbout(example)]));
+      expect(new Set(read)).toEqual(new Set(said ? [said] : []));
     },
   );
 });

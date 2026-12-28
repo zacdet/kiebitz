@@ -1,10 +1,11 @@
 import { moveEquals } from 'chessops/util';
 import type { Line } from '../board/line';
 import { NODES, type Engine, type Finding } from '../engine/engine';
-import { endsInMate, lengthUntilQuiet } from './aftermath';
+import { endsInMate, lengthUntilQuiet, lossesUntilQuiet } from './aftermath';
 import { TWICE } from './ask';
 import { named } from './kinds';
 import { lostBy, type Lost } from './lost';
+import { ENOUGH, won } from './material';
 import { agreed, holds, reasonFor, type Missed } from './reason';
 
 /** What the engine has found about a move in a game, looking at as many positions each time. */
@@ -72,11 +73,23 @@ function whyAfter(move: Line, { before, after = OVER }: Look): WhyBlunder {
   // Whoever plays the best move or would be mated anyway loses and misses nothing.
   const isMated = 'mate' in before.score && before.score.mate < 0;
   if (isMated || moveEquals(best.rest[0]!, move.lastMove!)) return {};
+  const lost = named('games', lostBy(move, best, after));
   const missed = named('games', reasonFor(move, best));
+  const isPiece = lost?.about !== undefined;
   return {
-    lost: named('games', lostBy(move, best, after)),
+    lost: isPiece && losesAsMuch(best, move.followedBy(after.moves)) ? undefined : lost,
     missed: missed && holds(missed, move, after) ? missed : undefined,
   };
+}
+
+/**
+ * Whether the best line loses about as much as what follows the blunder. At a puzzle nobody has to
+ * compare: what the solution gives up pays off, be it after its last move.
+ */
+function losesAsMuch(best: Line, blunder: Line): boolean {
+  if (best.last().position.isCheckmate()) return false;
+  const anyway = -won(best);
+  return anyway >= ENOUGH && lossesUntilQuiet(blunder)!.at(-1)! - anyway < ENOUGH;
 }
 
 /** The best line up to mate, or until nothing is taken for a while. What follows is another story. */

@@ -110,12 +110,14 @@ for (const [id, says] of [
 
     const better = example.puzzle.moves.split(' ')[example.ply]!.slice(0, 4);
     const read: string[] = [];
+    const readOn = async () => read.push((await sentence.textContent())!.trim());
     await board.watchUntil(async () => {
-      read.push((await sentence.textContent())!.trim());
+      await readOn();
       const [drawn] = await Promise.all([board.drawings(), page.clock.runFor(100)]);
       expect(drawn, 'that would give the solution away').not.toContain(better);
       return (await page.getByRole('status').textContent()) === 'Find a better move';
     });
+    await readOn();
     // Nothing else comes in between, and once it is there, it stays until the board goes back.
     const order = read.filter((text, i) => text !== read[i - 1]);
     if (order[1] === enExercise.checksReason) order.splice(1, 1);

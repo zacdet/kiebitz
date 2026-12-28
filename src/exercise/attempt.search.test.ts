@@ -305,16 +305,25 @@ describe('what the wrong move loses', () => {
     expect(steps.map(({ pause }) => pause)).toEqual(['reply', 'reading', 'reply', 'player']);
   });
 
-  test('does not come up again next to the better move, but where the solution begins', () => {
+  test('does not come up again next to the better move, as if that one were to blame', () => {
     const start = rest(failed.answer(certain));
     const found = start.play(move('f4e2'));
-    expect(found.why, 'it says nothing about this one').toBeUndefined();
+    expect(found.why).toBeUndefined();
     expect(found.pause).toBe('opponent');
 
-    const steps = [start.reveal(), ...watch(start.reveal())];
-    expect(steps.map(says)).toEqual(['newSquare', undefined, undefined, undefined]);
-    expect(steps[0]!.marks, 'only the better move').toEqual([arrow('f4', 'e2')]);
-    expect(steps[0]!.pause).toBe('reading');
+    // The solution explains itself, as if there had been no wrong move.
+    const solution = start.reveal();
+    expect(solution.why).toEqual({ gain: 'material' });
+    expect(solution.marks, 'only the better move').toEqual([arrow('f4', 'e2')]);
+    expect(solution.pause).toBe('solution');
+    const steps = watch(solution);
+    expect(steps.map(says)).toEqual([undefined, undefined, undefined]);
+    expect(steps.map(({ why }) => why!.motif?.says)).toEqual(Array(3).fill('attacksBoth'));
+
+    // Without a motif it names the theme.
+    const theme = ready({ ...fork, moves: fork.moves.slice(0, 2) }).play(move('f4h5'));
+    const named = { ...follows(theme, 'g3h4 b5c4', 'material', false), lost: losesKnight };
+    expect(rest(theme.answer(named)).reveal().why).toMatchObject({ theme: 'fork' });
   });
 
   test('gives way to what the player has missed, once the better move is there', () => {
@@ -331,7 +340,7 @@ describe('what the wrong move loses', () => {
       ...[undefined, 'mateThreatened'],
       ...['mateThreatened', undefined],
     ]);
-    expect(says(steps.at(-1)!.reveal())).toBe('mateThreatened');
+    expect(says(steps.at(-1)!.reveal()), 'the reply has said enough').toBeUndefined();
   });
 
   test('keeps the board at the reply until the engine has looked twice', () => {
@@ -365,7 +374,7 @@ describe('what the wrong move loses', () => {
       ...[undefined, 'newSquare'],
       ...['newSquare', undefined],
     ]);
-    expect(says(rest(known).reveal())).toBe('newSquare');
+    expect(says(rest(known).reveal())).toBeUndefined();
   });
 
   test('follows later if the player goes on by hand meanwhile', () => {
@@ -380,7 +389,7 @@ describe('what the wrong move loses', () => {
     const start = rest(failed.answer(open));
     const [asked, found] = [start.reveal(), start.play(move('f4e2'))];
     for (const attempt of [asked, found]) expect(attempt.pause).toBe('deciding');
-    expect(says(asked.answer(certain))).toBe('newSquare');
+    expect(says(asked.answer(certain))).toBeUndefined();
     expect(found.answer(certain).why).toBeUndefined();
     const unsure = { ...certain, lost: undefined };
     for (const attempt of [asked, found]) expect(says(attempt.answer(unsure))).toBe('unsure');

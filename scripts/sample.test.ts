@@ -50,13 +50,13 @@ test('what stands next to the reply is there as well', async () => {
     kind: 'winning',
     reason: 'Gabel: Dein Springer greift König und Turm an.',
   });
-  // If nothing else is certain, it stands at the solution once more.
+  // Where the solution begins, it does not come up again.
   const { lost, loses, kind, reason, marks } = await said('XbyX1');
   expect({ lost, loses, kind, reason, marks }).toEqual({
     lost: 'newSquare',
     loses: 'Deine Dame wird auf dem neuen Feld geschlagen.',
     kind: undefined,
-    reason: 'Deine Dame wird auf dem neuen Feld geschlagen.',
+    reason: undefined,
     marks: ['e2c2'],
   });
 });

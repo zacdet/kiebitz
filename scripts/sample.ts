@@ -30,8 +30,8 @@ export interface Said {
   /** What the player has missed, if that is certain. */
   kind?: Missed['kind'];
   says?: Missed['says'];
-  /** The sentence that stands where the solution begins, in German. */
-  reason: string;
+  /** The sentence about the wrong move that stands where the solution begins, in German. */
+  reason?: string;
   /** What is drawn on the board there: arrows like "e2g1" and circles like "g3". */
   marks: string[];
 }
@@ -61,7 +61,7 @@ export async function whatTheAppSays(puzzle: Puzzle, wrong: Line, engine: Engine
   }
   const lost = typeof next === 'object' && !isMissed(next) ? next : undefined;
   const { line, marks, why } = attempt.reveal();
-  const said = why?.reason ?? 'unsure';
+  const said = why?.reason;
   const missed = isMissed(said) ? said : undefined;
   return {
     fen: makeFen(line.position.toSetup()),
@@ -74,7 +74,7 @@ export async function whatTheAppSays(puzzle: Puzzle, wrong: Line, engine: Engine
     loses: lost && sentence(lost, de),
     kind: missed?.kind,
     says: missed?.says,
-    reason: sentence(said, de),
+    reason: said && sentence(said, de),
     marks: written(marks),
   };
 }

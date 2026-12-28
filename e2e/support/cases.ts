@@ -14,7 +14,6 @@ import {
   type Case,
 } from '../../src/why/cases.test-support';
 import { play } from '../../src/why/play.test-support';
-import { isMissed } from '../../src/why/reason';
 import { sentence } from '../../src/why/sentence';
 import { ScreenBoard } from './board';
 import { replaceEngine, watchEngine } from './engine';
@@ -106,9 +105,11 @@ export async function showsWhatFollows(page: Page, example: Case): Promise<numbe
   await reveal(page);
   await expect(status).toHaveText(/^Solution: /);
   const said = saidAbout(example);
-  await expect(page.getByText(sentence(said, reasons), { exact: true })).toBeVisible();
+  if (said) await expect(page.getByText(sentence(said, reasons), { exact: true })).toBeVisible();
+  // Next to the better move, it would sound as if that one were to blame.
+  if (lost) await expect(page.getByText(sentence(lost, reasons), { exact: true })).toBeHidden();
   const better = puzzle.moves.split(' ')[ply]!.slice(0, 4);
-  const marks = isMissed(said) ? written(said.marks) : [];
+  const marks = typeof said === 'object' ? written(said.marks) : [];
   expect(await drawings()).toEqual([better, ...marks].sort());
   const last = positions(solution).at(-1)!;
   const solved = await board.watchUntil((seen) => seen.at(-1) === last);

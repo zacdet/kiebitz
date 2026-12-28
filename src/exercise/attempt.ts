@@ -88,8 +88,11 @@ interface LastWrongMove {
    * does not come up in the middle, but the next time that the player sees the reply.
    */
   isLate?: boolean;
-  /** What the app says about it next to the better move. Once that is there, it never changes. */
-  said?: Reason | NoReason;
+  /**
+   * What the app says about it next to the better move. Once that is there, it never changes. With
+   * `lost` it says nothing there: what the move loses has its place next to the reply.
+   */
+  said?: Missed | NoReason | 'lost';
 }
 
 interface State {
@@ -293,18 +296,19 @@ export class Attempt {
   /**
    * What there is to say about the solution that is on the board: from its start what it brings, but
    * the motif only from where one can see it. After a wrong move, the reason stands from the
-   * position before it on, until the solution has something else to show. What the wrong move loses,
-   * it only says at that position. As long as the reason is open, nothing stands in its place.
+   * position before it on, until the solution has something else to show. That the opponent gives
+   * mate, it only says at that position. As long as the reason is open, nothing stands in its place.
    *
    * Whoever searches on reads what they have missed as soon as the better move is on the board. What
    * the wrong move loses, they read next to the reply: it says nothing about the solution.
    */
   get why(): Why | undefined {
     const { why, lastWrong } = this.state;
-    const reason = lastWrong?.said;
+    const said = lastWrong?.said;
+    const reason = said === 'lost' ? undefined : said;
     if (this.phase !== 'solution') {
       if (this.loses) return { reason: this.loses };
-      return this.isExplained && (reason === 'unsure' || isMissed(reason)) ? { reason } : undefined;
+      return this.isExplained && reason && reason !== 'opponentMates' ? { reason } : undefined;
     }
     const { gain, motif, theme } = why!;
     const { ply } = this.line;
@@ -314,17 +318,17 @@ export class Attempt {
     // What one can see there already belongs to the reason.
     const later = motif && motif.ply > place ? motif : undefined;
     if (later && later.ply <= ply) return { gain, motif: later };
-    if (reason && !isMissed(reason) && ply > place) {
+    if (typeof reason === 'string' && ply > place) {
       if (!later && theme) return { gain, theme };
-      // Next to the better move, it would sound as if that one were to blame.
-      if (reason !== 'unsure') return { gain };
+      // Next to the better move, it would sound as if that one led to the mate.
+      if (reason === 'opponentMates') return { gain };
     }
     return { gain, reason };
   }
 
   /**
    * What stands next to the reply: what the wrong move loses, or at least that the opponent gives
-   * mate. In the test, it only comes with the solution.
+   * mate. In the test, nothing stands there.
    */
   private get loses(): Lost | 'opponentMates' | undefined {
     if (this.state.after === 'solution' || !this.cost) return undefined;
@@ -656,10 +660,9 @@ export class Attempt {
     if (!lastWrong || lastWrong.said || puzzle.area === 'strategy') return this;
     const { reason, answer } = lastWrong;
     const isSure = answer?.isSure || (reason && isProven(reason));
+    if (isSure && reason) return this.know({ said: reason });
     // It goes by the cost that the message names, so that the two never contradict each other.
-    return this.know({
-      said: (isSure && reason) || certainLoss(answer) || withoutReason(answer?.cost),
-    });
+    return this.know({ said: certainLoss(answer) ? 'lost' : withoutReason(answer?.cost) });
   }
 
   /** How many moves the board shows after the wrong one. */

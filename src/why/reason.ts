@@ -6,7 +6,7 @@ import type { Mark } from '../board/marks';
 import type { Finding } from '../engine/engine';
 import { LATE_MATE, LONGEST_MATE, lossesUntilQuiet, type Cost } from './aftermath';
 import type { Lost } from './lost';
-import { balance, ENOUGH, exchangeFrom, kept, value, worth } from './material';
+import { balance, ENOUGH, exchangeFrom, value, won, worth } from './material';
 import { best, circle, motifs, type Motif } from './motifs';
 import { threatens } from './outcome';
 import { choices, reach, steps } from './steps';
@@ -238,13 +238,6 @@ function pawnOf({ marks }: Motif, better: Line): Square {
   const { from } = marks.find((mark) => mark.kind === 'arrow')!;
   const first = better.rest[0]!;
   return from === first.to ? first.from : from;
-}
-
-/** What the player wins in a line from here to its end, in pawns. */
-function won(line: Line): number {
-  const player = line.position.turn;
-  const { position, lastMove } = line.last();
-  return kept(position, player, lastMove!.to) - balance(line.position, player);
 }
 
 /** Whether the solution goes on to win something bigger than what the reason speaks of. */

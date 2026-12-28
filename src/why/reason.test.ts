@@ -59,7 +59,7 @@ const expected: [sentence: string, puzzles: string[]][] = [
     'Du hattest Matt in 2 Zügen.',
     ['lOBw6', 'BQn7c', '9RXPO', 'FuoxS', 'SH9Sy', 'h1rCh', '6u5wr', 'W6a5K'],
   ],
-  ['Du hattest Matt in 3 Zügen.', ['gUq8r']],
+  ['Du hattest Matt in 3 Zügen.', ['gUq8r', 'xQitI']],
   ['Du hast nicht zurückgeschlagen.', ['6NtaD', 'JNIyj', 'TMfZ9', 'R3h6v', 'bkip5', 'oBx9L']],
   ['Dein Läufer konnte die Dame schlagen.', ['GNcNb']],
   ['Dein Turm konnte die Dame schlagen.', ['8td4P']],
