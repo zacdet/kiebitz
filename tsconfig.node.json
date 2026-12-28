@@ -12,7 +12,7 @@
     "mac",
     "scripts",
     "src/image/*.test.ts",
-    "src/image/*.test-support.ts"
+    "src/image/screenshots.*.ts"
   ],
   "exclude": ["e2e/pages", "mac/check/pages"]
 }
