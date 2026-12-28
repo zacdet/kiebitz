@@ -31,6 +31,12 @@ export function progressAfter(rounds: number, strengths: Strengths, seed: number
   return results;
 }
 
+/** What is kept of a player who is weaker in calculation, after so many mixed rounds. */
+export function playerAfter(rounds: number): Result[] {
+  const strengths = { tactics: 1560, calculation: 1380, endgame: 1540, strategy: 1450 };
+  return progressAfter(rounds, strengths, 281);
+}
+
 /**
  * What is kept of the test and the mixed rounds after it, given the ratings of their puzzles. A
  * minus says that the puzzle was not solved.

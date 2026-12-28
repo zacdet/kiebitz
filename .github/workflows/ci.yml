@@ -37,8 +37,8 @@ jobs:
           name: test-results-size
           path: test-results
 
-  # The experiment in content/calibration/. Without the database and the network, which are not on
-  # GitHub, it needs only two of its packages, and three of its tests are left out.
+  # The tests in content/calibration/. Three of them need the database of Lichess or Maia-2 and are
+  # skipped here. The others need only two of the packages.
   calibration:
     runs-on: ubuntu-latest
     timeout-minutes: 5

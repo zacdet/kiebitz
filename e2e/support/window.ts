@@ -142,9 +142,10 @@ export const everythingFits = (page: Page): Promise<void> =>
  * board, nobody has to scroll for that.
  */
 export async function pageFits(page: Page): Promise<void> {
+  const boards = page.locator('cg-board').filter({ visible: true });
   const fits = async () => {
     await inEveryWindow(page, async () => {
-      if (await page.locator('cg-board').isVisible()) await nothingOutside(page);
+      if ((await boards.count()) > 0) await nothingOutside(page);
       expect(await page.evaluate(misplaced)).toEqual([]);
     });
     await largeLettersFit(page);

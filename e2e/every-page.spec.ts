@@ -1,6 +1,6 @@
 import { globSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { progressAfter } from './support/profile';
+import { playerAfter } from './support/profile';
 import { fillStorage, keep, lastingStorage } from './support/progress';
 import { answer, forTheTest, servePuzzles } from './support/round';
 import { pageFits } from './support/window';
@@ -15,12 +15,6 @@ const pages = globSync('src/*/pages.ts').flatMap((file) => {
   return found.map(([, address]) => address!);
 });
 
-const practised = progressAfter(
-  12,
-  { tactics: 1560, calculation: 1380, endgame: 1540, strategy: 1450 },
-  281,
-);
-
 interface Player {
   name: string;
   prepare?: (page: Page) => Promise<void>;
@@ -34,14 +28,14 @@ const players: Player[] = [
     name: 'a player who is reminded to save',
     prepare: async (page) => {
       await lastingStorage(page, false);
-      await keep(page, practised);
+      await keep(page, playerAfter(12));
     },
     sees: 'Your browser may delete your progress.',
   },
   {
     name: 'a player whose last result could not be saved',
     prepare: async (page) => {
-      await keep(page, practised);
+      await keep(page, playerAfter(12));
       await page.evaluateHandle(fillStorage);
       await page.goto('./#puzzle');
       await answer(page, () => true);

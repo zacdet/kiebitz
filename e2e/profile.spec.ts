@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { toFile } from '../src/progress/file';
 import type { Box } from './support/board';
 import { brightness, contrast, contrastBetween } from './support/colours';
-import { pointsOf, progressAfter } from './support/profile';
+import { playerAfter, pointsOf, progressAfter } from './support/profile';
 import { blockStorage, keepStorageBusy, readIn } from './support/progress';
 import { answer, servePuzzles } from './support/round';
 import { enlargeLetters, largeLettersFit, nothingOutside } from './support/window';
@@ -294,12 +294,6 @@ test('with large letters, the average still runs through all the boxes', async (
     expect(await contrast(page, below)).toBeGreaterThan(3);
   }
 });
-
-/** What is kept of a player who is weaker in calculation, after so many mixed rounds. */
-function playerAfter(rounds: number) {
-  const strengths = { tactics: 1560, calculation: 1380, endgame: 1540, strategy: 1450 };
-  return progressAfter(rounds, strengths, 281);
-}
 
 /** Reads a file with these results in and goes on to the profile. */
 async function openWith(page: Page, results: ReturnType<typeof playerAfter>): Promise<void> {

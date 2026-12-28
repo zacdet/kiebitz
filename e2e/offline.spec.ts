@@ -604,9 +604,9 @@ test('version.json names the commit that is online, whatever the browser has sav
   await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
   const { commit } = await online();
-  // While the tests are running, somebody may have made another one.
-  const shared = execFileSync('git', ['merge-base', commit, 'HEAD'], { encoding: 'utf8' });
-  expect(shared.trim()).toBe(commit);
+  // It need not be the latest one, because somebody may have made another while the tests run.
+  const known = execFileSync('git', ['rev-parse', '--verify', `${commit}^{commit}`]);
+  expect(known.toString().trim()).toBe(commit);
   website.publish('dist-e2e-next');
   expect(await online()).toEqual({ commit: 'next' });
   await website.stop();

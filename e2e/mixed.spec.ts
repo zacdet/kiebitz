@@ -4,7 +4,7 @@ import type { Result } from '../src/progress/result';
 import { ScreenBoard } from './support/board';
 import { brightness } from './support/colours';
 import { packs } from './support/packs';
-import { progressAfter, progressOf } from './support/profile';
+import { playerAfter, progressOf } from './support/profile';
 import {
   blockStorage,
   countResults,
@@ -446,8 +446,7 @@ for (const viewport of [
 }
 
 test('with large letters, the outcome breaks none of its words apart', async ({ page }) => {
-  const strengths = { tactics: 1560, calculation: 1380, endgame: 1540, strategy: 1450 };
-  await keep(page, progressAfter(12, strengths, 281));
+  await keep(page, playerAfter(12));
   await openOutcome(page, { round: '11', count: 10 });
   // German has the longer words.
   await page.getByRole('button', { name: 'Deutsch' }).click();
