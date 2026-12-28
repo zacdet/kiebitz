@@ -30,4 +30,5 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Preview left open:** There can be only one `vite preview` for each checkout. While yours is open, `pnpm e2e` and `pnpm size` stop with “Found another Vite preview process”. `pnpm dev` is not in their way.
 - **Scroll bar in WebKit:** When the start page becomes higher than the window, `e2e/appearance.spec.ts` reports a wrong brightness on GitHub. WebKit paints a grey dot there. The colours are right, the page is too high.
 - **Service worker in browser tests:** `page.route` never sees the requests that it answers. Where one is running, use `replacePacks` from `e2e/support/packs.ts` instead of `servePacks`.
+- **Tab key in browser tests:** In WebKit on a Mac, only `Alt+Tab` reaches the buttons. On GitHub it is `Tab`, as in Chromium. `e2e/search.spec.ts` shows how to choose.
 - **Waiting for something that goes away:** “Solved” is there for a second, the position after a move for 0.6 seconds. On a busy machine a test misses both. Wait for something that stays.
