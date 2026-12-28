@@ -50,7 +50,8 @@
   }
 
   @media (forced-colors: active) {
-    button[aria-disabled='true'] {
+    button[aria-disabled='true'],
+    button[aria-disabled='true']:hover {
       color: GrayText;
     }
   }
