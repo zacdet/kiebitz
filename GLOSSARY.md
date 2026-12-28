@@ -118,6 +118,10 @@ _Avoid_: Match, session
 One of the eight strengths the computer plays at, from 1, which beginners can beat, to 8.
 _Avoid_: Level, stage, bot
 
+**Lot** (Los):
+What decides in a game about everything that is left to chance. With the same lot, an opponent always makes the same move in the same position.
+_Avoid_: Seed, random number
+
 **Halt** (Halt):
 The moment a game stops after a blunder, so that the player sees the reply and can look for a better move. Only happens in games that were started that way.
 _Avoid_: Pause, interruption
