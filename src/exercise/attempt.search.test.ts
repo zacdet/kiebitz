@@ -463,9 +463,7 @@ describe('the solution', () => {
     });
     expect(solution.motif!.says, 'why this one works, not the one before').toBe('isWorthMore');
     expect(says(solution)).toBeUndefined();
-    expect(watch(solution).map(board)).toEqual([
-      '4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4nP/5PPK/3R1R2',
-    ]);
+    expect(watch(solution).map(board)).toEqual(['4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4nP/5PPK/3R1R2']);
   });
 
   test('plays from its start once the player has found all of it, and that solves nothing', () => {
