@@ -183,10 +183,9 @@ test('you move for both sides, and the list leads back to every move', async ({ 
   await expect(moves(page).last()).toHaveAttribute('aria-current', 'true');
   // A picture stands for the piece, and it is a white one for both sides.
   await expect(moves(page).last()).toHaveText('c6');
-  const picture = moves(page).last().locator('piece');
-  await expect(picture).toHaveClass('white knight');
-  await expect(picture).toHaveCSS('background-image', /^url/);
+  const picture = moves(page).last().locator('piece.white.knight');
   await expect(picture).toBeVisible();
+  await expect(picture).toHaveCSS('background-image', /^url/);
 
   await moves(page).first().click();
   await board.shows(after('e2e4'));
@@ -223,6 +222,11 @@ test('a click on one of the best moves plays how it can go on, and then the boar
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await first.click();
   await expect(first).toHaveAttribute('aria-pressed', 'true');
+  // One can see that as well, also without the mouse on it, as on a phone.
+  await page.mouse.move(0, 0);
+  const ground = (move: Locator) =>
+    move.evaluate((element) => getComputedStyle(element).backgroundColor);
+  expect(await ground(first)).not.toBe(await ground(best(page).last()));
 
   // Only the first move is certain, and the app says so about the others.
   const words: (string | null)[] = [];

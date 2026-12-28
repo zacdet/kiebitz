@@ -253,9 +253,16 @@
     margin: 0;
   }
 
-  /* With large letters, some of the sentences take two lines. What stands below them never moves. */
+  /* With large letters, some of the sentences take two lines, and with even larger ones, so does one
+     of the headings. What stands below them never moves. */
   @container (width < 18rem) {
     p {
+      min-height: 2lh;
+    }
+  }
+
+  @container (width < 12rem) {
+    h2 {
       min-height: 2lh;
     }
   }
@@ -336,25 +343,27 @@
   }
 
   /* In the colour in which the board shows the last move */
-  [aria-pressed='true'],
-  [aria-pressed='true']:hover,
-  [aria-current],
-  [aria-current]:hover {
+  .best [aria-pressed='true'],
+  .moves [aria-current] {
     background: var(--range);
   }
 
-  /* Where a system replaces the colours, there are no such grounds. */
+  /* Where a system replaces the colours, there are no such grounds. Its own colour for whatever is
+     chosen may be hard to tell from the ground, but the two colours of its texts never are. */
   @media (forced-colors: active) {
     .best button {
       border: 1px solid;
     }
 
-    [aria-pressed='true'],
-    [aria-pressed='true']:hover,
-    [aria-current],
-    [aria-current]:hover {
-      color: SelectedItemText;
-      background: SelectedItem;
+    .best [aria-pressed='true'],
+    .moves [aria-current] {
+      color: Canvas;
+      background: CanvasText;
+      outline-color: Canvas;
+      /* Not at the edge, where it would look like a part of the page. */
+      outline-offset: -4px;
+      /* Otherwise the browser puts a ground of its own behind the letters. */
+      forced-color-adjust: none;
     }
   }
 

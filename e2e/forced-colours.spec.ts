@@ -82,6 +82,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
         Promise.all([buttons.first(), buttons.last()].map((button) => leftOf(button)));
       const [shown, other] = await grounds(best);
       expect(await contrastBetween(page, shown!, other!)).toBeGreaterThan(3);
+      // The browser puts a ground of its own behind letters. They have to stand out from that.
+      const letters = best.first().getByText('+0.4');
+      expect(await contrast(page, (await letters.boundingBox())!)).toBeGreaterThan(3);
 
       await best.first().click();
       await new ScreenBoard(page).play('e2e4 e7e5');
