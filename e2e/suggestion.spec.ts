@@ -143,7 +143,7 @@ test.describe('if the mistakes that are due', () => {
     await openLater(page, missed);
     await expect.poll(() => requests).toBeGreaterThan(0);
     await page.clock.runFor(1999);
-    await expect(page.getByRole('main').getByRole('link')).toHaveCount(4);
+    await expect(page.getByRole('main').getByRole('link')).toHaveCount(5);
     await page.clock.runFor(1);
     await suggests(page, ...goodStart);
   });

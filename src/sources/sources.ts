@@ -1,6 +1,7 @@
 import strategyLicense from '../../content/strategy/LICENSE?url';
 import type en from '../i18n/en/sources';
 import gpl2 from './GPL-2.0.txt?url';
+import vite from './vite.txt?url';
 
 type Text = keyof typeof en;
 
@@ -125,6 +126,15 @@ export const sources: { title: Text; groups: { topic: Text; works: (Work | Unnam
             by: 'Svelte Contributors',
             url: 'https://svelte.dev',
             license: 'MIT',
+          },
+          {
+            // It puts the app together, and adds what loads a part of it later on. It does not list
+            // itself among the packages for that.
+            name: 'vite',
+            by: 'VoidZero, Vite contributors',
+            url: 'https://vite.dev',
+            license: 'MIT',
+            licenseFile: vite,
           },
         ],
       },

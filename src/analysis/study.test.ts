@@ -1,0 +1,114 @@
+import type { NormalMove } from 'chessops/types';
+import { makeUci, parseUci } from 'chessops/util';
+import { describe, expect, test } from 'vitest';
+import { Line } from '../board/line';
+import type { Score } from '../engine/engine';
+import { readFinding } from '../why/cases.test-support';
+import { play, position } from '../why/play.test-support';
+import { Study } from './study';
+
+const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+const move = (uci: string) => parseUci(uci) as NormalMove;
+const finding = (moves: string, score: Score = { cp: 30 }) => readFinding({ ...score, moves });
+
+/** The moves up to the position that the board shows. */
+const shown = ({ shown }: Study) =>
+  Array.from({ length: shown.ply }, (_, i) => makeUci(shown.at(i + 1).lastMove!)).join(' ');
+
+/** Two moves have been made, and the board is back at the first one. */
+const study = Study.of(play(start, 'e2e4 e7e5 g1f3').at(1));
+
+test('a move goes into the line, and another one in the middle of it replaces the rest', () => {
+  expect(shown(study.play(move('e7e5')))).toBe('e2e4 e7e5');
+  expect(study.play(move('e7e5')).line.last().ply, 'the rest stays').toBe(3);
+
+  const other = study.play(move('c7c5'));
+  expect(shown(other)).toBe('e2e4 c7c5');
+  expect(other.line.last().ply).toBe(2);
+});
+
+describe('one of the best moves', () => {
+  const sicilian = finding('c7c5 g1f3 d7d6');
+
+  test('plays at once, then goes on by itself, and comes back in the end', () => {
+    let now = study.show(sicilian);
+    expect(shown(now)).toBe('e2e4 c7c5');
+    expect(now).toMatchObject({ finding: sicilian, isPlaying: true, isCertain: true });
+    // The moves that somebody has made are still there.
+    expect(now.line).toBe(study.line);
+
+    now = now.proceed();
+    expect(shown(now)).toBe('e2e4 c7c5 g1f3');
+    expect(now.isCertain, 'only the first move is').toBe(false);
+    now = now.proceed();
+    expect(shown(now)).toBe('e2e4 c7c5 g1f3 d7d6');
+
+    now = now.proceed();
+    expect(shown(now)).toBe('e2e4');
+    expect(now).toMatchObject({ finding: undefined, isPlaying: false, line: study.line });
+  });
+
+  test('waits for whoever steps through it, and ends where they step out of it', () => {
+    const second = study.show(sicilian).proceed();
+    const back = second.browse(second.shown.back());
+    expect(shown(back)).toBe('e2e4 c7c5');
+    expect(back).toMatchObject({ finding: sicilian, isPlaying: false });
+    expect(back.proceed(), 'nothing goes on by itself any more').toBe(back);
+    expect(shown(back.browse(back.shown.last()))).toBe('e2e4 c7c5 g1f3 d7d6');
+
+    const out = back.browse(back.shown.back());
+    expect(shown(out)).toBe('e2e4');
+    expect(out.finding).toBeUndefined();
+    expect(shown(back.browse(back.shown.first()))).toBe('');
+    // From there, the way forward leads along the moves that somebody has made.
+    expect(shown(out.browse(out.shown.last()))).toBe('e2e4 e7e5 g1f3');
+  });
+
+  test('gives way to another one, and to a point in the line', () => {
+    const playing = study.show(sicilian).proceed();
+    expect(shown(playing.show(finding('e7e6')))).toBe('e2e4 e7e6');
+    expect(shown(playing.goTo(3))).toBe('e2e4 e7e5 g1f3');
+    expect(playing.goTo(3).finding).toBeUndefined();
+    expect(shown(playing.stop())).toBe('e2e4');
+  });
+
+  test('becomes part of the line up to where somebody makes a move of their own', () => {
+    const own = study.show(sicilian).proceed().play(move('b8c6'));
+    expect(shown(own)).toBe('e2e4 c7c5 g1f3 b8c6');
+    expect(own.line.last().ply).toBe(4);
+    expect(own.finding).toBeUndefined();
+
+    // If it is the move that would have come next, the ones after it still are not theirs.
+    const same = study.show(sicilian).play(move('g1f3'));
+    expect(shown(same)).toBe('e2e4 c7c5 g1f3');
+    expect(same.line.last().ply).toBe(3);
+  });
+});
+
+describe('it can go on for so long:', () => {
+  /** What the board has shown when it is about to come back. */
+  function playedThrough(fen: string, moves: string, score?: Score): string {
+    let now = Study.of(Line.from(position(fen))).show(finding(moves, score));
+    let latest = now;
+    while (now.finding) [latest, now] = [now, now.proceed()];
+    return shown(latest);
+  }
+
+  test('six half-moves', () => {
+    const moves = 'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1h1';
+    expect(playedThrough(start, moves)).toBe('e2e4 e7e5 g1f3 b8c6 f1b5 a7a6');
+  });
+
+  test('or until an exchange is over', () => {
+    const exchange = 'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5c6 d7c6 f3e5';
+    expect(playedThrough(start, `${exchange} d8d4 e5f3 d4e4`)).toBe(exchange);
+  });
+
+  test('or until mate', () => {
+    // From https://lichess.org/training/pg9OI
+    const fen = 'r6r/p1q2ppp/3bpkn1/3p4/B2P4/2P2N2/PP3PPP/R1BK3R w - - 5 15';
+    const moves = 'c1g5 f6f5 a4c2 f5g4 h2h3 g4h5 g2g4';
+    expect(playedThrough(fen, moves, { mate: 4 })).toBe(moves);
+  });
+});

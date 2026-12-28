@@ -69,7 +69,7 @@ The best move against a wrong move or a blunder.
 _Avoid_: Refutation, punishment
 
 **Continuation** (so kann es weitergehen):
-The moves the board plays after the reply. They are one way it can go on. Only the reply itself is reliable.
+The moves the board plays after the reply, or after one of the best moves. They are one way it can go on. Only the first move is reliable.
 _Avoid_: Variation, refutation
 
 **Cost** (was er kostet):
@@ -129,6 +129,10 @@ _Avoid_: Evaluation, probability
 **Analysis board** (Analysebrett):
 The board on which a player moves both sides freely and sees who is better and what the best moves are.
 _Avoid_: Editor, sandbox
+
+**Best moves** (beste Züge):
+The three moves of a position on the analysis board after which the side to move has the best winning chances, the best one first. If there are fewer moves, it is all of them.
+_Avoid_: Suggestion, candidates
 
 **Review** (Rückblick):
 What the app shows about a finished game: the curve, the accuracy, and every blunder with its reply. The outcome belongs to a round, the review to a game.

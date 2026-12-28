@@ -16,6 +16,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 
 ## Traps
 
+- **Board in a grid:** The board centres itself with `margin: auto`. As a direct child of a grid or a flexbox it shrinks to nothing, and the console says “Expected length, "NaN"”. Put a `div` around it.
 - **Browsers side by side:** WebKit on a Mac copes with only a few windows at once, so `pnpm e2e` opens two. When two checkouts run it at the same time, tests still fail at their first click with “waiting for element to be visible, enabled and stable”, although nothing is wrong. So have one run at a time on every machine, and repeat such a failure alone before you look for a mistake.
 - **Clock in browser tests:** `page.clock.install()` lets the time run on. If a test is to show that something waits, stop the clock first with `page.clock.pauseAt(…)`.
 - **Commit during a run:** `e2e/offline.spec.ts` compares the build with the latest commit. If you commit while `pnpm e2e` is running, it fails.
@@ -26,6 +27,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Moving too early in a browser test:** The opponent takes 0.6 seconds for a move. Until then the board ignores yours, so wait for the position with `board.shows(…)`.
 - **Names in upper and lower case:** `./counter.svelte` stands for `counter.svelte.ts`. With a `Counter.svelte` next to it, a Mac takes that one and the build fails, while GitHub finds the right one. Give the component another name, such as `RoundCounter.svelte`.
 - **Preview left open:** There can be only one `vite preview` for each checkout. While yours is open, `pnpm e2e` and `pnpm size` stop with “Found another Vite preview process”. `pnpm dev` is not in their way.
+- **Real engine in browser tests:** On the analysis board it looks at three million positions, which takes about ten seconds on GitHub. Where it does not matter what it finds, take `replaceEngine` from `e2e/support/engine.ts`.
 - **Scroll bar in WebKit:** When the start page becomes higher than the window, `e2e/appearance.spec.ts` reports a wrong brightness on GitHub. WebKit paints a grey dot there. The colours are right, the page is too high.
 - **Service worker in browser tests:** `page.route` never sees the requests that it answers. Where one is running, use `replacePacks` from `e2e/support/packs.ts` instead of `servePacks`.
 - **Waiting for something that goes away:** “Solved” is there for a second, the position after a move for 0.6 seconds. On a busy machine a test misses both. Wait for something that stays.

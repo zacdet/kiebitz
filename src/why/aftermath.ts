@@ -1,5 +1,6 @@
 import type { Line } from '../board/line';
-import type { Finding, Score } from '../engine/engine';
+import { chance } from '../engine/chance';
+import type { Finding } from '../engine/engine';
 import { balance, ENOUGH } from './material';
 import { steps } from './steps';
 
@@ -21,7 +22,7 @@ export interface Aftermath {
 export const LONGEST_MATE = 5;
 
 /** What only falls after so many half-moves is too uncertain. So the board stops there as well. */
-const CERTAIN = 6;
+export const CERTAIN = 6;
 
 /** In the middle of an exchange it goes on, but after so many half-moves it stops in any case. */
 const LONGEST = 10;
@@ -63,7 +64,7 @@ export function aftermath(wrong: Line, { score, moves }: Finding, start?: Findin
  * an exchange, unless that goes on for too long. If only a chance was missed, it does not stop
  * either where material is missing that comes back soon.
  */
-function lengthToShow(line: Line, atLeast: number, cost?: Cost): number {
+export function lengthToShow(line: Line, atLeast: number, cost?: Cost): number {
   const next = course(line);
   const ends = next
     .map((_, i) => i + 1)
@@ -97,13 +98,4 @@ function course(wrong: Line): { loud: boolean; loss: number }[] {
     loud: taken !== undefined || !!promotion,
     loss: balance(before, before.turn) - balance(after, before.turn),
   }));
-}
-
-/**
- * How likely the side to move wins, from 0 to 100, the way Lichess calculates it:
- * https://lichess.org/page/accuracy
- */
-function chance(score: Score): number {
-  if ('mate' in score) return score.mate > 0 ? 100 : 0;
-  return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * score.cp)) - 1);
 }

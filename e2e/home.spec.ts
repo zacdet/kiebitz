@@ -93,10 +93,10 @@ for (const viewport of [
       await page.getByRole('navigation').boundingBox(),
     ];
     // As soon as the page is there, a large board becomes smaller in the first frame.
-    await expect(links(page)).toHaveCount(4);
+    await expect(links(page)).toHaveCount(5);
     await page.evaluate(() => new Promise(requestAnimationFrame));
     const before = await places();
-    await expect(page.getByRole('main').getByRole('link')).toHaveCount(4);
+    await expect(page.getByRole('main').getByRole('link')).toHaveCount(5);
     await storage.evaluate(({ release }) => release());
     await suggests(
       page,

@@ -66,7 +66,7 @@ test('a double click on any link of the start page goes only one step', async ({
   await page.goto('./#start');
   const links = page.getByRole('main').getByRole('link');
   const back = page.getByRole('banner').getByRole('link', { name: 'Freibauer' });
-  const count = 5;
+  const count = 6;
   for (let i = 0; i < count; i++) {
     // What is next is the first of them, and it comes a moment later than the others.
     await expect(links).toHaveCount(count);

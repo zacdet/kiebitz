@@ -35,6 +35,7 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `e2e/`: the checks in real browsers
 - `mac/`: the window around the app on a Mac
 - `scripts/`: what chooses the puzzles, asks the engine and puts the website together
+- `src/analysis/`: the analysis board: who is better, the best moves and the list of moves
 - `src/board/`: the board: moves, arrows and circles, stepping back and forth
 - `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish
 - `src/exercise/`: one puzzle or one demo on the board, and where the next puzzle comes from
@@ -204,6 +205,18 @@ Then the solution goes on, and the app says [why it works](#why-a-solution-works
 
 `pnpm why:sample --seed 21` draws wrong moves by chance and writes down what the app says about each of them. That is how to find out whether the sentences are right. No puzzle can tell that twice: once somebody has looked at it to make the rules better, it says nothing about how good they are. `scripts/why-used.txt` names all of those, and the command adds the ones it draws.
 
+### Analysis board
+
+You move for both sides, and for every position the app says who is better and shows the three best moves. A click on one of them plays how it can go on. Only the first move of that is reliable, and from the second one on the app says so. `src/analysis/study.ts` says what the board shows and what a click, a key or a move of your own changes about it.
+
+Who is better goes by the winning chances, which the bar next to the board shows as well. They come from the score of the engine by [the formula of Lichess](https://lichess.org/page/accuracy). A pawn more counts for a lot in an even position and for little when one side is a queen up. From 55 of 100 on a side is slightly better, from 65 on it is better, and from 75 on it is winning. `src/analysis/wording.ts` has these limits, and `src/engine/chance.ts` the formula. The app sees for itself when the game is over: by checkmate, by stalemate or because there are too few pieces.
+
+The engine looks at every position twice: at 100,000 positions for an answer at once, and then at three million for one that lasts, for all three moves together. After that it rests until the next move. `src/analysis/cases.json` holds five positions with what it finds there, and what it finds after ten times as long. Its best move may be worse than the best one of the long search by 2 of 100 winning chances at most. In these five it is 0.2.
+
+It is the same engine as for [wrong moves](#what-a-wrong-move-costs), and there is only one. What somebody waits for comes first: a search in the background makes way for it and begins anew after that, so it still finds [the same](docs/adr/0008-the-engine-counts-positions-not-seconds.md). `src/engine/index.ts` has both kinds.
+
+An address can bring a position along: `#analysis/` and then its FEN, with a `_` instead of every space. `src/analysis/address.ts` writes and reads it. The page only loads its code when somebody opens it.
+
 ### Progress
 
 What you solve stays on your device: on the website in the browser, in a database called `freibauer`, and in the Mac app in `~/Library/Application Support/Freibauer/progress.jsonl`, [a file that only grows](docs/adr/0006-on-the-mac-progress-is-a-file-that-only-grows.md). The two do not see each other. If you want to put another file in that place, such as an older copy, quit the app first. The page behind the numbers on the profile saves progress as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
@@ -220,10 +233,10 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 
 ## A new version of the engine
 
-`scripts/engine-file.ts` changes one file of Stockfish.js a little and says why. `src/why/cases.json` holds wrong moves for which it is known what the app has to say, and what the engine finds there.
+`scripts/engine-file.ts` changes one file of Stockfish.js a little and says why. `src/why/cases.json` holds wrong moves for which it is known what the app has to say, and what the engine finds there. `src/analysis/cases.json` holds positions for the analysis board.
 
 1. Set the version in `package.json`, and the date of the change in `scripts/engine-file.ts`. `src/sources/sources.ts` has the link to the source code and the name of the net.
-2. `pnpm why:cases` asks the new version about them, and `pnpm test` shows whether the app still says the same.
+2. `pnpm why:cases` and `pnpm analysis:cases` ask the new version about them, and `pnpm test` shows whether the app still says the same. What it says on the analysis board stands in `e2e/analysis.spec.ts`.
 3. If it finds other moves than before, measure again how often the app is right: `pnpm why:measure` draws wrong moves by chance, asks the engine the way the app does, and has it look again at ten times as many positions wherever the app speaks of mate or material. It takes about 25 minutes for 300 moves.
 
 ## Mac app
@@ -232,7 +245,7 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 
 Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the file with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
 
-It is meant to stay small: at most 150 MB of memory at rest and 250 MB while somebody plays, and 100 MB more once the first wrong move has started the chess engine. `mac/check/measures.spec.ts` has the exact limits, also for a larger window.
+It is meant to stay small: at most 150 MB of memory at rest and 250 MB while somebody plays, and 100 MB more once the chess engine has started, which happens with the first wrong move or on the analysis board. `mac/check/measures.spec.ts` has the exact limits, also for a larger window.
 
 If something goes wrong in the window, Safari shows its console in the menu “Develop”.
 

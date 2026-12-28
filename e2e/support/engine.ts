@@ -7,19 +7,27 @@ export const engineFiles = /\/stockfish-[^/]*\.(js|wasm)(#|$)/;
 export const blockEngine = (page: Page) => page.route(engineFiles, (route) => route.abort());
 
 /**
- * Something else answers in place of the engine, at once and on every computer the same: its first
- * search finds the first of these, and so on. After that a search goes on until it is stopped.
- * Returns what the app tells it from then on.
+ * What it finds in one search, such as "score cp 35 nodes 1 pv e2e4 e7e5". If it looks for several
+ * moves, there is one of these for each of them.
  */
-export async function replaceEngine(page: Page, ...findings: string[]) {
+type Found = string | string[];
+
+/**
+ * Something else answers in place of the engine, at once and on every computer the same: its first
+ * search finds the first of these, and so on. After that a search goes on until it is stopped, and
+ * so does one for which there is nothing here. Returns what the app tells it from then on.
+ */
+export async function replaceEngine(page: Page, ...findings: (Found | undefined)[]) {
   const body = `
     const findings = ${JSON.stringify(findings)};
     const told = new BroadcastChannel('told');
     onmessage = ({ data }) => {
       told.postMessage(data);
-      const finding = data.startsWith('go') && findings.shift();
-      if (finding) postMessage('info depth 1 ' + finding);
-      if (finding || data === 'stop') postMessage('bestmove');
+      const found = data.startsWith('go') && findings.shift();
+      if (found) {
+        [found].flat().forEach((one, i) => postMessage('info depth 1 multipv ' + (i + 1) + ' ' + one));
+      }
+      if (found || data === 'stop') postMessage('bestmove');
     };
   `;
   await page.unroute(engineFiles);
