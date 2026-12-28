@@ -33,12 +33,13 @@ for (const { opponent, player, least, lot, moves } of games) {
   }) => {
     test.skip(browserName !== browser, 'The other browser plays it');
     if (opponent === 8) {
-      // It looks at a million positions for every move.
+      // It looks at a million positions for every move. On GitHub, five seconds may not be enough.
       test.slow();
       test.skip(!!least, '`pnpm mac:check` plays it');
     }
     await useLot(page, lot);
-    const { play } = await beginGame(page, opponent, player);
+    const { board, play } = await beginGame(page, opponent, player);
+    if (opponent === 8) board.patience = 15_000;
     await play(moves);
     await expect(status(page)).toHaveText(`Checkmate, opponent ${opponent} has won`);
     await expect(button(page, 'Another game')).toBeVisible();

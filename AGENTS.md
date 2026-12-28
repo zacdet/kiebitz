@@ -13,7 +13,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - `pnpm mac:check`: 14 minutes, 11 of them for the measurements at the end, which need a quiet Mac. `pnpm mac:check --project=measures --no-deps` repeats only those
 - `pnpm proof`: between 2 and 5 minutes for 100 faults. After 5 it stops and says what is missing
 - `pnpm size`: 10 seconds
-- `pnpm test`: 30 seconds, on GitHub two minutes
+- `pnpm test`: 30 seconds, on GitHub four minutes
 
 ## Traps
 
@@ -41,13 +41,14 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Names in upper and lower case:** `./counter.svelte` stands for `counter.svelte.ts`. With a `Counter.svelte` next to it, a Mac takes that one and the build fails, while GitHub finds the right one. Give the component another name, such as `RoundCounter.svelte`.
 - **Pictures of the board:** The squares of the last move get their colour before the piece is there, and `board.shows(…)` does not wait for its last few pixels. Where a test compares two pictures, finish the move first with `page.clock.runFor(1000)`.
 - **Preview left open:** There can be only one `vite preview` for each checkout. While yours is open, `pnpm e2e` and `pnpm size` stop with “Found another Vite preview process”. `pnpm dev` is not in their way.
-- **Real engine in browser tests:** On the analysis board it looks at three million positions, which takes up to 18 seconds on GitHub, and opponent 8 at one million for every move. Where it does not matter what it finds, take `replaceEngine` from `e2e/support/engine.ts`.
+- **Real engine in browser tests:** On the analysis board it looks at three million positions, which takes up to 18 seconds on GitHub, and opponent 8 at one million for every move. An `expect` gives up after five, so let it wait longer there, as with `board.patience` in `e2e/game.spec.ts`. Where it does not matter what it finds, take `replaceEngine` from `e2e/support/engine.ts`.
 - **Scroll bar in WebKit:** When the start page becomes higher than the window, `e2e/appearance.spec.ts` reports a wrong brightness on GitHub. WebKit paints a grey dot there. The colours are right, the page is too high.
 - **Service worker in browser tests:** `page.route` never sees the requests that it answers. Where one is running, use `replacePacks` from `e2e/support/packs.ts` instead of `servePacks`.
 - **Settings of the system in browser tests:** After `page.emulateMedia`, WebKit tells an object that `matchMedia` has returned before only with the next frame, which took up to 0.4 seconds. A new `matchMedia` is right at once, as in `src/board/ground.ts`.
 - **Size of the board:** When it changes, the squares follow at once, but the pieces only when the browser draws the next picture. At the start of a run, that takes WebKit half a second. A test that measures in between finds the pieces beside their squares, although nobody ever sees them there.
 - **State in the history:** When `location.replace` changes only what comes after the `#`, WebKit keeps the `history.state` of the place before, and Chromium does not. So `src/analysis/SetUp.svelte` clears it first.
 - **Tab key in browser tests:** In WebKit on a Mac, only `Alt+Tab` reaches the buttons. On GitHub it is `Tab`, as in Chromium. `e2e/search.spec.ts` shows how to choose.
+- **Two steps back at once:** If a test calls `history.back()` before WebKit has got to the one of the app, only one of them counts. In Chromium both do. Let the app go first, as `goBack` in `e2e/set-up.spec.ts` does.
 - **Values from `src/` in browser tests:** Playwright loads those files without Vite. If one of them does what only Vite understands, such as taking a single value out of a JSON file, not one browser test begins. `pnpm exec playwright test --list` shows it within seconds, because it loads them all.
 - **Waiting for something that goes away:** “Solved” is there for a second, the position after a move for 0.6 seconds. On a busy machine a test misses both. Wait for something that stays.
 - **Way back in browser tests:** When a page adds a place to the history without a click, such as in `popstate`, the button of the browser passes over where the page was before that. It may even lead out of the app. `page.goBack()` does not do that, and any `expect` counts as a click. `pressBack` in `e2e/set-up.spec.ts` goes back as the button does, in Chromium alone.
