@@ -7,7 +7,7 @@ import type { Recorded } from '../progress/progress';
 import type { AttemptMade, Occasion } from '../progress/result';
 import { assess } from '../rating/rating';
 import allCases from '../why/cases.json';
-import { gameUpTo, readFinding, saidAbout, type Case } from '../why/cases.test-support';
+import { gameUpTo, lostAt, readFinding, saidAbout, type Case } from '../why/cases.test-support';
 import { Attempt } from './attempt';
 import { board, fork, move } from './attempt.test-support';
 import { areaByThemes } from './puzzle';
@@ -187,6 +187,25 @@ describe('the reason comes in time', () => {
     while (player.attempt.phase !== 'reply') await vi.advanceTimersToNextTimerAsync();
     return player;
   }
+
+  test.each(cases.flatMap((example) => (lostAt(example) ? [[example.puzzle.id, example]] : [])))(
+    'at %s, where what the move loses stands next to the reply for three seconds',
+    async (_, example: Case) => {
+      const player = await fail(example, SLOW);
+      const read: { reason: unknown; ply: number }[] = [];
+      while (player.attempt.phase === 'reply') {
+        const { line, why } = player.attempt;
+        read.push({ reason: why?.reason, ply: line.ply });
+        await after(100);
+      }
+      const reply = read.filter(({ ply }) => ply === gameUpTo(example).ply + 1);
+      const from = reply.findIndex(({ reason }) => reason);
+      expect(reply.slice(from).length, 'tenths of a second').toBe(30);
+      // Once it is there, it stays until the board goes back.
+      const stands = read.slice(read.indexOf(reply[from]!)).map(({ reason }) => reason);
+      expect(stands).toEqual(stands.map(() => lostAt(example)));
+    },
+  );
 
   test.each(cases.map((example) => [example.puzzle.id, example] as const))(
     'at %s, if somebody asks for the solution five seconds after the reply',

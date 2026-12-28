@@ -7,8 +7,18 @@ import type { Mark } from '../board/marks';
 import type { WrongMove } from '../progress/result';
 import type { Cost } from '../why/aftermath';
 import type { Answer, Question } from '../why/ask';
+import { named } from '../why/kinds';
+import type { Lost } from '../why/lost';
 import type { Motif } from '../why/motifs';
-import { isProven, reasonFor, withoutReason, type NoReason, type Reason } from '../why/reason';
+import {
+  isMissed,
+  isProven,
+  reasonFor,
+  withoutReason,
+  type Missed,
+  type NoReason,
+  type Reason,
+} from '../why/reason';
 import { why, type Why } from '../why/why';
 import type { Puzzle } from './puzzle';
 
@@ -68,11 +78,16 @@ interface LastWrongMove {
   /** The moves of the puzzle, at the position before it. */
   better: Line;
   /** Why it was wrong, as far as the solution alone can tell. */
-  reason?: Reason;
+  reason?: Missed;
   /** What the engine may still have something to say about. */
   question?: Question;
   /** What the engine has said so far. */
   answer?: Answer;
+  /**
+   * Whether the board has gone on from the reply before it was clear what the move loses. Then that
+   * does not come up in the middle, but the next time that the player sees the reply.
+   */
+  isLate?: boolean;
   /** What the app says about it next to the better move. Once that is there, it never changes. */
   said?: Reason | NoReason;
 }
@@ -206,7 +221,7 @@ export class Attempt {
 
   /** What the next pause is for, before it goes on by itself. */
   get pause(): Phase | 'reading' {
-    if (this.isExplaining && this.isUndecided) return 'deciding';
+    if ((this.isExplaining && this.isUndecided) || this.isLossOpen) return 'deciding';
     if (this.motif || this.reason) return 'reading';
     // The reply has just come onto the board.
     if (this.phase === 'reply' && this.sinceWrongMove === 1) {
@@ -254,9 +269,19 @@ export class Attempt {
     return this.state.game.ply > this.state.solution.ply;
   }
 
-  /** Whether the player has found the better move, and the next one waits for the reason. */
+  /** Whether the next move waits for a reason: after the better move, or at the reply. */
   get awaitsReason(): boolean {
-    return this.hasJustFound && this.isUndecided;
+    return (this.hasJustFound && this.isUndecided) || this.isLossOpen;
+  }
+
+  /**
+   * Whether the board has just shown the reply, and the engine still has to decide what the wrong
+   * move loses. In the test nobody waits for that.
+   */
+  private get isLossOpen(): boolean {
+    const { after, lastWrong } = this.state;
+    if (after === 'solution' || this.phase !== 'reply' || this.sinceWrongMove !== 1) return false;
+    return !!lastWrong!.question && lastWrong!.answer!.lost === 'open' && !lastWrong!.isLate;
   }
 
   /** What the wrong move costs. That is said once the board has shown the reply. */
@@ -268,18 +293,18 @@ export class Attempt {
   /**
    * What there is to say about the solution that is on the board: from its start what it brings, but
    * the motif only from where one can see it. After a wrong move, the reason stands from the
-   * position before it on, until the solution has something else to show. That the opponent gives
-   * mate, it only says at that position. As long as the reason is open, nothing stands in its place.
+   * position before it on, until the solution has something else to show. What the wrong move loses,
+   * it only says at that position. As long as the reason is open, nothing stands in its place.
    *
-   * Whoever searches on reads the reason as soon as the better move is on the board. That the
-   * opponent gives mate, they read next to the reply: it says nothing about the solution.
+   * Whoever searches on reads what they have missed as soon as the better move is on the board. What
+   * the wrong move loses, they read next to the reply: it says nothing about the solution.
    */
   get why(): Why | undefined {
-    const { after, why, lastWrong } = this.state;
+    const { why, lastWrong } = this.state;
     const reason = lastWrong?.said;
     if (this.phase !== 'solution') {
-      if (after === 'search' && this.cost === 'mate') return { reason: 'opponentMates' };
-      return this.isExplained && reason !== 'opponentMates' ? { reason } : undefined;
+      if (this.loses) return { reason: this.loses };
+      return this.isExplained && (reason === 'unsure' || isMissed(reason)) ? { reason } : undefined;
     }
     const { gain, motif, theme } = why!;
     const { ply } = this.line;
@@ -289,12 +314,23 @@ export class Attempt {
     // What one can see there already belongs to the reason.
     const later = motif && motif.ply > place ? motif : undefined;
     if (later && later.ply <= ply) return { gain, motif: later };
-    if (typeof reason === 'string' && ply > place) {
+    if (reason && !isMissed(reason) && ply > place) {
       if (!later && theme) return { gain, theme };
-      // Next to the better move, it would sound as if that one led to the mate.
-      if (reason === 'opponentMates') return { gain };
+      // Next to the better move, it would sound as if that one were to blame.
+      if (reason !== 'unsure') return { gain };
     }
     return { gain, reason };
+  }
+
+  /**
+   * What stands next to the reply: what the wrong move loses, or at least that the opponent gives
+   * mate. In the test, it only comes with the solution.
+   */
+  private get loses(): Lost | 'opponentMates' | undefined {
+    if (this.state.after === 'solution' || !this.cost) return undefined;
+    const { answer, isLate } = this.state.lastWrong!;
+    const lost = isLate ? undefined : certainLoss(answer);
+    return lost ?? (this.cost === 'mate' ? 'opponentMates' : undefined);
   }
 
   /** Why the solution works, at the point in it where the board shows that. */
@@ -340,13 +376,13 @@ export class Attempt {
   private get isUndecided(): boolean {
     const { question, reason, answer, said } = this.state.lastWrong ?? {};
     if (!question || said || (reason && isProven(reason))) return false;
-    return !answer || (!!reason && answer.isSure === undefined);
+    return !answer || (!!reason && answer.isSure === undefined) || answer.lost === 'open';
   }
 
   /** What the program shows on the board. */
   get marks(): Mark[] {
     const { motif, reason } = this;
-    const marks = typeof reason === 'object' && 'marks' in reason ? reason.marks : [];
+    const marks = isMissed(reason) ? reason.marks : [];
     switch (this.phase) {
       case 'opponent':
       case 'complete':
@@ -380,7 +416,8 @@ export class Attempt {
   replay(): Attempt {
     if (!this.choices?.ownMove) return this;
     const { answer, line } = this.state.lastWrong!;
-    return this.with({ line: answer?.line ?? line, phase: 'wrong', stopped: false });
+    const again = this.know({ isLate: false });
+    return again.with({ line: answer?.line ?? line, phase: 'wrong', stopped: false });
   }
 
   /**
@@ -434,9 +471,9 @@ export class Attempt {
     });
     // Whether a quiet move loses anything, nobody can say for sure.
     if (puzzle.area === 'strategy') return missed;
-    const reason = reasonFor(line, better);
+    const reason = named('puzzles', reasonFor(line, better));
     // A stalemate has no reply.
-    const question = line.position.isEnd() ? undefined : { wrong: line, reason };
+    const question = line.position.isEnd() ? undefined : { wrong: line, solution: better, reason };
     return missed.know({ reason, question });
   }
 
@@ -514,8 +551,9 @@ export class Attempt {
       case 'waiting':
         return this.goBack();
       case 'reply': {
+        const shown = this.isLossOpen ? this.know({ isLate: true }) : this;
         const line = this.line.forward();
-        return line === this.line ? this.goBack() : this.with({ line });
+        return line === this.line ? shown.goBack() : shown.with({ line });
       }
       case 'back':
         return this.beginSolution(lastWrong!.better);
@@ -618,7 +656,9 @@ export class Attempt {
     const { reason, answer } = lastWrong;
     const isSure = answer?.isSure || (reason && isProven(reason));
     // It goes by the cost that the message names, so that the two never contradict each other.
-    return this.know({ said: (isSure && reason) || withoutReason(answer?.cost) });
+    return this.know({
+      said: (isSure && reason) || certainLoss(answer) || withoutReason(answer?.cost),
+    });
   }
 
   /** How many moves the board shows after the wrong one. */
@@ -651,14 +691,19 @@ export class Attempt {
   private know(news: Partial<LastWrongMove>): Attempt {
     const lastWrong = { ...this.state.lastWrong!, ...news };
     const { question, reason, answer, said } = lastWrong;
+    // Once the test has gone on to the solution, nobody gets to see the reply any more.
+    const showsReply = !said || this.state.after === 'search';
     const isOpen =
       !answer ||
-      // Once the test has gone on to the solution, nobody gets to see the reply any more.
-      (!answer.cost && !(said && this.state.after === 'solution')) ||
+      (showsReply && (!answer.cost || answer.lost === 'open')) ||
       (reason && !said && answer.isSure === undefined);
     return this.with({ lastWrong: { ...lastWrong, question: isOpen ? question : undefined } });
   }
 }
+
+/** What the wrong move loses, if the engine has made up its mind by now. */
+const certainLoss = (answer?: Answer): Lost | undefined =>
+  answer?.lost === 'open' ? undefined : answer?.lost;
 
 /** From where to where the last move went. Castling is stored as the king going onto the rook. */
 function path(line: Line): { from: Square; to: Square } {

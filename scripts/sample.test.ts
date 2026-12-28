@@ -31,10 +31,33 @@ test('the list says what the app says and shows after a wrong move', async () =>
     wrong: 'a5a4',
     reply: 'c7c5',
     cost: 'worse',
+    lost: undefined,
+    loses: undefined,
     kind: 'winning',
     says: 'wasUncovered',
     reason: 'Du konntest den ungedeckten Turm schlagen.',
     marks: ['a5f5', 'f5'],
+  });
+});
+
+test('what stands next to the reply is there as well', async () => {
+  const both = await said('systE');
+  expect(both).toMatchObject({
+    reply: 'd2f2',
+    cost: 'material',
+    lost: 'newSquare',
+    loses: 'Dein Springer wird auf dem neuen Feld geschlagen.',
+    kind: 'winning',
+    reason: 'Gabel: Dein Springer greift König und Turm an.',
+  });
+  // If nothing else is certain, it stands at the solution once more.
+  const { lost, loses, kind, reason, marks } = await said('XbyX1');
+  expect({ lost, loses, kind, reason, marks }).toEqual({
+    lost: 'newSquare',
+    loses: 'Deine Dame wird auf dem neuen Feld geschlagen.',
+    kind: undefined,
+    reason: 'Deine Dame wird auf dem neuen Feld geschlagen.',
+    marks: ['e2c2'],
   });
 });
 

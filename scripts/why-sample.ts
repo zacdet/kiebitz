@@ -63,7 +63,7 @@ if (month) {
     const said = await whatTheAppSays(puzzle, await wrongMoveFor(drawn, engine), engine);
     return { id: puzzle.id, exercise: exercise.key, ply, plausible, ...said };
   });
-  report(rows, ({ kind }) => [kind], 'exercise');
+  report(rows, ({ lost, kind }) => [lost, kind], 'exercise');
 }
 
 /** Asks the engine about everything that was drawn, and writes one line for each into the file. */

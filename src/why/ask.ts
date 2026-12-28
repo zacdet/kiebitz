@@ -1,7 +1,9 @@
 import type { Line } from '../board/line';
-import { NODES, type Engine } from '../engine/engine';
+import { NODES, type Engine, type Finding } from '../engine/engine';
 import { aftermath, type Aftermath } from './aftermath';
-import { holds, isProven, type Missed } from './reason';
+import { named } from './kinds';
+import { lostBy, type Lost } from './lost';
+import { agreed, holds, isProven, type Missed } from './reason';
 
 /**
  * How long somebody waits for the reply at most, in milliseconds. By then most players will have
@@ -25,6 +27,8 @@ export const isWorthTheWait = () => !tooSlow;
 export interface Question {
   /** The game up to that move. */
   wrong: Line;
+  /** The puzzle, with the moves that would have been right. */
+  solution: Line;
   /** Why it was wrong, as far as the solution alone can tell. */
   reason?: Missed;
 }
@@ -33,17 +37,19 @@ export interface Question {
 export interface Answer extends Aftermath {
   /** Whether the reason is certain. Open as long as the engine has not looked twice. */
   isSure?: boolean;
+  /** What the wrong move loses, if that is certain. */
+  lost?: Lost | 'open';
 }
 
 /**
  * Asks the engine what follows a wrong move, and tells it as soon as the board can show it. If only
  * the start of the puzzle can tell what the move costs, it tells it once more when that is known.
- * After that the engine looks at the wrong move again, at twice as many positions, and the reason is
- * only certain if it still stands then. If the engine does not work, it tells that there is nothing
- * more to come.
+ * After that the engine looks at the wrong move again, at twice as many positions. Only what still
+ * stands then is certain: the reason, and what the move loses. If the engine does not work, it tells
+ * that there is nothing more to come.
  */
 export async function askAbout(
-  { wrong, reason }: Question,
+  { wrong, solution, reason }: Question,
   engine: Engine,
   signal: AbortSignal,
   tell: (known?: Answer) => void,
@@ -57,7 +63,14 @@ export async function askAbout(
   if (!after) return tell();
   const stands = reason && holds(reason, wrong, after);
   const isOpen = stands && !isProven(reason);
-  let known: Answer = { ...aftermath(wrong, after), isSure: isOpen ? undefined : stands };
+  const lostAfter = (found: Finding) => named('puzzles', lostBy(wrong, solution, found));
+  const lost = lostAfter(after);
+  const isLossOpen = lost && !isProven(lost);
+  let known: Answer = {
+    ...aftermath(wrong, after),
+    isSure: isOpen ? undefined : stands,
+    lost: isLossOpen ? 'open' : lost,
+  };
   tell(known);
   if (!known.cost) {
     const start = await engine.search(wrong.first().position, NODES, signal);
@@ -66,8 +79,12 @@ export async function askAbout(
     known = { ...known, ...aftermath(wrong, after, start) };
     tell(known);
   }
-  if (!isOpen) return;
+  if (!isOpen && !isLossOpen) return;
   const deeper = await engine.search(wrong.position, TWICE, signal);
   if (signal.aborted) return;
-  tell({ ...known, isSure: !!deeper && holds(reason, wrong, deeper) });
+  tell({
+    ...known,
+    isSure: isOpen ? !!deeper && holds(reason, wrong, deeper) : stands,
+    lost: isLossOpen ? deeper && agreed([lost, lostAfter(deeper)]) : lost,
+  });
 }

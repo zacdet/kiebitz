@@ -5,9 +5,9 @@ import { written } from '../board/marks.test-support';
 import type { Finding, Score } from '../engine/engine';
 import de from '../i18n/de/why';
 import cases from './cases.json';
-import { gameUpTo, readFinding, saidAbout, solutionOf, type Case } from './cases.test-support';
+import { gameUpTo, readFinding, reasonOf, solutionOf, type Case } from './cases.test-support';
 import { play } from './play.test-support';
-import { holds, reasonFor, type Missed } from './reason';
+import { holds, reasonFor, withoutReason, type Missed } from './reason';
 import { sentence } from './sentence';
 
 /** What the app says about a wrong move once the engine has found this in the position after it. */
@@ -19,8 +19,11 @@ function says(wrong: Line, solution: Line, findings: Finding[]): string {
 
 const caseOf = (id: string) => (cases as Case[]).find(({ puzzle }) => puzzle.id === id)!;
 
-/** The same for a wrong move in `cases.json`. */
-const saysOf = (id: string) => sentence(saidAbout(caseOf(id)), de);
+/** The same for a wrong move in `cases.json`, as long as nobody asks what it loses. */
+function saysOf(id: string): string {
+  const example = caseOf(id);
+  return sentence(reasonOf(example) ?? withoutReason(example.cost), de);
+}
 
 /** A position with the opponent's last move in it, and what the player does then. */
 interface Example {

@@ -9,6 +9,7 @@ import {
   fork,
   forked,
   hangs,
+  losesKnight,
   move,
   shown,
   square,
@@ -299,6 +300,25 @@ describe('why the move was wrong', () => {
     const missed = ready(twoMates).play(move('b1b7'));
     const [first] = solution(missed.answer(follows(missed, 'c5b7', 'mate')));
     expect(says(first!), 'and so does the player’s own mate').toBe('mateAtOnce');
+  });
+
+  test('or what the wrong move loses, but the board does not wait for that', () => {
+    const known = { ...follows(failed, 'g3h4 b5c4', 'material', false), lost: losesKnight };
+    const steps = watch(failed.answer(known));
+    expect(steps.map(({ phase }) => phase)).toEqual([
+      ...['reply', 'reply', 'reply', 'back'],
+      ...Array(4).fill('solution'),
+    ]);
+    expect(steps.map(says)).toEqual([
+      ...Array(4).fill(undefined),
+      ...['newSquare', 'attacksBoth', 'attacksBoth', 'attacksBoth'],
+    ]);
+    const open = watch(failed.answer({ ...known, lost: 'open' }));
+    expect(open[1]!.pause).toBe('reading');
+    expect(open[1]!.awaitsReason).toBe(false);
+    expect(says(open[4]!)).toBe('unsure');
+    expect(says(open[4]!.answer(known)), 'nobody wants to read something else').toBe('unsure');
+    expect(open[4]!.question, 'and nobody will ask again').toBeUndefined();
   });
 
   test('stays there if the solution shows nothing else later on', () => {

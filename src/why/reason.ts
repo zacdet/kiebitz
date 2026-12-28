@@ -78,6 +78,10 @@ export function reasonFor(wrong: Line, solution: Line): Missed | undefined {
   return mate(better) ?? (canTakeBack(wrong, better) ? takingBack(better) : winning(wrong, better));
 }
 
+/** Whether a reason is about the better move, and not only about what the wrong one loses. */
+export const isMissed = (reason?: Reason | NoReason): reason is Missed =>
+  typeof reason === 'object' && 'marks' in reason;
+
 /** Whether the board alone proves a reason: then it is certain, however long the engine looks. */
 export const isProven = ({ kind }: Reason): boolean => kind === 'mate' || kind === 'mateThreatened';
 

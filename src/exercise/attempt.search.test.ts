@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { aftermath } from '../why/aftermath';
 import allCases from '../why/cases.json';
 import { gameUpTo, readFinding, solutionOf, type Case } from '../why/cases.test-support';
+import type { Lost } from '../why/lost';
 import { Attempt } from './attempt';
 import {
   arrow,
@@ -12,6 +13,7 @@ import {
   fork,
   forked,
   hangs,
+  losesKnight,
   move,
   rest,
   right,
@@ -287,6 +289,110 @@ test('that the opponent gives mate stands next to the reply, not next to the bet
   expect(replied!.why).toBeUndefined();
 });
 
+describe('what the wrong move loses', () => {
+  const failed = ready(fork).play(move('f4h5'));
+  const certain = { ...follows(failed, 'g3h4 b5c4', 'material', false), lost: losesKnight };
+  const open = { ...certain, lost: 'open' as const };
+  const replied = (answer = open) => failed.answer(answer).proceed().proceed();
+
+  test('stands next to the reply, as long as that is there', () => {
+    const steps = watch(failed.answer(certain));
+    expect(steps.map(says)).toEqual([undefined, 'newSquare', 'newSquare', undefined]);
+    expect(steps.map(({ marks }) => marks)).toEqual([
+      ...[[theirs('g3', 'h4')], [arrow('b5', 'c4')]],
+      ...[[], []],
+    ]);
+    expect(steps.map(({ pause }) => pause)).toEqual(['reply', 'reading', 'reply', 'player']);
+  });
+
+  test('does not come up again next to the better move, but where the solution begins', () => {
+    const start = rest(failed.answer(certain));
+    const found = start.play(move('f4e2'));
+    expect(found.why, 'it says nothing about this one').toBeUndefined();
+    expect(found.pause).toBe('opponent');
+
+    const steps = [start.reveal(), ...watch(start.reveal())];
+    expect(steps.map(says)).toEqual(['newSquare', undefined, undefined, undefined]);
+    expect(steps[0]!.marks, 'only the better move').toEqual([arrow('f4', 'e2')]);
+    expect(steps[0]!.pause).toBe('reading');
+  });
+
+  test('gives way to what the player has missed, once the better move is there', () => {
+    const steps = watch(failed.answer({ ...certain, isSure: true }));
+    expect(steps.map(says)).toEqual([undefined, 'newSquare', 'newSquare', undefined]);
+    expect(says(steps.at(-1)!.play(move('f4e2')))).toBe('wouldAttackBoth');
+    expect(says(steps.at(-1)!.reveal())).toBe('wouldAttackBoth');
+  });
+
+  test('takes the place of saying that the opponent gives mate', () => {
+    const threat: Lost = { kind: 'mateThreatened', says: 'mateThreatened', pieces: [] };
+    const steps = watch(failed.answer({ ...certain, cost: 'mate', lost: threat }));
+    expect(steps.map(says)).toEqual([
+      ...[undefined, 'mateThreatened'],
+      ...['mateThreatened', undefined],
+    ]);
+    expect(says(steps.at(-1)!.reveal())).toBe('mateThreatened');
+  });
+
+  test('keeps the board at the reply until the engine has looked twice', () => {
+    const waiting = replied();
+    expect(waiting.pause).toBe('deciding');
+    expect(waiting.awaitsReason).toBe(true);
+    expect(waiting.why).toBeUndefined();
+
+    const sure = waiting.answer(certain);
+    expect(shown(sure)).toEqual(shown(waiting));
+    expect(says(sure)).toBe('newSquare');
+    const unsure = waiting.answer({ ...certain, lost: undefined });
+    expect(unsure.why, 'whether anything else is certain, the solution will tell').toBeUndefined();
+    const broken = waiting.answer();
+    expect(broken.why).toBeUndefined();
+    for (const decided of [sure, unsure, broken]) {
+      expect(decided.pause).toBe('reading');
+      expect(decided.awaitsReason).toBe(false);
+    }
+  });
+
+  test('does not come up in the middle if that took too long, but the next time', () => {
+    const late = replied().proceed();
+    expect(late.awaitsReason).toBe(false);
+    expect(late.pause).toBe('reply');
+    const known = late.answer(certain);
+    expect(known.why).toBeUndefined();
+    expect(rest(known).why).toBeUndefined();
+    expect(watch(rest(known).replay()).map(says)).toEqual([
+      ...[undefined, 'newSquare'],
+      ...['newSquare', undefined],
+    ]);
+    expect(says(rest(known).reveal())).toBe('newSquare');
+  });
+
+  test('follows later if the player goes on by hand meanwhile', () => {
+    const waiting = replied();
+    const next = waiting.browse(waiting.line.forward());
+    expect(next.why).toBeUndefined();
+    expect(says(next.answer(certain))).toBe('newSquare');
+    expect(waiting.stop().proceed(), 'nobody is in a hurry').toEqual(waiting.stop());
+  });
+
+  test('holds up the solution and the next move as well, because it decides what stands there', () => {
+    const start = rest(failed.answer(open));
+    const [asked, found] = [start.reveal(), start.play(move('f4e2'))];
+    for (const attempt of [asked, found]) expect(attempt.pause).toBe('deciding');
+    expect(says(asked.answer(certain))).toBe('newSquare');
+    expect(found.answer(certain).why).toBeUndefined();
+    const unsure = { ...certain, lost: undefined };
+    for (const attempt of [asked, found]) expect(says(attempt.answer(unsure))).toBe('unsure');
+
+    // What the player has missed can be certain before that. Then nothing has to wait.
+    const mate = ready(twoMates).play(move('b1b7'));
+    const answer = { ...follows(mate, 'c5b7', 'material', true), lost: 'open' as const };
+    const missed = rest(mate.answer(answer)).play(move('a1a8'));
+    expect(says(missed)).toBe('mateAtOnce');
+    expect(missed.question, 'the reply will still need it').toBe(mate.question);
+  });
+});
+
 test('on strategy there is no reply, so the board goes back at once', () => {
   // Whether a quiet move loses anything, nobody can say. Everything else is as with other puzzles.
   const failed = Attempt.at(
@@ -370,6 +476,8 @@ test('nothing the player can do gives the solution away, except for asking or fi
     follows(failed, 'g3g4 b5c4', 'worse'),
     follows(failed, 'g3g4 b5c4', 'worse', true),
     follows(failed, 'g3g4', 'mate', false),
+    { ...follows(failed, 'g3h4 b5c4', 'material', false), lost: 'open' as const },
+    { ...follows(failed, 'g3h4 b5c4', 'material', true), lost: losesKnight },
     // The knight comes back, and then it could fork after all.
     follows(failed, 'g3g4 h5f4 g4g3 f4e2 g1h2', 'missed', true),
     undefined,
@@ -380,7 +488,7 @@ test('nothing the player can do gives the solution away, except for asking or fi
   ]);
   explore(failed, { ...ways, ...Object.fromEntries(told) }, (attempt, way) => {
     expect(['player', 'wrong', 'waiting', 'reply'], way).toContain(attempt.phase);
-    expect(['opponentMates', undefined], way).toContain(says(attempt));
+    expect(['opponentMates', 'newSquare', undefined], way).toContain(says(attempt));
     expect(attempt.motif ?? attempt.why?.gain ?? attempt.why?.theme, way).toBeUndefined();
     expect(attempt.marks, way).not.toContainEqual(arrow('f4', 'e2'));
     if (!way.includes('hint')) expect(attempt.marks, way).not.toContainEqual(circle('f4'));

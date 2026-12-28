@@ -8,6 +8,7 @@ import exercise from '../../src/i18n/en/exercise';
 import reasons from '../../src/i18n/en/why';
 import { gameUpTo, readFinding, saidAbout, type Case } from '../../src/why/cases.test-support';
 import { play } from '../../src/why/play.test-support';
+import { isMissed } from '../../src/why/reason';
 import { sentence } from '../../src/why/sentence';
 import { ScreenBoard } from './board';
 import { watchEngine } from './engine';
@@ -67,7 +68,7 @@ export async function showsWhatFollows(page: Page, example: Case): Promise<numbe
   const said = saidAbout(example);
   await expect(page.getByText(sentence(said, reasons), { exact: true })).toBeVisible();
   const better = puzzle.moves.split(' ')[ply]!.slice(0, 4);
-  const marks = typeof said === 'string' ? [] : written(said.marks);
+  const marks = isMissed(said) ? written(said.marks) : [];
   expect(await drawings()).toEqual([better, ...marks].sort());
   const last = positions(solution).at(-1)!;
   const solved = await board.watchUntil((seen) => seen.at(-1) === last);

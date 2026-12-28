@@ -2,8 +2,9 @@ import { moveEquals } from 'chessops/util';
 import type { Line } from '../board/line';
 import type { Finding } from '../engine/engine';
 import { lengthUntilQuiet, LONGEST_MATE } from './aftermath';
+import { named } from './kinds';
 import { lostBy, type Lost } from './lost';
-import { agreed, holds, reasonFor, type Missed, type Reason } from './reason';
+import { agreed, holds, reasonFor, type Missed } from './reason';
 
 /** What the engine has found about a move in a game, looking at as many positions each time. */
 export interface Look {
@@ -15,19 +16,6 @@ export interface Look {
 
 /** Nothing follows once the game is over. */
 const OVER: Finding = { score: { cp: 0 }, moves: [] };
-
-/**
- * The kinds of reasons that the app names in games. For each, at least 54 of 60 drawn blunders were
- * right. `pnpm why:sample --games` draws them.
- */
-const kinds = new Set<Reason['kind']>([
-  'mateThreatened',
-  'threatened',
-  'newSquare',
-  'mate',
-  'takingBack',
-  'winning',
-]);
 
 /** Why a move in a game was wrong. All of it can be kept as JSON. */
 export interface WhyWrong {
@@ -56,11 +44,10 @@ function whyAfter(move: Line, { before, after = OVER }: Look): WhyWrong {
   // Whoever plays the best move or would be mated anyway loses and misses nothing.
   const isMated = 'mate' in before.score && before.score.mate < 0;
   if (isMated || moveEquals(best.rest[0]!, move.lastMove!)) return {};
-  const lost = lostBy(move, best, after);
-  const missed = reasonFor(move, best);
+  const missed = named('games', reasonFor(move, best));
   return {
-    lost: lost && kinds.has(lost.kind) ? lost : undefined,
-    missed: missed && kinds.has(missed.kind) && holds(missed, move, after) ? missed : undefined,
+    lost: named('games', lostBy(move, best, after)),
+    missed: missed && holds(missed, move, after) ? missed : undefined,
   };
 }
 
