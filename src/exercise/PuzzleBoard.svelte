@@ -15,7 +15,6 @@
   import ChoiceButtons from './ChoiceButtons.svelte';
   import type { Demo } from './demo';
   import DemoBoard from './DemoBoard.svelte';
-
   import type { Puzzle } from './puzzle';
   import { Solving } from './solving';
 
