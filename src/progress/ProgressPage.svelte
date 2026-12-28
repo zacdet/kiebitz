@@ -11,10 +11,13 @@
   const t = $derived(texts({ de, en }));
 
   let numbers: Solved | undefined;
-  let feedback = $state.raw<{ results: number; games: number } | { failed: Flaw | 'error' }>();
+  let feedback = $state.raw<
+    { results: number; games: number } | { failed: Flaw | 'error' } | 'reading'
+  >();
 
   const message = $derived.by(() => {
     if (!feedback) return '';
+    if (feedback === 'reading') return t.reading;
     if ('failed' in feedback) return t[feedback.failed];
     const lines: string[] = [];
     if (feedback.results) lines.push(`${t.added}: ${feedback.results}`);
@@ -44,7 +47,7 @@
 <p><Solved bind:this={numbers} /></p>
 <p>{isWebsite ? t.inBrowser : t.onMac} {t.readingIn}</p>
 <button class="primary" onclick={() => show(save())}>{t.save}</button>
-<button onclick={() => show(progress.readIn())}>{t.readIn}</button>
+<button onclick={() => show(progress.readIn(() => (feedback = 'reading')))}>{t.readIn}</button>
 <p role="status">{message}</p>
 
 <style>

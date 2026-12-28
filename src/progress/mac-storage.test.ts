@@ -106,6 +106,19 @@ test('the file that the first version has left can still be read', async () => {
   expect(await mac.storage().read()).toEqual(results);
 });
 
+test('what is added to that file looks the same as ever, letter by letter', async () => {
+  const mac = new Mac();
+  const [result] = JSON.parse(firstFile).results;
+  mac.files.set('progress.jsonl', '\n{"device":"d1"}\n');
+  await mac.storage().add([result]);
+  expect(mac.files.get('progress.jsonl')).toBe(
+    '\n{"device":"d1"}\n' +
+      '\n[{"version":1,"id":"a1","device":"d1","time":1798282800000,"kind":"free",' +
+      '"puzzle":{"id":"00sHx","rating":1760,"deviation":80,"area":"tactics"},"solved":true,' +
+      '"duration":8123}]\n',
+  );
+});
+
 test('entries of a newer version stay in the file and do not get in the way', async () => {
   const [first, second] = JSON.parse(firstFile).results;
   const mac = new Mac();

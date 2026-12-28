@@ -40,8 +40,12 @@ test('whatever was played here is still there when nothing can be read any more'
   await progress.games.record('one', game.slice(2), 2);
   expect(await progress.games.entriesOf('one')).toMatchObject(game);
   expect(await progress.games.list()).toMatchObject([{ id: 'one', end: game.at(-1) }]);
+  expect(progress.games.notRead, 'there may be more than these').toBe(true);
   // But nobody saves a file and believes that everything is in it.
   await expect(progress.save()).rejects.toThrow('blocked');
+  vi.restoreAllMocks();
+  await progress.games.list();
+  expect(progress.games.notRead).toBe(false);
 });
 
 test('nobody who plays has to wait for the results, and the other way round', async () => {
@@ -76,6 +80,73 @@ test('to catch up, both the results and the games have to be written', async () 
   }
   await progress.catchUp();
   expect(progress.notKept).toBe(false);
+});
+
+test('what could not be kept is in the file all the same, and only once', async () => {
+  const storage = new BrowserStorage('no room');
+  let file = '';
+  const dialogs = {
+    save: async (_: string, content: string) => void (file = content),
+    choose: async () => file,
+  };
+  const progress = new Progress(storage, dialogs);
+  await progress.record(solved, 1);
+  await progress.games.record('one', game.slice(0, 2), 1);
+  // This one is written, and only the answer is lost.
+  const { add } = storage.games;
+  vi.spyOn(storage.games, 'add').mockImplementationOnce(async (entries) => {
+    await add.call(storage.games, entries);
+    throw full;
+  });
+  await progress.games.record('one', game.slice(2, 3), 2);
+  for (const place of [storage, storage.games]) vi.spyOn(place, 'add').mockRejectedValue(full);
+  await progress.games.record('one', game.slice(3), 3);
+  await progress.record(solved, 2);
+  await progress.save();
+  expect(JSON.parse(file).results).toHaveLength(2);
+  expect(JSON.parse(file).entries).toHaveLength(game.length);
+
+  const elsewhere = new Progress(new BrowserStorage('elsewhere'), dialogs);
+  expect(await elsewhere.readIn()).toEqual({ results: 2, games: 1 });
+  expect(await elsewhere.games.entriesOf('one')).toMatchObject(game);
+  // As soon as there is room again, the same is here.
+  vi.restoreAllMocks();
+  await progress.catchUp();
+  expect(await progress.readIn()).toEqual({ results: 0, games: 0 });
+});
+
+test('whoever plays while a large file is read in does not wait for all of it', async () => {
+  const { entries } = JSON.parse(firstFileWithGames);
+  const many: KeptEntry[] = Array.from({ length: 100 }, (_, i) =>
+    entries.map((entry: KeptEntry) => ({
+      ...entry,
+      id: `${entry.id} ${i}`,
+      game: `${entry.game} ${i}`,
+    })),
+  ).flat();
+  const storage = new BrowserStorage('large file');
+  const { games } = new Progress(storage, noDialogs);
+  let isDone = false;
+  const reading = games.add(many).finally(() => (isDone = true));
+  await games.record('one', game, 1);
+  expect(await games.entriesOf('one')).toHaveLength(game.length);
+  expect(isDone).toBe(false);
+  // Of every game that is there by now, all of it is.
+  const kept = Map.groupBy((await storage.games.read()) as KeptEntry[], ({ game }) => game);
+  expect(kept.size).toBeGreaterThan(1);
+  for (const [id, entries] of kept) {
+    expect(entries).toHaveLength(id.startsWith('g2') ? 3 : game.length);
+  }
+  expect(await reading).toBe(200);
+  expect(await games.list()).toHaveLength(201);
+});
+
+test('to catch up, a file that is being read in has to be there as well', async () => {
+  const storage = new BrowserStorage('catching up with a file');
+  const progress = new Progress(storage, { ...noDialogs, choose: async () => firstFileWithGames });
+  await new Promise<void>((begin) => void progress.readIn(begin));
+  await progress.catchUp();
+  expect(await storage.games.read()).toHaveLength(JSON.parse(firstFileWithGames).entries.length);
 });
 
 test('a step that could not be read later is refused', async () => {

@@ -96,19 +96,43 @@ test('of several games that are not over, the latest one waits, and at most one 
     // As if they came from several devices
     await games.record(`${i}`, entries, 1000 * (i + 1));
   }
-  const { games: all, sees, table } = await open('several');
-  expect(sees, 'nobody here can play like the opponent of the third').toMatchObject({
+  const window = await open('several');
+  expect(window.sees, 'nobody here can play like the opponent of the third').toMatchObject({
     moves: 'f2f3',
+    isWaiting: true,
   });
-  table.abandon();
-  await vi.waitFor(async () =>
-    expect(await all.list()).toMatchObject([
-      { id: '3', end: undefined },
-      { id: '2', end: undefined },
-      { id: '1', end: { by: 'abandoned' } },
-      { id: '0', end: { by: 'abandoned' } },
-    ]),
-  );
+  window.table.abandon();
+  expect(window.sees, 'nobody has asked about this one').toMatchObject({
+    moves: '',
+    isWaiting: true,
+  });
+  await window.games.catchUp();
+  expect(await window.games.list()).toMatchObject([
+    { id: '3', end: undefined },
+    { id: '2', end: undefined },
+    { id: '1', end: { by: 'abandoned' } },
+    { id: '0', end: undefined },
+  ]);
+  window.table.abandon();
+  expect(window.sees).toBe(undefined);
+});
+
+test('a game that the player abandons while the app looks does not come back', async () => {
+  const before = await open('looking');
+  await before.games.record('one', begin('white').entries, 1000);
+  await before.games.record('two', begin('white').entries, 2000);
+  const window = await open('looking');
+  const { entriesOf } = window.games;
+  vi.spyOn(window.games, 'entriesOf').mockImplementation((id) => {
+    // By now, it has found the other one.
+    if (id === 'one' && window.sees) {
+      window.table.abandon();
+      window.table.abandon();
+    }
+    return entriesOf.call(window.games, id);
+  });
+  await window.table.look();
+  expect(window.sees).toBe(undefined);
 });
 
 test('whoever comes back finds the game as it has gone on in another window', async () => {
@@ -131,6 +155,22 @@ test('whoever comes back finds the game as it has gone on in another window', as
     await window.table.look();
     expect(window.sees).toMatchObject({ moves: 'f2f3 e7e5 g2g4 d8h4', end: 'checkmate' });
   }
+});
+
+test('whoever goes on before the app has looked still gets what happened in another window', async () => {
+  const before = await open('at once');
+  before.table.begin('one', begin('white'));
+  before.table.play(move('f2f3'));
+  await vi.advanceTimersByTimeAsync(1000);
+  await before.games.catchUp();
+  const [first, second] = [await open('at once'), await open('at once')];
+  second.table.goOn();
+  second.table.play(move('g2g4'));
+  await second.games.catchUp();
+  const looking = first.table.look();
+  first.table.goOn();
+  await looking;
+  expect(first.sees).toEqual({ moves: 'f2f3 e7e5 g2g4', isWaiting: false, end: undefined });
 });
 
 test('while the player looks at something else, nothing goes on', async () => {
@@ -171,27 +211,37 @@ test('a game that waits is gone once it is over in another window', async () => 
   expect(second.sees).toEqual({ moves: '', isWaiting: true, end: undefined });
 });
 
-test('what has happened to a game no longer matters once the player is done with it', async () => {
-  const { games, table } = await open('done');
-  table.begin('one', begin('white'));
-  await games.catchUp();
+test('what happens to a game no longer matters once the player is done with it', async () => {
+  const before = await open('done');
+  before.table.begin('one', begin('white'));
+  before.table.play(move('f2f3'));
+  await before.games.catchUp();
   const [first, second] = [await open('done'), await open('done')];
-  // It waits in one of them, and goes on in the other.
-  first.table.goOn();
-  second.table.goOn();
-  second.table.play(move('f2f3'));
+  for (const { table } of [first, second]) table.goOn();
+  first.table.resign();
+  await first.games.catchUp();
+  await second.table.look();
+  // There, the player takes the move back and gives up once more.
+  second.table.takeBack();
+  second.table.resign();
   await second.games.catchUp();
   const looking = first.table.look();
   first.table.clear();
   await looking;
   expect(first.sees).toBe(undefined);
+});
 
-  await first.table.look();
-  expect(first.sees).toMatchObject({ isWaiting: true });
-  const again = first.table.look();
-  first.table.abandon();
-  await again;
-  expect(first.sees).toBe(undefined);
+test('whoever is done with a game finds another one that is not over yet', async () => {
+  const window = await open('next');
+  window.table.begin('one', begin('white'));
+  window.table.resign();
+  // As if it came from a file, or from another window
+  await window.games.record('two', play(begin('white'), 'f2f3').entries);
+  await window.table.look();
+  expect(window.sees, 'the one that has just ended stays').toMatchObject({ end: 'resignation' });
+  window.table.clear();
+  await window.table.look();
+  expect(window.sees).toEqual({ moves: 'f2f3', isWaiting: true, end: undefined });
 });
 
 test('nothing takes the place of a game that has begun meanwhile', async () => {

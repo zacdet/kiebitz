@@ -38,7 +38,8 @@
     <p role="status">{game.end ? describeGame(game, t) : t.goesOn}</p>
     <div class="buttons">
       <Controls bind:line bind:orientation />
-      <a href={addressOf(line.position)}>{t.analyse}</a>
+      <!-- While it goes on, nobody gets any help. -->
+      {#if game.end}<a href={addressOf(line.position)}>{t.analyse}</a>{/if}
     </div>
   {/snippet}
 </Layout>

@@ -1,11 +1,47 @@
+import 'fake-indexeddb/auto';
 import { expect, test } from 'vitest';
+import { BrowserStorage } from './browser-storage';
 import { fromFile, toFile } from './file';
+import { Progress } from './progress';
 import { firstFile, firstFileWithGames } from './storage.checks';
 
 /** What an app writes. In the examples, every entry has a line of its own. */
 const asWritten = (file: string) => file.replaceAll('\n', '');
 
-test('without games, a file is what the first version of the app has written, letter by letter', () => {
+/**
+ * What the app has made of the result below before it kept any games, but with short ids. This is
+ * never to be changed.
+ */
+const before =
+  '{"app":"freibauer","version":1,"results":[{"kind":"test","round":"r1","selfAssessment":1200,' +
+  '"puzzle":{"id":"00sHx","rating":1760,"deviation":80,"area":"tactics"},"solved":false,' +
+  '"duration":2310,"wrongMove":{"ply":2,"move":"e2e4"},"version":1,"id":"a1","time":1798282860000,' +
+  '"device":"d1"}]}';
+
+test('a result that is recorded now looks the same as ever, letter by letter', async () => {
+  let saved = '';
+  const progress = new Progress(new BrowserStorage('letters'), {
+    save: async (_, content) => void (saved = content),
+    choose: async () => undefined,
+  });
+  await progress.record(
+    {
+      kind: 'test',
+      round: 'r1',
+      selfAssessment: 1200,
+      puzzle: { id: '00sHx', rating: 1760, deviation: 80, area: 'tactics' },
+      solved: false,
+      duration: 2310,
+      wrongMove: { ply: 2, move: 'e2e4' },
+    },
+    1798282860000,
+  );
+  await progress.save();
+  const [result] = await progress.results();
+  expect(saved.replace(result!.id, 'a1').replace(result!.device, 'd1')).toBe(before);
+});
+
+test('without games, a file has version 1 and looks like those from before', () => {
   const { results } = JSON.parse(firstFile);
   expect(toFile(results, [])).toBe(asWritten(firstFile));
 });

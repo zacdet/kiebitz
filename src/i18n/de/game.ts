@@ -49,6 +49,7 @@ export default {
   isAbandoned: 'Abgebrochen',
   goesOn: 'Noch nicht zu Ende',
   notHere: 'Diese Partie gibt es hier nicht',
+  notRead: 'Deine Partien lassen sich nicht laden',
 
   play: 'Spielen',
   notKept: 'Nicht gespeichert',

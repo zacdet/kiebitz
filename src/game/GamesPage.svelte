@@ -21,7 +21,10 @@
       import('./GameView.svelte'),
       import('./kept'),
     ]);
-    return { GameView, game: await keptGame(progress.games, id) };
+    const game = await keptGame(progress.games, id);
+    if (!game && progress.games.notRead)
+      throw new Error('Nobody knows whether there is such a game');
+    return { GameView, game };
   }
 </script>
 

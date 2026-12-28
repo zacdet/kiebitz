@@ -49,6 +49,7 @@ export default {
   isAbandoned: 'Abandoned',
   goesOn: 'Not over yet',
   notHere: 'This game is not here',
+  notRead: 'Your games could not be loaded',
 
   play: 'Play',
   notKept: 'Not saved',

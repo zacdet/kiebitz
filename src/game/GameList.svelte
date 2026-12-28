@@ -10,11 +10,12 @@
 
   let games = $state.raw<Summary[]>();
   let notKept = $state(false);
+  let notRead = $state(false);
 
   /** Has a new look at the games. Meanwhile, there may be more from another window. */
   async function refresh() {
     games = await progress.games.list();
-    notKept = progress.notKept;
+    ({ notKept, notRead } = progress.games);
   }
 
   void refresh();
@@ -29,6 +30,7 @@
 <h2>{t.yourGames}</h2>
 {#if games}
   {#if notKept}<p role="alert">{t.notKept}</p>{/if}
+  {#if notRead}<p role="alert">{t.notRead}</p>{/if}
   <ul>
     {#each games as game (game.id)}
       {const { opponent, player } = $derived(game.beginning)}
@@ -41,7 +43,7 @@
         </a>
       </li>
     {:else}
-      <li><p>{t.noGames}</p></li>
+      {#if !notRead}<li><p>{t.noGames}</p></li>{/if}
     {/each}
   </ul>
 {/if}
@@ -87,6 +89,8 @@
 
   .quiet {
     font-size: 0.875rem;
+    /* Otherwise, a line may begin with the comma of the date. */
+    overflow-wrap: normal;
     color: var(--quiet);
   }
 </style>

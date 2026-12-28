@@ -68,21 +68,26 @@ export async function lastingStorage(page: Page, answer: boolean): Promise<void>
   }, answer);
 }
 
-/** Runs in the page: the storage is there, but nobody else gets to write until it is released. */
-export function keepStorageBusy(): Promise<{ release: () => void }> {
-  return new Promise((done, fail) => {
-    const request = indexedDB.open('freibauer');
-    request.onerror = fail;
-    request.onsuccess = () => {
-      const results = request.result.transaction('results', 'readwrite').objectStore('results');
-      let busy = true;
-      const goOn = () => {
-        done({ release: () => (busy = false) });
-        if (busy) results.count().onsuccess = goOn;
+/** Runs in the page: the storage is there, but nobody else gets anything until it is released. */
+export async function keepStorageBusy(): Promise<{ release: () => void }> {
+  let busy = true;
+  const keep = (name: string) =>
+    new Promise<void>((done, fail) => {
+      const request = indexedDB.open(name);
+      request.onerror = fail;
+      request.onsuccess = () => {
+        const { objectStoreNames: names } = request.result;
+        const store = request.result.transaction(names, 'readwrite').objectStore(names[0]!);
+        const goOn = () => {
+          done();
+          if (busy) store.count().onsuccess = goOn;
+        };
+        store.count().onsuccess = goOn;
       };
-      results.count().onsuccess = goOn;
-    };
-  });
+    });
+  // Results and games have a database each. The one for games comes with the first page about them.
+  for (const { name } of await indexedDB.databases()) await keep(name!);
+  return { release: () => (busy = false) };
 }
 
 /** Runs in the page: how many results are kept. */

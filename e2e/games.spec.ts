@@ -13,7 +13,14 @@ import {
   mated,
   sitDown,
 } from './support/game';
-import { blockStorage, fillStorage, forget, readIn, save } from './support/progress';
+import {
+  blockStorage,
+  fillStorage,
+  forget,
+  keepStorageBusy,
+  readIn,
+  save,
+} from './support/progress';
 import { everythingFits, largeLettersFit, wideLetters } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -160,6 +167,46 @@ test('whoever comes back to a window finds what has happened to the game in the 
     await expect(games(page)).toHaveCount(2, { timeout: 100 });
   }).toPass();
   await expect(games(page).first()).toContainText('Not over yet');
+  await games(page).first().getByRole('link').click();
+  await expect(status(page)).toHaveText('Not over yet');
+  // The engine would say what to play.
+  await expect(page.getByRole('link', { name: 'Analyse' })).toBeHidden();
+});
+
+test('games from a file wait as well, one after the other, before another one can begin', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('./#play');
+  await button(page, 'Begin the game').click();
+  await button(page, 'Resign').click();
+  await button(page, 'Yes, resign').click();
+  await page.goto('./#progress');
+  await readIn(
+    page,
+    toFile(
+      [],
+      longGames(2).filter(({ kind }) => kind !== 'end'),
+    ),
+  );
+  await expect(status(page)).toHaveText('New or continued games: 2');
+
+  await page.goto('./#play');
+  await expect(status(page)).toHaveText('You have resigned');
+  // It takes a while until the storage answers. The page would wait for a second, but its clock
+  // stands still.
+  const storage = await page.evaluateHandle(keepStorageBusy);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await button(page, 'Another game').click();
+  await button(page, 'Begin the game').click();
+  await storage.evaluate(({ release }) => release());
+  for (let i = 0; i < 2; i++) {
+    await expect(status(page)).toHaveText('Your game against opponent 1 is not over yet');
+    await button(page, 'New game').click();
+    await button(page, 'Yes, abandon it').click();
+  }
+  await button(page, 'Begin the game').click();
+  await expect(status(page)).toHaveText('It is your turn');
 });
 
 test('while there is no room for a game, the player knows, and nothing is missing later', async ({
@@ -193,6 +240,34 @@ test('while there is no room for a game, the player knows, and nothing is missin
   await new ScreenBoard(page).shows(mated);
 });
 
+test('if there is no room to abandon a game either, the player knows', async ({ page }) => {
+  await page.goto('./#play');
+  await button(page, 'Begin the game').click();
+  await restart(page);
+  await button(page, 'New game').click();
+  const storage = await page.evaluateHandle(fillStorage);
+  await button(page, 'Yes, abandon it').click();
+  await expect(button(page, 'Begin the game')).toBeVisible();
+  const warning = page.getByRole('alert');
+  await expect(warning).toHaveText('Not saved');
+  await storage.evaluate(({ makeRoom }) => makeRoom());
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await expect(warning).toBeHidden();
+});
+
+test('as long as the storage does not answer, the player knows that nothing is kept', async ({
+  page,
+}) => {
+  await replaceEngine(page, reply);
+  const { board } = await beginGame(page, 1, 'white');
+  const storage = await page.evaluateHandle(keepStorageBusy);
+  await board.play('f2f3');
+  const warning = page.getByRole('alert');
+  await expect(warning).toHaveText('Not saved');
+  await storage.evaluate(({ release }) => release());
+  await expect(warning).toBeHidden();
+});
+
 test('where nothing can be kept, the player can still play', async ({ page }) => {
   const errors: Error[] = [];
   page.on('pageerror', (error) => errors.push(error));
@@ -204,6 +279,14 @@ test('where nothing can be kept, the player can still play', async ({ page }) =>
   await expect(page.getByRole('alert')).toHaveText('Not saved');
   await page.getByRole('link', { name: 'Your games' }).click();
   await expect(games(page)).toContainText('Lost');
+  const alerts = page.getByRole('alert');
+  await expect(alerts).toHaveText(['Not saved', 'Your games could not be loaded']);
+  // After a restart, nobody can say whether there have been any.
+  await page.reload();
+  await expect(alerts).toHaveText(['Your games could not be loaded']);
+  await expect(page.getByText('You have not played a game yet')).toBeHidden();
+  await page.goto('./#games/any');
+  await expect(alerts).toHaveText(['The board could not be loaded']);
   expect(errors).toEqual([]);
 });
 
@@ -233,7 +316,10 @@ test('a file brings the games to another browser, and twice makes no difference'
   await expect(status(page)).toHaveText('Nothing new in this file');
   const round = playedAt(Date.now(), { kind: 'mixed', round: 'mixed' }, { tactics: [1, 1] });
   const more = longGames(2);
+  const storage = await page.evaluateHandle(keepStorageBusy);
   await readIn(page, toFile(round, more));
+  await expect(status(page)).toHaveText('The file is being read in');
+  await storage.evaluate(({ release }) => release());
   await expect(status(page)).toHaveText('New results: 1 New or continued games: 2');
   await page.goto('./#games');
   await expect(games(page)).toHaveCount(3);

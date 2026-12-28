@@ -280,6 +280,9 @@ test.describe('in German, with wide letters', () => {
 
 /** Opens the page when nobody gets anything from the storage any more. */
 async function openWithBusyStorage(page: Page): Promise<void> {
+  // After this, there is a storage for games as well.
+  await page.goto('./#play');
+  await expect(button(page, 'Begin the game')).toBeVisible();
   await page.goto('./#start');
   await suggestsSomething(page);
   await page.evaluateHandle(keepStorageBusy);

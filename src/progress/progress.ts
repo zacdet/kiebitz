@@ -6,12 +6,15 @@ import { newId } from './id';
 import { inOrder } from './order';
 import { flawOf, isResult, resultVersion, type NewResult, type Result } from './result';
 import type { Kept, ProgressStorage } from './storage';
+import { Turns } from './turns';
 import { Writer } from './writer';
 
 /** All results and games of a player. Every number the app shows is calculated from them. */
 export class Progress {
   readonly games: Games;
   private readonly writer: Writer<Recorded>;
+  /** The files that are read in. The same one may come again before it is finished. */
+  private readonly files = new Turns();
   /**
    * Every result that is kept as far as this window knows: what it has read, and what was recorded
    * here. It never changes, so nobody has to read it again, and it still counts if nobody can.
@@ -71,37 +74,54 @@ export class Progress {
 
   /**
    * Lets the player put all results and games away in a file, also what only a newer version can
-   * read.
+   * read, and what could not be kept: whoever has no room here needs the file all the more.
    */
   async save(now = new Date()): Promise<void> {
-    const results = (await this.read()).filter((value) => flawOf(value) !== 'broken');
+    const all = await this.writer.complete(await this.read());
+    const results = all.filter((value) => flawOf(value) !== 'broken');
     await this.dialogs.save(fileName(now), toFile(results, await this.games.all()));
   }
 
   /**
    * Adds what is in a file the player picks: everything that is not here yet or, if something is
    * wrong with the file, nothing. The answer is how many results are new, and how many games are new
-   * or go on. Without a file, there is nothing to say.
+   * or go on. Without a file, there is nothing to say. As a large one takes a while, `onbegin` says
+   * when there is one.
    */
-  async readIn(): Promise<{ results: number; games: number } | { failed: Flaw } | undefined> {
+  async readIn(
+    onbegin?: () => void,
+  ): Promise<{ results: number; games: number } | { failed: Flaw } | undefined> {
     // This has to come first. Browsers only open the dialog right after a click.
     const content = await this.dialogs.choose();
     if (content === undefined) return undefined;
+    onbegin?.();
     const file = fromFile(content);
     if ('failed' in file) return file;
-    const added = new Map(file.results.map((result) => [result.id, result]));
+    return this.files.inTurn(async () => ({
+      results: await this.add(file.results),
+      games: await this.games.add(file.entries),
+    }));
+  }
+
+  /**
+   * Waits for everything that is being written, also from a file. What could not be written gets
+   * another chance.
+   */
+  async catchUp(): Promise<void> {
+    await this.files.inTurn(async () => {});
+    await Promise.all([this.writer.write(), this.games.catchUp()]);
+  }
+
+  /** Adds results from somewhere else and says how many of them are new. */
+  private async add(results: readonly Result[]): Promise<number> {
+    const added = new Map(results.map((result) => [result.id, result]));
     await this.writer.inTurn(async () => {
       // Not with `results()`, which would wait for this turn to end. And everything once more, in
       // case the storage has lost what was read before.
       for (const { id } of (await this.storage.read()).filter(isResult)) added.delete(id);
       await this.storage.add([...added.values()]);
     });
-    return { results: added.size, games: await this.games.add(file.entries) };
-  }
-
-  /** Waits for everything that is being written. What could not be written gets another chance. */
-  async catchUp(): Promise<void> {
-    await Promise.all([this.writer.write(), this.games.catchUp()]);
+    return added.size;
   }
 
   private async read(): Promise<Kept[]> {

@@ -112,6 +112,8 @@ async function sameList(app: App, page: Page, website: string, count: number): P
   await app.click('Play');
 }
 
-/** Runs in the page: every line of the list. Browsers do not agree on which spaces a time has. */
+/** Runs in the page: every line of the list. Every browser joins a date and a time in its own way. */
 const list = () =>
-  [...document.querySelectorAll('li')].map((one) => one.innerText.replace(/\s+/g, ' '));
+  [...document.querySelectorAll('li')].map((one) =>
+    one.innerText.replace(/\s+/g, ' ').replace(' at ', ', '),
+  );

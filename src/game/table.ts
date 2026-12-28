@@ -8,6 +8,8 @@ import { Playing, type Scene } from './playing';
 
 /** What there is to see of the game on the table. */
 export interface View extends Scene {
+  /** The id of the game. */
+  id: string;
   /** It is from before, and nothing happens until the player goes on with it. */
   isWaiting: boolean;
 }
@@ -23,7 +25,7 @@ export class Table {
   /** So many of its entries are kept already. */
   private kept = 0;
   /** If there is none, the first of these waits for the player. */
-  private unfinished: readonly { id: string; game: Game }[] = [];
+  private unfinished: readonly Unfinished[] = [];
   /** If the player looks at something else, nothing goes on. */
   private isTaken = false;
 
@@ -41,22 +43,20 @@ export class Table {
     const { id, playing, unfinished } = this;
     if (playing) {
       const game = await keptGame(this.games, id);
-      if (!game || game.entries.length <= playing.game.entries.length) return;
-      if (this.playing === playing) this.put(id, game, game.entries.length);
-      return;
+      if (this.playing === playing) {
+        const kept = game?.entries.length ?? 0;
+        if (kept > playing.game.entries.length) this.put(id, game!, kept);
+        return;
+      }
+    } else {
+      const found = await this.findUnfinished();
+      if (!this.playing && this.unfinished === unfinished) {
+        this.wait(found);
+        return;
+      }
     }
-    const found: { id: string; game: Game }[] = [];
-    for (const { id, beginning, end } of await this.games.list()) {
-      // A newer version of the app may have more opponents than this one.
-      if (end || !opponents[beginning.opponent.number - 1]) continue;
-      const game = await keptGame(this.games, id);
-      if (game && !game.end) found.push({ id, game });
-    }
-    // The player may have decided meanwhile.
-    if (this.playing || this.unfinished !== unfinished) return;
-    this.unfinished = found;
-    const game = found[0]?.game;
-    this.onchange(game && { game, isStuck: false, isWaiting: true });
+    // The player has decided meanwhile, so now it is about something else.
+    await this.look();
   }
 
   /** The player is there from now on, until `leave`. */
@@ -80,20 +80,21 @@ export class Table {
     this.put(id, game, game.entries.length);
   }
 
-  /** The player wants another game instead of those that are not over yet. */
+  /**
+   * The player wants another game instead of the one that has waited for them. If there are more, the
+   * next one waits: nobody has asked about it so far.
+   */
   abandon(): void {
-    for (const { id } of this.unfinished) {
-      void this.games.record(id, [{ kind: 'end', by: 'abandoned' }]);
-    }
-    this.clear();
+    const [first, ...others] = this.unfinished;
+    void this.games.record(first!.id, [{ kind: 'end', by: 'abandoned' }]);
+    this.wait(others);
   }
 
   /** From now on there is no game, until the player begins another one. */
   clear(): void {
     this.playing?.leave();
     this.playing = undefined;
-    this.unfinished = [];
-    this.onchange(undefined);
+    this.wait([]);
   }
 
   play(move: NormalMove): void {
@@ -123,8 +124,32 @@ export class Table {
       const { entries } = scene.game;
       if (entries.length > this.kept) void this.games.record(id, entries.slice(this.kept));
       this.kept = entries.length;
-      this.onchange({ ...scene, isWaiting: false });
+      this.onchange({ ...scene, id, isWaiting: false });
     });
     if (this.isTaken) this.playing.start();
   }
+
+  /** The first of these games waits for the player, if there is one. */
+  private wait(unfinished: readonly Unfinished[]): void {
+    this.unfinished = unfinished;
+    const first = unfinished[0];
+    this.onchange(first && { ...first, isStuck: false, isWaiting: true });
+  }
+
+  /** All games that are not over yet, the latest first. */
+  private async findUnfinished(): Promise<Unfinished[]> {
+    const found: Unfinished[] = [];
+    for (const { id, beginning, end } of await this.games.list()) {
+      // A newer version of the app may have more opponents than this one.
+      if (end || !opponents[beginning.opponent.number - 1]) continue;
+      const game = await keptGame(this.games, id);
+      if (game && !game.end) found.push({ id, game });
+    }
+    return found;
+  }
+}
+
+interface Unfinished {
+  id: string;
+  game: Game;
 }

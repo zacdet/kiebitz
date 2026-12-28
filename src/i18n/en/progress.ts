@@ -8,6 +8,7 @@ export default {
   readingIn: 'Reading in adds to them and replaces nothing.',
   save: 'Save as a file',
   readIn: 'Read in a file',
+  reading: 'The file is being read in',
   added: 'New results',
   addedGames: 'New or continued games',
   nothingNew: 'Nothing new in this file',

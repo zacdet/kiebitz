@@ -21,6 +21,7 @@ export class Games {
   private readonly recorded: RecordedEntry[] = [];
   /** When the last entry of a game was recorded, for all games that were read or played here. */
   private readonly latest = new Map<string, number>();
+  private hasFailed = false;
 
   constructor(private readonly storage: ProgressStorage) {
     this.writer = new Writer(
@@ -32,6 +33,11 @@ export class Games {
   /** Whether there are entries that could not be written so far. */
   get notKept(): boolean {
     return this.writer.unwritten.length > 0;
+  }
+
+  /** Whether the storage did not answer the latest question, so that there may be more games. */
+  get notRead(): boolean {
+    return this.hasFailed;
   }
 
   /**
@@ -71,20 +77,24 @@ export class Games {
     return summarize(await this.read({ field: 'kind', values: summaryKinds }));
   }
 
-  /** All that can be saved, also what only a newer version can read. */
+  /** All that can be saved, also what only a newer version can read, and what could not be kept. */
   async all(): Promise<Kept[]> {
     await this.catchUp();
-    return (await this.storage.games.read()).filter((entry) => flawOfEntry(entry) !== 'broken');
+    const all = await this.writer.complete(await this.storage.games.read());
+    return all.filter((entry) => flawOfEntry(entry) !== 'broken');
   }
 
   /** Adds entries from somewhere else and says how many games are new or go on with them. */
-  add(entries: readonly KeptEntry[]): Promise<number> {
-    return this.writer.inTurn(async () => {
-      const known = await this.storage.games.ids();
-      const added = entries.filter(({ id }) => !known.has(id));
-      await this.storage.games.add(added);
-      return new Set(added.filter(isEntry).map(({ game }) => game)).size;
-    });
+  async add(entries: readonly KeptEntry[]): Promise<number> {
+    const known = await this.writer.inTurn(() => this.storage.games.ids());
+    const added = entries.filter(({ id }) => !known.has(id));
+    const games = [...Map.groupBy(added, ({ game }) => game).values()];
+    // Whoever plays meanwhile waits for a few of them at most.
+    while (games.length > 0) {
+      const few = games.splice(0, 10).flat();
+      await this.writer.inTurn(() => this.storage.games.add(few));
+    }
+    return new Set(added.filter(isEntry).map(({ game }) => game)).size;
   }
 
   /** Waits for everything that is being written. What could not be written gets another chance. */
@@ -95,10 +105,11 @@ export class Games {
   /** This never fails: if nothing can be read, there still is what was recorded here. */
   private async read(which: Which): Promise<RecordedEntry[]> {
     await this.catchUp();
-    const kept = await this.storage.games.read(which).catch(() => []);
+    const kept = await this.storage.games.read(which).catch(() => undefined);
+    this.hasFailed = !kept;
     const recorded = this.recorded.filter((entry) => isAmong(entry, which));
     const entries = new Map(recorded.map((entry) => [entry.id, entry]));
-    for (const entry of kept) if (isEntry(entry)) entries.set(entry.id, entry);
+    for (const entry of kept ?? []) if (isEntry(entry)) entries.set(entry.id, entry);
     return [...entries.values()];
   }
 }

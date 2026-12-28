@@ -260,6 +260,14 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     equal(await here.results(), file.results);
   },
 
+  'a file can be read in again before the first time is over': async (open) => {
+    const here = start(open('here'), new Drawer(firstFileWithGames));
+    equal(await Promise.all([here.readIn(), here.readIn()]), [
+      { results: 1, games: 2 },
+      { results: 0, games: 0 },
+    ]);
+  },
+
   'two windows can read the same file in at once': async (open) => {
     const drawer = new Drawer(firstFile);
     const [one, other] = [start(open('here'), drawer), start(open('here'), drawer)];

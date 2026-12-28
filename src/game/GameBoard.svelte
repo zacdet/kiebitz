@@ -18,14 +18,27 @@
   let notKept = $state(false);
 
   const table = new Table(progress.games, engine, (latest) => {
+    // The question was about another game, or this one has ended before the player has answered.
+    if (latest?.id !== view?.id || latest?.game.end) isAsking = false;
     view = latest;
-    // The game may have ended before the player has answered.
-    if (!latest || latest.game.end) isAsking = false;
-    void progress.games.catchUp().then(() => (notKept = progress.notKept));
+    void checkStorage();
   });
+  /** The latest look at what the storage has. */
+  let looking = Promise.resolve();
+
+  /** Whether the latest step is kept. If the storage does not answer in time, it is not, so far. */
+  async function checkStorage() {
+    const written = progress.games.catchUp().then(() => true);
+    if (!(await answerOr(written, false))) notKept = true;
+    await written;
+    notKept = progress.games.notKept;
+  }
 
   /** This has to come first. It finds the game that the player has not finished yet. */
-  export const look = () => answerOr(table.look(), undefined);
+  export function look(): Promise<void> {
+    looking = table.look();
+    return answerOr(looking, undefined);
+  }
 
   /** What the storage answers or, if it hangs, what to go on with. */
   const answerOr = <T,>(answer: Promise<T>, otherwise: T): Promise<T> =>
@@ -84,12 +97,18 @@
     const lot = newId();
     // The results only say how strong the player is. If the storage hangs, it is as if there were
     // none.
-    const { overall } = assess(await answerOr(results, []));
+    const [kept] = await Promise.all([answerOr(results, []), answerOr(looking, undefined)]);
     isBeginning = false;
-    // The player may have left, or gone on in another window.
+    // The player may have left, or there is a game that is not over yet.
     if (view || !isThere) return;
-    table.begin(newId(), beginGame(choice, lot, overall.rating));
+    table.begin(newId(), beginGame(choice, lot, assess(kept).overall.rating));
     beginPage();
+  }
+
+  /** The player is done with this game. There may be another one that is not over yet. */
+  function clear() {
+    table.clear();
+    void look();
   }
 
   /** Asks whether the player is sure, or takes the question back. */
@@ -105,7 +124,7 @@
   }
 </script>
 
-<svelte:window onfocus={() => table.look()} />
+<svelte:window onfocus={look} />
 
 <Layout>
   {#snippet board()}
@@ -181,8 +200,10 @@
     <div class="next">
       {#if !view}
         <button class="primary" onclick={begin}>{t.begin}</button>
+        <!-- The game before could not even be abandoned. -->
+        {#if notKept}<p role="alert">{t.notKept}</p>{/if}
       {:else if view.game.end}
-        <button class="primary" onclick={() => change(() => table.clear())}>{t.again}</button>
+        <button class="primary" onclick={() => change(clear)}>{t.again}</button>
       {:else if view.isStuck}
         <button class="primary" onclick={() => table.retry()}>{t.retry}</button>
       {/if}

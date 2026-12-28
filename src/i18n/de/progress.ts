@@ -8,6 +8,7 @@ export default {
   readingIn: 'Einlesen ergänzt sie und ersetzt nichts.',
   save: 'Als Datei sichern',
   readIn: 'Datei einlesen',
+  reading: 'Die Datei wird eingelesen',
   added: 'Neue Ergebnisse',
   addedGames: 'Neue oder weitergespielte Partien',
   nothingNew: 'Nichts Neues in dieser Datei',
