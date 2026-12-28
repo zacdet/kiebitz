@@ -67,12 +67,12 @@ test('it is the opponent that the player has chosen', () => {
     depths.push(depth);
     return [];
   });
-  for (const number of [1, 2, 3, 4]) {
+  for (const number of [5, 6, 7, 8]) {
     const game = begin('black', { opponent: { number, version: 0 } });
     new Playing(game, engine, () => {}).start();
   }
   // Each looks further ahead than the one before, and the last one as far as it gets.
-  expect(depths).toEqual([1, 4, 9, undefined]);
+  expect(depths).toEqual([2, 4, 6, undefined]);
 });
 
 test('when it has to think for longer, it moves as soon as it knows how', async () => {

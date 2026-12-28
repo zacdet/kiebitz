@@ -2,8 +2,10 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { loadavg } from 'node:os';
 import { setTimeout as wait } from 'node:timers/promises';
 import { INITIAL_FEN } from 'chessops/fen';
-import type { Search } from '../../e2e/pages/engine';
+import type { Answer, Search } from '../../e2e/pages/engine';
 import { byteOf, drawAlways, games, playGame } from '../../e2e/support/game';
+import { opponents } from '../../src/game/opponents';
+import { knownMovesOf, type KnownMove } from '../../src/game/test-games.test-support';
 import texts from '../../src/i18n/en/placement';
 import practice from '../../src/i18n/en/practice';
 import { expect, test, type App } from './app';
@@ -33,6 +35,9 @@ const processor = 1;
 
 /** How long the app is watched while nobody does anything, in seconds. */
 const idle = 30;
+
+/** How long an opponent may think about a move on average, in seconds. */
+const patience = 1.5;
 
 // If other programs keep the Mac busy, only the memory says something about the app.
 test.beforeEach(() => console.log(`    Load of this Mac: ${loadavg()[0]!.toFixed(1)}`));
@@ -140,8 +145,10 @@ for (const { name, frame, withEngine: limits } of windows) {
     const app = await mac.start();
     // A click right before that would get lost.
     if (frame) await app.move(frame);
-    const longest = games.toSorted((a, b) => b.moves.length - a.moves.length)[0]!;
-    const { lot, moves, opponent, player } = longest;
+    // The strongest opponent keeps the engine busy for the longest time.
+    const { lot, moves, opponent, player } = games.find(
+      (game) => game.opponent === opponents.length && game.least,
+    )!;
     await app.evaluate(drawAlways, byteOf(lot));
     await app.click('Freibauer');
     await app.click('Play');
@@ -160,6 +167,26 @@ for (const { name, frame, withEngine: limits } of windows) {
     expect(needs.processor).toBeLessThan(processor);
   });
 }
+
+test('no opponent thinks for long', async ({ mac }) => {
+  const app = await mac.start();
+  await app.open('check/engine.html');
+  const answer = async (known: KnownMove) =>
+    (await (window as unknown as { answer: Answer }).answer(known)).duration / 1000;
+  // The first search has to wait until the engine is loaded.
+  await app.evaluate(answer, knownMovesOf(1, 1)[0]!);
+  for (const [i] of opponents.entries()) {
+    const times: number[] = [];
+    // From the beginning, the middle and the end of its games
+    for (const known of knownMovesOf(i + 1, 12)) times.push(await app.evaluate(answer, known));
+    const mean = times.reduce((sum, time) => sum + time, 0) / times.length;
+    const longest = Math.max(...times);
+    console.log(
+      `    Opponent ${i + 1} thinks for ${mean.toFixed(2)} s, at most for ${longest.toFixed(2)} s`,
+    );
+    expect(mean, `opponent ${i + 1}`).toBeLessThan(patience);
+  }
+});
 
 test('the engine does not fall asleep behind another window', async ({ mac }) => {
   // Most of it is waiting.

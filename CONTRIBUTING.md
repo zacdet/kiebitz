@@ -38,12 +38,12 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `docs/adr/`: decisions, and why they were made
 - `e2e/`: the checks in real browsers
 - `mac/`: the window around the app on a Mac
-- `scripts/`: what chooses the puzzles, asks the engine, puts the website together and tests the tests
+- `scripts/`: what chooses the puzzles, asks the engine, has the opponents play each other, puts the website together and tests the tests
 - `src/analysis/`: the analysis board: who is better, the best moves, the list of moves and setting up a position
 - `src/board/`: the board: moves, putting pieces anywhere, arrows and circles, stepping back and forth
 - `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish, except the rule that makes opponents weaker
 - `src/exercise/`: one puzzle or one demo on the board, and where the next puzzle comes from
-- `src/game/`: a game against an opponent: how it goes on, how it ends and what the opponent plays
+- `src/game/`: a game against an opponent: how it goes on, how it ends, what the opponent plays and how strong it is
 - `src/home/`: the start page and what is next
 - `src/i18n/`: the texts, in every language. Those of a demo stand next to its moves
 - `src/offline/`: how the website works without the internet
@@ -263,9 +263,21 @@ You choose an opponent and a colour, and then you play a whole game. While it go
 
 A game is [a list of entries that never change](docs/adr/0009-games-are-kept-beside-the-results.md): its beginning, every move, what was taken back, and its end. `src/game/game.ts` works out everything else from them. An entry of a kind that it does not know changes nothing. It sees on the board when a game is over, without asking the engine: by checkmate, by stalemate, because there are too few pieces, when the same position is there for the third time, or after 50 moves without a capture or a pawn move.
 
-All opponents are the same engine, but the weaker ones look less far ahead and leave more to chance. Stockfish has a rule for that itself, but it draws by the clock, so nobody could check what an opponent does. That is why `src/game/opponents.ts` has the engine find the four best moves, and then draws one of them by the same rule, with a lot that belongs to the game. In the first eight half-moves it draws from all moves that are at most 0.3 pawns worse than the best one, or every game would begin the same way. With the same lot, the same opponent always plays the same after the same moves. The engine gets to know all of them, because the position alone does not tell that it was there before.
+All eight opponents are the same engine. What sets them apart is how they choose from what it finds. `src/game/opponents.ts` has the rules, and a lot that belongs to the game decides about everything that is left to chance:
 
-`src/game/playing.ts` lets the opponent move as soon as it is its turn, but never before you have had time to see your own move. `src/game/cases.json` holds nine games that opponents play with certain lots, and the checks in real browsers play all of them.
+- **1 to 4** draw from all moves. The more a move loses, the rarer it is, and the weaker the opponent, the less a loss matters. They look no further than the reply to their move. When something of theirs has just been taken, they look twenty times as closely, so even 1 takes back most of the time if that wins a piece.
+- **5 to 7** draw from the four best moves, and the stronger ones look further ahead. The rule is the one with which Stockfish makes itself weaker. But Stockfish draws by the clock, and then nobody could check what an opponent does. So the app draws itself, by the lot.
+- **8** plays the best move that the engine finds in a million positions.
+
+In the first eight half-moves, 5 to 8 draw from all moves that are at most 0.3 pawns worse than the best one, or every game would begin the same way. With the same lot, the same opponent always plays the same after the same moves. The engine gets to know all of them, because the position alone does not tell that it was there before.
+
+`src/game/playing.ts` lets the opponent move as soon as it is its turn, but never before you have had time to see your own move. `src/game/cases.json` holds a whole game against every opponent with either colour, and two that are longer, all of them with certain lots. The checks in real browsers play them, except for the longer one against 8. That one is for `pnpm mac:check`.
+
+### How strong the opponents are
+
+The opponents have played 9,200 test games. `src/game/test-games.json` says how each of these ended: 1,000 between any two neighbours, half of them with either colour, and 200 between 7 and 8, because 8 takes its time. 1 has also played against a program that thinks no further than its next move, and 4 and 5 against an opponent that plays by the rule of the lowest `Skill Level` of Stockfish.
+
+All of these games together give every opponent a number, on a scale on which 400 points more mean ten times as many points in a game. That `Skill Level` counts as 1320, as its developers say, and the others are counted from there. If they are wrong about it, all eight are wrong by the same amount. `src/game/strengths.json` has the numbers. Whoever changes an opponent has to [measure again](#changing-the-opponents).
 
 ### Progress
 
@@ -281,6 +293,16 @@ They lie in [small packs by area and rating](docs/adr/0007-puzzles-come-in-small
 
 The puzzles on strategy come from [a collection by neilgd](https://github.com/neilgd/chess-position-analysis-results) (MIT). Strong players have chosen them, named their themes and graded them in four steps. `pnpm strategy` downloads the collection and writes `content/strategy/strategy.json`.
 
+## Changing the opponents
+
+`src/game/opponents.ts` has the settings of all eight, from the weakest to the strongest, and the rules by which they choose.
+
+1. Change them, and raise `OPPONENTS_VERSION`. Every game says which version it was played against, so the strengths of the older ones stay.
+2. `pnpm opponents:measure --games 10` shows whether you are on the right track. Every pairing plays ten games with each colour then, which takes half an hour on a busy Mac. They never count, because you have chosen the settings by them.
+3. `pnpm opponents:measure` plays the test games. All of them took six and a half hours on a busy Mac, and should take about half of that on a quiet one. You can stop at any time, and the next time it goes on from there. After a small change, it plays only those again in which somebody plays differently now. At the end it writes down who has won and how strong everybody is. What it says then belongs in the pull request.
+4. `pnpm game:cases` plays the games for the browser tests again.
+5. `pnpm test` compares all of that with the opponents of today. It wants every opponent to get at least 70 % of the points against the next weaker one, and the program that thinks no further than its next move to get at least 60 % against 1. Everybody has to take back most of the time where that wins a piece, and may give away the queen within ten moves in a quarter of the games at most. How long they think, `pnpm mac:check --project=measures --no-deps` shows: at most 1.5 seconds on average.
+
 ## A new version of the engine
 
 `scripts/engine-file.ts` changes one file of Stockfish.js a little and says why. `src/why/cases.json` holds wrong moves for which it is known what the app has to say, and what the engine finds there. `src/analysis/cases.json` holds positions for the analysis board, and `src/game/cases.json` games against every opponent.
@@ -288,6 +310,7 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 1. Set the version in `package.json`, and the date of the change in `scripts/engine-file.ts`. `src/sources/sources.ts` has the link to the source code and the name of the net.
 2. `pnpm why:cases`, `pnpm analysis:cases` and `pnpm game:cases` ask the new version about them, and `pnpm test` shows whether the app still says the same. What it says on the analysis board stands in `e2e/analysis.spec.ts`.
 3. If it finds other moves than before, measure again how often the app is right: `pnpm why:measure` draws wrong moves by chance, asks the engine the way the app does, and has it look again at ten times as many positions wherever the app speaks of mate or material. It takes about 25 minutes for 300 moves.
+4. The opponents play differently with it as well, so [measure them again](#changing-the-opponents).
 
 ## Mac app
 

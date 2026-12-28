@@ -8,12 +8,16 @@ import cases from '../src/game/cases.json';
 import type { Case } from '../src/game/cases.test-support';
 import { begin, move, play } from '../src/game/game.test-support';
 import { moveOf, opponents, opponentWith } from '../src/game/opponents';
+import { knownMovesOf } from '../src/game/test-games.test-support';
 import { withStockfish } from './stockfish';
 
 // The rules have tests of their own, next to them. Here is what only the real engine can show.
 
-/** The slowest of these searches take a third of a second, and there are many. */
-const timeout = 30_000;
+/**
+ * For the strongest opponent, every search takes more than a second, and there are many. On a busy
+ * machine, they take minutes.
+ */
+const timeout = 300_000;
 
 test(
   'with the same lot, an opponent plays the same after the same moves',
@@ -60,10 +64,21 @@ test(
       return ways.size;
     });
     for (const [i, { opponent, player }] of all.entries()) {
-      expect(found[i], `skill ${opponent.skill}, and the player has ${player}`).toBe(5);
+      const who = `opponent ${opponents.indexOf(opponent) + 1}, and the player has ${player}`;
+      expect(found[i], who).toBe(5);
     }
   },
 );
+
+test('there is a whole game against every opponent, with either colour', () => {
+  const all = (cases as Case[]).map(({ opponent, player }) => `${opponent} ${player}`);
+  for (const [i] of opponents.entries()) {
+    expect(all).toEqual(expect.arrayContaining([`${i + 1} white`, `${i + 1} black`]));
+  }
+  for (const { least = 0, moves } of cases as Case[]) {
+    expect(moves.split(' ').length, moves).toBeGreaterThanOrEqual(least);
+  }
+});
 
 test(
   'the opponents still play the games of the browser tests. Otherwise `pnpm game:cases` renews them',
@@ -85,6 +100,15 @@ test(
     expect(played).toEqual(cases.map(({ moves }) => moves));
   },
 );
+
+test('the opponents still play as in the test games', { timeout }, async () => {
+  const known = opponents.flatMap(({ kind }, i) => knownMovesOf(i + 1, kind === 'best' ? 4 : 20));
+  const played = await withStockfish(known, async ({ opponent, lot, before }, engine) => {
+    const { line } = play(begin('white'), before);
+    return writeMove(line.position, (await moveOf(opponentWith(opponent), line, lot, engine))!);
+  });
+  expect(played).toEqual(known.map(({ uci }) => uci));
+});
 
 /** It always finds the same in the same position, so it is enough to ask it once. */
 function remembering(engine: ComparingEngine): ComparingEngine {
