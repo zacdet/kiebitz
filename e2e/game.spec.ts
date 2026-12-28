@@ -156,6 +156,7 @@ test('whoever leaves before a game can begin has begun none', async ({ page }) =
   await button(page, 'Begin the game').click();
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await page.clock.runFor(5000);
+  await page.clock.resume();
   await page.getByRole('link', { name: 'Play' }).click();
   await expect(button(page, 'Begin the game')).toBeVisible();
 });

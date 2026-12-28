@@ -307,7 +307,7 @@
       border: 1px solid;
     }
 
-    .choices [aria-pressed='true'] {
+    .choices [aria-pressed='true']:not(.primary) {
       color: Canvas;
       background: CanvasText;
       outline-color: Canvas;
