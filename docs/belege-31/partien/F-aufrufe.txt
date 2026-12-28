@@ -1,0 +1,38 @@
+F: 35 Aufrufe, Modell claude-opus-5-6, Stufe max
+  1 Read · auftrag.txt
+  2 Read · blatt.txt
+  3 Bash: ls, which, python3
+  4 Write [Skript mit 368 Zeilen, Module os sys, Funktionen feld fname __init__ kopie farbe kann im_schach zug setze bild material liste fen zuege lies start spiele zeige_fall main] · nachspielen.py
+  5 Bash: python3 · nachspielen.py
+  6 Bash: python3 · nachspielen.py
+  7 Bash: python3 · nachspielen.py
+  8 Bash: python3 · nachspielen.py
+  9 Bash: python3 · nachspielen.py
+ 10 Bash: echo, python3 · nachspielen.py
+ 11 Bash: echo, python3 · nachspielen.py
+ 12 Bash: echo, python3 · nachspielen.py
+ 13 Bash: echo, python3 · nachspielen.py
+ 14 Bash: echo, python3 · nachspielen.py
+ 15 Bash: echo, python3 · nachspielen.py
+ 16 Bash: echo, python3 · nachspielen.py
+ 17 Bash: echo, python3 · nachspielen.py
+ 18 Bash: echo, python3 · nachspielen.py
+ 19 Bash: echo, python3 · nachspielen.py
+ 20 Bash: python3, tail, echo [Skript mit 5 Zeilen] · nachspielen.py
+ 21 Bash: echo, python3 · nachspielen.py
+ 22 Write [Skript mit 311 Zeilen, Module csv nachspielen sys, Funktionen stand pruefe main] · schreibe_befund.py
+ 23 Bash: python3 [Skript mit 11 Zeilen] · schreibe_befund.py
+ 24 Bash: python3, grep [Skript mit 9 Zeilen; Skript mit 6 Zeilen, Module csv] · schreibe_befund.py
+ 25 Bash: rm, ls, wc, awk, cut, tr · befund.tsv
+ 26 SubagentHandback
+ 27 Read · auftrag2.txt
+ 28 Read · saetze.txt
+ 29 Bash: ls, wc, shasum · befund.tsv, saetze.txt
+ 30 Write [Skript mit 58 Zeilen, Module nachspielen os sys, Funktionen von_nach stein] · pruefe_saetze.py
+ 31 Bash: python3 · pruefe_saetze.py
+ 32 Write [Skript mit 63 Zeilen, Module os, Funktionen main] · schreibe_urteil.py
+ 33 Bash: echo, python3 · nachspielen.py
+ 34 Bash: python3, rm, wc, awk, cat, shasum · schreibe_urteil.py, urteil.tsv, befund.tsv
+ 35 SubagentHandback
+AUFFÄLLIG:
+  3 Bash: Programm: which

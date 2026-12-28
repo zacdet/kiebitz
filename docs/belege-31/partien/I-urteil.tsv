@@ -1,0 +1,28 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	auch_mit_chance	begruendung
+01	ja	ja	ja	ja	Nach Dxa6 Txa6 ist die Dame auf a6 weg und du bekommst nur zwei Läufer dafür (Lxa6, Lxc5); nichts wiegt schwerer.
+02	ja	ja	ja	ja	exf6 drohte schon, der Springer fällt für nur einen Bauern, und Se8 hätte ihn gerettet.
+03	ja	ja	ja	-	Der Springer f6 ist ungedeckt und fällt umsonst; der Springer g7, den Dh3 Dxh3 gxh3 Kxg7 kostet, wiegt etwa gleich viel, und die Chance ist danach weg.
+04	ja	ja	ja	-	Te5+ greift König e7 und Springer e1 an und gewinnt den Springer umsonst; nach b4 Sd3 ist das vorbei, und der viel spätere Verlust Turm gegen Bauer auf g2 wiegt nicht klar mehr.
+05	ja	ja	ja	ja	Ta1+ Tc1 Txc1# drohte schon, und Tc1 hätte genau dieses Matt verhindert (ein anderes käme erst in 11 Zügen).
+06	ja	ja	ja	ja	Lxg4 drohte schon und kostet den Läufer umsonst; mit Lxe2 wäre er gegen den Läufer getauscht worden.
+07	ja	ja	ja	-	Sf5 greift Dame g3 und Läufer h6 an und gewinnt den Läufer umsonst; nach Sg6 Ld2 ist er in Sicherheit, sonst verliert der falsche Zug nichts.
+08	ja	ja	ja	ja	Txf5 drohte schon, der ungedeckte Turm fällt und du bekommst nur den Springer e5 dafür; Txf1 hätte ihn gerettet.
+09	ja	ja	ja	ja	Der Läufer steht auf g5 ungedeckt und fällt nach Dxg5 umsonst.
+10	ja	ja	ja	-	Sb3+ greift König d2 und Turm a1 an und gewinnt den Turm für den Springer; nach Sc4+ Kc2 ist das vorbei, sonst verliert der falsche Zug nichts.
+11	ja	ja	ja	ja	Txg2+ Kh1 Th2# drohte schon, und das Matt wiegt auch mehr als der verpasste Läufer g8.
+12	ja	ja	ja	ja	hxg4 drohte schon und kostet den Läufer umsonst; Lh5 hätte ihn gerettet.
+13	ja	ja	ja	ja	Der Springer steht auf a5 ungedeckt und ist nach Dxa5 Sc4 Dxd8+ Kxd8 umsonst weg.
+14	ja	ja	ja	ja	hxg6 schlägt den Läufer auf g6 umsonst, mehr verliert der Zug nicht.
+15	ja	ja	ja	ja	Dd1# drohte schon, und Sd2 hätte es verhindert.
+16	ja	ja	ja	-	Der Läufer d3 ist ungedeckt und fällt umsonst; nach Tad8 Lb5 ist er weg, und der falsche Zug kostet sonst nur einen Bauern.
+17	ja	ja	ja	-	Der Läufer a1 ist ungedeckt und fällt umsonst; nach Tcc1 Lb2 ist er entkommen, sonst verliert der falsche Zug nichts.
+18	ja	ja	ja	ja	Dh1+ Sg1 Txf2# drohte schon, und Kg1 hätte es verhindert.
+19	ja	ja	ja	ja	Lxf3 schlägt die Dame auf f3, und du bekommst mit Sxf3 nur einen Läufer dafür.
+20	ja	ja	ja	-	g6 ist zweimal angegriffen und nur einmal gedeckt, Dxg6 Dxg6 Sxg6 gewinnt den Läufer; nach Lf7 Lxc7+ Kxc7 Df4+ Kd7 Lxf7 ist das vorbei, und der falsche Zug verliert unter dem Strich kein Material.
+21	ja	ja	ja	ja	Sxf8 drohte schon, der Turm fällt für einen Springer; das wiegt etwa so viel wie der verpasste Springer g6.
+22	ja	ja	ja	ja	Dxd2 schlägt die Dame auf d2 umsonst, nichts wiegt schwerer.
+23	ja	ja	ja	ja	Dh2# drohte schon, und Txe1 hätte es verhindert.
+24	ja	ja	ja	-	Der Springer e5 ist ungedeckt und fällt umsonst; nach e6 Sxc6 bxc6 ist er nur noch getauscht, sonst verliert der falsche Zug nichts Greifbares.
+25	ja	ja	ja	ja	Lxc5 schlägt den Springer auf c5 für nur einen Bauern; die Dame geht erst sechs Züge später für einen Turm weg (Dxc2 Dxc2), das ist die Folge davon.
+26	ja	ja	ja	ja	Sxf3+ drohte schon, die Dame fällt für einen Springer und wiegt mehr als der Springer g6; Db3 hätte sie gerettet.
+27	ja	ja	ja	-	hxg5 gewinnt den Läufer für einen Bauern (Sxg5); nach a6 Le3 ist er entkommen, sonst verliert der falsche Zug nichts.

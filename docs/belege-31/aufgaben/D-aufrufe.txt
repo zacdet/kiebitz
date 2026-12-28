@@ -1,0 +1,36 @@
+D: 34 Aufrufe, Modell claude-opus-5-6, Stufe max
+  1 Read · auftrag.txt
+  2 Read · blatt.txt
+  3 Bash: mkdir, cat, python3, grep, head [Skript mit 182 Zeilen, Module re sys, Funktionen sq nm __init__ copy attacks can king check apply san show mat lst toks cases run] · nachspielen.py, blatt.txt
+  4 Bash: python3 · nachspielen.py
+  5 Bash: python3 · nachspielen.py
+  6 Bash: python3 · nachspielen.py
+  7 Bash: python3 · nachspielen.py
+  8 Bash: python3 · nachspielen.py
+  9 Bash: python3 · nachspielen.py
+ 10 Bash: python3 · nachspielen.py
+ 11 Bash: python3 · nachspielen.py
+ 12 Bash: cat, python3 [Skript mit 19 Zeilen, Module nachspielen] · schlagliste.py
+ 13 Bash: cat, python3 [Skript mit 14 Zeilen, Module nachspielen] · brett.py
+ 14 Bash: python3 · brett.py
+ 15 Bash: python3 · brett.py
+ 16 Bash: python3 · brett.py
+ 17 Bash: python3 · brett.py
+ 18 Bash: python3 · brett.py
+ 19 Bash: python3 · brett.py
+ 20 Bash: cat, python3, awk [Skript mit 182 Zeilen] · schreibe_befund.py, befund.tsv
+ 21 Bash: cat, python3 [Skript mit 55 Zeilen, Module nachspielen, Funktionen norm number parse] · pruefe_zitate.py
+ 22 Bash: python3 [Skript mit 17 Zeilen, Funktionen r; Skript mit 4 Zeilen] · schreibe_befund.py, pruefe_zitate.py, befund.tsv
+ 23 SubagentHandback
+ 24 Read · auftrag2.txt
+ 25 Read · saetze.txt
+ 26 Bash: shasum, cat, python3, awk, column [Skript mit 42 Zeilen; Skript mit 27 Zeilen, Module contextlib io pruefe_zitate] · befund.sha, befund.tsv, schreibe_urteil.py, pruefe_urteil.py, urteil.tsv
+ 27 Bash: wc, cat · blatt.txt, befund.tsv
+ 28 Bash: cat, shasum · befund.tsv
+ 29 Bash: sed · blatt.txt
+ 30 Bash: sed · blatt.txt
+ 31 Bash: sed · blatt.txt
+ 32 Bash: grep, cat, python3, echo [Skript mit 31 Zeilen, Module contextlib io pruefe_zitate sys, Funktionen felder zeige diff] · nachspielen.py, stellung_nach.py, brett.py
+ 33 Bash: python3, shasum, rm [Skript mit 11 Zeilen, Module re; Skript mit 3 Zeilen] · schreibe_urteil.py, pruefe_urteil.py, urteil.tsv
+ 34 SubagentHandback
+nichts auffällig

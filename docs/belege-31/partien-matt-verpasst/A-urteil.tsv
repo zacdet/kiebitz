@@ -1,0 +1,26 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	auch_mit_chance	begruendung
+01	ja	ja	ja	-	Sd4+ erzwingt das Matt in 3 (Kxb4 Dc4+ Ka5 Da4#); in meinem Befund wog das zugelassene Te8# schwerer, nach der Regel geht das eigene Matt in höchstens fünf Zügen vor.
+02	ja	ja	ja	-	Dd1# ist sofort matt, vom Turm d8 gedeckt; der Kreis steht richtig auf dem König c2.
+03	ja	ja	ja	-	Df7+ Kd8 Df8# ist erzwungenes Matt in 2; der Kreis steht richtig auf dem König e8.
+04	ja	ja	ja	-	De6 mit der Drohung Dxg8# setzt spätestens im dritten Zug matt (Df7 Dxf7 h6 Dxg8#), weil der Läufer g8 gefesselt ist.
+05	ja	ja	ja	-	Dxc1+ Te1 Dxe1# ist erzwungenes Matt in 2 und wiegt etwa so schwer wie die Dame, die nach Txh6 verloren geht.
+06	ja	ja	ja	-	Dxf8# ist sofort matt und wiegt etwa so schwer wie die Dame, die auf h7 verloren geht.
+07	ja	ja	ja	-	Df2# ist sofort matt, vom Turm f8 gedeckt; der falsche Zug verliert sonst nichts.
+08	ja	ja	ja	-	Dd1+ Ke4 Sf6+ Kf4 Dg4# ist erzwungenes Matt in 3 (auch nach Kf5 folgt Dg4#); in meinem Befund wog die auf h2 eingestellte Dame schwerer, nach der Regel geht das eigene Matt vor.
+09	ja	ja	ja	-	Dxf7# ist sofort matt, vom Läufer b3 gedeckt; das wiegt weit mehr als der Läufer, der auf b3 verloren geht.
+10	ja	ja	ja	-	De6+ und dann Th4# oder Tf4# ist erzwungenes Matt in 2; der falsche Zug verliert sonst nichts.
+11	ja	ja	ja	-	Nach Dxe5 ist das Matt in 5 erzwungen (Kg8 Dg5+ Kh8 Tf7 Tg8 Df6+ Tg7 Dxg7#); in meinem Befund wog die auf e7 eingestellte Dame schwerer, nach der Regel geht das eigene Matt vor.
+12	ja	ja	ja	-	Dc6+ Kb8 Te8+ Ka7 Dxc7# ist erzwungenes Matt in 3 und wiegt etwa so schwer wie das Matt, das der falsche Zug mit Dc3+ zulässt.
+13	ja	ja	ja	-	Txf2 Kg3 De3# ist erzwungenes Matt in 2; in meinem Befund wog das Patt nach Dxf2 schwerer, nach der Regel geht das eigene Matt vor.
+14	ja	ja	ja	-	Td8# ist sofort matt auf der Grundreihe; der falsche Zug verliert sonst nichts.
+15	ja	ja	ja	-	Tb8# ist sofort matt; der falsche Zug verliert sonst nichts.
+16	ja	ja	ja	-	Te1+ Sxe1 Txe1+ Kg2 Df1# ist erzwungenes Matt in 3; der falsche Zug verliert sonst nichts.
+17	ja	ja	ja	-	De2+ Kg1 De1+ Txe1 Txe1# ist erzwungenes Matt in 3; nach dem falschen Zug ist es nur noch remis.
+18	ja	ja	ja	-	Te2# ist sofort matt, vom Läufer a6 gedeckt; der falsche Zug verliert sonst nichts.
+19	ja	ja	ja	-	Dg4 mit der Drohung Dxg2# setzt spätestens im fünften Zug matt (Sxe7+ Kh8 g3 Dh3 Sg6+ hxg6 Lxb6 Dg2#); in meinem Befund wog die Dame, die auf c8 fällt, schwerer, nach der Regel geht das eigene Matt vor.
+20	ja	ja	ja	-	Ld2+ Kg4 Kg2 und dann Lf3# oder h3# ist erzwungenes Matt in 3; der falsche Zug verliert sonst nichts.
+21	ja	ja	ja	-	Nach Lxa2 ist das Matt in 5 erzwungen (Txf1+ Kxf1 g6 Te7 Sb3 Lxb3 a6 Txh7#); das wiegt schwerer als der gewonnene Turm.
+22	ja	ja	ja	-	Df8# ist sofort matt und wiegt etwa so schwer wie das Matt durch Td1#, das der falsche Zug zulässt.
+23	ja	ja	ja	-	f4+ und dann Lb2# (nach Kf6) oder Th8# (nach Kh6) ist erzwungenes Matt in 2; in meinem Befund wog das Patt nach Txb6 schwerer, nach der Regel geht das eigene Matt vor.
+24	ja	ja	ja	-	Dc2+ Df2 Dxf2+ Kh3 Dg2+ Kh4 Dg4# ist erzwungenes Matt in 4; der falsche Zug tauscht nur die Damen.
+25	ja	ja	ja	-	Df6+ Tg7 Tg3 Dxg2+ Txg2 b4 Dxg7# ist erzwungenes Matt in 4 und wiegt etwa so schwer wie das Matt durch Dxg2#, das der falsche Zug zulässt.

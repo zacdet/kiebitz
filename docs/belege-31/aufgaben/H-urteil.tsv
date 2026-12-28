@@ -1,0 +1,28 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	auch_mit_chance	begruendung
+01	ja	ja	ja	ja	Nach c5 folgt Matt in 2 (15.Dxh7+ Kf8 16.Df7#), und genau das drohte schon ohne den Zug; das verpasste eigene Matt wiegt gleich viel.
+02	ja	ja	ja	nein	Lxd7+ nimmt die Dame für einen Läufer, und das drohte schon vorher (19.De1+ Kf8 20.Lxd7); verpasst war aber Matt in 1 (19...Txh4#), das wiegt schwerer.
+03	ja	ja	ja	ja	Dxe3 nimmt die ungedeckte Dame für nichts und drohte schon vorher; das Matt in 7 folgt erst später daraus, die verpassten zwei Türme wiegen etwa gleich viel.
+04	ja	ja	ja	nein	Kxh2 nimmt die Dame auf h2 für einen Bauern; verpasst war aber Matt in 1 (20...Dxd1#), das wiegt schwerer.
+05	ja	ja	ja	ja	Taxc8 nimmt die Dame auf c8 für nichts, das wiegt klar schwerer als der verpasste Läufer d6.
+06	ja	ja	ja	ja	Nach Lc3 folgt Matt in 3 (38...Dxf3+ 39.Kd2 Dd3+ 40.Ke1 Th1#), und ohne den Zug drohte es sogar in 2 (38...Dxf3+ 39.Kf1 Th1#); das verpasste eigene Matt wiegt gleich viel.
+07	ja	ja	ja	ja	Sxg2 nimmt die Dame auf g2, zurück kommt nur der Bauer f3; verpasst war nur ein Damentausch.
+08	ja	ja	ja	ja	Dxg7# folgt sofort und drohte schon vorher; das verpasste eigene Matt wiegt gleich viel.
+09	ja	ja	ja	ja	Nach Db2 folgt Matt in 3 (27.Dxf7+ Kh8 28.Txh6+ gxh6 29.Dh7#), und genau das drohte schon vorher; das wiegt schwerer als der verpasste Läufer.
+10	ja	nein	nein	nein	Kxe8 nimmt die Dame zwar, aber wichtiger ist das Matt, das der Satz verschweigt: Dxb2# drohte schon vorher sofort und droht nach 29.De8+ Kxe8 weiter, Weiß kann es nur hinauszögern (30.Th2 Dxh2 31.Sd1 Dg1 32.Sd2 Tc1+ 33.Sb1 Txb1+ 34.Kxb1 Dxd1#); verpasst war außerdem Matt in 2 (29.Sd5+ Kd8 30.Txf8#).
+11	ja	ja	ja	nein	Dxd7 nimmt den Springer, zurück kommt gleich nur der Bauer f5 (netto −2), und das drohte schon vorher; schwerer wiegt aber die verpasste Gewinnfolge 28.Txe6+ Kxe6 29.Te1+ Le5 30.Txe5+ Dxe5 31.Sxe5.
+12	ja	ja	ja	nein	Txe4 nimmt die Dame auf e4, zurück kommt nur ein Turm (41...Txh2 42.Kxh2 Lxe4, netto −4); verpasst war aber Matt in 2 (40...Dh1+ 41.Txh1 Txh1#), das wiegt schwerer.
+13	ja	ja	ja	ja	fxe5 nimmt den Springer für nichts und drohte schon vorher; mit Dh5+ hätte er noch Turm und Bauer eingebracht, das wiegt etwa gleich viel.
+14	ja	ja	ja	ja	Nach Tbc7 folgt Matt in 3 (33.Lg7+ Kg8 34.Lf6+ Kh7 35.Th2#), und genau das drohte schon vorher; das verpasste eigene Matt wiegt gleich viel.
+15	ja	ja	ja	ja	Kxh7 nimmt die Dame auf h7 für nichts; die verpasste Dame auf f7 wiegt gleich viel.
+16	ja	ja	ja	ja	cxd3 nimmt den Läufer d3 für nichts und drohte schon vorher; mit Lxg6 wäre er gerettet gewesen, der verpasste Bauer wiegt weniger.
+17	ja	ja	ja	ja	fxg6 nimmt den Springer auf g6 für nichts, das wiegt mehr als die verpassten zwei Bauern.
+18	ja	ja	ja	nein	Lxd6 nimmt den Springer d6, und das drohte schon vorher; schwerer wiegt aber der verpasste Turm (35.Sxf7 Td3+ 36.Se3).
+19	ja	ja	ja	ja	exd3 nimmt den Turm auf d3 für höchstens einen Bauern, das wiegt klar schwerer als die verpassten Bauern.
+20	ja	ja	ja	nein	Sxd6 nimmt den Läufer auf d6 für nichts; verpasst war aber Matt in 1 (25.Txh8#), das wiegt schwerer.
+21	ja	ja	ja	ja	Kxh6 nimmt den Turm auf h6 für nichts; das Matt in 10 folgt erst viel später daraus, der verpasste Turmgewinn wiegt etwa gleich viel.
+22	ja	ja	ja	nein	Lxd2+ nimmt die Dame auf d2, zurück kommt nur der Läufer (17.Txd2); verpasst war aber Matt in 2 (16.Dd8+ Sxd8 17.Txd8#), das wiegt schwerer.
+23	ja	ja	ja	ja	Dxe4 nimmt die ungedeckte Dame für nichts und drohte schon vorher; das wiegt schwerer als Springer und Bauer, die verpasst wurden.
+24	ja	ja	ja	ja	Nach Lf3 folgt Matt in 2 (25...Th1+ 26.Kxg2 Dxf3#), und ohne den Zug drohte es sogar sofort (25...Th1#); das verpasste eigene Matt wiegt gleich viel.
+25	ja	ja	ja	ja	Dxe5+ nimmt den Springer auf e5 für nichts, denn der Turm e6 deckt das Feld; die verpasste Gabel Sg5+ (Turm für Springer) wiegt etwa gleich viel.
+26	ja	ja	ja	ja	Nach b3 folgt Matt in 2 (26...Dh2+ 27.Kf1 Dh1#), und genau das drohte schon vorher; das wiegt schwerer als der verpasste Läufer.
+27	ja	ja	ja	ja	Txe3+ nimmt den ungedeckten Turm für nichts und drohte schon vorher; mit Txe8 wäre er nur getauscht worden.

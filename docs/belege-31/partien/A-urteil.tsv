@@ -1,0 +1,28 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	auch_mit_chance	begruendung
+01	ja	ja	ja	ja	44...Dxb3 45.Txb3 schlägt die Dame auf ihrem neuen Feld für nur einen Bauern; das Matt kommt erst nach 9 Zügen und folgt aus diesem Verlust, eine Chance gab es nicht.
+02	ja	ja	ja	ja	28.Tf8# setzt sofort matt und wäre auch ohne den Zug Sc5 gekommen (27.Tf8#); mit g5 wäre es verhindert, verpasst wurde sonst nichts.
+03	ja	ja	ja	ja	7.Lxd5 schlägt den Springer auf seinem neuen Feld d5, Zurückschlagen verliert die Dame an Sxd5; der Springer für den Bauern ist der wichtigste Verlust.
+04	ja	ja	ja	ja	25...Lxh8 schlägt die Dame auf ihrem neuen Feld h8, dafür gab es nur den Turm; das wiegt am schwersten, der bessere Zug hätte nur die Dame gerettet.
+05	ja	ja	ja	-	Der Läufer c5 ist ungedeckt, 17.Txc5 gewinnt ihn für nichts; Tg4 verliert selbst nichts, und nach Ld4 oder f5 ist die Chance weg.
+06	ja	ja	ja	ja	15...Dxf6 schlägt die Dame auf ihrem neuen Feld für nur einen Bauern; mehr fällt nicht, verpasst wurde nichts Greifbares.
+07	ja	ja	ja	ja	28...Td1# setzt sofort matt und drohte schon vorher; das verpasste eigene Matt Df8# wiegt etwa gleich viel, nicht klar mehr.
+08	ja	ja	ja	ja	16.dxe4 schlägt den Springer für nur einen Bauern und drohte schon vorher (ohne Zug 15.dxe4 Dxe4); die verpasste Qualität nach Sxd2 wiegt etwa gleich viel.
+09	ja	ja	ja	ja	Nach 10.Lf7+ folgt 11.De6#; dasselbe Matt drohte schon vorher mit Lxf7+ Ke7 De6#, und Df6 hätte es verhindert.
+10	ja	ja	ja	ja	21...Txe5 schlägt den ungedeckten Springer für nichts, das drohte schon vorher; Sd3 hätte ihn gerettet, mehr war nicht drin.
+11	ja	ja	ja	ja	12.Sxh4 schlägt die ungedeckte Dame auf ihrem neuen Feld h4 für nichts; eine Chance wurde nicht verpasst.
+12	ja	ja	ja	ja	20.Dxh7# setzt sofort matt und drohte schon vorher (19.Dxh7#); Db5+ mit h5 hätte es verhindert.
+13	ja	ja	ja	ja	17...Df2# setzt sofort matt und drohte schon vorher; d4 hätte es verhindert, sonst war nichts zu holen.
+14	ja	ja	ja	ja	10.Sc7# setzt sofort matt und drohte schon vorher (9.Sc7#); Sd7 hätte es verhindert.
+15	ja	ja	ja	-	Die Dame d1 ist ungedeckt, 33...Dxd1+ gewinnt sie für nichts; das Matt kommt erst nach 10 Zügen, der eigene Verlust (Turm für Springer und ein Bauer) wiegt viel weniger, und nach Dd4 ist die Chance weg.
+16	ja	ja	ja	ja	8...Sxf1 9.Kxf1 kostet den Turm für den Springer, das ist der wichtigste Verlust; der Springer e3 griff den Turm f1 (und die Dame) schon vorher an, Lxe3 hätte das beseitigt.
+17	ja	ja	ja	ja	5...Sxg4 schlägt die ungedeckte Dame auf ihrem neuen Feld g4 für nichts; De3 hätte sie nur gerettet.
+18	ja	ja	ja	ja	17...Lxa4 schlägt die Dame für nur einen Bauern, das drohte seit c6–c5 schon vorher; Da6 hätte sie gerettet, mehr war nicht drin.
+19	ja	ja	ja	ja	3...Sxd5 4.exd5 kostet die Dame auf ihrem neuen Feld für nur einen Springer; De2 hätte sie nur gerettet.
+20	ja	ja	ja	ja	24...Dg2# setzt sofort matt und drohte schon vorher; Lxe3 hätte es verhindert, die Stellung blieb aber verloren.
+21	ja	ja	ja	-	16.axb4 gewinnt den Springer für einen Bauern; f4 verliert selbst nichts, und nach Sc6 ist die Chance weg.
+22	ja	ja	ja	ja	20...Dxf4 schlägt die ungedeckte Dame für nichts, das drohte schon vorher; Dxh4 Sxh4 wäre nur ein gleicher Damentausch gewesen.
+23	ja	ja	ja	-	5.Sxf7 greift Dame d8 und Turm h8 an und gewinnt die Qualität (Sxh8); das wiegt mehr als der eingestellte Bauer e4, und nach h6 scheitert Sxf7 an Kxf7.
+24	ja	ja	ja	ja	Nach 25...Tb1+ 26.Txb1 folgt Dxb1#, das drohte schon vorher; das verpasste eigene Matt in 3 wiegt etwa gleich viel, nicht klar mehr.
+25	ja	ja	ja	ja	44...Tg1# setzt sofort matt und drohte schon vorher; Txh2 hätte es verhindert, die Stellung blieb aber verloren.
+26	ja	ja	ja	nein	16...Txa3 schlägt den ungedeckten Läufer für nichts, das drohte schon vorher; mit der verpassten Chance gerechnet wiegt der Turm mehr (16.Tb1 Sa6 17.fxe3).
+27	ja	ja	ja	-	15...Sd3+ greift König e1 und Läufer c1 an und gewinnt den Läufer (16.Kf1 Sxc1, denn Dxd3 scheitert an Dxd3); Sfxg4 verliert selbst nichts, und nach der Rochade ist die Gabel weg.

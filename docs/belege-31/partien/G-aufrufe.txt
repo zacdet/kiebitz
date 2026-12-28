@@ -1,0 +1,55 @@
+G: 53 Aufrufe, Modell claude-opus-5-6, Stufe max
+  1 Read · auftrag.txt
+  2 Bash: wc, sed · blatt.txt
+  3 Bash: sed · blatt.txt
+  4 Bash: sed · blatt.txt
+  5 Bash: sed · blatt.txt
+  6 Write [Skript mit 331 Zeilen, Module contextlib io re sys, Funktionen sq nm __init__ kopie farbe angriff im_schach ziele ziehe legal san zeig material liste lies zuege startfuer spiele] · nachspielen.py
+  7 Bash: ls, python3 · nachspielen.py
+  8 Bash: python3 [Skript mit 12 Zeilen] · nachspielen.py
+  9 Bash: python3 · nachspielen.py
+ 10 Bash: python3 · nachspielen.py
+ 11 Bash: python3 · nachspielen.py
+ 12 Bash: python3 · nachspielen.py
+ 13 Bash: python3 · nachspielen.py
+ 14 Bash: python3 · nachspielen.py
+ 15 Bash: python3 · nachspielen.py
+ 16 Bash: python3 · nachspielen.py
+ 17 Bash: python3 · nachspielen.py
+ 18 Bash: python3 · nachspielen.py
+ 19 Bash: python3 · nachspielen.py
+ 20 Bash: python3 · nachspielen.py
+ 21 Bash: python3 · nachspielen.py
+ 22 Bash: python3 · nachspielen.py
+ 23 Bash: python3 · nachspielen.py
+ 24 Bash: python3 · nachspielen.py
+ 25 Bash: python3 · nachspielen.py
+ 26 Bash: python3 · nachspielen.py
+ 27 Bash: python3 · nachspielen.py
+ 28 Bash: python3 · nachspielen.py
+ 29 Bash: python3 · nachspielen.py
+ 30 Bash: python3 · nachspielen.py
+ 31 Bash: python3 · nachspielen.py
+ 32 Bash: python3 · nachspielen.py
+ 33 Bash: python3 · nachspielen.py
+ 34 Bash: python3 · nachspielen.py
+ 35 Bash: python3, sed · nachspielen.py
+ 36 Bash: cat, python3 [Skript mit 31 Zeilen, Module N as nachspielen] · verluste.py
+ 37 Bash: cat, python3 [Skript mit 24 Zeilen, Module N as nachspielen, Funktionen probe] · handprobe.py
+ 38 Bash: python3, sed [Skript mit 18 Zeilen] · handprobe.py
+ 39 Bash: cat, python3 [Skript mit 176 Zeilen, Funktionen fall] · schreibe_befund.py, befund.tsv
+ 40 Bash: cat, python3, echo, grep, cut, head, awk [Skript mit 3 Zeilen; Skript mit 32 Zeilen, Module N as nachspielen, Funktionen zaehl ende] · pruefe_angaben.py, blatt.txt, befund.tsv
+ 41 Bash: sed, cut, echo, grep · blatt.txt
+ 42 SubagentHandback
+ 43 Bash: cat · auftrag2.txt
+ 44 Bash: wc, cat, shasum · saetze.txt, befund.tsv, blatt.txt
+ 45 Bash: cat · befund.tsv
+ 46 Bash: sed · blatt.txt
+ 47 Bash: sed · blatt.txt
+ 48 Bash: sed · blatt.txt
+ 49 Bash: sed · nachspielen.py
+ 50 Bash: sed, cat, python3 [Skript mit 3 Zeilen; Skript mit 39 Zeilen, Module re, Funktionen wer greifer] · nachspielen.py, pruefe_saetze.py
+ 51 Bash: cat, python3 [Skript mit 3 Zeilen; Skript mit 34 Zeilen, Module N as nachspielen, Funktionen probe] · handprobe2.py
+ 52 Bash: cat, python3, cut, awk, sort, uniq, shasum [Skript mit 44 Zeilen, Module re, Funktionen u] · schreibe_urteil.py, urteil.tsv, befund.tsv
+ 53 SubagentHandback
+nichts auffällig

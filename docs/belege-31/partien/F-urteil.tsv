@@ -1,0 +1,28 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	auch_mit_chance	begruendung
+01	ja	ja	ja	ja	15...fxg4 schlägt die Dame auf g4, hxg4 holt nur einen Bauern; das ist der Hauptverlust, eine Chance gab es nicht.
+02	ja	ja	ja	-	Der Springer e4 war ungedeckt (7...Dxe4+), nach 8.Ld3 ist er gedeckt; der falsche Zug stellt sonst nichts ein.
+03	ja	ja	ja	-	Der Bauer e4 ist durch Lb7 an den König g2 gefesselt, deshalb gewann 27...Txf5 den Läufer für nichts; nach 27...gxf4 28.Kf3 geht Txf5 zwar noch, kostet dann aber den Läufer h4 (29.Tag1 Tg5 30.Txh4+), die Chance ist also nicht mehr genauso gut da.
+04	ja	ja	ja	ja	Der gefesselte, ungedeckte Springer d4 hing schon (auch ohne deinen Zug 19...Lxd4+), 19.Dd2 hätte ihn gedeckt; er ist der Hauptverlust.
+05	ja	ja	ja	ja	22...gxh6 schlägt den Läufer auf h6, er hat nur einen Bauern geholt; das ist der Hauptverlust, eine Chance gab es nicht.
+06	ja	ja	ja	-	13...De3+ greift König g1 und den ungedeckten Läufer c3 an und gewinnt ihn; nach 14.e4 geht das nicht mehr, sonst geht nichts verloren.
+07	ja	ja	ja	ja	22.Txe4 schlägt den Springer auf e4 für nichts, Lxe4 scheitert an Dxg7 matt; der Bauer c7 wiegt weniger, der bessere Zug gewann nichts Greifbares.
+08	ja	ja	ja	ja	10...cxd5 schlägt den Springer auf d5, exd5 holt nur einen Bauern; das ist der Hauptverlust, eine Chance gab es nicht.
+09	ja	ja	ja	-	16...Lc4 greift Turm d3 und Springer b5 an und gewinnt Turm gegen Läufer (17.Tb3 Lxb3); nach 17.d5 ist der Weg nach c4 versperrt, sonst geht nichts verloren.
+10	ja	ja	ja	-	Der Springer h5 war ungedeckt (5.Dxh5), nach 5...Sf6 ist er weg; der falsche Zug stellt sonst nichts ein.
+11	ja	ja	ja	ja	Nach 33.Txd7+ ist es Matt in 5, ohne deinen Zug drohte es schon in 3 (Txd7+, Dxf6, Dg7 matt); 32...Kg6 entgeht ihm.
+12	ja	ja	ja	ja	21.Txb2 schlägt den Turm auf b2, der Bauer dort war vom Turm e2 gedeckt; Turm für einen Bauern ist der Hauptverlust, eine Chance gab es nicht.
+13	ja	ja	ja	ja	Nach 25.Dxf7+ ist es Matt in 4, ohne deinen Zug drohte es schon in 3; 24...Le7 verhindert es.
+14	ja	ja	ja	ja	Der Springer f2 griff die Dame d1 schon an (auch ohne deinen Zug 7...Sxd1), 7.Dd5 rettet sie; Dame für Springer ist der Hauptverlust.
+15	ja	ja	ja	ja	13.Lxf7 ist matt, und das drohte schon vorher; 12...Lb4+ verhindert es.
+16	ja	ja	ja	ja	33.Te5 ist matt, und das drohte schon vorher; 32...Td5 verhindert es.
+17	ja	ja	ja	ja	Matt in 2 (27.Sh5+ Kf8 28.Dd8 matt) drohte schon vorher; 26...Kf8 verhindert es, der Bauer b2 wiegt dagegen nichts.
+18	ja	ja	ja	ja	20...Lxg5 gewinnt den Springer auf g5 für nichts (21.Sxg5 Dxg5); das ist der Hauptverlust, der bessere Zug gewann nichts Greifbares.
+19	ja	ja	ja	-	10.e5 greift Läufer d6 und Springer f6 an und gewinnt eine Figur für einen Bauern; nach 10...Le7 ist die Gabel weg, sonst geht nichts verloren.
+20	ja	ja	ja	ja	15...hxg6 schlägt den Läufer auf g6, er hat nur einen Bauern geholt; das ist der Hauptverlust, eine Chance gab es nicht.
+21	ja	ja	ja	-	17.Sc7+ greift König e8 und Turm a8 an und gewinnt den Turm gegen den Läufer; nach 17...Tc8 ist das weg, der falsche Zug stellt sonst nichts Greifbares ein.
+22	ja	ja	ja	ja	Der Springer b5 griff die Dame d6 schon an (auch ohne deinen Zug 10.Sxd6+, dann noch mit cxd6), 10...De7 rettet sie; die Dame ist der Hauptverlust, der Läufer b7 wiegt weniger.
+23	ja	ja	ja	ja	Matt in 3 (44.Tc8+ Te8 45.Txe8+ Df8 46.Txf8 matt) drohte schon vorher; 43...Te8 verhindert es.
+24	ja	ja	ja	ja	44...Th4 ist matt, und das drohte schon vorher; 44.Th3 verhindert es.
+25	ja	ja	ja	-	7.hxg4 gewinnt den Läufer für einen Bauern (Sxg4); nach 7...Lf5 ist er weg, sonst geht nichts verloren.
+26	ja	ja	ja	ja	Der Bauer e5 griff den Springer d4 schon an (auch ohne deinen Zug 7...exd4), 7.Sb3 rettet ihn; Springer für einen Bauern ist der Hauptverlust.
+27	ja	ja	ja	ja	13...Dxa5 schlägt den ungedeckten Springer auf a5 für nichts; das ist der Hauptverlust, der bessere Zug gewann nichts Greifbares.

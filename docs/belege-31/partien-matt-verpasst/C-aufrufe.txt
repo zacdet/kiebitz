@@ -1,0 +1,22 @@
+C: 20 Aufrufe, Modell claude-opus-5-6, Stufe max
+  1 Read · auftrag.txt
+  2 Read · blatt.txt
+  3 Bash: ls, wc, python3 [Skript mit 1 Zeilen] · blatt.txt
+  4 Bash: cat, python3, grep [Skript mit 145 Zeilen, Module collections os re sys, Funktionen feld idx __init__ kopie zeige erreicht imschach zieh san material liste faelle spiele] · nachspielen.py
+  5 Bash: python3, grep · nachspielen.py
+  6 Bash: python3 · nachspielen.py
+  7 Bash: python3 · nachspielen.py
+  8 Bash: python3 · nachspielen.py
+  9 Bash: python3 · nachspielen.py
+ 10 Bash: cat, python3, head [Skript mit 23 Zeilen, Module nachspielen os re sys] · schlagliste.py
+ 11 Bash: cat, python3, awk, sort, uniq, cut, paste [Skript mit 192 Zeilen, Module os, Funktionen f] · schreibe_befund.py, befund.tsv
+ 12 Bash: python3, rm, awk, sort, uniq, tail, wc, ls [Skript mit 6 Zeilen] · schreibe_befund.py, befund.tsv
+ 13 Bash: awk · befund.tsv
+ 14 SubagentHandback
+ 15 Read · auftrag2.txt
+ 16 Read · saetze.txt
+ 17 Bash: ls, sed, shasum · befund.tsv
+ 18 Bash: python3 [Skript mit 20 Zeilen, Module nachspielen re sys]
+ 19 Bash: python3, awk, sort, uniq, tail, wc, cat, shasum, ls [Skript mit 32 Zeilen] · urteil.tsv, befund.tsv
+ 20 SubagentHandback
+nichts auffällig

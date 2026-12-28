@@ -1,0 +1,28 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	auch_mit_chance	begruendung
+01	ja	ja	ja	nein	Sxd2+ nimmt die Dame, die der Springer f1 schon vorher angriff; zählte die Chance mit, wöge das verpasste Matt Dg5# schwerer.
+02	ja	ja	ja	ja	Sxf5 nimmt die Dame, die der Springer d4 schon vorher angriff; sie wiegt auch schwerer als der Turm, den Lxd4 gebracht hätte.
+03	ja	ja	ja	ja	Lxh1 nimmt den Läufer auf seinem neuen Feld für nichts, das ist der größte Verlust; das mit Lxe4 verpasste gewonnene Bauernendspiel wiegt nicht klar schwerer.
+04	ja	ja	ja	nein	gxh6 nimmt die Dame, die der Bauer g7 schon vorher angriff; zählte die Chance mit, wöge das verpasste Matt Dxg7# schwerer.
+05	ja	ja	ja	ja	Sxh5 nimmt die Dame auf h5, das ist der größte Verlust; mit Dxc1 hättest du die andere Dame gewonnen, das wiegt etwa gleich viel.
+06	ja	ja	ja	ja	Td8# setzt sofort matt und drohte schon vorher; das selbst verpasste Matt in 2 wiegt gleich viel.
+07	ja	ja	ja	ja	Lxd6 nimmt für nichts den Springer, den der Läufer a3 schon vorher angriff; Turm und Bauer für den Springer nach Sxc4 wiegen etwa gleich viel.
+08	ja	ja	ja	ja	Dxe1+ nimmt die Dame auf e1 für nichts; das Matt kommt erst in 9 Zügen und folgt aus diesem Verlust.
+09	ja	ja	ja	ja	Dxa8+ nimmt für nichts den Turm, den die Dame e4 schon vorher angriff; die neue Dame des Gegners kommt erst sechs Züge später, und der verpasste Turm a1 wiegt etwa gleich viel.
+10	nein	ja	nein	nein	Die Dame geht verloren, aber das drohte so nicht: Ohne deinen Zug käme 6.Dxa5 Lb4+ 7.Dxb4 Sxb4, du bekämst die Dame gleich zurück und verlörst nur einen Läufer; erst 6...Sb6 zieht den Springer von d5 ab, der b4 deckt, und nach 7.Dxa5 ist die Dame ganz weg.
+11	ja	ja	ja	ja	Txe2 nimmt die Dame, die der Turm d2 schon vorher angriff; mit Df3 hättest du die andere Dame und noch einen Turm gewonnen, das wiegt etwa gleich viel.
+12	ja	ja	ja	ja	Txh7# setzt sofort matt und drohte schon vorher; das wiegt schwerer als Springer und Turm, die Txf6 gebracht hätte.
+13	ja	ja	ja	ja	Txd1+ nimmt die Dame auf d1 für nichts; mit Kh2 hättest du nichts Greifbares gewonnen.
+14	ja	ja	ja	ja	Tf8# setzt sofort matt und drohte schon vorher; das selbst verpasste Matt Ta6# wiegt gleich viel.
+15	ja	ja	ja	ja	d8=L# setzt sofort matt und drohte schon vorher; das selbst verpasste Matt Dh3# wiegt gleich viel.
+16	ja	ja	ja	ja	Txb3 nimmt den Turm auf b3, du bekommst nur einen Bauern dafür; mit c2 hättest du ebenfalls einen Turm gewonnen, das wiegt gleich viel.
+17	ja	ja	ja	ja	Sxd6 nimmt die Dame, die der Springer b5 schon vorher angriff; sie wiegt schwerer als der Läufer, den Df4 gebracht hätte.
+18	ja	ja	ja	ja	Dxh1 nimmt den Turm, den die Dame d1 schon vorher angriff; den Läufer g6 bekommst du zwar, verlierst aber gleich den Läufer g7 (21.Dh7 Sf8 22.Dxg7). Dame für Turm nach Txd1 wiegt etwa gleich viel.
+19	ja	ja	ja	ja	Nach h8=D+ Ke7 Tg7# bist du matt, und das drohte schon vorher; es wiegt schwerer als der Bauer, den Dxh7+ gewonnen hätte.
+20	ja	ja	ja	nein	Txf1 nimmt den Läufer auf f1 für nichts, mehr verliert der Zug nicht; zählte die Chance mit, wöge der verpasste Turm a1 (Lxa1) schwerer.
+21	ja	ja	ja	nein	gxh6 nimmt den Springer, den der Bauer g7 schon vorher angriff; zählte die Chance mit, wöge das verpasste Matt Sf7# schwerer.
+22	ja	ja	ja	ja	Txc2 nimmt für nichts den Turm, den der Turm c1 schon vorher angriff; die neue Dame des Gegners kommt erst sieben Züge später, und der mit Txc1+ verpasste Läufer wiegt weniger.
+23	ja	ja	ja	nein	exf5 nimmt die Dame auf f5 für nichts; zählte die Chance mit, wöge das verpasste Matt Dxh3# schwerer.
+24	ja	ja	ja	ja	Nach Txg6+ fxg6 Dh7+ Kf6 Dxg6# bist du matt, und ein Matt in 3 drohte schon vorher (Txf7+ Txf7 Dh7+ Kf6 Dxg6#); das wiegt schwerer als die zwei Springer, die Txe5 gebracht hätte.
+25	ja	ja	ja	ja	Nach Dxb8+ Kd7 Lc6# bist du matt, und das drohte schon vorher; das selbst verpasste Matt bxc1=D# wiegt gleich viel.
+26	ja	ja	ja	nein	Dxf3 nimmt die Dame, die Dame d1 und Turm f1 schon vorher angriffen, das Matt kommt erst in 11 Zügen; zählte die Chance mit, wöge das verpasste Matt Dxg3# schwerer.
+27	ja	ja	ja	ja	Nach Txf8+ Txf8 Txf8# bist du matt, und das drohte schon vorher; das selbst verpasste Matt in 2 wiegt gleich viel.

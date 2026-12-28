@@ -1,0 +1,29 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	auch_mit_chance	begruendung
+01	ja	ja	ja	ja	22.Dg7# ist Matt in 1 und drohte schon vorher; das wiegt schwerer als die verpasste Dame.
+02	ja	ja	ja	ja	32.De8# ist Matt in 1 und drohte schon vorher; das eigene verpasste Matt in 2 wiegt etwa gleich viel.
+03	ja	ja	ja	ja	11...Lxd1 12.Sxd1 kostet die Dame gegen einen Läufer (netto −6) und drohte schon vorher; der bessere Zug hätte daneben nur einen Bauern gebracht.
+04	ja	ja	ja	nein	Der Springer fällt auf d2 für nichts (18.Lxd2, netto −3). Zählt die Chance mit, fehlt das verpasste Matt in 2: 17...Sg3+ 18.hxg3 Dh3#.
+05	ja	ja	ja	nein	16...Sxd3 drohte schon vorher und kostet die Dame gegen einen Springer, der Springer h4 kommt nur dazu. Zählt die Chance mit, fehlt das verpasste Matt in 2: 16.Sf6+ gxf6 17.Dh7#.
+06	ja	ja	ja	ja	46.Lxb7 drohte schon vorher und kostet den Läufer für nichts; der verpasste Läufer g2 wiegt gleich viel.
+07	ja	ja	ja	ja	32.Sf7# ist Matt in 1 und drohte schon vorher; das wiegt schwerer als das verpasste Material.
+08	ja	ja	ja	ja	32.Txb1 drohte schon vorher und kostet den Turm, zurück kommt nur der Bauer h2. Das Matt folgt erst 14 Züge später aus dem Turmverlust, und der verpasste Turm h1 wiegt gleich viel.
+09	ja	ja	ja	ja	32...Lg3+ 33.Kg1 Txd1+ 34.Te1 Txe1# ist Matt in 3 und drohte schon vorher mit Lxg3+; das wiegt schwerer als der verpasste Turm.
+10	ja	ja	ja	nein	48...Txe7 drohte schon vorher und kostet den Turm gegen einen Bauern. Zählt die Chance mit, fehlt das verpasste Matt in 1: 48.Txe6#.
+11	ja	nein	nein	nein	Der Läufer wird zwar auf b2 geschlagen, aber der Lernende bekommt sofort mit Schachs den Springer h6 dafür: 23...Txb2 24.De8+ Kc5 25.Df8+ Kb6 26.Dxh6 Dxb3, netto nur ein Bauer. Zählt die Chance mit, fehlt zudem das verpasste Matt in 1: 23.De6#.
+12	ja	ja	ja	nein	9.Lxc3 drohte schon vorher und kostet den Springer für nichts; mit dem besseren Zug gibt es die Dame für ihn. Zählt die Chance mit, fehlt diese Dame: 8...Sxd1 9.Txd1, netto +6.
+13	ja	ja	ja	ja	29...Dxg2# ist Matt in 1 und drohte schon vorher; das wiegt schwerer als der verpasste Turm.
+14	ja	ja	ja	nein	22.Sxg6 drohte schon vorher und kostet die Dame, zurück kommen nur Turm und Bauer. Zählt die Chance mit, fehlt das verpasste Matt in 2: 21...gxh2+ 22.Kh1 Dxg2#.
+15	ja	ja	ja	ja	32...Txe1# ist Matt in 1 und drohte schon vorher; das eigene verpasste Matt in 2 wiegt etwa gleich viel.
+16	ja	ja	ja	ja	Die Dame fällt auf d4 gegen einen Läufer (35...Lxd4 36.exd4), danach noch der Springer f3; das wiegt schwerer als der verpasste Turm.
+17	ja	ja	ja	nein	Der Läufer fällt auf e3 für nichts, denn auch 31...Dxe3 32.Dxe3 Txe3 bringt ihn nicht zurück. Zählt die Chance mit, fehlt der Königsangriff mit Turmgewinn: 31.Df4+ Ke7 32.Dc7+ Ke6 33.Dc6+ Ke7 34.Lc5+ Kd8 35.Dxa8+.
+18	ja	ja	ja	ja	43...Df4# ist Matt in 1 und drohte schon vorher; das eigene verpasste Matt in 2 wiegt etwa gleich viel.
+19	ja	ja	ja	ja	19.Dxg7# ist Matt in 1 und drohte schon vorher; das eigene verpasste Matt in 1 wiegt gleich viel.
+20	ja	ja	ja	ja	33...Txa2# ist Matt in 1 und drohte schon vorher; das eigene verpasste Matt in 4 wiegt etwa gleich viel.
+21	ja	ja	ja	ja	45...Dxg2# ist Matt in 1 und drohte schon vorher; das eigene verpasste Matt in 1 wiegt gleich viel.
+22	ja	ja	ja	ja	27...Dh1# ist Matt in 1 und drohte schon vorher; der bessere Zug hätte vor allem dieses Matt abgewehrt.
+23	ja	ja	ja	ja	21.Sxg5 kostet die Dame; der Turm b8, den der Lernende danach nimmt, hing schon vorher. Die verpasste Dame d1 wiegt gleich viel.
+24	ja	ja	ja	ja	51.Kxg7 kostet den Turm für nichts. Das Matt folgt erst 11 Züge später aus diesem Verlust, und die verpasste Umwandlung wiegt etwa gleich viel.
+25	ja	ja	ja	ja	53...De2# ist Matt in 1 und drohte schon vorher; das eigene verpasste Matt in 1 wiegt gleich viel.
+26	ja	ja	ja	ja	27...Txg1+ 28.Kh2 Dg2# ist Matt in 2 und drohte schon vorher; das wiegt schwerer als die verpasste Dame.
+27	ja	ja	ja	ja	32...Sxe7 kostet die Dame für nichts. Das Matt folgt erst 8 Züge später, und der verpasste Turm e8 wiegt weniger als die Dame.
+28	ja	ja	ja	ja	18.exd7+ drohte schon vorher und kostet die Dame gegen einen Bauern; der bessere Zug hätte sie nur gerettet.

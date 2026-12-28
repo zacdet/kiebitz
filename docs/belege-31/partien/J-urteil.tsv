@@ -1,0 +1,27 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	auch_mit_chance	begruendung
+01	ja	ja	ja	ja	Sxe5 Sxe5 nimmt den Springer auf dem neuen Feld e5, zurückschlagen geht nicht; mit den Bauern e4 und d3 fehlen danach drei Punkte, der Springer wiegt am schwersten.
+02	ja	ja	ja	ja	Lxc3 nimmt den ungedeckten Springer (−3), das ging schon vorher; Ld2 hätte ihn gedeckt.
+03	ja	ja	ja	ja	Sg5 Dxg5: der Springer fällt auf g5 ohne Ersatz (−3), nichts Wichtigeres geht verloren.
+04	ja	ja	ja	ja	Dh4 Sxh4: die Dame fällt auf h4 ohne Ersatz (−9).
+05	ja	ja	ja	-	hxg6 gewann den Springer für einen Bauern (+2); der falsche Zug verliert mit Sxf8 Kxf8 Turm für Springer (−2) und dann Bauern, das wiegt etwa gleich, und auf g6 steht der Springer danach nicht mehr.
+06	ja	ja	ja	ja	Lxb1 ging schon vorher und nimmt den Turm für den Läufer, dazu fällt d4 (−3); der Turm wiegt am schwersten, Ld3 hätte ihn gerettet.
+07	ja	ja	ja	ja	Sxc4 nimmt den ungedeckten Läufer (−3); er war schon vorher zusammen mit der Dame angegriffen, und mit Sxf6+ und Lb5+ wäre er nur getauscht worden.
+08	ja	ja	ja	ja	Ted7 Sxd7: der Turm fällt auf d7 (−5), denn Txd7 Txd7+ kostet auch noch den zweiten.
+09	ja	ja	ja	ja	Dg5+ Kh1 Dg2# ging schon ohne den Zug, Kh1 hätte es verhindert.
+10	ja	ja	ja	ja	Sg5 Dxg5: der Springer fällt auf g5 ohne Ersatz (−3), nach d4 Lxd1 Lxg5 sind nur die Damen getauscht.
+11	ja	ja	ja	ja	Lxf6 ging schon vorher und nimmt den Turm für den Läufer (−2), das ist der ganze Verlust; die verpasste Chance Txf3 brachte nur etwa einen Bauern.
+12	ja	ja	ja	-	Sxf6 nahm den ungedeckten Läufer (+2 nach cxd5); der falsche Zug kostet zunächst nur den Bauern d5, der auch sonst fällt, und nach De3+ Kf8 Lxg7+ ist die Chance weg.
+13	ja	ja	ja	ja	Lc5 bxc5: der Läufer fällt auf c5 ohne Ersatz (−3).
+14	ja	ja	ja	ja	Lxf5 nimmt den ungedeckten Springer (−3, später −2), das ging schon vorher; Ld3 hätte ihn gedeckt.
+15	ja	ja	ja	ja	Da8# ging schon ohne den Zug, c6 hätte es verhindert.
+16	ja	ja	ja	ja	Lxa4 nimmt die Dame für einen Bauern (−8), das ging schon vorher; Da6 hätte sie gerettet.
+17	ja	ja	ja	ja	De2 Sxe2: die Dame fällt auf e2 (−9), Txe2 Dxe2 kostet nur noch den Turm dazu; De3+ hätte unterm Strich nichts gewonnen.
+18	ja	ja	ja	ja	Df6 Txf6: die Dame fällt auf f6 für einen Turm, nach Sxf6 Dxg5+ auch noch der Springer (−8); die verpasste Chance war nur ein Bauer.
+19	ja	ja	ja	ja	Td1+ Lxd1: der Turm fällt auf d1 und bringt nur einen Läufer zurück (−2 nach Sxd1, −3 nach Se4 Lxc2 Sxc5).
+20	ja	ja	ja	-	axb4 gewann den Springer für einen Bauern (+2); der falsche Zug stellt nichts ein, und nach Sc6 ist die Chance weg.
+21	ja	ja	ja	ja	Dxg2# ging schon ohne den Zug, Dh3 hätte es verhindert.
+22	ja	ja	ja	ja	Dg4 Sxg4: die Dame fällt auf g4 ohne Ersatz (−9).
+23	ja	ja	ja	ja	Dxb3 Txb3: die Dame fällt auf b3 für einen Bauern (−8); das Matt kommt erst nach neun Zügen und ist die Folge davon, die Dame wiegt schwerer.
+24	ja	ja	ja	-	Sxc2 nahm den ungedeckten Turm (+5); der falsche Zug stellt nichts ein, und nach Td2 ist die Chance weg.
+25	ja	ja	ja	-	Lxe7 nahm den ungedeckten Läufer (+3); der falsche Zug verliert den Läufer b4, holt aber mit f6 und fxe5 den Springer zurück (0), und auf e7 steht danach nichts mehr.
+26	ja	ja	ja	ja	Sxc6 nimmt den ungedeckten Springer (−3), das ging schon vorher; Sxe5 hätte ihn getauscht.

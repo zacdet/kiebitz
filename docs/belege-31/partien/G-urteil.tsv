@@ -1,0 +1,28 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	auch_mit_chance	begruendung
+01	ja	ja	ja	ja	Der Bauer c4 griff den Springer d5 schon an; nach cxd5 exd5 kommt nur ein Bauer zurück, Sb6 hätte den Springer gerettet.
+02	ja	ja	ja	ja	Txf8+ Txf8 Txf8# kommt genauso, wenn du aussetzt; das Matt in 2 wiegt mehr als die gewonnene Dame d2 und mehr als die verpasste Chance auf f3.
+03	ja	ja	ja	-	Nach Sd3+ greift der Springer König c5 und Turm f4 an und gewinnt den Turm (47.Kxb5 Sxf4); b4 verliert selbst nichts, und nach 47.Tf1 ist die Gabel weg.
+04	ja	ja	ja	ja	Lxg4 drohte schon; auch nach Sxg4 Dxg4 fehlt eine Figur, mit Lxe2 wäre der Läufer nur getauscht worden.
+05	ja	ja	ja	-	Sxf1 gewinnt Turm gegen Springer (+2); d6 kostet danach etwa zwei Bauern, also nicht klar mehr, und nach 17.Tf7 ist der Turm entkommen.
+06	ja	ja	ja	ja	Der Läufer c5 griff den ungedeckten Turm g1 schon an, Lxg1 ging auch beim Aussetzen; der Turm ist der schwerste Verlust, Tf1 hätte ihn gerettet.
+07	ja	ja	ja	ja	Dh4# drohte sofort; nach Dd8 folgt Dh5+ Dh4 Dxh4#, Dd7 hätte das Matt abgewehrt.
+08	ja	ja	ja	ja	Der Springer zieht von e4 nach c5 und fällt dort durch Lxc5 für nichts (−3).
+09	ja	ja	ja	ja	Txf5 drohte schon gegen den ungedeckten Turm f5; der Turm bleibt der schwerste Verlust, auch wenn später der Springer e5 zurückkommt, mit Txf1 wäre er getauscht worden.
+10	ja	ja	ja	ja	Der Turm zieht von a1 nach a3 und fällt dort durch Lxa3; bxa3 holt nur den Läufer, es bleibt ein echter Verlust (−2).
+11	ja	ja	ja	ja	Dd1# drohte schon, Sd2 hätte das Matt verhindert.
+12	ja	ja	ja	-	Die Dame a2 war ungedeckt, Dxa2 Sxd7 gewinnt Dame gegen Turm (+4); der falsche Zug kostet nur Turm gegen Springer (−2), und die Dame entkommt mit Da1+.
+13	ja	nein	nein	nein	Der Turm fällt zwar auf f7, aber klar schwerer wiegt die Dame auf f6, dazu der Springer auf c3: 14.Lxf7+ Kxf7 15.Txf6+ gxf6 16.bxc3 (−9); auch 14...Dxf7 15.Td8+ rettet die Dame nicht.
+14	ja	ja	ja	-	Der Läufer b5 war ungedeckt, Lxb5 gewinnt ihn für nichts (+3); c6 verliert nichts, und nach 8.Lc4 ist er entkommen.
+15	ja	ja	ja	ja	Txd2 drohte schon, beim Aussetzen sogar mit Schach; auf Dxd2 folgt Dxd2, der Springer ist also verloren, Sf3 hätte ihn gerettet.
+16	ja	ja	ja	ja	Txg8 drohte schon gegen den ungedeckten Turm g8 (−5); der verpasste Turm a8 (+5) wiegt etwa gleich viel.
+17	ja	ja	ja	-	hxg5 Sxg5 gewinnt Läufer gegen Bauer (+2); a6 verliert nichts, und nach 7.Le3 ist der Läufer entkommen.
+18	ja	ja	ja	-	Mit Tf6 wird der Weg von g5 nach c1 frei und der Turm fällt (24.De2 Lxc1 25.Txc1, +2); Dg8 kostet ebenfalls Turm gegen Läufer, das wiegt etwa gleich, und nach 24.Dxg8+ Txg8 25.Lxg8 bringt der Abzug nichts mehr.
+19	ja	ja	ja	ja	Dxh7# drohte schon, h6 hätte es abgewehrt; das Matt wiegt mehr als der gewonnene Turm f1.
+20	ja	ja	ja	-	Der Springer h4 war ungedeckt, Dxh4 gewinnt ihn für nichts (+3); e5 kostet höchstens einen Bauern, und nach 6.Sf5 ist der Springer entkommen.
+21	ja	ja	ja	ja	Der Läufer zieht von f3 nach h5 und fällt dort durch gxh5; Sxh5 holt nur einen Bauern (−2).
+22	ja	ja	ja	ja	Dxf2# drohte schon, gestützt vom Springer g4; das Matt wiegt mehr als der verpasste Springer g4.
+23	ja	ja	ja	-	Nach Tc2+ gibt der Läufer a5 Abzugsschach, der König muss ziehen und Txc1 gewinnt den Turm (+5); Txf3+ kostet unterm Strich nur −1, und der Turm c1 ist danach nicht mehr zu holen.
+24	ja	nein	nein	nein	Der Läufer fällt zwar auf d3, kommt aber zurück (28.Tc8+ Txc8 29.Dxd3); klar schwerer wiegen der Turm auf c8 und das Matt: 29...De4 30.Da6 Db1+ 31.Kh2 Dg1+ 32.Kg3 f1=S+ und Matt im 41. Zug.
+25	ja	ja	ja	-	Der Springer f6 war ungedeckt, Dxf6 gewinnt ihn für nichts (+3); Dh3 kostet mit 17...Dxh3 18.gxh3 Kxg7 ebenfalls einen Springer, das wiegt etwa gleich.
+26	ja	ja	ja	ja	Lxa8 drohte schon, der Läufer e4 griff den Turm a8 an; Dxa8 holt nur den Läufer, es bleibt ein echter Verlust (−2), Ta7 hätte den Turm gerettet.
+27	ja	ja	ja	ja	Lxf5 drohte schon gegen den ungedeckten Läufer f5 und gewinnt ihn für nichts (−3); mit Lxd3 wäre er getauscht worden.

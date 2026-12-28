@@ -1,0 +1,28 @@
+A: 26 Aufrufe, Modell claude-opus-5-6, Stufe max
+  1 Read · auftrag.txt
+  2 Read · blatt.txt
+  3 Write [Skript mit 260 Zeilen, Module os re sys, Funktionen feld name __init__ kopie material reicht im_schach zug bild zuege lies bilanz zeig] · nachspielen.py
+  4 Bash: python3, echo · nachspielen.py
+  5 Bash: python3, echo, wc [Skript mit 11 Zeilen] · alles.txt, nachspielen.py
+  6 Bash: python3 · nachspielen.py
+  7 Bash: python3 · nachspielen.py
+  8 Bash: python3 · nachspielen.py
+  9 Bash: python3 · nachspielen.py
+ 10 Bash: python3 · nachspielen.py
+ 11 Bash: python3 · nachspielen.py
+ 12 Bash: python3, sed, echo · nachspielen.py
+ 13 Bash: python3, sed · nachspielen.py
+ 14 Bash: python3, sed, echo · nachspielen.py
+ 15 Bash: python3, cat [Skript mit 5 Zeilen; Skript mit 29 Zeilen, Module importlib.util os sys] · nebenvarianten.py
+ 16 Bash: cat, python3 [Skript mit 169 Zeilen, Module os, Funktionen f; Skript mit 40 Zeilen, Module importlib.util os re] · schreibe_befund.py, pruefe_befund.py
+ 17 Bash: python3, tail, wc [Skript mit 9 Zeilen; Skript mit 4 Zeilen] · schreibe_befund.py, pruefe_befund.py, befund.tsv
+ 18 SubagentHandback
+ 19 Read · auftrag2.txt
+ 20 Read · saetze.txt
+ 21 Bash: cat, python3 [Skript mit 31 Zeilen, Module importlib.util os re] · vergleiche_saetze.py, saetze.txt
+ 22 Bash: cat, python3 [Skript mit 28 Zeilen, Module importlib.util os] · verteidigungen.py
+ 23 Bash: python3, sed, shasum, ls [Skript mit 6 Zeilen] · verteidigungen.py, befund.tsv
+ 24 Bash: python3, sed, cat, shasum [Skript mit 6 Zeilen; Skript mit 41 Zeilen, Module os] · verteidigungen.py, schreibe_urteil.py, urteil.tsv, befund.tsv
+ 25 Bash: python3, shasum [Skript mit 24 Zeilen; Skript mit 10 Zeilen] · schreibe_urteil.py, befund.tsv, urteil.tsv
+ 26 SubagentHandback
+nichts auffällig
