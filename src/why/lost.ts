@@ -88,14 +88,13 @@ function isMated(position: Chess, moves: number): boolean {
  * Where the piece stood that the reply takes, if it is most of what the wrong move loses: the player
  * does not get it back, no pawn becomes a queen there, and nothing bigger falls after it.
  */
-function fallen(line: Line, { taken, promotion, before }: Step): Square | undefined {
+function fallen(line: Line, { taken, promotion }: Step): Square | undefined {
   const losses = lossesUntilQuiet(line);
   if (taken === undefined || promotion || !losses) return undefined;
   const inTheEnd = losses.at(-1)!;
   // Every other half-move is the player's, and may win something back.
   const isForGood = [...losses.filter((_, i) => i % 2), inTheEnd].every((loss) => loss >= ENOUGH);
-  const atOnce = Math.min(losses[0]!, value(before, taken));
-  return isForGood && inTheEnd <= 2 * atOnce ? taken : undefined;
+  return isForGood && inTheEnd <= 2 * losses[0]! ? taken : undefined;
 }
 
 /** How much a move wins on the square where it goes, in pawns. */

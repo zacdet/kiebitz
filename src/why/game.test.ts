@@ -317,6 +317,58 @@ test('how the game really went on does not matter', async () => {
   expect((await says({ ...both, looks: stopsTooEarly }, game)).lost).toBe(undefined);
 });
 
+test('a mate can have been a threat although the best line loses the queen', async () => {
+  // The pawn attacks her, and the rook can give mate on the last rank.
+  const lastRank: Example = {
+    fen: '3r2k1/5pp1/7p/8/6PQ/8/5PPP/6K1 b - - 0 1',
+    last: 'g7g5',
+    move: 'h4g3',
+    looks: Array(2).fill({
+      before: { cp: -900, moves: 'h4g5 h6g5 h2h3 g8g7 g1h2 g7g6' },
+      after: { mate: 1, moves: 'd8d1' },
+    }),
+  };
+  expect((await says(lastRank)).lost).toBe('Das Matt drohte schon vorher.');
+});
+
+test('a piece falls for nothing, even if the best line gives it up for a smaller one', async () => {
+  // The bishop attacks the queen, and the rook stands behind her. She can take it or be taken.
+  const skewer: Example = {
+    fen: '6k1/2p2pp1/3p3p/b7/3Q4/8/6PP/6RK b - - 0 1',
+    last: 'a5b6',
+    move: 'd4f6',
+    looks: [
+      {
+        before: { cp: 759, moves: 'd4b6 c7b6 g1d1 d6d5 d1d5 b6b5 d5b5 g8f8 h1g1 f8e7 g1f1 e7e6' },
+        after: { cp: 73, moves: 'g7f6 g1c1 g8f8 g2g4 f8e7 h1g2 c7c5 c1b1 b6d8 g2f3 d6d5 b1b7' },
+      },
+      {
+        before: { cp: 759, moves: 'd4b6 c7b6 g1d1 d6d5 d1d5 g7g6 d5b5 g8g7 b5b6 h6h5 g2g3 f7f6' },
+        after: { cp: 74, moves: 'g7f6 g1b1 g8f8 g2g3 f8e7 b1b4 e7e6 h1g2 d6d5 g2f3 b6a5 b4h4' },
+      },
+    ],
+  };
+  expect((await says(skewer)).lost).toBe('Deine Dame wird auf dem neuen Feld geschlagen.');
+});
+
+test('what the best line gives up for a mate does not count', async () => {
+  // The queen could give herself up for the rook, and the other rook gives mate. Instead, the knight
+  // steps in between, and a pawn takes it.
+  const lastRank: Example = {
+    fen: '3r2k1/5ppp/1n1q4/8/2P1P3/8/P4PPP/R5K1 w - - 0 1',
+    last: 'a2a4',
+    move: 'b6d5',
+    looks: Array(2).fill({
+      before: { mate: 2, moves: 'd6d1 a1d1 d8d1' },
+      after: { cp: -400, moves: 'c4d5 h7h6 h2h3 d6b4 a1a2 b4a5' },
+    }),
+  };
+  expect(await says(lastRank)).toEqual({
+    lost: 'Dein Springer wird auf dem neuen Feld geschlagen.',
+    missed: 'Du hattest Matt in 2 Zügen.',
+  });
+});
+
 test('the player can also miss something with a move that ends the game', async () => {
   // The queen takes the last squares of the king, but gives no check. One step further is mate.
   const stalemate: Example = {
@@ -344,6 +396,33 @@ describe('it says nothing', () => {
     expect((await says(butLast(both, { before: quiet }))).missed).toBe(undefined);
     const longer = { mate: 4, moves: 'h3h2 g1f1 h5f5 f1e1 f5f1 e1f1 h2f2' };
     expect((await says(butLast(mateInTwo, { before: longer }))).missed).toBe(undefined);
+  });
+
+  test('if the best move wins with other pieces when the engine looks for longer', async () => {
+    // Both the knight and the queen can attack the king and the rook.
+    const fork: Example = {
+      fen: 'r4k2/5ppp/8/1N6/8/3Q4/8/4K3 b - - 0 1',
+      last: 'f8e8',
+      move: 'e1e2',
+      looks: ['b5c7 e8e7 c7a8 h7h6 e1f2 g7g6 f2g3', 'd3e4 e8d7 e4a8 h7h6 e1f2 g7g6 f2g3'].map(
+        (moves) => ({
+          before: { cp: 1200, moves },
+          after: { cp: -700, moves: 'a8b8 d3d4 h7h6 e2f3 g7g6 f3g3' },
+        }),
+      ),
+    };
+    const once = (i: number) => says({ ...fork, looks: Array(2).fill(fork.looks[i]) });
+    expect((await once(0)).missed).toBe('Gabel: Dein Springer greift König und Turm an.');
+    expect((await once(1)).missed).toBe('Gabel: Deine Dame greift König und Turm an.');
+    expect(await says(fork)).toEqual(nothing);
+  });
+
+  test('about a loss that only the last look finds', async () => {
+    const quiet = { cp: -600, moves: 'a7a6 h2h3 a6a5 a2a3 h7h6 b2b3' };
+    const looks = both.looks.map((look, i) => (i === 0 ? { ...look, after: quiet } : look));
+    const { lost, missed } = await says({ ...both, looks });
+    expect(lost).toBe(undefined);
+    expect(missed, 'the other one stands').toBe('Du konntest den ungedeckten Springer schlagen.');
   });
 
   test('if the move loses more than the player has missed', async () => {

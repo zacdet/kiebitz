@@ -140,6 +140,28 @@ describe('on boards set up by hand', () => {
     expect(says(tied)).toBe('Dein Springer wird auf dem neuen Feld geschlagen.');
   });
 
+  test('a piece can have been under threat although another one covered it', () => {
+    // The pawn that attacks the knight is worth less than it is.
+    const attacked = {
+      fen: '6k1/5ppp/8/8/1p6/2N5/1P3PPP/6K1 w - - 0 1',
+      wrong: 'b2b3',
+      solution: 'c3d5',
+      found: ['b4c3 g1f1 g8f8 f1e2 f8e7 e2d3'],
+    };
+    expect(says(attacked)).toBe('Das drohte schon vorher: Dein Springer fällt.');
+  });
+
+  test('nothing if taking the piece before would not have won more than a pawn', () => {
+    // The rook leaves the last rank. If the pawn takes back now, the other one opens for a mate.
+    const lastRank = {
+      fen: '1rr3k1/5ppp/5b2/8/8/2N5/1P3PPP/3R2K1 w - - 0 1',
+      wrong: 'd1d7',
+      solution: 'c3d5',
+      found: ['f6c3 h2h3 c3b2 d7a7 h7h6 a7a2 b2f6'],
+    };
+    expect(says(lastRank)).toBe('nothing');
+  });
+
   test('nothing if the wrong move has given up the cover', () => {
     // As long as the pawn covered the knight, taking it won no more than that pawn.
     const cover = {
