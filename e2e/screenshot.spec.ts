@@ -49,8 +49,15 @@ async function hand(page: Page, how: 'paste' | 'drop', file: Buffer, type = 'ima
   );
 }
 
+/** Waits until the app has read it. On GitHub, that may take WebKit more than five seconds. */
+const isRead = (page: Page) =>
+  expect(status(page)).not.toHaveAttribute('aria-busy', 'true', { timeout: 20_000 });
+
 /** Pastes one of the pictures that `pnpm screenshots` has drawn, such as "first/light-1". */
-const paste = (page: Page, name: string) => ways.pasted(page, pathOf(named(name)));
+async function paste(page: Page, name: string) {
+  await ways.pasted(page, pathOf(named(name)));
+  await isRead(page);
+}
 
 /** On three squares of this picture, one sees the king and what stands there both at once. */
 const unclear = () =>
@@ -74,6 +81,7 @@ for (const [how, bring] of Object.entries(ways)) {
     // Otherwise it would find that about the position before.
     await expect.poll(async () => (await told()).at(-1)).toMatch(/^go /);
     await bring(page, pathOf(named('first/light-6')));
+    await isRead(page);
     await board.shows(fen!);
     // Nobody can tell from the picture.
     await expect(status(page)).toHaveText('Whose move is it?');
@@ -87,6 +95,8 @@ for (const [how, bring] of Object.entries(ways)) {
 }
 
 online('without the internet, all of them still lead there', async ({ page, website }) => {
+  // Three pictures, one after the other
+  test.slow();
   website.cacheControl = 'no-store';
   await page.goto('./#start');
   await expect(page.getByText('Ready offline')).toBeVisible();
@@ -96,6 +106,7 @@ online('without the internet, all of them still lead there', async ({ page, webs
   for (const bring of Object.values(ways)) {
     await board.shows(START);
     await bring(page, pathOf(named('first/light-6')));
+    await isRead(page);
     await board.shows(named('first/light-6').fen!);
     await button(page, 'Cancel').click();
   }
@@ -111,8 +122,8 @@ const twenty = [
 
 for (const names of twenty) {
   test(`reads ${names.join(', ')} as in “pnpm test”`, async ({ page }) => {
-    // Five pictures, one after the other
-    test.slow();
+    // Five pictures, one after the other, and each of them twice
+    test.setTimeout(90_000);
     const { board } = await openWith(page, start);
     for (const name of names.map((name) => `first/${name}`)) {
       await paste(page, name);
@@ -145,6 +156,7 @@ test('whatever a picture leaves open, somebody has to say', async ({ page }) => 
 
   const { board, isSearching } = await openWith(page, start);
   await hand(page, 'paste', file);
+  await isRead(page);
   await board.shows(reading.fen);
   await expect.poll(() => doubts(board)).toEqual(['a7', 'b6', 'e5']);
   await expect(status(page)).toHaveText(/^Is there a black \w+ in the circle\?/);
@@ -258,6 +270,7 @@ test('without a board, or with two of them, the app asks where to look', async (
   await page.mouse.down();
   await page.mouse.move(left + 28, top + 20);
   await page.mouse.up();
+  await isRead(page);
   board.bottom = first.below;
   await board.shows(first.fen);
 
@@ -266,6 +279,7 @@ test('without a board, or with two of them, the app asks where to look', async (
   await goBack();
   await expect(boards).toHaveCount(2);
   await drawFrame(page, frame);
+  await isRead(page);
   board.bottom = second.below;
   await board.shows(second.fen);
 
@@ -297,6 +311,7 @@ test('the browser opens what the app does not know, and what is clear there is w
 }) => {
   const { board } = await openWith(page, start);
   await hand(page, 'paste', withClearPoints(open(named('first/light-1'))));
+  await isRead(page);
   await board.shows(named('first/light-1').fen!);
   // Next to it, one sees that board, with a frame around it.
   const seen = readPng(await bytesOf(picture(page).locator('img')));
@@ -346,10 +361,13 @@ test('says what is wrong with a file, and tries again', async ({ page }) => {
   await expect(status(page)).toHaveText('What it takes to read pictures could not be loaded');
   await page.unroute(recogniser);
   await button(page, 'Try again').click();
+  await isRead(page);
   await board.shows(named('first/light-1').fen!);
 });
 
 test('the way back leads from the picture to the analysis board as it was', async ({ page }) => {
+  // Five pictures, one after the other
+  test.slow();
   const { board } = await openWith(page, start);
   await board.play('e2e4');
   await expect(moves(page)).toHaveCount(1);
@@ -402,6 +420,7 @@ test.describe('with the longer German words', () => {
     };
     const before = await places();
     await hand(page, 'paste', unclear());
+    await isRead(page);
     await expect(button(page, 'Stimmt')).toBeVisible();
     expect(await places()).toEqual(before);
 
