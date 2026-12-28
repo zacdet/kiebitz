@@ -11,6 +11,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - `pnpm check`: 7 seconds, on GitHub 12
 - `pnpm e2e`: on GitHub up to 10 minutes in Chromium and 15 in WebKit, side by side. Leave the whole run to GitHub. Before you push, run only the files that your change could break, such as `pnpm e2e demo --project=webkit`
 - `pnpm mac:check`: 14 minutes, 11 of them for the measurements at the end, which need a quiet Mac. `pnpm mac:check --project=measures --no-deps` repeats only those
+- `pnpm proof`: between 2 and 5 minutes for 100 faults. After 5 it stops and says what is missing
 - `pnpm size`: 10 seconds
 - `pnpm test`: 30 seconds, on GitHub two minutes
 
@@ -23,6 +24,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Chessground tells you later:** It reports what somebody has done with `setTimeout`, and on a busy machine that takes 50 milliseconds and more. Whoever sets the pieces only then takes away the next one, which somebody is already dragging.
 - **Clock in browser tests:** `page.clock.install()` lets the time run on. If a test is to show that something waits, stop the clock first with `page.clock.pauseAt(…)`.
 - **Clock that stands still in browser tests:** Pieces do not move either, so the board is “between squares” until you let the clock run for half a second.
+- **Copy without git:** In a copy of the project that is no git repository, the app does not know its commit. One test in `e2e/offline.spec.ts` and two in `e2e/sources.spec.ts` fail then, although nothing is wrong. `git init` and one commit are enough.
 - **Editing tests during a run:** After every failure, Playwright reads the test files again. If you change one while `pnpm e2e` is running, it reports an error that belongs to no test.
 - **Finger in browser tests:** Playwright can only tap. Dragging with a finger works in Chromium alone, as `dragWithFinger` in `e2e/set-up.spec.ts` does it. And over a piece on the board, a finger causes no `click`.
 - **Forced colours:** The browser puts a ground of its own behind all letters then. Where you choose both colours yourself, the letters may disappear on it. `forced-color-adjust: none` keeps it away.
