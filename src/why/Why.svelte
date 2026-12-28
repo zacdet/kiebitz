@@ -6,7 +6,7 @@
   import type { Why } from './why';
 
   interface Props {
-    /** Empty as long as there is no solution to explain. */
+    /** Empty as long as there is nothing to explain. */
     why: Why | undefined;
     /** What stands there until then. */
     before?: string;

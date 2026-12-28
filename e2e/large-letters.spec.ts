@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { packs } from './support/packs';
+import { reveal } from './support/puzzle';
 import { answer, forTheTest, openFirstPuzzle, puzzlePages, servePuzzles } from './support/round';
 import { enlargeLetters, largeLettersFit, usePhoneLetters, wideLetters } from './support/window';
 
@@ -58,14 +59,20 @@ async function showLongTexts(page: Page) {
   });
 }
 
+/** Makes a wrong move, and waits for the solution. Only in the test it comes by itself. */
+async function failAndSeeSolution(page: Page, address: (typeof puzzlePages)[number]) {
+  await answer(page, () => false);
+  if (address !== '#test') await reveal(page);
+  await expect(page.getByRole('status')).toHaveText('Lösung: Matt');
+}
+
 for (const address of puzzlePages) {
   test(`on a phone, nothing moves when a puzzle is over: ${address}`, async ({ page }) => {
     await servePuzzles(page, forTheTest);
     await openFirstPuzzle(page, address);
     await usePhoneLetters(page);
     const before = await places(page);
-    await answer(page, () => false);
-    await expect(page.getByRole('status')).toHaveText('Lösung: Matt');
+    await failAndSeeSolution(page, address);
     expect(await places(page)).toEqual(before);
     await showLongTexts(page);
     expect(await places(page)).toEqual(before);
@@ -78,8 +85,7 @@ for (const address of puzzlePages) {
     await openFirstPuzzle(page, address);
     await page.addStyleTag({ content: wideLetters });
     const before = await places(page);
-    await answer(page, () => false);
-    await expect(page.getByRole('status')).toHaveText('Lösung: Matt');
+    await failAndSeeSolution(page, address);
     expect(await places(page)).toEqual(before);
     await showLongTexts(page);
     for (const [i, { board, flip, line }] of (await places(page)).entries()) {
@@ -96,11 +102,20 @@ for (const address of puzzlePages) {
     await openFirstPuzzle(page, address);
     await enlargeLetters(page);
     await page.addStyleTag({ content: wideLetters });
+    const status = page.getByRole('status');
+    const says = async (text: string) => {
+      await expect(status).toHaveText(text);
+      await expect(status).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('button', { name: 'Nächste Aufgabe' })).toBeInViewport({
+        ratio: 1,
+      });
+    };
     await answer(page, () => false);
-    await expect(page.getByRole('status')).toHaveText('Lösung: Matt');
-    await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('button', { name: 'Nächste Aufgabe' })).toBeInViewport({
-      ratio: 1,
-    });
+    if (address !== '#test') {
+      await says('Finde einen besseren Zug');
+      // With the mouse, the page would scroll there.
+      await page.getByRole('button', { name: 'Lösung zeigen' }).dispatchEvent('click');
+    }
+    await says('Lösung: Matt');
   });
 }

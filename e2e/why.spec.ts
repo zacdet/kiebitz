@@ -9,7 +9,7 @@ import type { Motif } from '../src/why/motifs';
 import type { Reason } from '../src/why/reason';
 import { sentence } from '../src/why/sentence';
 import { replaceEngine } from './support/engine';
-import { afterKnight, openPuzzle, stopAfterWrongMove } from './support/puzzle';
+import { afterKnight, openPuzzle, reveal, stopAfterWrongMove } from './support/puzzle';
 import { wideLetters } from './support/window';
 
 test('the solution stops where the board shows why it works', async ({ page }) => {
@@ -19,6 +19,8 @@ test('the solution stops where the board shows why it works', async ({ page }) =
   await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
   await board.drag('f4', 'h5');
   await expect(status).toHaveText('Not solved');
+  await expect(status).toHaveText('Find a better move');
+  await reveal(page);
   await expect(status).toHaveText('Solution: This wins material');
   await expect(page.getByText('Reason not certain')).toBeVisible();
   await expect(reason).toBeHidden();
@@ -59,7 +61,9 @@ test('what the board cannot prove only has a name', async ({ page }) => {
   await expect(page.getByText('Theme: Deflection')).toBeVisible();
 });
 
-test('next to the better move nobody reads that the opponent gives mate', async ({ page }) => {
+test('that the opponent gives mate stands next to the reply, but not next to the better move', async ({
+  page,
+}) => {
   const board = await openPuzzle(page, 'laterPin');
   await replaceEngine(page, 'score mate 2 nodes 1 pv g1h2 h4g4 a6c8');
   const mate = page.getByText('After your move, the opponent gives mate.');
@@ -71,8 +75,19 @@ test('next to the better move nobody reads that the opponent gives mate', async 
   await stopAfterWrongMove(page);
   await expect(page.getByText('The opponent’s reply')).toBeVisible();
 
-  await board.watchUntil(() => mate.isVisible());
+  await expect(mate).toBeHidden();
+
+  const replied = '3r4/p1p2k2/b1p2pRQ/1p6/1P2N2K/5B2/P1P4q/3r4';
+  await board.watchUntil((seen) => seen.at(-1) === replied);
+  await expect(mate).toBeVisible();
+  await board.watchUntil((seen) => seen.at(-1) === beforeMove);
+  await expect(page.getByRole('status')).toHaveText('Find a better move');
+  await expect(mate).toBeHidden();
+
+  // It stands there once more where the solution begins.
+  await reveal(page);
   await board.shows(beforeMove);
+  await expect(mate).toBeVisible();
   const betterMove = '3r4/p1p2k2/b1p2pRQ/1p6/1P2NK2/5B2/P1P4P/3r2q1';
   await board.watchUntil((seen) => seen.at(-1) === betterMove);
   await expect(mate).toBeHidden();
@@ -110,6 +125,11 @@ for (const viewport of [
       await says('Nicht gelöst', 'Antwort des Gegners');
       await says('Nur eine Chance verpasst', 'So kann es weitergehen');
       await page.clock.runFor(5000);
+      await expect(page.getByRole('status')).toHaveText('Finde einen besseren Zug');
+      expect(await next.boundingBox()).toEqual(button);
+      expect([await board.box(), await flip.boundingBox()]).toEqual(before);
+      // Where the window is too low for this button, the mouse would scroll to it.
+      await page.getByRole('button', { name: 'Lösung zeigen' }).dispatchEvent('click');
       const solution = 'Lösung: Das gewinnt Material';
       await says(solution, 'Gabel: Dein Springer greift König und Dame an.');
       await page.clock.runFor(3000);
@@ -130,22 +150,29 @@ for (const { locale, exercise, aftermath, why } of [
       await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
       await board.drag('f4', 'h5');
       const { failed, solution, mate, newQueen, material, advantage, equality } = exercise;
+      const { findBetter, found, comes, checksReason } = exercise;
       const status = page.getByRole('status');
       await expect(status).toHaveText(failed);
+      await expect(status).toHaveText(findBetter);
+      await reveal(page);
       await expect(status).toHaveText(`${solution}: ${material}`);
       await page.addStyleTag({ content: wideLetters });
 
-      await page.setViewportSize({ width: 360, height: 1000 });
       const all = [mate, newQueen, material, advantage, equality];
       const gains = all.map((gain) => `${solution}: ${gain}`);
       // The sign in front of it is not there any more.
       const { reply, continuation, ...costs } = aftermath;
       const losses = Object.values(costs).map((cost) => `✗ ${cost}`);
-      expect(await tooLong(status, [...gains, ...losses])).toEqual([]);
+      const messages = [...gains, ...losses, findBetter, `✓ ${found}`, comes];
+      // On a phone, and where it has just enough room to share its row with all buttons
+      for (const width of [360, 33 * 16 + 16]) {
+        await page.setViewportSize({ width, height: 1000 });
+        expect(await tooLong(status, messages), `${width} pixels`).toEqual([]);
+      }
 
       // The narrower the page, the less room is next to the arrows. Then it stands above them.
       const reason = page.locator('p[aria-live]');
-      const reasons = [...allReasons(why), reply, continuation];
+      const reasons = [...allReasons(why), reply, continuation, checksReason];
       // It is only as wide as its text, but the place that it is in has a width of its own.
       const room = async () => (await reason.locator('..').boundingBox())!.width;
       let width = 560;

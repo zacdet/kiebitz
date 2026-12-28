@@ -39,6 +39,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await hasEdge(page, page.getByRole('button', { name: 'Save as a file' }));
     });
 
+    test('what does nothing at the moment is paler than what does', async ({ page }) => {
+      const board = await openPuzzle(page, 'fork');
+      await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
+      await board.drag('f4', 'h5');
+      const button = (name: string) => page.getByRole('button', { name });
+      // The mouse stays there.
+      await button('Hint').click();
+      await expect(button('Hint')).toBeDisabled();
+      const pale = await contrast(page, (await button('Hint').boundingBox())!);
+      const strong = await contrast(page, (await button('Your move').boundingBox())!);
+      expect(pale).toBeLessThan(strong);
+    });
+
     test('small drawings can still be read, on the list and on the outcome', async ({ page }) => {
       const occasion = { kind: 'exercise', round: 'fork', exercise: 'doubleAttack' } as const;
       const practised = playedAt(Date.now() - 60_000, occasion, { tactics: [5, 10] });
