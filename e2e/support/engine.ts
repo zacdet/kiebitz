@@ -6,6 +6,11 @@ export const engineFiles = /\/stockfish-[^/]*\.(js|wasm)(#|$)/;
 /** The engine does not start. For the player, everything is as if there were none. */
 export const blockEngine = (page: Page) => page.route(engineFiles, (route) => route.abort());
 
+/** The engine finds this as well, but only when `tellLater` says so. */
+export const later = (finding: string) => `later ${finding}`;
+export const tellLater = (page: Page) =>
+  page.evaluate(() => new BroadcastChannel('later').postMessage(''));
+
 /**
  * Something else answers in place of the engine, at once and on every computer the same: its first
  * search finds the first of these, and so on. After that a search goes on until it is stopped.
@@ -15,11 +20,17 @@ export async function replaceEngine(page: Page, ...findings: string[]) {
   const body = `
     const findings = ${JSON.stringify(findings)};
     const told = new BroadcastChannel('told');
+    const later = new BroadcastChannel('later');
+    const tell = (finding) => {
+      later.onmessage = null;
+      if (finding) postMessage('info depth 1 ' + finding);
+      postMessage('bestmove');
+    };
     onmessage = ({ data }) => {
       told.postMessage(data);
       const finding = data.startsWith('go') && findings.shift();
-      if (finding) postMessage('info depth 1 ' + finding);
-      if (finding || data === 'stop') postMessage('bestmove');
+      if (finding && finding.startsWith('later ')) later.onmessage = () => tell(finding.slice(6));
+      else if (finding || data === 'stop') tell(finding);
     };
   `;
   await page.unroute(engineFiles);

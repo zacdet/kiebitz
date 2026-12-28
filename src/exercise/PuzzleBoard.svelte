@@ -12,9 +12,10 @@
   import type { AttemptMade } from '../progress/result';
   import Why from '../why/Why.svelte';
   import { Attempt, type AfterMistake } from './attempt';
+  import ChoiceButtons from './ChoiceButtons.svelte';
   import type { Demo } from './demo';
   import DemoBoard from './DemoBoard.svelte';
-  import HelpButtons from './HelpButtons.svelte';
+
   import type { Puzzle } from './puzzle';
   import { Solving } from './solving';
 
@@ -147,9 +148,9 @@
       {/if}
     </div>
     {#if after === 'search'}
-      <div class="help">
-        <HelpButtons
-          help={attempt.help}
+      <div class="choices">
+        <ChoiceButtons
+          choices={attempt.choices}
           onownmove={() => solving.replay()}
           onhint={() => solving.hint()}
           onreveal={() => solving.reveal()}
@@ -183,7 +184,7 @@
     min-height: 3rem;
   }
 
-  .help {
+  .choices {
     order: 1;
   }
 
@@ -207,8 +208,12 @@
     user-select: text;
   }
 
+  /* With large letters, the arrows get as narrow as the page. */
   .steps {
+    display: flex;
     order: 6;
+    justify-content: flex-end;
+    min-width: 0;
     margin-left: auto;
   }
 
@@ -242,20 +247,20 @@
   }
 
   /* Next to the arrows, the longest reason would need more than two lines. So it stands above them,
-     and the buttons that help take its place. */
+     and what the player can ask for takes its place. */
   @container (width < 33rem) {
     .why {
       flex-basis: 100%;
     }
 
-    .help {
+    .choices {
       order: 5;
     }
   }
 
   /* On a phone these get a row of their own at the bottom, where nobody misses them until then. */
   @container (width < 25rem) {
-    .help {
+    .choices {
       flex-basis: 100%;
       order: 7;
     }
@@ -273,7 +278,7 @@
         'button' 2.75rem
         'why' auto
         'steps' auto
-        'help' auto / minmax(0, 1fr);
+        'choices' auto / minmax(0, 1fr);
     }
 
     .rows::before,
@@ -298,11 +303,11 @@
 
     .steps {
       grid-area: steps;
-      max-width: calc(100% + 0.5rem);
+      margin: 0;
     }
 
-    .help {
-      grid-area: help;
+    .choices {
+      grid-area: choices;
     }
   }
 

@@ -338,10 +338,10 @@ test('nothing the player can do gives the solution away, except for asking or fi
 
   /** Everything one can tell two attempts apart by. */
   const looks = (attempt: Attempt) => {
-    const { phase, pause, line, marks, why, cost, help, question, onward } = attempt;
+    const { phase, pause, line, marks, why, cost, choices, question, onward } = attempt;
     const waits = attempt.proceed() === attempt;
     return JSON.stringify([
-      ...[phase, pause, line.ply, line.first().rest, marks, why, cost, help, waits],
+      ...[phase, pause, line.ply, line.first().rest, marks, why, cost, choices, waits],
       ...[question?.wrong.lastMove, onward?.ply],
     ]);
   };
@@ -376,11 +376,11 @@ describe('a hint', () => {
     const helped = searching().hint();
     expect(shown(helped)).toEqual({ board: beforeFork, marks: [circle('f4')] });
     expect(helped.canMove).toBe(true);
-    expect(helped.help!.hint, 'it is there already').toBe(false);
+    expect(helped.choices!.hint, 'it is there already').toBe(false);
 
     const back = helped.browse(helped.line.back());
     expect(back.marks).toEqual([]);
-    expect(back.help!.hint, 'it leads back').toBe(true);
+    expect(back.choices!.hint, 'it leads back').toBe(true);
     expect(shown(back.hint())).toEqual(shown(helped));
 
     const again = rest(helped.play(move('f4d3')).answer());
@@ -395,7 +395,7 @@ describe('a hint', () => {
     const failed = ready(fork).play(move('f4h5'));
     const answered = failed.answer(follows(failed, 'g3g4', 'worse', true));
     for (const attempt of [failed, failed.proceed(), answered.proceed(), answered.stop()]) {
-      expect(attempt.help!.hint).toBe(true);
+      expect(attempt.choices!.hint).toBe(true);
       const helped = attempt.hint();
       expect(shown(helped)).toEqual({ board: beforeFork, marks: [circle('f4')] });
       expect(helped.canMove).toBe(true);
@@ -409,10 +409,10 @@ describe('a hint', () => {
     const found = searching().play(move('f4e2'));
     const inTheTest = Attempt.at(fork).proceed().play(move('f4h5'));
     for (const attempt of [Attempt.at(fork, undefined, 'search'), start, right, inTheTest]) {
-      expect(attempt.help).toBeUndefined();
+      expect(attempt.choices).toBeUndefined();
       expect(attempt.hint()).toBe(attempt);
     }
-    expect(found.help!.hint).toBe(false);
+    expect(found.choices!.hint).toBe(false);
     expect(found.hint()).toBe(found);
   });
 });
@@ -425,13 +425,13 @@ describe('the solution', () => {
   test('plays once the player asks for it, with the reason and the motif', () => {
     const answered = failed.answer(certain);
     for (const attempt of [answered, answered.proceed(), answered.stop(), rest(answered)]) {
-      expect(attempt.help!.solution).toBe(true);
+      expect(attempt.choices!.solution).toBe(true);
       const solution = attempt.reveal();
       expect(shown(solution)).toEqual(start);
       expect(says(solution)).toBe('wouldAttackBoth');
       expect(solution.pause).toBe('reading');
       expect(solution.canMove).toBe(false);
-      expect(solution.help).toMatchObject({ hint: false, solution: false });
+      expect(solution.choices).toMatchObject({ hint: false, solution: false });
       expect(watch(solution).map(shown)).toEqual([
         { board: '4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPP1/3R1RK1', marks: forked },
         {
@@ -451,7 +451,7 @@ describe('the solution', () => {
       expect(shown(asked)).toEqual({ board: beforeFork, marks: [] });
       expect(asked.why).toBeUndefined();
       expect(asked.canMove).toBe(false);
-      expect(asked.help).toMatchObject({ hint: false, solution: false });
+      expect(asked.choices).toMatchObject({ hint: false, solution: false });
       expect(shown(asked.answer(certain))).toEqual(start);
       expect(says(asked.answer({ ...certain, isSure: false }))).toBe('unsure');
       expect(says(asked.answer()), 'the engine does not work').toBe('unsure');
@@ -555,10 +555,10 @@ describe('the own move', () => {
   test('comes back with its reply, as often as the player likes', () => {
     let attempt = start;
     for (let i = 0; i < 3; i++) {
-      expect(attempt.help!.ownMove).toBe(true);
+      expect(attempt.choices!.ownMove).toBe(true);
       const again = attempt.replay();
       expect(shown(again)).toEqual({ board: knightAtEdge, marks: [wrong('h5')] });
-      expect(again.help!.ownMove, 'it is there already').toBe(false);
+      expect(again.choices!.ownMove, 'it is there already').toBe(false);
       const steps = watch(again);
       expect(steps.map(shown)).toEqual([...reply, { board: beforeFork, marks: [] }]);
       expect(steps[1]!.cost).toBe('worse');
@@ -573,7 +573,7 @@ describe('the own move', () => {
   test('can be seen again while the solution is on the board, which follows it', () => {
     const solution = start.reveal();
     for (const attempt of [solution, solution.stop(), rest(solution)]) {
-      expect(attempt.help!.ownMove).toBe(true);
+      expect(attempt.choices!.ownMove).toBe(true);
       const steps = watch(attempt.replay());
       expect(steps.slice(0, 2).map(shown)).toEqual(reply);
       expect(shown(steps[2]!), 'what it costs stays for a moment').toEqual({

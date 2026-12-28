@@ -52,7 +52,7 @@ type Status =
   | 'solution';
 
 /** What the player can ask for at the moment. */
-export interface Help {
+export interface Choices {
   /** Their last wrong move, and the reply to it, once more */
   ownMove: boolean;
   /** Which piece has to move */
@@ -179,7 +179,7 @@ export class Attempt {
   }
 
   /** What the player can ask for. That is nothing before the first wrong move, nor in the test. */
-  get help(): Help | undefined {
+  get choices(): Choices | undefined {
     const { after, asked, game, hinted, mistake, stopped } = this.state;
     if (after === 'solution' || !mistake) return undefined;
     const isSearching = game.position.turn === this.player && !asked;
@@ -355,12 +355,12 @@ export class Attempt {
 
   /** The player wants to know which piece has to move. */
   hint(): Attempt {
-    return this.help?.hint ? this.with({ hinted: true }).search() : this;
+    return this.choices?.hint ? this.with({ hinted: true }).search() : this;
   }
 
   /** The player wants to see their last wrong move again, and the reply to it. */
   replay(): Attempt {
-    if (!this.help?.ownMove) return this;
+    if (!this.choices?.ownMove) return this;
     const { answer, wrong } = this.state.mistake!;
     return this.with({ line: answer?.line ?? wrong, phase: 'over', stopped: false });
   }
@@ -370,7 +370,7 @@ export class Attempt {
    * their move was wrong, the solution waits for that.
    */
   reveal(): Attempt {
-    if (!this.help?.solution) return this;
+    if (!this.choices?.solution) return this;
     const { start } = this;
     const waiting = this.with({ line: start, phase: 'deciding', asked: true, stopped: false });
     return waiting.isUndecided ? waiting : waiting.proceed();

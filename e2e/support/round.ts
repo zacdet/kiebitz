@@ -65,6 +65,9 @@ const positions = new Map(
   }),
 );
 
+/** The same the other way round. */
+export const positionOf = (id: string) => [...positions].find(([, other]) => other === id)![0];
+
 /**
  * The app gets to load the puzzles from above, or only the first of them, and a clock of its own,
  * but no engine. Whoever changes the count decides what it loads from then on. Those that measure
