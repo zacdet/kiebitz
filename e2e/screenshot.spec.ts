@@ -297,6 +297,42 @@ test('without a board, or with two of them, the app asks where to look', async (
   await expect(page).toHaveURL(/#sources$/);
 });
 
+test('if one of several boards is none, the others are still there to choose', async ({ page }) => {
+  // Three pictures, one after the other
+  test.slow();
+  const shot = named('first/light-1');
+  const { board } = await openWith(page, start);
+  await hand(page, 'paste', withPattern(open(shot)));
+  await isRead(page);
+  const boards = page.getByRole('button', { name: /^Board \d$/ });
+  await expect(boards).toHaveCount(2);
+  const places = await boards.evaluateAll((all) => all.map((one) => one.getBoundingClientRect().x));
+  await boards.nth(places.indexOf(Math.min(...places))).click();
+  await isRead(page);
+  await expect(status(page)).toHaveText(/^No board found/);
+  await expect(boards).toHaveCount(1);
+  await boards.click();
+  await isRead(page);
+  await board.shows(shot.fen!);
+  await page.goBack();
+  await expect(boards).toHaveCount(2);
+});
+
+/** The same picture with something on its left that only looks like a board. */
+function withPattern({ width, height, data }: WholePicture): Buffer {
+  const all = { width: height + width, height, data: new Uint8ClampedArray(0) };
+  all.data = new Uint8ClampedArray(all.width * height * 4).fill(255);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < height; x++) {
+      const isDark = (Math.floor((8 * x) / height) + Math.floor((8 * y) / height)) % 2;
+      const colour = isDark ? [181, 136, 99] : [240, 217, 181];
+      all.data.set(colour, (y * all.width + x) * 4);
+    }
+    all.data.set(data.subarray(y * width * 4, (y + 1) * width * 4), (y * all.width + height) * 4);
+  }
+  return writePng(all);
+}
+
 /** Draws a frame around something, about as well as people do it. */
 async function drawFrame(page: Page, { x, y, width, height }: Box) {
   await page.mouse.move(x - 2, y - 3);

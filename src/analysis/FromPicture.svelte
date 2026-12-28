@@ -46,7 +46,7 @@
   /** What has come of it, unless the app is still looking. */
   let result = $state.raw<Exclude<Answer, Kind<'opened'>>>();
 
-  /** Where somebody has said that the board is, and what the app had said before that. */
+  /** Where somebody has said that the board is, and what the app had found by itself before that. */
   let frame = $state.raw<Area>();
   let before = $state.raw<typeof result>();
 
@@ -79,7 +79,7 @@
   }
 
   function look(at: Area) {
-    before = result;
+    before ??= result;
     result = undefined;
     frame = at;
   }
@@ -110,6 +110,14 @@
   }
 
   const found = $derived(result?.kind === 'read' ? result.reading : undefined);
+
+  /** All frames on the picture. If one of several boards is none, the others are still there. */
+  const boards = $derived.by(() => {
+    if (!result) return frame ? [frame] : [];
+    const first = before ?? result;
+    if (!found || first.kind !== 'read' || first.reading.kind !== 'several') return [];
+    return first.reading.boards.filter((board) => board !== frame);
+  });
 
   /** What SetUp.svelte begins with, once it is its turn. */
   const next = $derived.by(() => {
@@ -158,7 +166,7 @@
         {#if opened}
           <Picture
             excerpt={opened.excerpt}
-            boards={found?.kind === 'several' ? found.boards : frame && !result ? [frame] : []}
+            {boards}
             onframe={result?.kind === 'read' ? look : undefined}
           />
         {/if}
