@@ -37,6 +37,8 @@ export type AfterMistake = 'solution' | 'search';
 
 /** What the player can ask for at the moment. */
 export interface Help {
+  /** Their last wrong move, and the reply to it, once more */
+  ownMove: boolean;
   /** Which piece has to move */
   hint: boolean;
   /** The rest of the solution, or all of it once everything is found */
@@ -141,10 +143,12 @@ export class Attempt {
 
   /** What the player can ask for. That is nothing before the first wrong move, nor in the test. */
   get help(): Help | undefined {
-    const { after, asked, game, hinted, mistake } = this.state;
+    const { after, asked, game, hinted, mistake, stopped } = this.state;
     if (after === 'solution' || !mistake) return undefined;
     const isSearching = game.position.turn === this.player && !asked;
+    const isWatching = this.phase === 'over' || this.phase === 'waiting';
     return {
+      ownMove: !isWatching || !!stopped,
       hint: isSearching && !(hinted && this.canMove),
       solution: this.phase !== 'deciding' && this.phase !== 'solution',
     };
@@ -309,6 +313,13 @@ export class Attempt {
     return this.help?.hint ? this.with({ hinted: true }).search() : this;
   }
 
+  /** The player wants to see their last wrong move again, and the reply to it. */
+  replay(): Attempt {
+    if (!this.help?.ownMove) return this;
+    const { answer, wrong } = this.state.mistake!;
+    return this.with({ line: answer?.line ?? wrong, phase: 'over', stopped: false });
+  }
+
   /**
    * The player wants to see the solution. If the engine still has to decide about the reason why
    * their move was wrong, the solution waits for that.
@@ -337,7 +348,7 @@ export class Attempt {
       hinted: false,
       ...(isComplete ? { phase: 'complete', solved } : { phase: 'opponent', solution: next }),
     });
-    return found.isUndecided ? found : found.settle();
+    return found.decide();
   }
 
   /** The move that has just come onto the board is wrong. */
@@ -384,7 +395,7 @@ export class Attempt {
     switch (this.phase) {
       case 'opponent':
       case 'complete':
-        return !this.hasJustFound || answered.isUndecided ? answered : answered.settle();
+        return answered.decide();
       case 'player':
         return isHere ? longer.with({ line: extended(line) }) : answered;
       case 'over':
@@ -443,9 +454,11 @@ export class Attempt {
     return this.beginSolution(better);
   }
 
-  /** The player searches on: at the position that the attempt has reached, or looks back from it. */
+  /** The game goes on, wherever in it the player is looking. */
   private search(line = this.state.game): Attempt {
-    return this.with({ line, phase: 'player', stopped: undefined });
+    const { turn } = this.state.game.position;
+    const phase = turn === this.player ? 'player' : 'opponent';
+    return this.with({ line, phase, stopped: false }).decide();
   }
 
   /** The player looks at another position. */
@@ -457,15 +470,18 @@ export class Attempt {
         // The way forward shows the wrong move that was made here.
         if (line.ply <= game.ply) return this.with({ line });
         return this.with({ line, phase: mistake!.answer ? 'reply' : 'over' }).stop();
-      case 'complete':
       case 'over':
       case 'waiting':
       case 'reply': {
-        if (line.ply > solution.ply) return this.with({ line, phase: 'reply' }).stop();
-        if (!this.isSolutionNext) return this.search(line);
+        const { better, wrong } = mistake!;
+        const isOnward = line === this.onward;
+        if (!isOnward && line.ply >= wrong.ply) return this.with({ line, phase: 'reply' }).stop();
+        if (!this.isSolutionNext) return this.search(isOnward ? game : game.at(line.ply));
+        return this.beginSolution(line === line.first() ? better.first() : better).stop();
+      }
+      case 'complete':
         // The way back leads into the solution: by one move, or to where it begins.
         return this.beginSolution(line === line.first() ? solution.first() : solution).stop();
-      }
       case 'back':
       case 'deciding':
         return this.beginSolution(line).stop();
@@ -501,6 +517,11 @@ export class Attempt {
       phase: 'solution',
       why: this.state.why ?? why(from, player, puzzle, practised),
     });
+  }
+
+  /** If the better move has just been found and nothing is open any more, there is something to say. */
+  private decide(): Attempt {
+    return this.hasJustFound && !this.isUndecided ? this.settle() : this;
   }
 
   /** What the app says about the wrong move does not change from now on. */

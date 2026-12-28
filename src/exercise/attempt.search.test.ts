@@ -408,3 +408,104 @@ describe('the solution', () => {
     }
   });
 });
+
+describe('the own move', () => {
+  const failed = ready(fork).play(move('f4h5'));
+  const certain = follows(failed, 'g3g4', 'worse', true);
+  const start = rest(failed.answer(certain));
+  const reply = [
+    { board: knightAtEdge, marks: [theirs('g3', 'g4')] },
+    { board: afterReply, marks: [] },
+  ];
+
+  test('comes back with its reply, as often as the player likes', () => {
+    let attempt = start;
+    for (let i = 0; i < 3; i++) {
+      expect(attempt.help!.ownMove).toBe(true);
+      const again = attempt.replay();
+      expect(shown(again)).toEqual({ board: knightAtEdge, marks: [wrong('h5')] });
+      expect(again.help!.ownMove, 'it is there already').toBe(false);
+      const steps = watch(again);
+      expect(steps.map(shown)).toEqual([...reply, { board: beforeFork, marks: [] }]);
+      expect(steps[1]!.cost).toBe('worse');
+      attempt = steps.at(-1)!;
+      expect(attempt.canMove).toBe(true);
+    }
+    const [arrowOfReply] = watch(start.replay());
+    expect(shown(arrowOfReply!.replay()), 'from its start').toEqual(shown(start.replay()));
+    expect(rest(start.hint().replay()).marks, 'the hint stays').toEqual([circle('f4')]);
+  });
+
+  test('can be seen again while the solution is on the board, which follows it', () => {
+    const solution = start.reveal();
+    for (const attempt of [solution, solution.stop(), rest(solution)]) {
+      expect(attempt.help!.ownMove).toBe(true);
+      const steps = watch(attempt.replay());
+      expect(steps.slice(0, 2).map(shown)).toEqual(reply);
+      expect(shown(steps[2]!), 'what it costs stays for a moment').toEqual({
+        board: beforeFork,
+        marks: [],
+      });
+      expect(steps[2]!.cost).toBe('worse');
+      expect(steps.slice(3).map(shown)).toEqual([solution, ...watch(solution)].map(shown));
+      expect(says(steps[3]!)).toBe('wouldAttackBoth');
+    }
+    const end = solution.replay().browse(solution.replay().line.last());
+    expect(shown(end.browse(end.onward!))).toEqual(shown(solution));
+  });
+
+  test('leads back to the game once the player has found the better move', () => {
+    const found = start.play(move('f4e2'));
+    const steps = watch(found.replay());
+    expect(steps.slice(0, 2).map(shown)).toEqual(reply);
+    expect(shown(steps[2]!)).toEqual(shown(found));
+    expect(says(steps[2]!)).toBe('wouldAttackBoth');
+
+    const next = found.proceed();
+    expect(shown(rest(next.replay()))).toEqual(shown(next));
+    expect(rest(next.replay()).canMove).toBe(true);
+
+    // By hand as well, forward and back
+    const own = next.replay();
+    const end = own.browse(own.line.last());
+    expect(board(end)).toBe(afterReply);
+    expect(shown(end.browse(end.onward!))).toEqual(shown(next));
+    const before = own.browse(own.line.back());
+    expect(shown(before)).toEqual({ board: beforeFork, marks: [] });
+    expect(before.canMove, 'this one is found').toBe(false);
+    expect(board(before.browse(before.line.forward()))).toBe(board(found));
+    expect(shown(before.browse(before.line.last()))).toEqual(shown(next));
+  });
+
+  test('leads into the whole solution once everything is found', () => {
+    const last = start.play(move('f4e2')).proceed().play(move('e2g3'));
+    const steps = watch(last.replay());
+    expect(steps.slice(0, 2).map(shown)).toEqual(reply);
+    expect(steps[2]!.phase).toBe('back');
+    expect(steps.slice(3).map(board)).toEqual(watch(last).map(board));
+  });
+
+  test('waits for the reply if there is none yet', () => {
+    const early = failed.proceed().proceed();
+    const waiting = early.replay().proceed();
+    expect(waiting.pause).toBe('waiting');
+    expect(shown(waiting.answer(certain))).toEqual(reply[0]);
+    expect(shown(waiting.proceed()), 'and not for ever').toEqual(shown(early));
+  });
+
+  test('says next to the better move what the engine has found out meanwhile', () => {
+    const open = rest(failed.answer({ ...certain, isSure: undefined }));
+    const own = open.play(move('f4e2')).replay().answer(certain);
+    const back = watch(own).find(({ phase }) => phase === 'opponent')!;
+    expect(says(back)).toBe('wouldAttackBoth');
+    expect(back.pause).toBe('reading');
+  });
+
+  test('is not there before the first wrong move, nor in the test', () => {
+    const start = ready(fork);
+    const inTheTest = Attempt.at(fork).proceed().play(move('f4h5'));
+    for (const attempt of [start, start.play(move('f4e2')), inTheTest]) {
+      expect(attempt.replay()).toBe(attempt);
+    }
+  });
+});
