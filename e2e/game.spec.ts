@@ -1,0 +1,206 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import de from '../src/i18n/de/game';
+import { ScreenBoard, START } from './support/board';
+import { blockEngine, later, replaceEngine, tellLater } from './support/engine';
+import { beginGame, findingsFor, games, useLot } from './support/game';
+import { everythingFits, largeLettersFit, wideLetters } from './support/window';
+
+// Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
+test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
+
+const status = (page: Page) => page.getByRole('status');
+const button = (page: Page, name: string) => page.getByRole('button', { name });
+
+/** With this game, White loses as fast as possible. */
+const foolsMate = 'f2f3 e7e5 g2g4 d8h4';
+const afterTwo = 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR';
+
+for (const { opponent, player, lot, moves } of games) {
+  const count = moves.split(' ').length;
+  test(`a whole game of ${count} half-moves against opponent ${opponent}, with ${player}`, async ({
+    page,
+  }) => {
+    await useLot(page, lot);
+    const { play } = await beginGame(page, opponent, player);
+    await play(moves);
+    await expect(status(page)).toHaveText(`Checkmate, opponent ${opponent} has won`);
+    await expect(button(page, 'Another game')).toBeVisible();
+  });
+}
+
+test('the player can win as well', async ({ page }) => {
+  await replaceEngine(page, ...findingsFor(foolsMate, 'white'));
+  const { play } = await beginGame(page, 2, 'black');
+  await play(foolsMate);
+  await expect(status(page)).toHaveText('Checkmate, you have won');
+});
+
+test('nobody wins when the same position is there for the third time', async ({ page }) => {
+  const moves = 'g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8';
+  await replaceEngine(page, ...findingsFor(moves, 'black'));
+  const { play } = await beginGame(page, 1, 'white');
+  await play(moves);
+  await expect(status(page)).toHaveText('Draw: the same position three times');
+});
+
+test('a move can be taken back even after the end, and the same one gets the same reply', async ({
+  page,
+}) => {
+  const { lot, moves, opponent } = games.find(({ player }) => player === 'white')!;
+  await useLot(page, lot);
+  const { board, play } = await beginGame(page, opponent, 'white');
+  const takeBack = button(page, 'Take back');
+  await expect(takeBack).toBeDisabled();
+  await play(moves);
+  const mated = `Checkmate, opponent ${opponent} has won`;
+  await expect(status(page)).toHaveText(mated);
+  await takeBack.click();
+  await board.shows(afterTwo);
+  await expect(status(page)).toHaveText('It is your turn');
+  await board.play('g2g4');
+  await expect(status(page)).toHaveText(mated);
+
+  await takeBack.click();
+  await takeBack.click();
+  await board.shows(START);
+  await expect(takeBack).toBeDisabled();
+});
+
+test('whoever resigns is asked once, and can analyse the position after that', async ({ page }) => {
+  await replaceEngine(page, ...findingsFor(foolsMate, 'black'));
+  const { board, play } = await beginGame(page, 3, 'white');
+  await play('f2f3 e7e5');
+  await button(page, 'Resign').click();
+  await expect(status(page)).toHaveText('Do you want to resign?');
+  await button(page, 'Play on').click();
+  await expect(status(page)).toHaveText('It is your turn');
+  await button(page, 'Resign').click();
+  await button(page, 'Yes, resign').click();
+  await expect(status(page)).toHaveText('You have resigned');
+
+  await page.getByRole('link', { name: 'Analyse' }).click();
+  await expect(page.getByRole('heading', { name: 'Best moves for White' })).toBeVisible();
+  await board.shows(afterTwo);
+  await page.goBack();
+  await expect(status(page)).toHaveText('You have resigned');
+  await button(page, 'Another game').click();
+  await board.shows(START);
+  await expect(button(page, 'Opponent 3')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('if the opponent gives mate before the player has said whether they resign, nobody asks again', async ({
+  page,
+}) => {
+  const [first, mate] = findingsFor(foolsMate, 'black');
+  await replaceEngine(page, first, later(mate!));
+  const { board, play } = await beginGame(page, 1, 'white');
+  await play('f2f3 e7e5');
+  await board.play('g2g4');
+  await button(page, 'Resign').click();
+  await expect(status(page)).toHaveText('Do you want to resign?');
+  await tellLater(page);
+  await expect(status(page)).toHaveText('Checkmate, opponent 1 has won');
+  await button(page, 'Take back').click();
+  await expect(status(page)).toHaveText('It is your turn');
+});
+
+test('the game waits for a player who looks at something else', async ({ page }) => {
+  const [first] = findingsFor(foolsMate, 'black');
+  await replaceEngine(page, first, first);
+  const { board } = await beginGame(page, 1, 'white');
+  await board.play('f2f3');
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.getByRole('link', { name: 'Play' }).click();
+  await board.shows(afterTwo);
+  await expect(status(page)).toHaveText('It is your turn');
+});
+
+test('without the engine, the player learns why nothing happens, and can try again', async ({
+  page,
+}) => {
+  await blockEngine(page);
+  const { board } = await beginGame(page, 1, 'white');
+  await board.play('f2f3');
+  await expect(status(page)).toHaveText('The chess engine does not start');
+  await replaceEngine(page, ...findingsFor(foolsMate, 'black'));
+  await button(page, 'Try again').click();
+  await board.shows(afterTwo);
+  await expect(status(page)).toHaveText('It is your turn');
+});
+
+test('the second click of a double click does nothing else', async ({ page }) => {
+  await replaceEngine(page, ...findingsFor(foolsMate, 'black'));
+  await page.goto('./#play');
+  await button(page, 'Begin the game').dblclick();
+  await new ScreenBoard(page).play('f2f3');
+  await expect(status(page)).toHaveText('It is your turn');
+  await button(page, 'Resign').dblclick();
+  await expect(status(page)).toHaveText('Do you want to resign?');
+  await button(page, 'Yes, resign').dblclick();
+  await expect(status(page)).toHaveText('You have resigned');
+  await button(page, 'Another game').dblclick();
+  await expect(button(page, 'Begin the game')).toBeVisible();
+  await expect(button(page, 'White')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test.describe('in German, with wide letters', () => {
+  test.use({ locale: 'de-DE' });
+
+  test('everything fits and stays in its place, from the choice to the end', async ({ page }) => {
+    // It looks at every step in many windows.
+    test.slow();
+    await replaceEngine(page, ...findingsFor(foolsMate, 'black'));
+    await page.goto('./#play');
+    await page.addStyleTag({ content: wideLetters });
+    const all = page.locator('cg-board, .choices button');
+    const [board] = await placesOf(page, all);
+
+    await button(page, 'Partie beginnen').click();
+    await expect(status(page)).toHaveText('Du bist am Zug');
+    const places = await placesOf(page, all);
+    expect(places[0]).toEqual(board);
+    await new ScreenBoard(page).play('f2f3');
+    await expect(status(page)).toHaveText('Du bist am Zug');
+    await button(page, 'Aufgeben').click();
+    await expect(status(page)).toHaveText('Willst du aufgeben?');
+    expect(await placesOf(page, all)).toEqual(places);
+
+    await button(page, 'Ja, aufgeben').click();
+    await expect(button(page, 'Noch eine Partie')).toBeVisible();
+    // None of the texts there is longer.
+    await status(page).evaluate((one, text) => (one.textContent = text), de.fiftyMoves);
+    expect(await placesOf(page, all)).toEqual(places);
+  });
+
+  test('everything fits when the engine does not start', async ({ page }) => {
+    await blockEngine(page);
+    await page.goto('./#play');
+    await page.addStyleTag({ content: wideLetters });
+    await button(page, 'Schwarz').click();
+    await button(page, 'Partie beginnen').click();
+    await expect(button(page, 'Noch einmal versuchen')).toBeVisible();
+    await placesOf(page, status(page));
+  });
+});
+
+/**
+ * Checks that all of the page fits, also with larger letters. Returns where each of these things is
+ * in a wide window and on a phone.
+ */
+async function placesOf(page: Page, things: Locator) {
+  await everythingFits(page);
+  await largeLettersFit(page);
+  const places: unknown[][] = [];
+  for (const viewport of [
+    { width: 1280, height: 720 },
+    { width: 360, height: 640 },
+  ]) {
+    await page.setViewportSize(viewport);
+    // A large board becomes smaller in the first frame.
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    for (const [i, thing] of (await things.all()).entries()) {
+      (places[i] ??= []).push(await thing.boundingBox());
+    }
+  }
+  return places;
+}

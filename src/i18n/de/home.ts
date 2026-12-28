@@ -1,5 +1,6 @@
 export default {
   practise: 'Üben',
+  play: 'Spielen',
   profile: 'Profil',
   solve: 'Aufgabe lösen',
   analyse: 'Analysieren',

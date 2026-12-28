@@ -57,7 +57,8 @@ test('the opponent never moves at once, but not much later either', async () => 
   expect(moves()).toEqual(['e2e4']);
   await after(251);
   expect(moves()).toEqual(['e2e4', 'e7e5']);
-  expect(seen).toEqual([
+  expect(seen, 'there is something to see from the start on').toEqual([
+    { moves: 0, isStuck: false },
     { moves: 1, isStuck: false },
     { moves: 2, isStuck: false },
   ]);
@@ -119,7 +120,10 @@ test('the reply is always one to the move that is there now', async () => {
   expect(moves(), 'the reply to the first move would be possible here, too').toEqual(['d2d4']);
   await after(1);
   expect(moves()).toEqual(['d2d4', 'd7d5']);
-  expect(seen.filter(({ isStuck }) => isStuck), 'the engine works').toEqual([]);
+  expect(
+    seen.filter(({ isStuck }) => isStuck),
+    'the engine works',
+  ).toEqual([]);
 });
 
 test('whoever resigns gets no reply any more', async () => {
@@ -153,6 +157,15 @@ test('if the engine does not work, it says so, and there is a way on', async () 
 
   playing.retry();
   expect(seen.at(-1), 'it may work now').toEqual({ moves: 1, isStuck: false });
+  await after(750);
+  expect(seen.at(-1)).toEqual({ moves: 1, isStuck: true });
+
+  playing.end();
+  playing.start();
+  expect(seen.at(-1), 'whoever comes back need not ask for it').toEqual({
+    moves: 1,
+    isStuck: false,
+  });
   await after(750);
   expect(seen.at(-1)).toEqual({ moves: 1, isStuck: true });
 

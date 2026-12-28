@@ -3,6 +3,9 @@ import { makeUci } from 'chessops/util';
 import { expect, test } from 'vitest';
 import type { Line } from '../src/board/line';
 import type { ComparingEngine } from '../src/engine/engine';
+import { writeMove } from '../src/engine/uci';
+import cases from '../src/game/cases.json';
+import type { Case } from '../src/game/cases.test-support';
 import { begin, move, play } from '../src/game/game.test-support';
 import { opponents, reply } from '../src/game/opponents';
 import { withStockfish } from './stockfish';
@@ -59,6 +62,27 @@ test(
     for (const [i, { opponent, player }] of all.entries()) {
       expect(found[i], `skill ${opponent.skill}, and the player has ${player}`).toBe(5);
     }
+  },
+);
+
+test(
+  'the opponents still play the games of the browser tests. Otherwise `pnpm game:cases` renews them',
+  { timeout },
+  async () => {
+    const played = await withStockfish(cases as Case[], async (one, engine) => {
+      let { line } = begin(one.player);
+      const moves: string[] = [];
+      for (const own of one.moves.split(' ')) {
+        const isPlayers = line.position.turn === one.player;
+        const next = isPlayers
+          ? move(own)
+          : (await reply(opponents[one.opponent - 1]!, line, one.lot, engine))!;
+        moves.push(writeMove(line.position, next));
+        line = line.play(next);
+      }
+      return moves.join(' ');
+    });
+    expect(played).toEqual(cases.map(({ moves }) => moves));
   },
 );
 

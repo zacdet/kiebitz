@@ -37,10 +37,10 @@ export class Playing {
   /** From now on the opponent moves by itself, until `end`. */
   start(): void {
     this.since = performance.now();
-    this.follow();
+    this.retry();
   }
 
-  /** The player looks at something else, and the game waits. That time does not count. */
+  /** The player looks at something else, and the game waits for `start`. That time does not count. */
   end(): void {
     this.before = this.duration;
     this.thinking?.abort();
