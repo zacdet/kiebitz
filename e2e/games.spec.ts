@@ -457,12 +457,13 @@ test.describe('in German', () => {
 });
 
 /**
- * Runs in the page with all games: at which of many widths a line of the list begins with the comma
- * between the date and the time.
+ * Runs in the page with all games: at which of many widths a line begins with the comma between the
+ * date and the time. With the font of a Mac, that happened to every date in large letters. The font
+ * of the tests only shows it where a date has too little room.
  */
 function widthsWithCommaAhead(): number[] {
-  const list = document.querySelector('ul')!;
-  const date = list.querySelector('.quiet')!.firstChild as Text;
+  const place = document.querySelector<HTMLElement>('ul .quiet')!;
+  const date = place.firstChild as Text;
   const comma = date.data.indexOf(',');
   const range = document.createRange();
   const topOf = (at: number) => {
@@ -470,11 +471,11 @@ function widthsWithCommaAhead(): number[] {
     range.setEnd(date, at + 1);
     return range.getBoundingClientRect().top;
   };
-  const widths = Array.from({ length: 200 }, (_, i) => 200 + i);
+  const widths = Array.from({ length: 200 }, (_, i) => 100 + i);
   const found = widths.filter((width) => {
-    list.style.width = `${width}px`;
+    place.style.width = `${width}px`;
     return topOf(comma) > topOf(comma - 1);
   });
-  list.style.width = '';
+  place.style.width = '';
   return found;
 }
