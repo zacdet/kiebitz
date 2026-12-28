@@ -291,9 +291,12 @@ test('the words and the bar are about the move that the board plays through', as
   await page.keyboard.press('ArrowLeft');
   await expect(status(page)).toHaveText('Black is slightly better (−1.2)');
   await isWhite(page, 39);
+  // The arrow would be about the position before.
+  expect(await board.drawings()).toEqual([]);
   await page.keyboard.press('ArrowLeft');
   await expect(status(page)).toHaveText('Equal (+0.4)');
   await isWhite(page, 53);
+  expect(await board.drawings()).toEqual(['e2e4']);
 });
 
 test('while the board plays, the best moves stay, whatever the engine finds', async ({ page }) => {
@@ -461,8 +464,11 @@ test.describe('in German, with wide letters', () => {
         board: await board.box(),
         bar: (await page.locator('.bar').boundingBox())!,
         best: (await page.locator('.best').boundingBox())!.y,
-        // It comes after everything else.
-        ...(fits && { flip: await flip.boundingBox() }),
+        // What comes after them
+        ...(fits && {
+          moves: (await page.locator('.moves').boundingBox())!.y,
+          flip: await flip.boundingBox(),
+        }),
       });
       const before = await places();
       const nothingMoves = async (words: string) => {
@@ -475,6 +481,8 @@ test.describe('in German, with wide letters', () => {
       if (beside) expect(words.x).toBeGreaterThan(square.x + square.width);
       else expect(words.y).toBeGreaterThan(square.y + square.height);
       expect(before.bar.height).toBe(square.height);
+      // There is enough room beside it, so it is almost as high as the window.
+      if (beside && letters === 1) expect(square.height).toBeGreaterThan(0.85 * height);
 
       await nothingMoves('Weiß am Zug');
       await board.play('h2h3');
