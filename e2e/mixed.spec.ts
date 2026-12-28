@@ -33,7 +33,9 @@ test('a whole round, and after a restart the rating is still the same', async ({
   // The start page offers it when it is time for one. Whoever wants one now finds it here.
   await page.goto('./#start');
   await page.getByRole('link', { name: 'Practise' }).click();
-  await page.getByRole('link', { name: 'Play', exact: true }).click();
+  // The start page has a link of that name as well.
+  const offer = page.locator('.offer', { hasText: 'Mixed round' });
+  await offer.getByRole('link', { name: 'Play' }).click();
   const header = page.getByRole('banner');
   const played: string[] = [];
   let solved = false;

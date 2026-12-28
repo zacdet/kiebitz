@@ -1,0 +1,407 @@
+<script lang="ts">
+  import type { Chess } from 'chessops/chess';
+  import { COLORS, type Color, type Piece, type Square } from 'chessops/types';
+  import { untrack } from 'svelte';
+  import FlipButton from '../board/FlipButton.svelte';
+  import FreeBoard from '../board/FreeBoard.svelte';
+  import IconButton from '../board/IconButton.svelte';
+  import type { Mark } from '../board/marks';
+  import PieceDrawing from '../board/Piece.svelte';
+  import deAnalysis from '../i18n/de/analysis';
+  import deBoard from '../i18n/de/board';
+  import de from '../i18n/de/setup';
+  import deNames from '../i18n/de/why';
+  import enAnalysis from '../i18n/en/analysis';
+  import enBoard from '../i18n/en/board';
+  import en from '../i18n/en/setup';
+  import enNames from '../i18n/en/why';
+  import { texts } from '../i18n/language.svelte';
+  import { beginPage } from '../page';
+  import { Draft } from './draft';
+  import type { Setting } from './flaw';
+  import Layout from './Layout.svelte';
+  import { canStillCastle, whatIsWrong } from './wording';
+
+  interface Props {
+    /** What it begins with. That may be impossible, and it may leave open who is to move. */
+    first: Setting;
+    /** The side at the bottom of the board. */
+    orientation: Color;
+    /**
+     * Somebody has set up a position, and it can come up in a game. In the history, whatever comes
+     * then has to take the place of this, as with `location.replace`.
+     */
+    onfinish: (position: Chess) => void;
+    /** Somebody goes back to where they came from. */
+    oncancel: () => void;
+  }
+
+  let { first, orientation = $bindable(), onfinish, oncancel }: Props = $props();
+
+  const t = $derived(texts({ de, en }));
+  const boardTexts = $derived(texts({ de: deBoard, en: enBoard }));
+  const names = $derived(texts({ de: deNames, en: enNames }));
+  const sides = $derived(texts({ de: deAnalysis, en: enAnalysis }));
+
+  /** All the pieces there are. */
+  const box = COLORS.map((color) => ({
+    color,
+    pieces: (['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'] as const).map((role): Piece => ({
+      color,
+      role,
+    })),
+  }));
+
+  let draft = $state.raw(untrack(() => Draft.of(first)));
+  const flaw = $derived(draft.flaw);
+  const position = $derived(draft.position());
+
+  /** What a tap on a square does: it puts this piece there, or takes away whatever stands there. */
+  let tool = $state.raw<Piece | 'remove'>();
+
+  /** The position is there, and the app asks who can still castle. */
+  let isAsking = $state(false);
+
+  const toMove = $derived(draft.turn === 'white' ? boardTexts.whiteToMove : boardTexts.blackToMove);
+  const words = $derived.by(() => {
+    if (isAsking) return `${toMove}. ${t.whatIsTrue}`;
+    return flaw ? whatIsWrong(flaw, t, sides) : t.howTo;
+  });
+  const marks = $derived(
+    [...(flaw?.squares ?? [])].map((square): Mark => ({ kind: 'circle', square })),
+  );
+
+  let freeBoard: FreeBoard;
+
+  /** A piece in the box on which somebody has put the mouse or a finger, and where. */
+  let pressed: { piece: Piece; x: number; y: number } | undefined;
+
+  /** So many pixels something may move and still be a tap. */
+  const TAP = 5;
+
+  function press(piece: Piece, { isPrimary, button, clientX: x, clientY: y }: PointerEvent) {
+    if (isPrimary && button === 0) pressed = { piece, x, y };
+  }
+
+  /** From here on, it is no tap any more: the piece follows. */
+  function drag(event: PointerEvent) {
+    if (!pressed) return;
+    if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < TAP) return;
+    freeBoard.dragIn(pressed.piece, event);
+    pressed = undefined;
+  }
+
+  const release = () => (pressed = undefined);
+
+  const choose = (other: Piece | 'remove') => (tool = tool === other ? undefined : other);
+
+  function use(square: Square) {
+    if (tool) draft = tool === 'remove' ? draft.remove(square) : draft.put(tool, square);
+  }
+
+  /** The question and the pieces take the place of each other. */
+  function showQuestion(isShown: boolean) {
+    isAsking = isShown;
+    beginPage();
+  }
+
+  // Neither of them has an address of its own, but each has a place in the history. So the way back
+  // leads from the question to the pieces, and from there out of here. Only a click may add such a
+  // place. If a page adds one by itself, the button of the browser passes over where the page was
+  // before that, and may lead out of the app.
+  const address = location.hash;
+  const enter = (place: 'pieces' | 'question') => history.pushState(place, '');
+  // Whoever loads the page again, or comes back from another one, is still at one of these places,
+  // although nothing is left of what they have set up.
+  if (history.state) history.replaceState('pieces', '');
+  else enter('pieces');
+
+  const hasQuestion = $derived(!!position && draft.castlingRooks.nonEmpty());
+
+  /** What somebody has set up, as soon as nothing is left to ask. */
+  let finished: Chess | undefined;
+
+  function finish() {
+    if (!position || finished) return;
+    if (hasQuestion && !isAsking) {
+      enter('question');
+      showQuestion(true);
+      return;
+    }
+    finished = position;
+    // It takes the place of the pieces, and from the question that is one step back.
+    if (isAsking) history.back();
+    else handOver(position);
+  }
+
+  function handOver(position: Chess) {
+    // From now on, this place is about something else. WebKit would not notice that by itself.
+    history.replaceState(null, '');
+    onfinish(position);
+  }
+
+  /** The way through the history has led to one of these places, or out of here. */
+  function arrive({ state }: PopStateEvent) {
+    // It may also have led to another page.
+    if (location.hash !== address) return;
+    if (finished) handOver(finished);
+    else if (state === 'pieces') showQuestion(false);
+    else if (state !== 'question') oncancel();
+    // The pieces may stand somewhere else by now, and leave nothing to ask.
+    else if (hasQuestion) showQuestion(true);
+    else history.back();
+  }
+
+  // Both show at once what comes next. A second click would lead one step too far.
+  function reopen() {
+    showQuestion(false);
+    history.back();
+  }
+
+  function cancel() {
+    oncancel();
+    history.back();
+  }
+</script>
+
+<svelte:window
+  onpointermove={drag}
+  onpointerup={release}
+  onpointercancel={release}
+  onpopstate={arrive}
+/>
+
+<Layout>
+  {#snippet board()}
+    <FreeBoard
+      bind:this={freeBoard}
+      board={draft.board}
+      {orientation}
+      canChange={!isAsking}
+      {marks}
+      onmove={(from, to) => (draft = draft.move(from, to))}
+      onput={(piece, square) => (draft = draft.put(piece, square))}
+      onremove={(square) => (draft = draft.remove(square))}
+      ontap={tool && !isAsking ? use : undefined}
+    />
+  {/snippet}
+  {#snippet rest()}
+    <div class="head">
+      <p role="status">{words}</p>
+      <button class="primary" aria-disabled={!!flaw} onclick={finish}>{t.done}</button>
+    </div>
+    {#if isAsking}
+      <div class="castling">
+        {#each draft.castlingRooks as rook (rook)}
+          <label>
+            <input
+              type="checkbox"
+              checked={draft.castling.has(rook)}
+              onchange={() => (draft = draft.toggleCastling(rook))}
+            />
+            {canStillCastle(rook, t, sides)}
+          </label>
+        {/each}
+      </div>
+      <div class="tools">
+        <button onclick={reopen}>{boardTexts.back}</button>
+      </div>
+    {:else}
+      <div class="box">
+        {#each box as { color, pieces } (color)}
+          <div class="side">
+            <div class="pieces" role="group" aria-label={sides[color]}>
+              {#each pieces as piece (piece)}
+                <button
+                  aria-label={names[piece.role]}
+                  aria-pressed={tool === piece}
+                  onpointerdown={(event) => press(piece, event)}
+                  onclick={() => choose(piece)}
+                >
+                  <PieceDrawing {...piece} />
+                </button>
+              {/each}
+            </div>
+            <label>
+              <input
+                type="radio"
+                name="turn"
+                checked={draft.turn === color}
+                onchange={() => (draft = draft.withTurn(color))}
+              />
+              <span>{color === 'white' ? boardTexts.whiteToMove : boardTexts.blackToMove}</span>
+            </label>
+          </div>
+        {/each}
+      </div>
+      <div class="tools">
+        <button aria-pressed={tool === 'remove'} onclick={() => choose('remove')}>
+          {t.remove}
+        </button>
+        <button onclick={() => (draft = Draft.start())}>{t.start}</button>
+        <button onclick={() => (draft = draft.clear())}>{t.clear}</button>
+        <div class="end">
+          <FlipButton bind:orientation />
+          <IconButton label={boardTexts.cancel} icon="M6 6l12 12M18 6L6 18" onclick={cancel} />
+        </div>
+      </div>
+    {/if}
+  {/snippet}
+</Layout>
+
+<style>
+  .head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  /* Always as high as the longest of the sentences, so that nothing below it ever moves. */
+  p {
+    flex: 1;
+    min-height: 2lh;
+    margin: 0;
+  }
+
+  .primary[aria-disabled='true'],
+  .primary[aria-disabled='true']:hover {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .box,
+  .castling {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    column-gap: 0.5rem;
+  }
+
+  .castling {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  }
+
+  .side {
+    display: grid;
+    grid-template-columns: minmax(0, 16.5rem) minmax(min-content, 1fr);
+  }
+
+  .pieces {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    align-items: center;
+  }
+
+  /* The pieces are drawn for light and dark squares, and one has to see those of both sides. So the
+     ground is the same in the light and in the dark, and the ring around the focus as well. */
+  .pieces button {
+    --focus: #2d6a33;
+    aspect-ratio: 1;
+    min-width: 0;
+    padding: 0.125rem;
+    border-radius: 0;
+    background: #c9c9c8;
+    /* Otherwise a finger that drags a piece would scroll the page. */
+    touch-action: none;
+    forced-color-adjust: none;
+  }
+
+  .pieces button:hover {
+    background: #dcdcdb;
+  }
+
+  .pieces [aria-pressed='true'],
+  .pieces [aria-pressed='true']:hover {
+    background: linear-gradient(var(--range), var(--range)), #c9c9c8;
+  }
+
+  /* Whoever needs strong contrasts could hardly tell these two grounds apart. */
+  @media (forced-colors: active) {
+    .pieces [aria-pressed='true'] {
+      box-shadow: inset 0 0 0 3px #000;
+    }
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  .side label {
+    padding-left: 0.25rem;
+  }
+
+  input {
+    flex: none;
+    margin: 0;
+    accent-color: var(--ink);
+  }
+
+  .tools {
+    display: flex;
+    gap: 0.25rem;
+    margin-right: -0.5rem;
+  }
+
+  .tools > button {
+    min-height: 2.75rem;
+    padding: 0 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    color: var(--ink);
+    background: var(--press);
+  }
+
+  .tools > [aria-pressed='true'] {
+    background: var(--range);
+  }
+
+  /* As on the analysis board, where it says why */
+  @media (forced-colors: active) {
+    .tools > button {
+      border: 1px solid;
+    }
+
+    .tools > [aria-pressed='true'] {
+      color: Canvas;
+      background: CanvasText;
+      outline-color: Canvas;
+      outline-offset: -4px;
+      forced-color-adjust: none;
+    }
+  }
+
+  .end {
+    display: flex;
+    margin-left: auto;
+  }
+
+  /* With large letters, all of that takes more rows. */
+  @container (width < 21.5rem) {
+    p {
+      min-height: 3lh;
+    }
+
+    .tools {
+      flex-wrap: wrap;
+    }
+  }
+
+  @container (width < 18rem) {
+    .head {
+      flex-wrap: wrap;
+    }
+
+    p {
+      flex-basis: 100%;
+    }
+
+    .side {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -2,10 +2,12 @@ import type { Color } from 'chessops/types';
 import { describe, expect, test } from 'vitest';
 import type { Score } from '../engine/engine';
 import de from '../i18n/de/analysis';
+import deSetUp from '../i18n/de/setup';
 import en from '../i18n/en/analysis';
+import enSetUp from '../i18n/en/setup';
 import { Chess } from 'chessops/chess';
 import { position } from '../why/play.test-support';
-import { asNumber, ending, whiteChances, whoIsBetter } from './wording';
+import { asNumber, canStillCastle, ending, whiteChances, whoIsBetter } from './wording';
 
 /** A score, for which side to move it is, and what the app says to that. */
 type Example = [Score, Color, string];
@@ -93,4 +95,12 @@ describe('the bar shows the winning chances of White', () => {
   ])('at its end: %s', (_, fen, chances) => {
     expect(whiteChances(position(fen))).toBe(chances);
   });
+});
+
+test('who can still castle, and to which side', () => {
+  const [a1, h1, a8, h8] = [0, 7, 56, 63];
+  expect(canStillCastle(a1, deSetUp, de)).toBe('Weiß kann noch lang rochieren');
+  expect(canStillCastle(h1, deSetUp, de)).toBe('Weiß kann noch kurz rochieren');
+  expect(canStillCastle(a8, enSetUp, en)).toBe('Black can still castle long');
+  expect(canStillCastle(h8, enSetUp, en)).toBe('Black can still castle short');
 });

@@ -1,6 +1,6 @@
 # The engine counts positions, not seconds
 
-What follows a wrong move and what the analysis board shows comes from the small version of Stockfish.js, which has a single thread. Every search looks at a fixed number of positions and starts with an empty memory: one million after a wrong move, two million to make sure of a reason, and on the analysis board 100,000 and then three million for its three best moves together. So the same wrong move gets the same reply and the same cost on every device and as often as you try, and a position the same best moves. With a limit in seconds, a phone would say something else than a computer, and a busy computer something else than an idle one. Nobody could check whether what the app says is right.
+What follows a wrong move, what the analysis board shows and what an opponent plays comes from the small version of Stockfish.js, which has a single thread. Every search looks at a fixed number of positions and starts with an empty memory: one million after a wrong move, two million to make sure of a reason, on the analysis board 100,000 and then three million for its three best moves together, and at most 250,000 for a move of an opponent. So the same wrong move gets the same reply and the same cost on every device and as often as you try, and a position the same best moves. Nor does it depend on the device how strong an opponent is. With a limit in seconds, a phone would say something else than a computer, and a busy computer something else than an idle one. Nobody could check whether what the app says is right.
 
 ## Considered options
 
@@ -20,4 +20,4 @@ There is one engine for everything, and it does one search at a time. What someb
 
 One million positions are enough to say what a wrong move costs, but not how it has to go on. So only the first move is called the reply. Everything after it is shown as one way it can go on. We drew 300 wrong moves by chance, only from puzzles that had no part in making the rules, and looked again at ten times as many positions: mate still followed in 13 of 13 cases, and material was still lost in 78 of 83. `pnpm why:measure` does the same with a new sample.
 
-Another version of the engine finds other moves. After an update, the known cases have to be asked again (`pnpm why:cases` and `pnpm analysis:cases`).
+Another version of the engine finds other moves. After an update, the known cases have to be asked again (`pnpm why:cases`, `pnpm analysis:cases` and `pnpm game:cases`).

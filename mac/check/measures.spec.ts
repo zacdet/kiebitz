@@ -3,13 +3,15 @@ import { loadavg } from 'node:os';
 import { setTimeout as wait } from 'node:timers/promises';
 import { INITIAL_FEN } from 'chessops/fen';
 import type { Search } from '../../e2e/pages/engine';
+import { byteOf, drawAlways, games, playGame } from '../../e2e/support/game';
 import texts from '../../src/i18n/en/placement';
+import practice from '../../src/i18n/en/practice';
 import { expect, test, type App } from './app';
 
 /**
  * How many megabytes the app may take, together with all that WebKit starts for it: at rest, which
  * is a few seconds after there was something new to see, and at any moment. The first wrong move
- * starts the chess engine, and so does the analysis board.
+ * starts the chess engine, and so do the analysis board and the first move of an opponent.
  */
 const windows = [
   {
@@ -68,7 +70,9 @@ for (const { name, frame, ...limits } of windows) {
     console.log(`    Memory on the start page: ${onStartPage.text}`);
 
     await app.click('Practise');
-    await app.click('Play');
+    // The start page has a link of the same name.
+    await app.shows(practice.allKinds);
+    await app.click(practice.play);
     await playRound(app, () => app.solvePuzzle());
     console.log('    After a whole round:');
     const withoutEngine = await needsSoFar(app, nextRound);
@@ -124,6 +128,32 @@ for (const { name, frame, withEngine: limits } of windows) {
     await engineRests(app);
 
     console.log(`    On the analysis board, in a window ${name}:`);
+    const needs = await needsSoFar(app);
+    expect(needs.atMost).toBeLessThan(limits.atMost);
+    expect(needs.atRest).toBeLessThan(limits.atRest);
+    expect(needs.processor).toBeLessThan(processor);
+  });
+}
+
+for (const { name, frame, withEngine: limits } of windows) {
+  test(`in a window ${name}, a game needs little, too`, async ({ mac }) => {
+    const app = await mac.start();
+    // A click right before that would get lost.
+    if (frame) await app.move(frame);
+    const longest = games.toSorted((a, b) => b.moves.length - a.moves.length)[0]!;
+    const { lot, moves, opponent, player } = longest;
+    await app.evaluate(drawAlways, byteOf(lot));
+    await app.click('Freibauer');
+    await app.click('Play');
+    await app.click(`Opponent ${opponent}`);
+    await app.click(player === 'white' ? 'White' : 'Black');
+    await app.click('Begin the game');
+    // Before that, the board does not take any moves.
+    await app.shows('Resign');
+    // Nobody has won yet, and it is the turn of the player.
+    await playGame(app.playerOf(player), player, moves.split(' ').slice(0, -2).join(' '));
+
+    console.log(`    In a game, in a window ${name}:`);
     const needs = await needsSoFar(app);
     expect(needs.atMost).toBeLessThan(limits.atMost);
     expect(needs.atRest).toBeLessThan(limits.atRest);

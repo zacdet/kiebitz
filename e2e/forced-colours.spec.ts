@@ -78,6 +78,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await contrast(page, (await lines.first().boundingBox())!)).toBeGreaterThan(3);
     });
 
+    test('before a game, one can tell what is chosen', async ({ page }) => {
+      await page.goto('./#play');
+      const opponents = page.getByRole('group', { name: 'Opponent' }).getByRole('button');
+      await hasEdge(page, opponents.last());
+      const [chosen, other] = await Promise.all([opponents.first(), opponents.last()].map(leftOf));
+      expect(await contrastBetween(page, chosen!, other!)).toBeGreaterThan(3);
+      const { x, y, width, height } = (await opponents.first().boundingBox())!;
+      const middle = { x: x + width / 2 - 8, y: y + height / 2 - 8, width: 16, height: 16 };
+      expect(await contrast(page, middle)).toBeGreaterThan(3);
+    });
+
     test('on the analysis board, one can tell which move is on it', async ({ page }) => {
       await page.goto('./#sources');
       const found = [
@@ -107,6 +118,27 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(moves).toHaveCount(2);
       const [before, current] = await grounds(moves);
       expect(await contrastBetween(page, before!, current!)).toBeGreaterThan(3);
+    });
+
+    test('while setting up a position, one can tell what is chosen', async ({ page }) => {
+      await page.goto('./#sources');
+      await replaceEngine(page);
+      await page.goto('./#analysis');
+      const button = (name: string) => page.getByRole('button', { name, exact: true });
+      await hasEdge(page, button('Set up position'));
+      await button('Set up position').click();
+      await hasEdge(page, button('Starting position'));
+      const pieces = page.getByRole('group', { name: 'Black' }).getByRole('button');
+      for (const [one, other] of [
+        [button('Delete'), button('Starting position')],
+        [pieces.first(), pieces.last()],
+      ] as const) {
+        await one.click();
+        // On a phone, there is no mouse on it either.
+        await page.mouse.move(0, 0);
+        const [chosen, idle] = await Promise.all([leftOf(one), leftOf(other)]);
+        expect(await contrastBetween(page, chosen, idle)).toBeGreaterThan(3);
+      }
     });
   });
 }
