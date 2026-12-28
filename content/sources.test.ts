@@ -8,9 +8,8 @@ import { pieceSets } from '../scripts/screenshots/piece-sets';
 import { sources } from '../src/sources/sources';
 import { packs } from './packs.test-support';
 
-const works = sources
-  .flatMap(({ groups }) => groups.flatMap(({ works }) => works))
-  .filter((work) => 'name' in work);
+const groups = sources.flatMap(({ groups }) => groups);
+const works = groups.flatMap(({ works }) => works).filter((work) => 'name' in work);
 
 const readJson = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 
@@ -95,7 +94,17 @@ function findPackage(name: string, from: string): string {
   return realpathSync(file!);
 }
 
-test('the page of sources names all pieces and fonts that taught or test the recogniser', () => {
+test('the page of sources names the recogniser, and all that taught it or tests it', () => {
+  const about = (topic: string) => groups.find((group) => group.topic === topic)?.works;
+  const license = 'GPL-3.0-or-later';
+  expect(about('screenshots')).toEqual([{ text: 'trained', license }]);
+  expect(about('boards')).toEqual([{ text: 'own', license }]);
+  // The pictures show positions out of all puzzles.
+  for (const { source } of packs.values()) {
+    const { name, url, license } = source;
+    expect(about('positions')).toContainEqual(expect.objectContaining({ name, url, license }));
+  }
+
   // Whatever may only be used without earning money would not leave the app free.
   const open = ['CC0-1.0', 'MIT', 'Apache-2.0', 'W3C-19980720', 'OFL-1.1', 'Bitstream-Vera'];
   const named = ['CC-BY-4.0', 'CC-BY-SA-4.0', 'MPL-2.0'];
@@ -106,7 +115,11 @@ test('the page of sources names all pieces and fonts that taught or test the rec
     expect([...open, ...named, ...copyleft], name).toContain(work!.license);
     return work!;
   };
-  for (const { name } of pieceSets) findFree(name);
+  for (const { name, address } of pieceSets) {
+    // Where the page leads to one commit, it is the one that the pieces come from.
+    const [, commit] = findFree(name).url!.match(/\/tree\/(\w{40})\//) ?? [];
+    if (commit) expect(address('wK'), name).toContain(`/${commit}/`);
+  }
   const packageOf = (path: string) => path.slice(0, path.indexOf('@', 1));
   for (const { icon } of iconSets) findFree(packageOf(icon('king')));
   for (const { file } of symbolFonts) findFree(packageOf(file));

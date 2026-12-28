@@ -152,7 +152,7 @@ _Avoid_: Illegal, invalid
 
 **Screenshot** (Screenshot):
 A picture of a board on a screen, from which the app reads a position. A photo of a real board or a page of a book is none.
-_Avoid_: Image, scan
+_Avoid_: Photo, scan
 
 **Recogniser** (Erkenner):
 What reads a position from a screenshot: it finds the board, says which piece stands where, and on which squares it is not certain.

@@ -38,6 +38,15 @@ const lichessPuzzles: Work = {
   license: 'CC0-1.0',
 };
 
+const strategyCollection: Work = {
+  name: 'chess-position-analysis-results',
+  // Whom the collection asks to credit
+  by: 'neilgd, Liwia Jarocka, Michalina Rudzińska, Margarita Voyska, Vlad Ghita, Fiddler',
+  url: 'https://github.com/neilgd/chess-position-analysis-results',
+  license: 'MIT',
+  licenseFile: strategyLicense,
+};
+
 /** Where Lichess has the sets of pieces. Its file `COPYING.md` says whose they are. */
 const onLichess = (name: string) =>
   `https://github.com/lichess-org/lila/tree/04c1b027cd1e7bd9b38f0c098d0cc099fa07648a/public/piece/${name}`;
@@ -48,19 +57,7 @@ export const sources: Section[] = [
     title: 'puzzles',
     groups: [
       { topic: 'threeAreas', works: [lichessPuzzles] },
-      {
-        topic: 'strategy',
-        works: [
-          {
-            name: 'chess-position-analysis-results',
-            // Whom the collection asks to credit
-            by: 'neilgd, Liwia Jarocka, Michalina Rudzińska, Margarita Voyska, Vlad Ghita, Fiddler',
-            url: 'https://github.com/neilgd/chess-position-analysis-results',
-            license: 'MIT',
-            licenseFile: strategyLicense,
-          },
-        ],
-      },
+      { topic: 'strategy', works: [strategyCollection] },
       { topic: 'demos', works: [{ text: 'own' }, { text: 'opening' }, { text: 'classic' }] },
     ],
   },
@@ -333,7 +330,7 @@ export const sources: Section[] = [
           },
         ],
       },
-      { topic: 'positions', works: [lichessPuzzles] },
+      { topic: 'positions', works: [lichessPuzzles, strategyCollection] },
       { topic: 'boards', works: [{ text: 'own', license: 'GPL-3.0-or-later' }] },
       {
         topic: 'testPieces',
