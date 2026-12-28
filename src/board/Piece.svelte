@@ -20,5 +20,7 @@
   .cg-wrap piece {
     width: 100%;
     height: 100%;
+    /* On the board, every piece is a layer of its own. This one never moves. */
+    will-change: auto;
   }
 </style>

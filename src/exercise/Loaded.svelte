@@ -9,11 +9,15 @@
   interface Props {
     /** Gets the puzzles, or what else it takes. If that fails, the player can have it tried again. */
     load: () => Promise<T>;
+    /** What to say if that fails, unless it is about puzzles. */
+    failed?: string;
+    /** It gets code. Many browsers do not ask for that again on the same page once it has failed. */
+    isCode?: boolean;
     /** What to show with that. Until then, there is an empty board. */
     children: Snippet<[T]>;
   }
 
-  let { load, children }: Props = $props();
+  let { load, failed, isCode, children }: Props = $props();
 
   const t = $derived(texts({ de, en }));
 
@@ -21,9 +25,10 @@
 
   /** Tries it again. A page that has been open for long may need the new version for that. */
   async function retry(): Promise<T> {
-    if (await isOutdated()) {
-      // The puzzles of this version may be gone from the server. A result that could not be kept so
-      // far would be gone with this page, so it gets another chance first.
+    // The files of an old version may be gone from the server.
+    if (isCode || (await isOutdated())) {
+      // A result that could not be kept so far would be gone with this page, so it gets another
+      // chance first.
       await progress.catchUp();
       location.reload();
       // Until the new page is there, this one just waits.
@@ -38,13 +43,14 @@
 {:then loaded}
   {@render children(loaded)}
 {:catch}
-  <p role="alert">{t.notLoaded}</p>
+  <p role="alert">{failed ?? t.notLoaded}</p>
   <button class="primary" onclick={() => (loading = retry())}>{t.retry}</button>
 {/await}
 
 <style>
   /* An empty board, where the one with the puzzle is going to be */
   div {
+    width: calc(100% - var(--beside));
     aspect-ratio: 1;
     background: url('../board/squares.svg') 0 0 / 25% 25%;
   }

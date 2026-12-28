@@ -2,6 +2,7 @@ export default {
   practise: 'Üben',
   profile: 'Profil',
   solve: 'Aufgabe lösen',
+  analyse: 'Analysieren',
   sources: 'Quellen',
   notKept: 'Nicht gespeichert',
 

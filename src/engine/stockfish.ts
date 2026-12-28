@@ -1,8 +1,9 @@
 import type { Chess } from 'chessops/chess';
 import { makeFen } from 'chessops/fen';
+import { SquareSet } from 'chessops/squareSet';
 import type { NormalMove } from 'chessops/types';
 import { parseUci } from 'chessops/util';
-import type { Engine, Finding } from './engine';
+import type { ComparingEngine, Finding, SharedEngine } from './engine';
 
 /** A program that speaks UCI, the language of chess engines, line by line. */
 export interface Connection {
@@ -13,48 +14,111 @@ export interface Connection {
 /** Starts the program. It reports every line it says, and if it breaks down. */
 export type Connect = (onoutput: (line: string) => void, onfailure: () => void) => Connection;
 
-export class Stockfish implements Engine {
+/** A search that is not over yet. */
+interface Search {
+  position: Chess;
+  count: number;
+  nodes: number;
+  signal?: AbortSignal;
+  /** Nobody waits for it. */
+  inBackground: boolean;
+  tell: (findings: Finding[]) => void;
+}
+
+export class Stockfish implements SharedEngine {
+  readonly inBackground: ComparingEngine = {
+    search: async (position, nodes, signal) =>
+      (await this.inBackground.bestMoves(position, 1, nodes, signal))[0],
+    bestMoves: (position, count, nodes, signal) =>
+      this.queue({ position, count, nodes, signal, inBackground: true }),
+  };
+
   /** There is none before the first search, and none after it broke down. */
   private program: Connection | undefined;
+  /** How many moves the program looks for. */
+  private count = 1;
   /** What the running search does with a line, and if the program breaks down. */
   private hear: (line: string) => void = () => {};
   private giveUp: () => void = () => {};
-  /** The latest search. The next one waits for its end. */
-  private latest: Promise<unknown> = Promise.resolve();
+  /** All searches that are not over yet, in the order in which they came. */
+  private readonly searches: Search[] = [];
+  private running: Search | undefined;
 
   constructor(private readonly connect: Connect) {}
 
-  search(position: Chess, nodes: number, signal?: AbortSignal): Promise<Finding | undefined> {
-    const search = this.latest.then(() => this.run(position, nodes, signal));
-    this.latest = search;
-    return search;
+  async search(position: Chess, nodes: number, signal?: AbortSignal): Promise<Finding | undefined> {
+    const [best] = await this.bestMoves(position, 1, nodes, signal);
+    return best;
   }
 
-  private async run(
+  bestMoves(
     position: Chess,
+    count: number,
     nodes: number,
     signal?: AbortSignal,
-  ): Promise<Finding | undefined> {
-    if (signal?.aborted || position.isEnd()) return undefined;
+  ): Promise<Finding[]> {
+    return this.queue({ position, count, nodes, signal, inBackground: false });
+  }
+
+  private queue(search: Omit<Search, 'tell'>): Promise<Finding[]> {
+    return new Promise((tell) => {
+      this.searches.push({ ...search, tell });
+      if (!this.running) void this.work();
+      else if (this.running !== this.next()) this.program?.send('stop');
+    });
+  }
+
+  /** Whatever somebody waits for comes first. */
+  private next(): Search | undefined {
+    return this.searches.find(({ inBackground }) => !inBackground) ?? this.searches[0];
+  }
+
+  private async work(): Promise<void> {
+    while ((this.running = this.next())) {
+      const search = this.running;
+      const findings = await this.run(search);
+      // It had to stop for another one.
+      if (search !== this.next()) continue;
+      this.searches.splice(this.searches.indexOf(search), 1);
+      search.tell(findings);
+    }
+  }
+
+  private async run({ position, count, nodes, signal }: Search): Promise<Finding[]> {
+    if (signal?.aborted || position.isEnd()) return [];
     const program = (this.program ??= this.start());
-    if (!program) return undefined;
+    if (!program) return [];
     // It still says `bestmove` then. Until it does, it must not get another position.
     const stop = () => program.send('stop');
     signal?.addEventListener('abort', stop);
-    const finding = await new Promise<Finding | undefined>((done) => {
-      let latest: Finding | undefined;
+    const wanted = Math.min(count, numberOfMoves(position));
+    const findings = await new Promise<Finding[]>((done) => {
+      // It goes one half-move deeper with every round, and has a line for every move then.
+      const rounds: Judgement[][] = [];
+      // When it has seen enough positions, it says once more how far it has got. With one move, that
+      // is good enough: every round begins with the best one so far. With several, some of them may
+      // not have had their turn in this round, and nothing else shows that.
+      const isOver = ([first]: Judgement[]) => wanted === 1 || first!.nodes < nodes;
       this.hear = (line) => {
-        latest = read(line) ?? latest;
-        if (line.startsWith('bestmove')) done(latest);
+        const judgement = read(line);
+        if (judgement?.place === 1) rounds.push([]);
+        if (judgement) rounds.at(-1)!.push(judgement);
+        if (line.startsWith('bestmove')) {
+          const isGood = (round: Judgement[]) =>
+            round.length === wanted && isOver(round) && isSettled(round);
+          done(rounds.findLast(isGood) ?? []);
+        }
       };
-      this.giveUp = () => done(undefined);
+      this.giveUp = () => done([]);
+      if (wanted !== this.count) program.send(`setoption name MultiPV value ${wanted}`);
+      this.count = wanted;
       // Without this, what it knows from the search before would change what it finds.
       program.send('ucinewgame');
       program.send(`position fen ${makeFen(position.toSetup())}`);
       program.send(`go nodes ${nodes}`);
     });
     signal?.removeEventListener('abort', stop);
-    return signal?.aborted ? undefined : finding;
+    return signal?.aborted ? [] : findings.map(({ score, moves }) => ({ score, moves }));
   }
 
   private start(): Connection | undefined {
@@ -74,19 +138,49 @@ export class Stockfish implements Engine {
     } catch {
       return undefined;
     }
+    this.count = 1;
     program.send('uci');
     program.send('setoption name Hash value 16');
     return program;
   }
 }
 
-/**
- * What a line says about the search. Lines in which `lowerbound` or `upperbound` follows the score
- * are only halfway there and do not count.
- */
-function read(line: string): Finding | undefined {
-  const [, unit, value, moves] = line.match(/ score (cp|mate) (-?\d+) nodes .* pv (.+)$/) ?? [];
+/** What the program says about one move, in a line of its own. */
+interface Judgement extends Finding {
+  /** How many half-moves it has looked ahead. */
+  depth: number;
+  /** 1 is the best move. */
+  place: number;
+  /** How many positions it has seen by then. */
+  nodes: number;
+  /** The score is only halfway there: it may be better or worse than that. */
+  isBound: boolean;
+}
+
+function read(line: string): Judgement | undefined {
+  const [, depth, place, unit, value, bound, nodes, moves] =
+    line.match(
+      /^info depth (\d+) .*multipv (\d+) score (cp|mate) (-?\d+) (\w+bound )?nodes (\d+) .*pv (.+)$/,
+    ) ?? [];
   if (!moves) return undefined;
-  const score = unit === 'mate' ? { mate: Number(value) } : { cp: Number(value) };
-  return { score, moves: moves.split(' ').map((uci) => parseUci(uci) as NormalMove) };
+  return {
+    depth: Number(depth),
+    place: Number(place),
+    nodes: Number(nodes),
+    isBound: !!bound,
+    score: unit === 'mate' ? { mate: Number(value) } : { cp: Number(value) },
+    moves: moves.split(' ').map((uci) => parseUci(uci) as NormalMove),
+  };
+}
+
+/** All moves have been looked at equally far, and to the end. */
+const isSettled = (round: Judgement[]) =>
+  round.every(({ depth, isBound }) => !isBound && depth === round[0]!.depth);
+
+/** A pawn that reaches the last rank has four of them. */
+function numberOfMoves(position: Chess): number {
+  return [...position.allDests()].reduce((sum, [from, dests]) => {
+    const promotions = position.board.pawn.has(from) ? dests.intersect(SquareSet.backranks()) : [];
+    return sum + dests.size() + 3 * [...promotions].length;
+  }, 0);
 }

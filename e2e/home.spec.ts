@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { playedAt } from '../src/home/played.test-support';
 import type { Occasion } from '../src/progress/result';
-import { openHome, suggests, suggestsSomething } from './support/home';
+import { openHome, otherLinks, suggests, suggestsSomething } from './support/home';
 import { keepStorageBusy, lastingStorage } from './support/progress';
 import { everythingFits, largeLettersFit, putIntoDock, wideLetters } from './support/window';
 
@@ -65,13 +65,13 @@ test('everything fits for a new player who has opened the app from the Dock', as
   await fits(page);
 });
 
-test('everything fits with two more links', async ({ page }) => {
-  await openLongest(page, false);
+test('everything fits with one more link, even with a reminder', async ({ page }) => {
+  await openLongest(page, true);
   await page.evaluate(() => {
     const links = document.querySelector('nav')!;
-    links.append(...[...links.children].slice(-2).map((link) => link.cloneNode(true)));
+    links.append(links.lastElementChild!.cloneNode(true));
   });
-  await everythingFits(page);
+  await fits(page);
 });
 
 for (const viewport of [
@@ -93,10 +93,10 @@ for (const viewport of [
       await page.getByRole('navigation').boundingBox(),
     ];
     // As soon as the page is there, a large board becomes smaller in the first frame.
-    await expect(links(page)).toHaveCount(4);
+    await expect(links(page)).toHaveCount(otherLinks.length);
     await page.evaluate(() => new Promise(requestAnimationFrame));
     const before = await places();
-    await expect(page.getByRole('main').getByRole('link')).toHaveCount(4);
+    await expect(page.getByRole('main').getByRole('link')).toHaveCount(otherLinks.length);
     await storage.evaluate(({ release }) => release());
     await suggests(
       page,

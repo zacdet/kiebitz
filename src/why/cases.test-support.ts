@@ -36,7 +36,7 @@ export interface Case {
   deeper: WrittenFinding;
 }
 
-type WrittenFinding = Score & { moves: string };
+export type WrittenFinding = Score & { moves: string };
 
 /** The game up to the wrong move. */
 export function gameUpTo({ puzzle, ply, wrong }: Case): Line {

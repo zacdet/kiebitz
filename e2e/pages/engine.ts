@@ -9,6 +9,11 @@ async function search(fen: string, nodes: number) {
   return finding && writeFinding(finding);
 }
 
-export type Search = typeof search;
+/** The same for several of the best moves. */
+const bestMoves = async (fen: string, count: number, nodes: number) =>
+  (await engine.bestMoves(position(fen), count, nodes)).map(writeFinding);
 
-Object.assign(window, { search });
+export type Search = typeof search;
+export type BestMoves = typeof bestMoves;
+
+Object.assign(window, { search, bestMoves });
