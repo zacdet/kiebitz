@@ -23,11 +23,15 @@ export class ScreenBoard {
    */
   bottom: 'white' | 'black' = 'white';
 
+  /** So many milliseconds it waits for a position. Without this, it is as long as for all else. */
+  patience?: number;
+
   constructor(private readonly page: Page) {}
 
   /** Waits until the pieces have come to rest in this position (the first field of a FEN). */
   async shows(pieces: string): Promise<void> {
-    await expect.poll(() => this.pieces(), { intervals: [50] }).toBe(pieces);
+    const options = { intervals: [50], timeout: this.patience };
+    await expect.poll(() => this.pieces(), options).toBe(pieces);
   }
 
   /** Waits until the pieces have come to rest in one of these positions, and says which. */
@@ -37,7 +41,7 @@ export class ScreenBoard {
       pieces = await this.pieces();
       return positions.has(pieces) ? 'one of them' : pieces;
     };
-    await expect.poll(look, { intervals: [50] }).toBe('one of them');
+    await expect.poll(look, { intervals: [50], timeout: this.patience }).toBe('one of them');
     return pieces;
   }
 

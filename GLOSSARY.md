@@ -126,6 +126,10 @@ _Avoid_: Level, stage, bot
 What decides in a game about everything that is left to chance. With the same lot, an opponent always plays the same after the same moves.
 _Avoid_: Seed, random number
 
+**Test game** (Testpartie):
+A game that opponents play against each other, or against a program to compare them with. No player sees it. All test games together show how strong each opponent is.
+_Avoid_: Simulation, match
+
 **Halt** (Halt):
 The moment a game stops after a blunder, so that the player sees the reply and can look for a better move. Only happens in games that were started that way.
 _Avoid_: Pause, interruption

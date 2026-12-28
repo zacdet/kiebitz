@@ -1,7 +1,7 @@
 export default {
   // Before a game
   opponent: 'Gegner',
-  opponents: 'Gegner: 1 ist der leichteste',
+  opponents: 'Gegner: 1 ist ganz leicht, 8 sehr stark',
   colour: 'Deine Farbe',
   white: 'Weiß',
   black: 'Schwarz',

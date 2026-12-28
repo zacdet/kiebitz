@@ -5,6 +5,7 @@ import {
   afterTwo,
   byteOf,
   drawWithNextClick,
+  foolsMate,
   games,
   mated,
   playGame,
@@ -13,7 +14,7 @@ import { readIn, save } from '../../e2e/support/progress';
 import { expect, test, type App } from './app';
 
 /** The player loses this one as fast as possible. With its lot, the opponent always plays that. */
-const { lot, moves, opponent } = games.find(({ player }) => player === 'white')!;
+const { lot, moves, opponent } = games.find(({ moves }) => moves === foolsMate)!;
 const [firstHalf, secondHalf] = [moves.split(' ').slice(0, 2), moves.split(' ').slice(2)];
 
 test('the app crashes in the middle of a game, and the player goes on with it', async ({ mac }) => {

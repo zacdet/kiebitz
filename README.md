@@ -22,7 +22,7 @@ A chess trainer that finds out where you stand, gives you the one round to do ne
 - **Practice:** 23 exercises, each with a short example on the board, and about 33,000 puzzles.
 - **Your mistakes:** After a wrong move you see the best reply and what your move costs, and then you search on. Once you have found what was better, or had it shown, the app says why, if it is sure of it. What you have missed in a round comes again three days later.
 - **Just for fun:** Single puzzles, from easy to hard, and a board to try things out on.
-- **Games:** Play against the computer, with four opponents to choose from, and take back whatever you like. Go on another day, and look at old games again.
+- **Games:** Play against the computer, with eight opponents from very easy to very strong, and take back whatever you like. Go on another day, and look at old games again.
 - **Analysis board:** Move for both sides, or set up any position, and see who is better, what the best moves are and how it can go on.
 - **Yours alone:** No account. Your progress stays on your device, and you can save it as a file.
 

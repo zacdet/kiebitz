@@ -13,6 +13,9 @@ import type { Player } from './own-puzzles';
 /** Whole games of which it is known that the opponent plays them like that. */
 export const games: Case[] = JSON.parse(readFileSync('src/game/cases.json', 'utf8'));
 
+/** The easier opponents may make any move, whatever the engine finds. This one makes the best. */
+export const sensible = 5;
+
 /** With this one, White loses as fast as possible. */
 export const foolsMate = 'f2f3 e7e5 g2g4 d8h4';
 /** What it looks like after the first two of these moves, and at the end. */

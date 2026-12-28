@@ -12,6 +12,7 @@ import {
   foolsMate,
   longGames,
   mated,
+  sensible,
   sitDown,
 } from './support/game';
 import {
@@ -47,29 +48,29 @@ test('in the middle of a game the app starts again, and the player goes on to th
   page,
 }) => {
   await replaceEngine(page, reply);
-  const { board, play } = await beginGame(page, 2, 'white');
+  const { board, play } = await beginGame(page, sensible, 'white');
   await play('f2f3 e7e5');
   await replaceEngine(page, mate);
   await page.reload();
   await board.shows(afterTwo);
-  await expect(status(page)).toHaveText('Your game against opponent 2 is not over yet');
+  await expect(status(page)).toHaveText(`Your game against opponent ${sensible} is not over yet`);
   // Until the player goes on, the board takes no moves.
   await board.play('g2g4');
   await board.shows(afterTwo);
   await button(page, 'Go on with the game').click();
   await expect(status(page)).toHaveText('It is your turn');
   await board.play('g2g4');
-  await expect(status(page)).toHaveText('Checkmate, opponent 2 has won');
+  await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
 
   await page.getByRole('link', { name: 'Your games' }).click();
   await expect(games(page)).toHaveCount(1);
   const year = `${new Date().getFullYear()}`;
-  for (const part of ['Opponent 2', 'Lost', 'White', year]) {
+  for (const part of [`Opponent ${sensible}`, 'Lost', 'White', year]) {
     await expect(games(page)).toContainText(part);
   }
   await games(page).getByRole('link').click();
   await board.shows(START);
-  await expect(status(page)).toHaveText('Checkmate, opponent 2 has won');
+  await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
   await button(page, 'Forward').click();
   await button(page, 'Forward').click();
   await board.shows(afterTwo);
@@ -91,7 +92,7 @@ test('whoever wants another game is asked first, and the one before stays in the
   page,
 }) => {
   await replaceEngine(page, reply);
-  const { board, play } = await beginGame(page, 3, 'white');
+  const { board, play } = await beginGame(page, sensible, 'white');
   await play('f2f3 e7e5');
   await page.reload();
   const ask = async () => {
@@ -106,6 +107,7 @@ test('whoever wants another game is asked first, and the one before stays in the
   await ask();
   await button(page, 'Yes, abandon it').click();
   await board.shows(START);
+  await button(page, `Opponent ${sensible}`).click();
   await button(page, 'Black').click();
   await replaceEngine(page, ...findingsFor(foolsMate, 'white'));
   await button(page, 'Begin the game').click();
@@ -143,7 +145,7 @@ test('whoever comes back to a window finds what has happened to the game in the 
   page,
 }) => {
   await replaceEngine(page, reply);
-  const { board, play } = await beginGame(page, 1, 'white');
+  const { board, play } = await beginGame(page, sensible, 'white');
   await play('f2f3 e7e5');
 
   const other = await context.newPage();
@@ -151,11 +153,11 @@ test('whoever comes back to a window finds what has happened to the game in the 
   await other.goto('./#play');
   await button(other, 'Go on with the game').click();
   await new ScreenBoard(other).play('g2g4');
-  await expect(status(other)).toHaveText('Checkmate, opponent 1 has won');
+  await expect(status(other)).toHaveText(`Checkmate, opponent ${sensible} has won`);
 
   await page.evaluate(() => dispatchEvent(new Event('focus')));
   await board.shows(mated);
-  await expect(status(page)).toHaveText('Checkmate, opponent 1 has won');
+  await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
   await page.getByRole('link', { name: 'Your games' }).click();
   await expect(games(page)).toHaveCount(1);
 
@@ -216,6 +218,7 @@ test('while there is no room for a game, the player knows, and nothing is missin
   await page.goto('./#play');
   await replaceEngine(page, reply, mate);
   const storage = await page.evaluateHandle(fillStorage);
+  await button(page, `Opponent ${sensible}`).click();
   await button(page, 'Begin the game').click();
   const warning = page.getByRole('alert');
   await expect(warning).toHaveText('Not saved');
@@ -232,7 +235,7 @@ test('while there is no room for a game, the player knows, and nothing is missin
 
   await page.goto('./#play');
   await new ScreenBoard(page).play('g2g4');
-  await expect(status(page)).toHaveText('Checkmate, opponent 1 has won');
+  await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
   await restart(page);
   await page.getByRole('link', { name: 'Your games' }).click();
   await expect(games(page)).toHaveCount(1);
@@ -274,9 +277,9 @@ test('where nothing can be kept, the player can still play', async ({ page }) =>
   page.on('pageerror', (error) => errors.push(error));
   await page.addInitScript(blockStorage);
   await replaceEngine(page, reply, mate);
-  const { play } = await beginGame(page, 1, 'white');
+  const { play } = await beginGame(page, sensible, 'white');
   await play(foolsMate);
-  await expect(status(page)).toHaveText('Checkmate, opponent 1 has won');
+  await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
   await expect(page.getByRole('alert')).toHaveText('Not saved');
   await page.getByRole('link', { name: 'Your games' }).click();
   await expect(games(page)).toContainText('Lost');
@@ -295,9 +298,9 @@ test('a file brings the games to another browser, and twice makes no difference'
   page,
 }) => {
   await replaceEngine(page, reply, mate);
-  const { board, play } = await beginGame(page, 4, 'white');
+  const { board, play } = await beginGame(page, sensible, 'white');
   await play(foolsMate);
-  await expect(status(page)).toHaveText('Checkmate, opponent 4 has won');
+  await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
   await page.goto('./#games');
   await expect(games(page)).toHaveCount(1);
   const before = await games(page).allInnerTexts();
