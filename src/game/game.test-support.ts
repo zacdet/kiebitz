@@ -1,0 +1,29 @@
+import { INITIAL_FEN } from 'chessops/fen';
+import type { Color, NormalMove } from 'chessops/types';
+import { parseUci } from 'chessops/util';
+import type { Beginning } from './entry';
+import { Game } from './game';
+
+export const move = (uci: string) => parseUci(uci) as NormalMove;
+
+/** A game that has just begun. */
+export const begin = (player: Color, more: Partial<Beginning> = {}): Game =>
+  Game.begin({
+    player,
+    opponent: { number: 1, version: 0 },
+    engine: '19.0.2',
+    start: INITIAL_FEN,
+    lot: 'a',
+    halts: false,
+    strength: 1500,
+    ...more,
+  });
+
+/** Both sides make their moves, like "e2e4 e7e5". Each of them takes a second. */
+export function play(game: Game, moves: string): Game {
+  return moves.split(' ').reduce((before, uci) => {
+    const after = before.play(move(uci), 1000);
+    if (after === before) throw new Error(`${uci} is not possible`);
+    return after;
+  }, game);
+}
