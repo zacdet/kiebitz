@@ -285,6 +285,8 @@ async function openWithBusyStorage(page: Page): Promise<void> {
   await suggestsSomething(page);
   await page.evaluateHandle(keepStorageBusy);
   await page.getByRole('link', { name: 'Play' }).click();
+  // The page waits for the storage as well, but only for a second.
+  await expect(button(page, 'Begin the game')).toBeVisible();
 }
 
 const stopClock = async (page: Page) =>
