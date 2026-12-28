@@ -8,6 +8,14 @@ export default {
   random: 'Random',
   begin: 'Begin the game',
 
+  // A game from before. {n} is the number of the opponent.
+  waits: 'Your game against opponent {n} is not over yet',
+  goOnWithGame: 'Go on with the game',
+  newGame: 'New game',
+  sureNew: 'Do you want to abandon this game and begin another one?',
+  abandon: 'Yes, abandon it',
+  keep: 'No, keep it',
+
   // While it goes on. {n} is the number of the opponent.
   yourTurn: 'It is your turn',
   thinks: 'Opponent {n} is thinking',
@@ -27,8 +35,23 @@ export default {
   tooFewPieces: 'Draw: too few pieces',
   repetition: 'Draw: the same position three times',
   fiftyMoves: 'Draw: 50 moves without a capture or a pawn move',
+  abandoned: 'The game was abandoned',
+  over: 'The game is over',
   again: 'Another game',
   analyse: 'Analyse',
 
+  // All games
+  yourGames: 'Your games',
+  noGames: 'You have not played a game yet',
+  isWon: 'Won',
+  isLost: 'Lost',
+  isDrawn: 'Draw',
+  isAbandoned: 'Abandoned',
+  goesOn: 'Not over yet',
+  notHere: 'This game is not here',
+  notRead: 'Your games could not be loaded',
+
+  play: 'Play',
+  notKept: 'Not saved',
   notLoaded: 'The board could not be loaded',
 };

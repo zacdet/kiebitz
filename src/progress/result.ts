@@ -1,3 +1,14 @@
+import {
+  flawOfVersion,
+  isCount,
+  isNumber,
+  isRecord,
+  isText,
+  isTime,
+  type Fields,
+  type Flaw,
+} from './flaw';
+
 /** The five parts of the game a player is assessed in. */
 const areas = ['tactics', 'calculation', 'strategy', 'endgame', 'opening'] as const;
 export type Area = (typeof areas)[number];
@@ -41,7 +52,7 @@ export interface WrongMove {
  * field keep it.
  */
 export type Result = NewResult & {
-  version: typeof formatVersion;
+  version: typeof resultVersion;
   id: string;
   /** The id of the browser, or of the app on a Mac, where it was recorded. */
   device: string;
@@ -50,31 +61,18 @@ export type Result = NewResult & {
 };
 
 /**
- * The version of results and of files with them. It only goes up when older versions of the app
- * would get something wrong, for example with a new kind.
+ * The version of results. It only goes up when older versions of the app would get something wrong,
+ * for example with a new kind. Files have versions of their own.
  */
-export const formatVersion = 1;
-
-/** Why something cannot be read: it is damaged, or a newer version of the app has written it. */
-export type Flaw = 'broken' | 'newer';
+export const resultVersion = 1;
 
 /** What is wrong with something that should be a result. Nothing, if it is one. */
 export function flawOf(value: unknown): Flaw | undefined {
   if (!isRecord(value)) return 'broken';
-  return flawOfVersion(value.version) ?? (isComplete(value) ? undefined : 'broken');
+  return flawOfVersion(value.version, resultVersion) ?? (isComplete(value) ? undefined : 'broken');
 }
 
 export const isResult = (value: unknown): value is Result => flawOf(value) === undefined;
-
-/** Versions are counted from 1. */
-export function flawOfVersion(version: unknown): Flaw | undefined {
-  if (!isNumber(version) || !Number.isInteger(version) || version < 1) return 'broken';
-  return version > formatVersion ? 'newer' : undefined;
-}
-
-export function isRecord(value: unknown): value is Fields {
-  return typeof value === 'object' && value !== null;
-}
 
 function isComplete(value: Fields): boolean {
   const { id, device, time, puzzle, solved, duration, wrongMove, ...occasion } = value;
@@ -98,7 +96,7 @@ function isComplete(value: Fields): boolean {
 function isWrongMove(value: unknown): boolean {
   if (!isRecord(value)) return false;
   const { ply, move } = value;
-  return isNumber(ply) && Number.isInteger(ply) && ply >= 0 && isText(move);
+  return isCount(ply) && isText(move);
 }
 
 function isOccasion({ kind, round, exercise, selfAssessment }: Fields): boolean {
@@ -107,12 +105,3 @@ function isOccasion({ kind, round, exercise, selfAssessment }: Fields): boolean 
   if (kind === 'test') return selfAssessment === undefined || isNumber(selfAssessment);
   return kind === 'mixed' || (kind === 'exercise' && isText(exercise));
 }
-
-type Fields = Partial<Record<string, unknown>>;
-const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
-const isNumber = (value: unknown): value is number => Number.isFinite(value);
-
-const DAY = 24 * 60 * 60 * 1000;
-
-/** What a date can hold, less one day: where the player is, it may be the day before or after. */
-const isTime = (value: unknown) => isNumber(value) && Math.abs(value) <= 8.64e15 - DAY;

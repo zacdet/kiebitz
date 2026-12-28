@@ -1,14 +1,17 @@
 import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, statSync, writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { INITIAL_FEN } from 'chessops/fen';
 import type { Answer, Search } from '../../e2e/pages/engine';
-import { byteOf, drawAlways, games, playGame } from '../../e2e/support/game';
+import { byteOf, drawWithNextClick, games, longGames, playGame } from '../../e2e/support/game';
 import { opponents } from '../../src/game/opponents';
 import { knownMovesOf, type KnownMove } from '../../src/game/test-games.test-support';
 import texts from '../../src/i18n/en/placement';
 import practice from '../../src/i18n/en/practice';
-import { expect, test, type App } from './app';
+import { toFile } from '../../src/progress/file';
+import { expect, test, type App, type Mac } from './app';
 
 /**
  * How many megabytes the app may take, together with all that WebKit starts for it: at rest, which
@@ -141,7 +144,10 @@ for (const { name, frame, withEngine: limits } of windows) {
 }
 
 for (const { name, frame, withEngine: limits } of windows) {
-  test(`in a window ${name}, a game needs little, too`, async ({ mac }) => {
+  test(`in a window ${name}, a game needs little, too, even after 500 others`, async ({ mac }) => {
+    // Most of it is waiting and a long game.
+    test.setTimeout(300_000);
+    await fillWithGames(mac, 500);
     const app = await mac.start();
     // A click right before that would get lost.
     if (frame) await app.move(frame);
@@ -149,11 +155,11 @@ for (const { name, frame, withEngine: limits } of windows) {
     const { lot, moves, opponent, player } = games.find(
       (game) => game.opponent === opponents.length && game.least,
     )!;
-    await app.evaluate(drawAlways, byteOf(lot));
     await app.click('Freibauer');
     await app.click('Play');
     await app.click(`Opponent ${opponent}`);
     await app.click(player === 'white' ? 'White' : 'Black');
+    await app.evaluate(drawWithNextClick, byteOf(lot));
     await app.click('Begin the game');
     // Before that, the board does not take any moves.
     await app.shows('Resign');
@@ -162,9 +168,19 @@ for (const { name, frame, withEngine: limits } of windows) {
 
     console.log(`    In a game, in a window ${name}:`);
     const needs = await needsSoFar(app);
-    expect(needs.atMost).toBeLessThan(limits.atMost);
-    expect(needs.atRest).toBeLessThan(limits.atRest);
-    expect(needs.processor).toBeLessThan(processor);
+    // Then the player looks at the others.
+    await app.click('Your games');
+    const count = () => app.evaluate(() => document.querySelectorAll('li').length);
+    await expect.poll(count).toBe(501);
+    await app.click('Opponent 1');
+    await app.shows('You have resigned');
+    console.log('    After a look at all games and at one of them:');
+    const withList = await needsSoFar(app);
+    for (const { atMost, atRest, processor: percent } of [needs, withList]) {
+      expect(atMost).toBeLessThan(limits.atMost);
+      expect(atRest).toBeLessThan(limits.atRest);
+      expect(percent).toBeLessThan(processor);
+    }
   });
 }
 
@@ -188,6 +204,20 @@ test('no opponent thinks for long', async ({ mac }) => {
   }
 });
 
+test('500 games go into a file and come out of one', async ({ mac }) => {
+  const { withoutEngine: limits } = windows[0]!;
+  const file = join(mac.home, 'again.json');
+  await fillWithGames(mac, 500, limits.atMost);
+  const app = await mac.start();
+  await app.toProgress();
+  await app.pickNext(file);
+  await app.click('Save as a file');
+  await expect.poll(() => existsSync(file)).toBe(true);
+  const saving = memory(app, 'at most');
+  console.log(`    Memory at most, for saving: ${saving.text}`);
+  expect(saving.total).toBeLessThan(limits.atMost);
+});
+
 test('the engine does not fall asleep behind another window', async ({ mac }) => {
   // Most of it is waiting.
   test.slow();
@@ -202,6 +232,25 @@ test('the engine does not fall asleep behind another window', async ({ mac }) =>
   // Without the first line that scripts/engine-file.ts adds, it takes at least seven times as long.
   expect(behind).toBeLessThan(5 * inFront);
 });
+
+/** The player reads so many games in, and quits the app. It may need so much for that. */
+async function fillWithGames(mac: Mac, count: number, atMost = Infinity): Promise<void> {
+  const app = await mac.start();
+  const file = join(mac.home, 'games.json');
+  writeFileSync(file, toFile([], longGames(count)));
+  await app.toProgress();
+  await app.pickNext(file);
+  await app.click('Read in a file');
+  await app.shows(`New or continued games: ${count}`);
+  const reading = memory(app, 'at most');
+  await app.quit();
+  const [saved, kept] = [file, join(mac.dataFolder, 'games.jsonl')].map((name) =>
+    (statSync(name).size / 1e6).toFixed(2),
+  );
+  console.log(`    ${count} games take ${saved} MB in a file and ${kept} MB in the app.`);
+  console.log(`    Memory at most, for reading them in: ${reading.text}`);
+  expect(reading.total).toBeLessThan(atMost);
+}
 
 /** Plays ten puzzles, from the one on the board to the outcome of the round. */
 async function playRound(app: App, play: (place: number) => Promise<unknown>): Promise<void> {

@@ -2,17 +2,22 @@
   import de from '../i18n/de/reminder';
   import en from '../i18n/en/reminder';
   import { texts } from '../i18n/language.svelte';
+  import { progress } from '.';
   import { takeReminder } from './reminder';
 
   interface Props {
-    hasProgress: boolean;
+    /** Whether the player has solved anything here. If not, they may still have played a game. */
+    hasResults: boolean;
   }
 
-  const { hasProgress }: Props = $props();
+  const { hasResults }: Props = $props();
   const t = $derived(texts({ de, en }));
+
+  const hasProgress = async (hasResults: boolean) =>
+    hasResults || (await progress.games.list()).length > 0;
 </script>
 
-{#await takeReminder(hasProgress) then reminder}
+{#await hasProgress(hasResults).then(takeReminder) then reminder}
   {#if reminder === 'save'}
     <p>{t.mayBeDeleted} <a href="#progress">{t.save}</a></p>
   {:else if reminder === 'readIn'}

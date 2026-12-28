@@ -27,6 +27,8 @@ final class UnseenWindow: Window {
 final class CheckedApp: App {
   /// What the player picks in the next dialog. Without it, they close the dialog again.
   private var nextFile: URL?
+  /// Whether they leave every dialog open instead.
+  private var hesitates = false
   /// The button they pick when the app asks something. Without it, they pick the first one.
   private var nextButton: String?
 
@@ -93,6 +95,11 @@ final class CheckedApp: App {
 
   override func pick(in panel: NSSavePanel) async -> URL? {
     write(["dialog": panel is NSOpenPanel ? "open" : "save as \(panel.nameFieldStringValue)"])
+    if hesitates {
+      panel.alphaValue = 0
+      panel.ignoresMouseEvents = true
+      return await super.pick(in: panel)
+    }
     defer { nextFile = nil }
     return nextFile
   }
@@ -129,6 +136,8 @@ final class CheckedApp: App {
       click(NSPoint(x: command["x"] as! Double, y: command["y"] as! Double))
     case "pick":
       nextFile = URL(filePath: command["file"] as! String)
+    case "hesitate":
+      hesitates = true
     case "answer":
       nextButton = command["button"] as? String
     case "move":
@@ -139,6 +148,7 @@ final class CheckedApp: App {
       let entries = entries(of: NSApp.mainMenu!)
       return [
         "active": NSApp.isActive, "alpha": window.alphaValue,
+        "dialog": window.attachedSheet is NSSavePanel,
         "frame": NSStringFromRect(window.frame),
         "menu": entries.map(title), "dead": entries.filter { !works($0) }.map(title),
       ] as [String: Any]

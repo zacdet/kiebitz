@@ -1,11 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { makeBoardFen } from 'chessops/fen';
-import { Line } from '../src/board/line';
-import { move } from '../src/game/game.test-support';
 import de from '../src/i18n/de/game';
 import { ScreenBoard, START } from './support/board';
 import { blockEngine, later, replaceEngine, tellLater } from './support/engine';
-import { beginGame, findingsFor, games, sitDown, useLot } from './support/game';
+import {
+  afterTwo,
+  beginGame,
+  findingsFor,
+  foolsMate,
+  games,
+  sensible,
+  sitDown,
+} from './support/game';
 import { suggestsSomething } from './support/home';
 import { keepStorageBusy } from './support/progress';
 import { enlargeLetters, everythingFits, largeLettersFit } from './support/window';
@@ -15,13 +20,6 @@ test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 
 const status = (page: Page) => page.getByRole('status');
 const button = (page: Page, name: string) => page.getByRole('button', { name });
-
-/** The easier opponents may make any move, whatever the engine finds. This one makes the best. */
-const sensible = 5;
-
-/** With this game, White loses as fast as possible. */
-const foolsMate = 'f2f3 e7e5 g2g4 d8h4';
-const afterTwo = 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR';
 
 for (const { opponent, player, least, lot, moves } of games) {
   const count = moves.split(' ').length;
@@ -37,8 +35,7 @@ for (const { opponent, player, least, lot, moves } of games) {
       test.slow();
       test.skip(!!least, '`pnpm mac:check` plays it');
     }
-    await useLot(page, lot);
-    const { board, play } = await beginGame(page, opponent, player);
+    const { board, play } = await beginGame(page, opponent, player, lot);
     if (opponent === 8) board.patience = 15_000;
     await play(moves);
     await expect(status(page)).toHaveText(`Checkmate, opponent ${opponent} has won`);
@@ -64,19 +61,15 @@ test('nobody wins when the same position is there for the third time', async ({ 
 test('a move can be taken back even after the end, and then the opponent plays the same again', async ({
   page,
 }) => {
-  const { lot, moves, opponent } = games.find(({ player }) => player === 'white')!;
-  const { position } = Line.fromStart()
-    .play(move('f2f3'))
-    .play(move(moves.split(' ')[1]!));
-  await useLot(page, lot);
-  const { board, play } = await beginGame(page, opponent, 'white');
+  const { lot, moves, opponent } = games.find(({ moves }) => moves === foolsMate)!;
+  const { board, play } = await beginGame(page, opponent, 'white', lot);
   const takeBack = button(page, 'Take back');
   await expect(takeBack).toBeDisabled();
   await play(moves);
   const mated = `Checkmate, opponent ${opponent} has won`;
   await expect(status(page)).toHaveText(mated);
   await takeBack.click();
-  await board.shows(makeBoardFen(position.board));
+  await board.shows(afterTwo);
   await expect(status(page)).toHaveText('It is your turn');
   await board.play('g2g4');
   await expect(status(page)).toHaveText(mated);
@@ -176,6 +169,7 @@ test('whoever leaves before a game can begin has begun none', async ({ page }) =
   await button(page, 'Begin the game').click();
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await page.clock.runFor(5000);
+  await page.clock.resume();
   await page.getByRole('link', { name: 'Play' }).click();
   await expect(button(page, 'Begin the game')).toBeVisible();
 });
@@ -252,7 +246,7 @@ test.describe('in German', () => {
     test.slow();
     await replaceEngine(page, ...findingsFor(foolsMate, 'black'));
     await page.goto('./#play');
-    const all = page.locator('cg-board, .choices button');
+    const all = page.locator('cg-board, .choices > *');
     const [board] = await placesOf(page, all);
 
     await button(page, 'Partie beginnen').click();
@@ -298,10 +292,15 @@ test.describe('in German', () => {
 
 /** Opens the page when nobody gets anything from the storage any more. */
 async function openWithBusyStorage(page: Page): Promise<void> {
+  // After this, there is a storage for games as well.
+  await page.goto('./#play');
+  await expect(button(page, 'Begin the game')).toBeVisible();
   await page.goto('./#start');
   await suggestsSomething(page);
   await page.evaluateHandle(keepStorageBusy);
   await page.getByRole('link', { name: 'Play' }).click();
+  // The page waits for the storage as well, but only for a second.
+  await expect(button(page, 'Begin the game')).toBeVisible();
 }
 
 const stopClock = async (page: Page) =>

@@ -31,6 +31,8 @@
   async function refresh() {
     const latest = (results = await progress.resultsKeptOrNot());
     notKept = progress.notKept;
+    // Nothing else on this page has to wait for the last move of a game.
+    void progress.games.catchUp().then(() => (notKept = progress.notKept));
     const now = Date.now();
     const tooLate = new Promise<undefined>((done) => setTimeout(done, PATIENCE));
     const next =
@@ -65,7 +67,7 @@
   {#if notKept}
     <p role="alert">{t.notKept}</p>
   {:else if isWebsite && results}
-    <Reminder hasProgress={results.length > 0} />
+    <Reminder hasResults={results.length > 0} />
   {/if}
 </div>
 

@@ -10,6 +10,8 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
   let page: WKWebView
   private let dataFolder = DataFolder(.applicationSupportDirectory.appending(path: "Freibauer"))
   private var isShown = false
+  /// When it was last clear that the page does not hang
+  private var lastSign = ContinuousClock.now
 
   init(
     window: Window = Window(), configuration: WKWebViewConfiguration = WKWebViewConfiguration()
@@ -26,6 +28,7 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     messages.addUserScript(
       WKUserScript(source: Self.links, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     page.navigationDelegate = self
+    page.uiDelegate = self
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
@@ -69,8 +72,12 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
 
   /// Gives the page time to write what it has. If it no longer answers, this ends anyway.
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    lastSign = .now
     let limit = Task {
-      try await Task.sleep(for: .seconds(3))
+      // To save a file or to read one in may take longer than that, but not a single piece of it.
+      while lastSign.duration(to: .now) < .seconds(3) {
+        try await Task.sleep(until: lastSign + .seconds(3), clock: .continuous)
+      }
       sender.reply(toApplicationShouldTerminate: true)
     }
     Task {
@@ -89,13 +96,13 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     return .terminateLater
   }
 
-  /// Whether the player wants to quit although some results could not be written.
+  /// Whether the player wants to quit although some of their progress could not be written.
   private func quitsAnyway() async -> Bool {
     let question = NSAlert()
     question.messageText = text("Not everything is saved", "Nicht alles ist gespeichert")
     question.informativeText = text(
-      "If you quit now, your last results are lost. Your Mac may be out of space.",
-      "Wenn du jetzt beendest, gehen deine letzten Ergebnisse verloren. "
+      "If you quit now, your latest progress is lost. Your Mac may be out of space.",
+      "Wenn du jetzt beendest, geht dein letzter Fortschritt verloren. "
         + "Vielleicht hat dein Mac keinen Platz mehr.")
     // Escape is the way back. AppKit only knows that of a button called “Cancel”.
     question.addButton(withTitle: text("Cancel", "Abbrechen")).keyEquivalent = "\u{1b}"
@@ -112,6 +119,9 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
 
   /// The page runs in a process of its own. If that one crashes, a new one starts.
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    // The page that has asked for a file, or for a place for one, is gone. If the player went on,
+    // nothing would happen, and nobody would tell them.
+    (window.attachedSheet as? NSSavePanel)?.cancel(nil)
     // Before the first page is there, WebKit has nothing to load again.
     if webView.reload() == nil { openStart() }
   }
@@ -142,9 +152,45 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     NSWorkspace.shared.open(url)
   }
 
+  // MARK: Files
+
   /// Lets the player pick a file or a place for one.
   func pick(in panel: NSSavePanel) async -> URL? {
-    await panel.beginSheetModal(for: window) == .OK ? panel.url : nil
+    panel.allowedContentTypes = [.json]
+    return await panel.beginSheetModal(for: window) == .OK ? panel.url : nil
+  }
+
+  /// Puts away what the page has for a file. It comes piece by piece, because the app takes four
+  /// times as much memory as it gets at once. An older file stays until all of the new one is there.
+  /// The main thread does not wait for the disk, which may lie somewhere on the network.
+  nonisolated private func save(to file: URL) async throws {
+    let files = FileManager.default
+    // This lies on the same disk as the file. The one of the Mac may be full, and that is when the
+    // player needs the file most.
+    let folder = try files.url(
+      for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: file, create: true)
+    defer { try? files.removeItem(at: folder) }
+    let pieces = folder.appending(path: file.lastPathComponent)
+    try Data().write(to: pieces)
+    let handle = try FileHandle(forWritingTo: pieces)
+    while let piece = try await nextPieceOfFile() { try handle.write(contentsOf: Data(piece.utf8)) }
+    try handle.close()
+    _ = try files.replaceItemAt(file, withItemAt: pieces)
+  }
+
+  private func nextPieceOfFile() async throws -> String? {
+    try await page.callAsyncJavaScript(
+      "return await window.nextPieceOfFile()", contentWorld: .page) as? String
+  }
+}
+
+/// The page asks for a file the way it does on the website, and WebKit hands it over.
+extension App: WKUIDelegate {
+  func webView(
+    _ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+    initiatedByFrame frame: WKFrameInfo
+  ) async -> [URL]? {
+    await pick(in: NSOpenPanel()).map { [$0] }
   }
 }
 
@@ -155,6 +201,7 @@ extension App: WKScriptMessageHandlerWithReply {
   func userContentController(
     _ controller: WKUserContentController, didReceive message: WKScriptMessage
   ) async -> (Any?, String?) {
+    lastSign = .now
     do {
       return (try await answer(message.body as? [String: Any] ?? [:]), nil)
     } catch {
@@ -168,7 +215,8 @@ extension App: WKScriptMessageHandlerWithReply {
     switch request["do"] as? String {
     case "read":
       return try await dataFolder.read(
-        try value("file", of: request), from: try value("from", of: request))
+        try value("file", of: request), from: try value("from", of: request),
+        count: request["count"] as? Int)
     case "append":
       try await dataFolder.append(
         try value("text", of: request), to: try value("file", of: request))
@@ -177,20 +225,10 @@ extension App: WKScriptMessageHandlerWithReply {
       if let url = URL(string: try value("address", of: request)) { openInBrowser(url) }
       return nil
     case "save":
-      let content: String = try value("content", of: request)
       let panel = NSSavePanel()
-      panel.allowedContentTypes = [.json]
       panel.nameFieldStringValue = try value("name", of: request)
-      guard let file = await pick(in: panel) else { return nil }
-      try await Task.detached { try Data(content.utf8).write(to: file, options: .atomic) }.value
+      if let file = await pick(in: panel) { try await save(to: file) }
       return nil
-    case "choose":
-      let panel = NSOpenPanel()
-      panel.allowedContentTypes = [.json]
-      guard let file = await pick(in: panel) else { return nil }
-      // It may lie somewhere on the network.
-      return try await Task.detached { String(decoding: try Data(contentsOf: file), as: UTF8.self) }
-        .value
     default:
       throw CocoaError(.featureUnsupported)
     }

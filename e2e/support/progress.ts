@@ -24,10 +24,26 @@ export async function keep(page: Page, results: Result[]): Promise<void> {
   await expect(page.getByRole('status')).toHaveText(`New results: ${results.length}`);
 }
 
+/** What happens when the player has the browser forget this website. */
+export async function forget(page: Page): Promise<void> {
+  await page.evaluate(async (names) => {
+    for (const name of names) {
+      await new Promise((resolve, reject) => {
+        const request = indexedDB.deleteDatabase(name);
+        request.onsuccess = resolve;
+        request.onerror = request.onblocked = reject;
+      });
+    }
+  }, databases);
+}
+
+/** The databases in which a browser keeps progress. */
+export const databases = ['freibauer', 'freibauer.games'];
+
 /** Opens the dialog for reading a file in. What it returns picks a file with this content. */
 export async function openDialog(page: Page): Promise<(content: string) => Promise<void>> {
   const dialog = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Read in a file' }).click();
+  await page.getByRole('button', { name: /^(Read in a file|Datei einlesen)$/ }).click();
   const chooser = await dialog;
   return (content) =>
     chooser.setFiles({
@@ -52,21 +68,33 @@ export async function lastingStorage(page: Page, answer: boolean): Promise<void>
   }, answer);
 }
 
-/** Runs in the page: the storage is there, but nobody else gets to write until it is released. */
-export function keepStorageBusy(): Promise<{ release: () => void }> {
-  return new Promise((done, fail) => {
-    const request = indexedDB.open('freibauer');
-    request.onerror = fail;
-    request.onsuccess = () => {
-      const results = request.result.transaction('results', 'readwrite').objectStore('results');
-      let busy = true;
-      const goOn = () => {
-        done({ release: () => (busy = false) });
-        if (busy) results.count().onsuccess = goOn;
+/** Runs in the page: the storage is there, but nobody else gets anything until it is released. */
+export async function keepStorageBusy(): Promise<{ release: () => void }> {
+  let busy = true;
+  /** Waits for a database that the app is just creating. Says whether there is one at all. */
+  const keep = (name: string) =>
+    new Promise<boolean>((done, fail) => {
+      const request = indexedDB.open(name);
+      request.onerror = fail;
+      request.onupgradeneeded = () => {
+        // Nobody has asked for it so far, and the app must not find an empty one.
+        done(false);
+        request.transaction!.abort();
       };
-      results.count().onsuccess = goOn;
-    };
-  });
+      request.onsuccess = () => {
+        const { objectStoreNames: names } = request.result;
+        const store = request.result.transaction(names, 'readwrite').objectStore(names[0]!);
+        const goOn = () => {
+          done(true);
+          if (busy) store.count().onsuccess = goOn;
+        };
+        store.count().onsuccess = goOn;
+      };
+    });
+  // Results and games have a database each. The one for games comes with the first page about them.
+  const kept = [await keep('freibauer'), await keep('freibauer.games')];
+  if (!kept.includes(true)) throw new Error('There is no storage yet');
+  return { release: () => (busy = false) };
 }
 
 /** Runs in the page: how many results are kept. */

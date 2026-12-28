@@ -6,6 +6,7 @@ import { createInterface } from 'node:readline';
 import { setTimeout as wait } from 'node:timers/promises';
 import { test as base, expect } from '@playwright/test';
 import type { Color } from 'chessops/types';
+import { preview } from 'vite';
 import { middleOf, piecesOnBoard, type Box } from '../../e2e/support/board';
 import {
   ownPuzzles,
@@ -27,8 +28,11 @@ export const shipped = join(folder, 'Freibauer.app');
 /** The same app, but out of sight and remote-controlled. See main.swift. */
 export const checked = join(folder, 'Checked.app');
 
-/** Every test gets a Mac on which nobody has used the app so far. */
-export const test = base.extend<{ mac: Mac }>({
+/**
+ * Every test gets a Mac on which nobody has used the app so far, and the address of the website if
+ * it asks for it.
+ */
+export const test = base.extend<{ mac: Mac; website: string }>({
   mac: async ({}, use, testInfo) => {
     const mac = await Mac.setUp();
     await use(mac);
@@ -41,6 +45,15 @@ export const test = base.extend<{ mac: Mac }>({
     // without anybody noticing.
     expect(mac.requests, 'requests to the outside').toEqual([]);
     expect(mac.errors, 'errors in the page').toEqual([]);
+  },
+  website: async ({}, use) => {
+    // The files of the app are those of the website.
+    const server = await preview({
+      build: { outDir: join(shipped, 'Contents/Resources/web') },
+      preview: { host: '127.0.0.1', port: 0 },
+    });
+    await use(server.resolvedUrls!.local[0]!);
+    await server.close();
   },
 });
 
@@ -198,6 +211,12 @@ export class App {
     await this.click('Profile');
   }
 
+  /** The same, and on to the page that saves progress and reads it in. */
+  async toProgress(): Promise<void> {
+    await this.toProfile();
+    await this.click('In total: ');
+  }
+
   /** Solves the puzzle on the board, whichever it is. */
   async solvePuzzle(): Promise<void> {
     const { puzzle, player } = await this.puzzleOnBoard();
@@ -274,6 +293,11 @@ export class App {
   /** What the player picks in the next dialog. */
   async pickNext(file: string): Promise<void> {
     await this.ask({ do: 'pick', file });
+  }
+
+  /** From now on, the player leaves every dialog open. */
+  async hesitate(): Promise<void> {
+    await this.ask({ do: 'hesitate' });
   }
 
   /** What there is to see of the app outside of its page. */
@@ -404,7 +428,7 @@ type Command =
   | { do: 'move'; frame: string }
   | { do: 'answer'; button: string }
   | { do: 'cover'; covered: boolean }
-  | { do: 'look' | 'quit' | '⌘Q' | 'close' };
+  | { do: 'hesitate' | 'look' | 'quit' | '⌘Q' | 'close' };
 
 type Work<T, V extends unknown[]> = (...values: V) => T | Promise<T>;
 
@@ -413,6 +437,8 @@ type Answer = { value?: unknown; failed?: string };
 interface Look {
   active: boolean;
   alpha: number;
+  /** Whether a dialog for files is open. */
+  dialog: boolean;
   frame: string;
   /** All entries of the menu, and the key if it goes with ⌘. */
   menu: string[];

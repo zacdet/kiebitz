@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Result } from '../src/progress/result';
 import { firstFile } from '../src/progress/storage.checks';
 import type { ScreenBoard } from './support/board';
-import { blockStorage, openDialog, readIn, save } from './support/progress';
+import { blockStorage, databases, forget, openDialog, readIn, save } from './support/progress';
 import { openPuzzle } from './support/puzzle';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -18,7 +18,7 @@ test('what was solved is still there after a restart, and can be saved and read 
   await shows(page, { today: 1, total: 1 });
 
   await page.getByRole('link', { name: 'Solved today' }).click();
-  await expect(page.getByText('Your progress is kept only here.')).toBeVisible();
+  await expect(page.getByText('Your results and games are kept only here.')).toBeVisible();
   const { name, content } = await save(page);
   expect(name).toMatch(/^freibauer-\d{4}-\d\d-\d\d\.json$/);
 
@@ -130,7 +130,7 @@ test('a file that cannot be read in changes nothing and says why', async ({ page
       'Die Datei ist beschädigt',
     ],
     [
-      '{"app": "freibauer", "version": 2}',
+      '{"app": "freibauer", "version": 3}',
       'This file needs a newer version',
       'Diese Datei braucht eine neuere Version',
     ],
@@ -259,6 +259,8 @@ test('what other websites keep under the same address stays as it is', async ({ 
   await page.goto('./#progress');
   await readIn(page, (await save(page)).content);
   await shows(page, { today: 1, total: 1 });
+  await page.goto('./#games');
+  await expect(page.getByText('You have not played a game yet')).toBeVisible();
   const kept = await page.evaluate(async () => {
     const theirs = await new Promise((resolve) => {
       indexedDB.open('other').onsuccess = ({ target }) => {
@@ -275,7 +277,7 @@ test('what other websites keep under the same address stays as it is', async ({ 
     'freibauer.asked': expect.any(String),
     'freibauer.saving': expect.any(String),
     theirs: ['theirs'],
-    databases: ['freibauer', 'other'],
+    databases: [...databases, 'other'],
   });
 });
 
@@ -309,14 +311,3 @@ async function shows(page: Page, numbers: { today: number | '–'; total: number
   await expect(page.getByText(`Solved today: ${numbers.today}`)).toBeVisible();
   await expect(page.getByText(`In total: ${numbers.total}`)).toBeVisible();
 }
-
-/** What happens when the player has the browser forget this website. */
-const forget = (page: Page) =>
-  page.evaluate(
-    () =>
-      new Promise((resolve, reject) => {
-        const request = indexedDB.deleteDatabase('freibauer');
-        request.onsuccess = resolve;
-        request.onerror = request.onblocked = reject;
-      }),
-  );

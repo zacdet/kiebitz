@@ -111,8 +111,12 @@ _Avoid_: Help, solution
 ### Playing
 
 **Game** (Partie):
-The moves from a starting position to an end, either against an opponent or read in from a file.
+The moves from a starting position to an end, either against an opponent or read in from a file. Only one is played at a time.
 _Avoid_: Match, session
+
+**Abandoned** (abgebrochen):
+How a game ends when the player wants another one instead. Nobody has won or lost it, and it stays among their games.
+_Avoid_: Aborted, cancelled
 
 **Opponent** (Gegner):
 One of the eight strengths the computer plays at, from 1, which beginners can beat, to 8.
@@ -211,7 +215,7 @@ What happened in one attempt at one puzzle. Never changes once recorded.
 _Avoid_: Event, log entry
 
 **Entry** (Eintrag):
-One step in what is kept of a game, such as its beginning, a move, an evaluation, a halt or its end. Never changes once recorded.
+One step in what is kept of a game, such as its beginning, a move, an evaluation, a halt or its end. Says which one it comes after, and never changes once recorded.
 _Avoid_: Event, log entry
 
 **Occasion** (Art):

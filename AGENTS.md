@@ -8,9 +8,9 @@ If you run into a trap that is not in here yet, add it in the same pull request.
 
 These are the times on a fast Mac and on GitHub, in December 2026.
 
-- `pnpm check`: 7 seconds, on GitHub 12
-- `pnpm e2e`: on GitHub up to 10 minutes in Chromium and 15 in WebKit, side by side. Leave the whole run to GitHub. Before you push, run only the files that your change could break, such as `pnpm e2e demo --project=webkit`
-- `pnpm mac:check`: 14 minutes, 11 of them for the measurements at the end, which need a quiet Mac. `pnpm mac:check --project=measures --no-deps` repeats only those
+- `pnpm check`: 7 seconds, on GitHub 20
+- `pnpm e2e`: on GitHub up to 12 minutes in Chromium and 16 in WebKit, side by side. Leave the whole run to GitHub. Before you push, run only the files that your change could break, such as `pnpm e2e demo --project=webkit`
+- `pnpm mac:check`: 15 minutes, 12 of them for the measurements at the end, which need a quiet Mac. `pnpm mac:check --project=measures --no-deps` repeats only those
 - `pnpm proof`: between 2 and 5 minutes for 100 faults. After 5 it stops and says what is missing
 - `pnpm size`: 10 seconds
 - `pnpm test`: 30 seconds, on GitHub four minutes
@@ -26,15 +26,20 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Clock in browser tests:** `page.clock.install()` lets the time run on. If a test is to show that something waits, stop the clock first with `page.clock.pauseAt(…)`.
 - **Clock that stands still in browser tests:** Pieces do not move either, so the board is “between squares” until you let the clock run for half a second.
 - **Copy without git:** In a copy of the project that is no git repository, the app does not know its commit. One test in `e2e/offline.spec.ts` and two in `e2e/sources.spec.ts` fail then, although nothing is wrong. `git init` and one commit are enough.
-- **Easy opponents in browser tests:** Opponents 1 to 4 may make any move, whatever `replaceEngine` lets the engine find. Where a test needs a certain one, take opponent 5, as `e2e/game.spec.ts` does.
+- **Databases in browser tests:** `indexedDB.databases()` leaves out one that the app is only just creating. On GitHub, WebKit takes long enough for that to matter. `indexedDB.open` waits for it instead, so `keepStorageBusy` in `e2e/support/progress.ts` opens each of them by its name.
+- **Easy opponents in browser tests:** Opponents 1 to 4 may make any move, whatever `replaceEngine` lets the engine find. Where a test needs a certain one, take `sensible` from `e2e/support/game.ts`.
 - **Editing tests during a run:** After every failure, Playwright reads the test files again. If you change one while `pnpm e2e` is running, it reports an error that belongs to no test.
+- **Files of the shell during the Mac check:** It builds the app first. If you change something in `mac/Freibauer/` meanwhile, it stops with “was modified during the build”.
 - **Finger in browser tests:** Playwright can only tap. Dragging with a finger works in Chromium alone, as `dragWithFinger` in `e2e/set-up.spec.ts` does it. And over a piece on the board, a finger causes no `click`.
+- **Font of the browser tests:** They have [one of their own](scripts/test-font.ts). What only goes wrong with the font of a Mac does not show there, and a test may pass although the rule against it is missing. The comma that began a line of the list was such a case. So `widthsWithCommaAhead` in `e2e/games.spec.ts` makes the text itself narrower, and then it shows with every font.
 - **Forced colours:** The browser puts a ground of its own behind all letters then. Where you choose both colours yourself, the letters may disappear on it. `forced-color-adjust: none` keeps it away.
 - **Halfway through a move:** A piece glides for 0.2 seconds. After half of that, a pawn that goes two squares stands exactly on the one in between, and a browser test reads a position that never was. Look a little earlier.
 - **Installed app:** On a Mac, somebody may be playing in the installed app right now. Leave it and [its progress](CONTRIBUTING.md#progress) alone, also for a test.
 - **JSON file with the name of a module:** Vitest remembers from run to run where an import leads. Once `./strengths` was `strengths.json`, a new `strengths.ts` next to it is never found, and the test says “is not a function”. Give the module another name, as `src/game/strength.ts` has.
 - **Linked `node_modules`:** Never link them to those of another checkout. pnpm would then change the original, and Playwright calls pnpm too. `pnpm install --frozen-lockfile --prefer-offline` takes a second.
+- **Lot of a game in tests:** The ids of its entries are drawn the same way. If every draw gives the same, all of them have the same id, and only the first one is kept, without any error. `drawWithNextClick` in `e2e/support/game.ts` fixes nothing but the lot.
 - **Many moves in one browser test:** On GitHub, WebKit takes up to 0.7 seconds for a move on a large board, and a test has 15 in all. From about 15 moves on, use a small screen, as `e2e/demo.spec.ts` does.
+- **Messages to the Mac app:** In `pnpm mac:check`, a test can put a function of its own in the place of `window.webkit.messageHandlers.freibauer.postMessage`, for example to hold a message back. WebKit may forget about that as soon as nobody holds on to the object, and then everything works as before. So keep the object on `window`, as `slowDown` in `mac/check/progress.spec.ts` does.
 - **Mouse in a low window:** Playwright scrolls to a button before it clicks, and then everything seems to have moved. Where a test compares places, use `dispatchEvent('click')`.
 - **Mouse on a button:** After a click the mouse stays there, so a browser test only sees the colours that a button has under the mouse. On a phone there are none of those. Take it away first with `page.mouse.move(0, 0)`.
 - **Moving too early in a browser test:** The opponent takes 0.6 seconds for a move. Until then the board ignores yours, so wait for the position with `board.shows(…)`.
