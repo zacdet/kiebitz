@@ -74,7 +74,7 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     lastSign = .now
     let limit = Task {
-      // A file that the player saves may take longer than that, but not a single piece of it.
+      // To save a file or to read one in may take longer than that, but not a single piece of it.
       while lastSign.duration(to: .now) < .seconds(3) {
         try await Task.sleep(until: lastSign + .seconds(3), clock: .continuous)
       }
@@ -179,10 +179,8 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
   }
 
   private func nextPieceOfFile() async throws -> String? {
-    let piece = try await page.callAsyncJavaScript(
-      "return await window.nextPieceOfFile()", contentWorld: .page)
-    lastSign = .now
-    return piece as? String
+    try await page.callAsyncJavaScript(
+      "return await window.nextPieceOfFile()", contentWorld: .page) as? String
   }
 }
 
@@ -203,6 +201,7 @@ extension App: WKScriptMessageHandlerWithReply {
   func userContentController(
     _ controller: WKUserContentController, didReceive message: WKScriptMessage
   ) async -> (Any?, String?) {
+    lastSign = .now
     do {
       return (try await answer(message.body as? [String: Any] ?? [:]), nil)
     } catch {

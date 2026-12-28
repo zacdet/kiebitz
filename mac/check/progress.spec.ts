@@ -237,6 +237,23 @@ test('whoever quits while a file is being saved still gets all of it', async ({ 
   expect(JSON.parse(readFileSync(file, 'utf8')).entries).toHaveLength(count);
 });
 
+test('whoever quits while a file is being read in still gets all of it', async ({ mac }) => {
+  const file = join(mac.home, 'progress.json');
+  const entries = longGames(20);
+  writeFileSync(file, toFile([], entries));
+  const app = await mac.start();
+  await app.toProgress();
+  // It takes ten of these to write them all. The app does not wait that long for a page that hangs.
+  await app.evaluate(slowDown, 'games.jsonl', 500);
+  await app.pickNext(file);
+  await app.click('Read in a file');
+  await app.shows(texts.reading);
+  await app.quit();
+  const lines = readFileSync(join(mac.dataFolder, 'games.jsonl'), 'utf8').split('\n');
+  const kept = lines.filter(Boolean).flatMap((line) => JSON.parse(line));
+  expect(kept.toSorted(byId)).toEqual(entries.toSorted(byId));
+});
+
 for (const end of ['quit', 'close'] as const) {
   test(`what is not written yet is there after the player says “${end}”`, async ({ mac }) => {
     const before = await mac.openStartPage();

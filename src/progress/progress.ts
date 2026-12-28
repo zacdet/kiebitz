@@ -13,7 +13,11 @@ import { Writer } from './writer';
 export class Progress {
   readonly games: Games;
   private readonly writer: Writer<Recorded>;
-  /** The files that are read in or saved. The same one may come again before it is finished. */
+  /**
+   * The files that are read in or saved, one after the other. The same one may come again before it
+   * is finished. And its games come in a few at a time. A file that is saved meanwhile would miss
+   * some of them.
+   */
   private readonly files = new Turns();
   /**
    * Every result that is kept as far as this window knows: what it has read, and what was recorded
@@ -77,17 +81,30 @@ export class Progress {
    * read, and what could not be kept: whoever has no room here needs the file all the more.
    */
   async save(now = new Date()): Promise<void> {
+    // If nothing can be read, the player hears so before they choose a place.
+    await this.read();
+    const saved: Promise<void> = this.dialogs.save(
+      fileName(now),
+      this.content(() => saved),
+    );
+    await saved;
+  }
+
+  /**
+   * What belongs into a file. Whoever asks for it has a place for that file. It takes its turn only
+   * then, because nobody should have to wait until the player has chosen one.
+   */
+  private async *content(saved: () => Promise<void>): AsyncGenerator<string> {
+    await new Promise<void>((begin) => {
+      const turn = this.files.inTurn(() => {
+        begin();
+        return saved();
+      });
+      turn.catch(() => {});
+    });
     const all = await this.writer.complete(await this.read());
     const results = all.filter((value) => flawOf(value) !== 'broken');
-    const pieces = inPieces(results, this.games.all());
-    const { files } = this;
-    async function* content() {
-      // From now on there is a place for it, so nobody has to wait for the player any more.
-      files.inTurn(() => saved).catch(() => {});
-      yield* pieces;
-    }
-    const saved: Promise<void> = this.dialogs.save(fileName(now), content());
-    await saved;
+    yield* inPieces(results, this.games.all());
   }
 
   /**

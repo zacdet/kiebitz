@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import de from '../src/i18n/de/game';
 import { playedAt } from '../src/home/played.test-support';
@@ -327,6 +328,25 @@ test('a file brings the games to another browser, and twice makes no difference'
   await games(page).first().getByRole('link').click();
   await button(page, 'To the end').click();
   await board.shows(mated);
+});
+
+test('whoever saves while a file is being read in gets all of it as well', async ({ page }) => {
+  // With this page comes the storage for games.
+  await page.goto('./#games');
+  await expect(page.getByText('You have not played a game yet')).toBeVisible();
+  await page.goto('./#progress');
+  const storage = await page.evaluateHandle(keepStorageBusy);
+  // So many that they do not come in all at once
+  const entries = longGames(15);
+  await readIn(page, toFile([], entries));
+  await expect(status(page)).toHaveText('The file is being read in');
+  const download = page.waitForEvent('download');
+  await button(page, 'Save as a file').click();
+  await expect(status(page)).toHaveText('The file is being read in');
+  await storage.evaluate(({ release }) => release());
+  const saved = JSON.parse(readFileSync(await (await download).path(), 'utf8'));
+  expect(saved.entries).toHaveLength(entries.length);
+  await expect(status(page)).toHaveText('New or continued games: 15');
 });
 
 test('an address without a game says so, and leads back to the others', async ({ page }) => {

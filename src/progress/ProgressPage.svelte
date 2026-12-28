@@ -30,11 +30,14 @@
     remindInAWeek();
   }
 
-  /** Shows what comes of a click. */
+  /**
+   * Shows what comes of a click. Whoever saves while a file is being read in has to wait for it. So
+   * they go on seeing why, and then what came of that file.
+   */
   async function show(action: Promise<typeof feedback | void>) {
-    feedback = undefined;
+    if (feedback !== 'reading') feedback = undefined;
     try {
-      feedback = (await action) ?? undefined;
+      feedback = (await action) ?? feedback;
     } catch {
       feedback = { failed: 'error' };
     }

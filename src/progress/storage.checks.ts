@@ -268,6 +268,29 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     ]);
   },
 
+  'whoever saves while files are being read in gets all of them as well': async (open) => {
+    const { entries, ...file } = JSON.parse(firstFileWithGames);
+    // So many that they do not come in all at once
+    const many = Array.from({ length: 30 }, (_, i) =>
+      entries.map((entry: KeptEntry) => ({
+        ...entry,
+        id: `${entry.id} of ${i}`,
+        game: `${entry.game} of ${i}`,
+      })),
+    ).flat();
+    const { results } = JSON.parse(firstFile);
+    const drawer = new Drawer();
+    const here = start(open('here'), drawer);
+    for (const content of [JSON.stringify({ ...file, entries: many }), firstFile]) {
+      drawer.file = content;
+      await new Promise<void>((begin) => void here.readIn(begin));
+    }
+    await here.save();
+    const saved = JSON.parse(drawer.file ?? '');
+    equal(saved.entries.toSorted(byId), many.toSorted(byId));
+    equal(saved.results.toSorted(byId), [...file.results, ...results].toSorted(byId));
+  },
+
   'two windows can read the same file in at once': async (open) => {
     const drawer = new Drawer(firstFile);
     const [one, other] = [start(open('here'), drawer), start(open('here'), drawer)];
@@ -313,6 +336,20 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     await here.save();
     await there.readIn();
     equal(await there.results(), file.results);
+  },
+
+  'what a newer version has added to an entry of a game is kept as well': async (open) => {
+    const file = JSON.parse(firstFileWithGames);
+    const game = file.entries.filter((entry: KeptEntry) => entry.game === 'g1');
+    game[0].opponent.rating = 1500;
+    game[1].hints = 2;
+    const drawer = new Drawer(JSON.stringify(file));
+    const [here, there] = [start(open('here'), drawer), start(open('there'), drawer)];
+    await here.readIn();
+    drawer.file = undefined;
+    await here.save();
+    await there.readIn();
+    equal(await there.games.entriesOf('g1'), game);
   },
 
   'what this version cannot read does not count, and is only saved if a newer one can': async (

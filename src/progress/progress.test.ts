@@ -271,6 +271,15 @@ test('a saved file has the day in its name', async () => {
   expect(saved).toEqual(['freibauer-2027-01-05.json']);
 });
 
+test('if nothing can be read, the player hears so before they choose a place for a file', async () => {
+  const storage = new BrowserStorage('unreadable');
+  const save = vi.fn(async () => {});
+  const progress = new Progress(storage, { ...noDialogs, save });
+  vi.spyOn(storage, 'read').mockRejectedValue(new Error('The storage is blocked'));
+  await expect(progress.save()).rejects.toThrow('blocked');
+  expect(save).not.toHaveBeenCalled();
+});
+
 test('to catch up, a file that is being saved has to be there as well, but nobody has to decide', async () => {
   const [dialog, place, room] = [1, 2, 3].map(() => Promise.withResolvers<void>());
   let isSaved = false;

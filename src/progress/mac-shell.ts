@@ -32,8 +32,8 @@ declare global {
     webkit: { messageHandlers: { freibauer: { postMessage(request: Request): Promise<unknown> } } };
     /**
      * The Mac app calls this before it quits, and waits up to three seconds, or up to three more
-     * after every piece of a file. The answer is whether everything is written. If it is not, the
-     * app asks the player before it quits.
+     * after every request of the page. The answer is whether everything is written. If it is not,
+     * the app asks the player before it quits.
      */
     beforeQuit?: () => Promise<boolean>;
     /**
