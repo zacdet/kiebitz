@@ -272,8 +272,9 @@
     color: var(--quiet);
   }
 
+  /* Nearer to the moves than to the words, without taking any more room */
   h2 {
-    margin: 0;
+    margin: -0.25rem 0 0.25rem;
     font-size: 0.875rem;
     font-weight: 400;
     line-height: 1.25;
