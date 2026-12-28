@@ -22,7 +22,7 @@ export interface Aftermath {
 export const LONGEST_MATE = 5;
 
 /** What only falls after so many half-moves is too uncertain. So the board stops there as well. */
-export const CERTAIN = 6;
+const CERTAIN = 6;
 
 /** In the middle of an exchange it goes on, but after so many half-moves it stops in any case. */
 const LONGEST = 10;
@@ -37,12 +37,11 @@ const WORSE = 5;
  * What follows a wrong move. For that it takes what the engine has found in the position after it,
  * and for some moves also what it has found at the start of the puzzle.
  */
-export function aftermath(wrong: Line, { score, moves }: Finding, start?: Finding): Aftermath {
+export function aftermath(wrong: Line, finding: Finding, start?: Finding): Aftermath {
+  const { score, moves } = finding;
   const line = wrong.followedBy(moves);
   const mate = 'mate' in score ? score.mate : 0;
-  if (mate > 0 && mate <= LONGEST_MATE && line.last().position.isCheckmate()) {
-    return { line, cost: 'mate' };
-  }
+  if (mate > 0 && endsInMate(line, finding)) return { line, cost: 'mate' };
   // Whoever gives mate in the end loses nothing, whatever is taken on the way.
   const losses = mate < 0 ? undefined : lossesUntilQuiet(line);
   const certain = Math.min(CERTAIN, losses?.length ?? CERTAIN);
@@ -59,12 +58,23 @@ export function aftermath(wrong: Line, { score, moves }: Finding, start?: Findin
   return { line: wrong.followedBy(moves.slice(0, lengthToShow(line, certain, cost))), cost };
 }
 
+/** The line with what the engine has found after it, as far as the board plays that. */
+export function continuation(line: Line, finding: Finding): Line {
+  const all = line.followedBy(finding.moves);
+  if (endsInMate(all, finding)) return all;
+  return line.followedBy(finding.moves.slice(0, lengthToShow(all, CERTAIN)));
+}
+
+/** Whether the engine has found a mate for either side, near enough to play it to its end. */
+const endsInMate = (line: Line, { score }: Finding): boolean =>
+  'mate' in score && Math.abs(score.mate) <= LONGEST_MATE && line.last().position.isCheckmate();
+
 /**
  * How many half-moves the board shows if it takes at least so many. It never stops in the middle of
  * an exchange, unless that goes on for too long. If only a chance was missed, it does not stop
  * either where material is missing that comes back soon.
  */
-export function lengthToShow(line: Line, atLeast: number, cost?: Cost): number {
+function lengthToShow(line: Line, atLeast: number, cost?: Cost): number {
   const next = course(line);
   const ends = next
     .map((_, i) => i + 1)

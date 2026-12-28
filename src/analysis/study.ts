@@ -1,7 +1,7 @@
 import type { NormalMove } from 'chessops/types';
 import type { Line } from '../board/line';
 import type { Finding } from '../engine/engine';
-import { CERTAIN, lengthToShow, LONGEST_MATE } from '../why/aftermath';
+import { continuation } from '../why/aftermath';
 
 /** One of the best moves, with how it can go on. The board plays through it. */
 interface Preview {
@@ -38,8 +38,8 @@ export class Study {
     return this.preview?.isPlaying ?? false;
   }
 
-  /** Of what the engine finds, only the first move is certain. The others are one way it can go on. */
-  get isCertain(): boolean {
+  /** Of what the engine finds, only the first move is. The others are one way it can go on. */
+  get isReliable(): boolean {
     return this.shown.ply <= this.line.ply + 1;
   }
 
@@ -81,12 +81,4 @@ export class Study {
   goTo(ply: number): Study {
     return new Study(this.line.at(ply));
   }
-}
-
-/** The line with these moves after it, as many as the board shows. */
-function continuation(line: Line, { score, moves }: Finding): Line {
-  const all = line.followedBy(moves);
-  const mate = 'mate' in score ? Math.abs(score.mate) : Infinity;
-  if (mate <= LONGEST_MATE && all.last().position.isCheckmate()) return all;
-  return line.followedBy(moves.slice(0, lengthToShow(all, CERTAIN)));
 }

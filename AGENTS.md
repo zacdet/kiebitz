@@ -31,3 +31,4 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Scroll bar in WebKit:** When the start page becomes higher than the window, `e2e/appearance.spec.ts` reports a wrong brightness on GitHub. WebKit paints a grey dot there. The colours are right, the page is too high.
 - **Service worker in browser tests:** `page.route` never sees the requests that it answers. Where one is running, use `replacePacks` from `e2e/support/packs.ts` instead of `servePacks`.
 - **Waiting for something that goes away:** “Solved” is there for a second, the position after a move for 0.6 seconds. On a busy machine a test misses both. Wait for something that stays.
+- **Window size in the Mac check:** A click that comes right before `app.move(…)` gets lost. Give the window its size first.

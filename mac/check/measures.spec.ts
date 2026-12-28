@@ -103,7 +103,7 @@ for (const { name, frame, withEngine: limits } of windows) {
     // The engine thinks for some seconds about each position, and most of the rest is waiting.
     test.setTimeout(300_000);
     const app = await mac.start();
-    // A click would get lost while the window changes its size.
+    // A click right before that would get lost.
     if (frame) await app.move(frame);
     const play = async (from: string, to: string) => {
       await app.playerOf('white').move(from, to);
@@ -168,8 +168,8 @@ async function engineRests(app: App): Promise<void> {
 }
 
 /**
- * What the app has taken at most up to now, and what it takes while somebody thinks. This may first
- * put something new on the board for that.
+ * What the app has taken at most up to now, and what it takes while somebody thinks. For that,
+ * `next` may first put something new on the board.
  */
 async function needsSoFar(app: App, next?: (app: App) => Promise<void>) {
   const atMost = memory(app, 'at most');

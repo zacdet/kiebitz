@@ -69,7 +69,7 @@
 
   /** Until something is known about a position, what is known about the one before stays. */
   const words = $derived.by(() => {
-    if (!study.isCertain) return aftermathTexts.continuation;
+    if (!study.isReliable) return aftermathTexts.continuation;
     if (over) return over === 'tooFewPieces' ? t.tooFewPieces : boardTexts[over];
     if (analysis?.isFinal && !analysis.moves.length) return t.noEngine;
     const best = latest?.moves[0];

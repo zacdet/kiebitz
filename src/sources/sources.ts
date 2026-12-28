@@ -13,7 +13,7 @@ export interface Work {
   url?: string;
   /** As in https://spdx.org/licenses */
   license?: string;
-  /** Where the text of the licence is. Only what is not a package has to say so. */
+  /** Where the text of the licence is, unless it is in `licenses.json` like that of a package. */
   licenseFile?: string;
   /** What else there is to say about it. */
   note?: Text;
@@ -128,8 +128,8 @@ export const sources: { title: Text; groups: { topic: Text; works: (Work | Unnam
             license: 'MIT',
           },
           {
-            // It puts the app together, and adds what loads a part of it later on. It does not list
-            // itself among the packages for that.
+            // It puts the app together, and adds what loads a part of it later on. It leaves itself
+            // out of `licenses.json`.
             name: 'vite',
             by: 'VoidZero, Vite contributors',
             url: 'https://vite.dev',

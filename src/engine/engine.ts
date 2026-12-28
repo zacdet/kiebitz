@@ -40,6 +40,15 @@ export interface ComparingEngine extends Engine {
   ): Promise<Finding[]>;
 }
 
+/** Works for everybody in the app, on one search at a time. */
+export interface SharedEngine extends ComparingEngine {
+  /**
+   * The same engine for whatever nobody waits for. Its searches let all others go first, even if
+   * they have already begun. Then they begin anew, so they find the same as if nobody had come.
+   */
+  readonly inBackground: ComparingEngine;
+}
+
 /**
  * How many positions a search looks at if nobody waits longer than a moment for it. A number and
  * not a time, so that slow and fast devices find the same.

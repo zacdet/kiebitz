@@ -6,8 +6,9 @@ export const addressOf = (position: Chess): string =>
   `#analysis/${makeFen(position.toSetup()).replaceAll(' ', '_')}`;
 
 /**
- * The position in such an address, which is what comes after its first slash. If there is none, or
- * none that can come up in a game, it is the one that every game begins with.
+ * The position in such an address, which is what comes after its first slash. chessops reads `_`
+ * like a space. If there is none, or none that can come up in a game, it is the one that every game
+ * begins with.
  */
 export const positionAt = (part = ''): Chess =>
   parseFen(part)

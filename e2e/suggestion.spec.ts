@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { playedAt } from '../src/home/played.test-support';
 import type { Result } from '../src/progress/result';
 import { skipDemo } from './support/demo';
-import { goodStart, missedAgain, missedAt, openHome, suggests } from './support/home';
+import { goodStart, missedAgain, missedAt, openHome, otherLinks, suggests } from './support/home';
 import { packs } from './support/packs';
 import { blockStorage, lastingStorage } from './support/progress';
 import { answer, servePuzzles } from './support/round';
@@ -73,8 +73,7 @@ for (const { name, results, suggestion, puzzles, title, isNew } of [
     const [round, why] = suggestion;
     const button = await suggests(page, round, why);
     // Everything else is one click away.
-    const others = ['Practise', 'Profile', 'Solve a puzzle', 'Analyse', 'Sources'];
-    await expect(page.getByRole('main').getByRole('link')).toHaveText([round, ...others]);
+    await expect(page.getByRole('main').getByRole('link')).toHaveText([round, ...otherLinks]);
 
     await button.click();
     if (isNew) await skipDemo(page);
@@ -143,7 +142,7 @@ test.describe('if the mistakes that are due', () => {
     await openLater(page, missed);
     await expect.poll(() => requests).toBeGreaterThan(0);
     await page.clock.runFor(1999);
-    await expect(page.getByRole('main').getByRole('link')).toHaveCount(5);
+    await expect(page.getByRole('main').getByRole('link')).toHaveText(otherLinks);
     await page.clock.runFor(1);
     await suggests(page, ...goodStart);
   });

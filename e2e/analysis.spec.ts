@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { makeBoardFen } from 'chessops/fen';
+import { addressOf } from '../src/analysis/address';
 import type { Case } from '../src/analysis/cases.test-support';
-import { play } from '../src/why/play.test-support';
+import { play, position } from '../src/why/play.test-support';
 import { ScreenBoard, START } from './support/board';
 import { blockEngine, replaceEngine } from './support/engine';
 import { suggestsSomething } from './support/home';
@@ -19,16 +20,13 @@ test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 
 const start = `${START} w KQkq - 0 1`;
 
-/** Where the analysis board begins with a position. */
-const addressOf = (fen: string) => `./#analysis/${fen.replaceAll(' ', '_')}`;
-
 const status = (page: Page) => page.getByRole('status');
 const best = (page: Page) =>
   page.getByRole('list', { name: /^(Best moves for|Beste Züge für) / }).getByRole('button');
 const moves = (page: Page) =>
   page.getByRole('list', { name: /^(Moves|Züge)$/ }).getByRole('button');
 
-/** Checks what a program reads out for each of these buttons. */
+/** Checks what a screen reader says for each of these buttons. */
 const areCalled = (buttons: Locator, names: string[]) =>
   expect.poll(() => buttons.evaluateAll((all) => all.map((one) => one.ariaLabel))).toEqual(names);
 
@@ -51,7 +49,7 @@ async function openWith(page: Page, fen: string, findings: (string[] | undefined
   // The engine starts as soon as the analysis board is there. So another page comes first.
   await page.goto('./#sources');
   const told = await replaceEngine(page, ...findings);
-  await page.goto(addressOf(fen));
+  await page.goto(`./${addressOf(position(fen))}`);
   const board = new ScreenBoard(page);
   await board.shows(fen.split(' ')[0]!);
   return { board, told };
@@ -127,7 +125,7 @@ for (const [i, { words, best: names, arrow, white }] of expected.entries()) {
   test(`says who is better, and which moves are best: ${words}`, async ({ page }) => {
     // The engine looks at three million positions. On GitHub, that takes ten seconds.
     test.setTimeout(60_000);
-    await page.goto(addressOf(fens[i]!));
+    await page.goto(`./${addressOf(position(fens[i]!))}`);
     await expect(status(page)).toHaveAttribute('aria-busy', 'false', { timeout: 50_000 });
     await expect(status(page)).toHaveText(words);
     await areCalled(best(page), names);

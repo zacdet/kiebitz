@@ -20,8 +20,8 @@
 
   let address = $state(location.hash);
   /**
-   * After the first slash, there may be an exercise as in "#practice/zugzwang", or an area. All of it
-   * belongs together, even if there are more slashes in it.
+   * After the first slash, there may be an exercise as in "#practice/zugzwang", an area, or a
+   * position. All of it belongs together, even if there are more slashes in it.
    */
   const [name = '', part] = $derived(address.split(/\/(.*)/));
   /** What there is to see without any address, as soon as that is clear. */

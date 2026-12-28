@@ -11,7 +11,6 @@ import { asNumber, ending, whiteChances, whoIsBetter } from './wording';
 type Example = [Score, Color, string];
 
 test.each<Example>([
-  // Both sentences are from the ticket.
   [{ cp: 80 }, 'white', 'Weiß steht etwas besser (+0,8)'],
   [{ mate: -3 }, 'white', 'Schwarz setzt in 3 Zügen matt'],
   [{ mate: 3 }, 'black', 'Schwarz setzt in 3 Zügen matt'],

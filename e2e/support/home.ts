@@ -20,6 +20,9 @@ export async function suggests(page: Page, round: string, why: string): Promise<
   return button;
 }
 
+/** Its other links, in English and in this order. */
+export const otherLinks = ['Practise', 'Profile', 'Solve a puzzle', 'Analyse', 'Sources'];
+
 /** Waits until the start page says what is next. By then, it has had a look at the results. */
 export const suggestsSomething = (page: Page): Promise<void> =>
   expect(page.locator('#why')).toBeVisible();

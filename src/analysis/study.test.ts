@@ -34,13 +34,13 @@ describe('one of the best moves', () => {
   test('plays at once, then goes on by itself, and comes back in the end', () => {
     let now = study.show(sicilian);
     expect(shown(now)).toBe('e2e4 c7c5');
-    expect(now).toMatchObject({ finding: sicilian, isPlaying: true, isCertain: true });
+    expect(now).toMatchObject({ finding: sicilian, isPlaying: true, isReliable: true });
     // The moves that somebody has made are still there.
     expect(now.line).toBe(study.line);
 
     now = now.proceed();
     expect(shown(now)).toBe('e2e4 c7c5 g1f3');
-    expect(now.isCertain, 'only the first move is').toBe(false);
+    expect(now.isReliable, 'only the first move is').toBe(false);
     now = now.proceed();
     expect(shown(now)).toBe('e2e4 c7c5 g1f3 d7d6');
 
@@ -110,5 +110,28 @@ describe('it can go on for so long:', () => {
     const fen = 'r6r/p1q2ppp/3bpkn1/3p4/B2P4/2P2N2/PP3PPP/R1BK3R w - - 5 15';
     const moves = 'c1g5 f6f5 a4c2 f5g4 h2h3 g4h5 g2g4';
     expect(playedThrough(fen, moves, { mate: 4 })).toBe(moves);
+  });
+
+  describe('with a rook against a bare king, where nothing is ever taken,', () => {
+    // Black is to move, and this is how the engine goes on from there.
+    const fen = '3k4/1R6/3K4/8/8/8/8/8 b - - 0 1';
+    const moves = 'd8e8 b7a7 e8f8 d6e6 f8g8 e6f6 g8h8 f6g6 h8g8 a7a8';
+
+    test('until mate as well, also if the side to move cannot avoid it', () => {
+      expect(playedThrough(fen, moves, { mate: -5 })).toBe(moves);
+    });
+
+    test('only six half-moves if the mate is further away, for both sides', () => {
+      const white = playedThrough('3k4/1R6/8/3K4/8/8/8/8 w - - 0 1', `d5d6 ${moves}`, { mate: 6 });
+      expect(white).toBe('d5d6 d8e8 b7a7 e8f8 d6e6 f8g8');
+      const before = '8/1R1k4/8/3K4/8/8/8/8 b - - 0 1';
+      const black = playedThrough(before, `d7d8 d5d6 ${moves}`, { mate: -6 });
+      expect(black).toBe('d7d8 d5d6 d8e8 b7a7 e8f8 d6e6');
+    });
+
+    test('only six half-moves if the engine does not show the mate itself', () => {
+      const cutOff = moves.slice(0, moves.lastIndexOf(' '));
+      expect(playedThrough(fen, cutOff, { mate: -5 })).toBe('d8e8 b7a7 e8f8 d6e6 f8g8 e6f6');
+    });
   });
 });

@@ -1,5 +1,6 @@
 export default {
-  // Who is better. {side} is White or Black, {n} a number, and the score follows in brackets.
+  // Who is better. {side} is White or Black, and {n} a number. Without a mate, the score follows in
+  // brackets.
   white: 'Weiß',
   black: 'Schwarz',
   equal: 'Ausgeglichen',
@@ -11,7 +12,7 @@ export default {
   /** Stands between pawns and tenths of a pawn. */
   decimalPoint: ',',
 
-  // What a program reads out instead of the signs in a move, like "Nxf7+"
+  // What a screen reader says instead of the signs in a move, like "Nxf7+"
   takes: 'schlägt',
   check: 'Schach',
   mate: 'matt',

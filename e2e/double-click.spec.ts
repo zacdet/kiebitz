@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { demos } from '../content/demos';
 import { skipDemo } from './support/demo';
+import { otherLinks } from './support/home';
 import { blockStorage } from './support/progress';
 import { answer, servePuzzles } from './support/round';
 
@@ -66,7 +67,7 @@ test('a double click on any link of the start page goes only one step', async ({
   await page.goto('./#start');
   const links = page.getByRole('main').getByRole('link');
   const back = page.getByRole('banner').getByRole('link', { name: 'Freibauer' });
-  const count = 6;
+  const count = 1 + otherLinks.length;
   for (let i = 0; i < count; i++) {
     // What is next is the first of them, and it comes a moment later than the others.
     await expect(links).toHaveCount(count);

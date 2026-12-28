@@ -10,7 +10,9 @@ What follows a wrong move and what the analysis board shows comes from the small
 
 ## Consequences
 
-The slower the device, the longer it takes: about one or two seconds on a computer. After five seconds the app goes on without the reply. Then it does not wait again until the engine has been in time once more. The first search does not count for that, because the engine has to be loaded for it.
+The slower the device, the longer it takes: after a wrong move about one or two seconds on a computer. After five seconds the app goes on without the reply. Then it does not wait again until the engine has been in time once more. The first search does not count for that, because the engine has to be loaded for it.
+
+The analysis board has no such limit, because nothing comes after it. There the short search says something almost at once, and that stays until the long one is over.
 
 For a reason the board does not wait at all. The reply and the cost come out the same on every device, but whether a reason is certain in time depends on the speed: a slow device says that the reason is not certain where a faster one names it. Only a missed mate needs no search and is always named.
 

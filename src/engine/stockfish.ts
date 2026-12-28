@@ -3,7 +3,7 @@ import { makeFen } from 'chessops/fen';
 import { SquareSet } from 'chessops/squareSet';
 import type { NormalMove } from 'chessops/types';
 import { parseUci } from 'chessops/util';
-import type { ComparingEngine, Finding } from './engine';
+import type { ComparingEngine, Finding, SharedEngine } from './engine';
 
 /** A program that speaks UCI, the language of chess engines, line by line. */
 export interface Connection {
@@ -25,11 +25,7 @@ interface Search {
   tell: (findings: Finding[]) => void;
 }
 
-export class Stockfish implements ComparingEngine {
-  /**
-   * For whatever nobody waits for. Its searches let all others go first, even if they have already
-   * begun. Then they begin anew, so they find the same as if nobody had come.
-   */
+export class Stockfish implements SharedEngine {
   readonly inBackground: ComparingEngine = {
     search: async (position, nodes, signal) =>
       (await this.inBackground.bestMoves(position, 1, nodes, signal))[0],
@@ -95,7 +91,7 @@ export class Stockfish implements ComparingEngine {
     // It still says `bestmove` then. Until it does, it must not get another position.
     const stop = () => program.send('stop');
     signal?.addEventListener('abort', stop);
-    const wanted = Math.min(count, legalMoves(position));
+    const wanted = Math.min(count, numberOfMoves(position));
     const findings = await new Promise<Finding[]>((done) => {
       // It goes one half-move deeper with every round, and has a line for every move then. What it
       // was in the middle of when it stopped is no good for comparing the moves.
@@ -173,8 +169,8 @@ function read(line: string): Judgement | undefined {
 const isSettled = (round: Judgement[]) =>
   round.every(({ depth, isBound }) => !isBound && depth === round[0]!.depth);
 
-/** How many moves there are. A pawn that reaches the last rank has four of them. */
-function legalMoves(position: Chess): number {
+/** A pawn that reaches the last rank has four of them. */
+function numberOfMoves(position: Chess): number {
   return [...position.allDests()].reduce((sum, [from, dests]) => {
     const promotions = position.board.pawn.has(from) ? dests.intersect(SquareSet.backranks()) : [];
     return sum + dests.size() + 3 * [...promotions].length;
