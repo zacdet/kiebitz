@@ -73,7 +73,7 @@ for (const { name, results, suggestion, puzzles, title, isNew } of [
     const [round, why] = suggestion;
     const button = await suggests(page, round, why);
     // Everything else is one click away.
-    const others = ['Practise', 'Profile', 'Solve a puzzle', 'Sources'];
+    const others = ['Practise', 'Profile', 'Solve a puzzle', 'Analyse', 'Sources'];
     await expect(page.getByRole('main').getByRole('link')).toHaveText([round, ...others]);
 
     await button.click();

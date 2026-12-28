@@ -129,4 +129,11 @@
     white-space: nowrap;
     color: var(--quiet);
   }
+
+  /* With a reminder below them, two such lines are too high for a small phone. */
+  @media (height < 44rem) {
+    nav:not(:last-child) a {
+      line-height: 1.75rem;
+    }
+  }
 </style>

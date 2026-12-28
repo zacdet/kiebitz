@@ -65,13 +65,13 @@ test('everything fits for a new player who has opened the app from the Dock', as
   await fits(page);
 });
 
-test('everything fits with two more links', async ({ page }) => {
-  await openLongest(page, false);
+test('everything fits with one more link, even with a reminder', async ({ page }) => {
+  await openLongest(page, true);
   await page.evaluate(() => {
     const links = document.querySelector('nav')!;
-    links.append(...[...links.children].slice(-2).map((link) => link.cloneNode(true)));
+    links.append(links.lastElementChild!.cloneNode(true));
   });
-  await everythingFits(page);
+  await fits(page);
 });
 
 for (const viewport of [

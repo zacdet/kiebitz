@@ -67,11 +67,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     test('on the analysis board, one can tell which move is on it', async ({ page }) => {
       await page.goto('./#sources');
-      const found = ['score cp 35 nodes 1 pv e2e4 e7e5', 'score cp 20 nodes 1 pv d2d4 d7d5'];
+      const found = [
+        'score cp 35 nodes 1 pv e2e4 e7e5',
+        'score cp 20 nodes 1 pv d2d4 d7d5',
+        'score cp 20 nodes 1 pv g1f3 d7d5',
+      ];
       await replaceEngine(page, found, found);
       await page.goto('./#analysis');
       const best = page.getByRole('list', { name: 'Best moves' }).getByRole('button');
-      await expect(best).toHaveCount(2);
+      await expect(best).toHaveCount(3);
       await hasEdge(page, best.last());
       await best.first().click();
       const grounds = (buttons: Locator) =>
