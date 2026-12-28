@@ -2,7 +2,15 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import de from '../src/i18n/de/game';
 import { ScreenBoard, START } from './support/board';
 import { blockEngine, later, replaceEngine, tellLater } from './support/engine';
-import { beginGame, findingsFor, games, sitDown, useLot } from './support/game';
+import {
+  afterTwo,
+  beginGame,
+  findingsFor,
+  foolsMate,
+  games,
+  sensible,
+  sitDown,
+} from './support/game';
 import { suggestsSomething } from './support/home';
 import { keepStorageBusy } from './support/progress';
 import { enlargeLetters, everythingFits, largeLettersFit } from './support/window';
@@ -13,23 +21,22 @@ test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 const status = (page: Page) => page.getByRole('status');
 const button = (page: Page, name: string) => page.getByRole('button', { name });
 
-/** With this game, White loses as fast as possible. */
-const foolsMate = 'f2f3 e7e5 g2g4 d8h4';
-const afterTwo = 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR';
-
-for (const { opponent, player, lot, moves } of games) {
+for (const { opponent, player, least, lot, moves } of games) {
   const count = moves.split(' ').length;
+  // Every opponent plays in both browsers, in one of them with White and in the other with Black.
+  const browser = (opponent % 2 === 0) === (player === 'white') ? 'webkit' : 'chromium';
   test(`a whole game of ${count} half-moves against opponent ${opponent}, with ${player}`, async ({
     browserName,
     page,
   }) => {
-    if (count > 10) {
-      // The opponent takes its time for every move.
+    test.skip(browserName !== browser, 'The other browser plays it');
+    if (opponent === 8) {
+      // It looks at a million positions for every move. On GitHub, five seconds may not be enough.
       test.slow();
-      test.skip(browserName === 'webkit', '`pnpm mac:check` plays it there');
+      test.skip(!!least, '`pnpm mac:check` plays it');
     }
-    await useLot(page, lot);
-    const { play } = await beginGame(page, opponent, player);
+    const { board, play } = await beginGame(page, opponent, player, lot);
+    if (opponent === 8) board.patience = 15_000;
     await play(moves);
     await expect(status(page)).toHaveText(`Checkmate, opponent ${opponent} has won`);
     await expect(button(page, 'Another game')).toBeVisible();
@@ -38,7 +45,7 @@ for (const { opponent, player, lot, moves } of games) {
 
 test('the player can win as well', async ({ page }) => {
   await replaceEngine(page, ...findingsFor(foolsMate, 'white'));
-  const { play } = await beginGame(page, 2, 'black');
+  const { play } = await beginGame(page, sensible, 'black');
   await play(foolsMate);
   await expect(status(page)).toHaveText('Checkmate, you have won');
 });
@@ -46,7 +53,7 @@ test('the player can win as well', async ({ page }) => {
 test('nobody wins when the same position is there for the third time', async ({ page }) => {
   const moves = 'g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8';
   await replaceEngine(page, ...findingsFor(moves, 'black'));
-  const { play } = await beginGame(page, 1, 'white');
+  const { play } = await beginGame(page, sensible, 'white');
   await play(moves);
   await expect(status(page)).toHaveText('Draw: the same position three times');
 });
@@ -54,9 +61,8 @@ test('nobody wins when the same position is there for the third time', async ({ 
 test('a move can be taken back even after the end, and then the opponent plays the same again', async ({
   page,
 }) => {
-  const { lot, moves, opponent } = games.find(({ player }) => player === 'white')!;
-  await useLot(page, lot);
-  const { board, play } = await beginGame(page, opponent, 'white');
+  const { lot, moves, opponent } = games.find(({ moves }) => moves === foolsMate)!;
+  const { board, play } = await beginGame(page, opponent, 'white', lot);
   const takeBack = button(page, 'Take back');
   await expect(takeBack).toBeDisabled();
   await play(moves);
@@ -76,7 +82,7 @@ test('a move can be taken back even after the end, and then the opponent plays t
 
 test('whoever resigns is asked once, and can analyse the position after that', async ({ page }) => {
   await replaceEngine(page, ...findingsFor('f2f3 e7e5 g2g3 d7d5', 'black'));
-  const { board, play } = await beginGame(page, 3, 'white');
+  const { board, play } = await beginGame(page, sensible, 'white');
   await play('f2f3 e7e5');
   const resign = async () => {
     await button(page, 'Resign').click();
@@ -102,7 +108,7 @@ test('whoever resigns is asked once, and can analyse the position after that', a
   await expect(status(page)).toHaveText('You have resigned');
   await button(page, 'Another game').click();
   await board.shows(START);
-  await expect(button(page, 'Opponent 3')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, `Opponent ${sensible}`)).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('if the opponent gives mate before the player has said whether they resign, nobody asks again', async ({
@@ -110,13 +116,13 @@ test('if the opponent gives mate before the player has said whether they resign,
 }) => {
   const [first, mate] = findingsFor(foolsMate, 'black');
   await replaceEngine(page, first, later(mate!));
-  const { board, play } = await beginGame(page, 1, 'white');
+  const { board, play } = await beginGame(page, sensible, 'white');
   await play('f2f3 e7e5');
   await board.play('g2g4');
   await button(page, 'Resign').click();
   await expect(status(page)).toHaveText('Do you want to resign?');
   await tellLater(page);
-  await expect(status(page)).toHaveText('Checkmate, opponent 1 has won');
+  await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
   await button(page, 'Take back').click();
   await expect(status(page)).toHaveText('It is your turn');
 });
@@ -124,7 +130,7 @@ test('if the opponent gives mate before the player has said whether they resign,
 test('the game waits for a player who looks at something else', async ({ page }) => {
   const [first] = findingsFor(foolsMate, 'black');
   await replaceEngine(page, first, first);
-  const { board } = await beginGame(page, 1, 'white');
+  const { board } = await beginGame(page, sensible, 'white');
   await board.play('f2f3');
   await button(page, 'Resign').click();
   await expect(status(page)).toHaveText('Do you want to resign?');
@@ -149,6 +155,7 @@ test('if the storage does not answer, a game begins without it, and only one', a
   // The opponent of a second game would get what this one needs.
   await replaceEngine(page, ...findingsFor(foolsMate, 'white'));
   await openWithBusyStorage(page);
+  await button(page, `Opponent ${sensible}`).click();
   await button(page, 'Black').click();
   await button(page, 'Begin the game').dblclick();
   await sitDown(page, 'black').play(foolsMate);
@@ -162,6 +169,7 @@ test('whoever leaves before a game can begin has begun none', async ({ page }) =
   await button(page, 'Begin the game').click();
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await page.clock.runFor(5000);
+  await page.clock.resume();
   await page.getByRole('link', { name: 'Play' }).click();
   await expect(button(page, 'Begin the game')).toBeVisible();
 });
@@ -201,7 +209,7 @@ test('without the engine, the player learns why nothing happens, and can try aga
   page,
 }) => {
   await blockEngine(page);
-  const { board } = await beginGame(page, 1, 'white');
+  const { board } = await beginGame(page, sensible, 'white');
   await board.play('f2f3');
   await expect(status(page)).toHaveText('The chess engine does not start');
   await replaceEngine(page, ...findingsFor(foolsMate, 'black'));
@@ -213,6 +221,7 @@ test('without the engine, the player learns why nothing happens, and can try aga
 test('the second click of a double click does nothing else', async ({ page }) => {
   await replaceEngine(page, ...findingsFor(foolsMate, 'white'));
   await page.goto('./#play');
+  await button(page, `Opponent ${sensible}`).click();
   await button(page, 'Black').click();
   await button(page, 'Begin the game').dblclick();
   await expect(status(page)).toHaveText('It is your turn');
@@ -237,7 +246,7 @@ test.describe('in German', () => {
     test.slow();
     await replaceEngine(page, ...findingsFor(foolsMate, 'black'));
     await page.goto('./#play');
-    const all = page.locator('cg-board, .choices button');
+    const all = page.locator('cg-board, .choices > *');
     const [board] = await placesOf(page, all);
 
     await button(page, 'Partie beginnen').click();
@@ -283,10 +292,15 @@ test.describe('in German', () => {
 
 /** Opens the page when nobody gets anything from the storage any more. */
 async function openWithBusyStorage(page: Page): Promise<void> {
+  // After this, there is a storage for games as well.
+  await page.goto('./#play');
+  await expect(button(page, 'Begin the game')).toBeVisible();
   await page.goto('./#start');
   await suggestsSomething(page);
   await page.evaluateHandle(keepStorageBusy);
   await page.getByRole('link', { name: 'Play' }).click();
+  // The page waits for the storage as well, but only for a second.
+  await expect(button(page, 'Begin the game')).toBeVisible();
 }
 
 const stopClock = async (page: Page) =>

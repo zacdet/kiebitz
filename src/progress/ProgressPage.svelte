@@ -4,19 +4,25 @@
   import { texts } from '../i18n/language.svelte';
   import { isWebsite } from '../platform';
   import { progress } from '.';
+  import type { Flaw } from './flaw';
   import { remindInAWeek } from './reminder';
-  import type { Flaw } from './result';
   import Solved from './Solved.svelte';
 
   const t = $derived(texts({ de, en }));
 
   let numbers: Solved | undefined;
-  let feedback = $state.raw<{ added: number } | { failed: Flaw | 'error' }>();
+  let feedback = $state.raw<
+    { results: number; games: number } | { failed: Flaw | 'error' } | 'reading'
+  >();
 
   const message = $derived.by(() => {
     if (!feedback) return '';
+    if (feedback === 'reading') return t.reading;
     if ('failed' in feedback) return t[feedback.failed];
-    return feedback.added ? `${t.added}: ${feedback.added}` : t.nothingNew;
+    const lines: string[] = [];
+    if (feedback.results) lines.push(`${t.added}: ${feedback.results}`);
+    if (feedback.games) lines.push(`${t.addedGames}: ${feedback.games}`);
+    return lines.join('\n') || t.nothingNew;
   });
 
   async function save() {
@@ -24,11 +30,14 @@
     remindInAWeek();
   }
 
-  /** Shows what comes of a click. */
+  /**
+   * Shows what comes of a click. Whoever saves while a file is being read in has to wait for it. So
+   * they go on seeing why, and then what came of that file.
+   */
   async function show(action: Promise<typeof feedback | void>) {
-    feedback = undefined;
+    if (feedback !== 'reading') feedback = undefined;
     try {
-      feedback = (await action) ?? undefined;
+      feedback = (await action) ?? feedback;
     } catch {
       feedback = { failed: 'error' };
     }
@@ -41,10 +50,14 @@
 <p><Solved bind:this={numbers} /></p>
 <p>{isWebsite ? t.inBrowser : t.onMac} {t.readingIn}</p>
 <button class="primary" onclick={() => show(save())}>{t.save}</button>
-<button onclick={() => show(progress.readIn())}>{t.readIn}</button>
+<button onclick={() => show(progress.readIn(() => (feedback = 'reading')))}>{t.readIn}</button>
 <p role="status">{message}</p>
 
 <style>
+  [role='status'] {
+    white-space: pre-line;
+  }
+
   button {
     height: 2.75rem;
     padding: 0 1rem;

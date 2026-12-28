@@ -6,6 +6,7 @@ import { Line } from '../board/line';
 import { writeMove } from '../engine/uci';
 import { endOnBoard } from './end';
 import type { Beginning, End, Entry } from './entry';
+import { endAfter } from './summary';
 
 /** A game against an opponent. It never changes; every step makes a new one with more entries. */
 export class Game {
@@ -72,20 +73,17 @@ export class Game {
   }
 
   private with(entry: Entry): Game {
-    const { beginning, line, end } = this;
+    const { beginning, line } = this;
     const entries = [...this.entries, entry];
-    switch (entry.kind) {
-      case 'move': {
-        const next = line.play(parseUci(entry.move) as NormalMove);
-        return new Game(entries, beginning, next, endOnBoard(next));
-      }
-      case 'takenBack':
-        return new Game(entries, beginning, line.at(entry.ply).withoutRest());
-      case 'end':
-        return new Game(entries, beginning, line, entry);
-      default:
-        // Another version of the app may know more kinds. Here, such an entry only stays.
-        return new Game(entries, beginning, line, end);
+    const end = endAfter(this.end, entry);
+    // An entry that does not fit, or that only another version of the app knows, stays all the same.
+    if (entry.kind === 'takenBack') {
+      return new Game(entries, beginning, line.at(entry.ply).withoutRest(), end);
     }
+    if (entry.kind === 'move' && (!end || end.by === 'abandoned')) {
+      const next = line.play(parseUci(entry.move) as NormalMove);
+      return new Game(entries, beginning, next, endOnBoard(next) ?? end);
+    }
+    return new Game(entries, beginning, line, end);
   }
 }

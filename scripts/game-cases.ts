@@ -1,6 +1,6 @@
 /**
  * Plays the games in src/game/cases.json again. That is needed when the engine or the opponents
- * change, because they make other moves then. The player is somebody who loses fast, and the script
+ * change, because they make other moves then. The player is somebody who loses soon, and the script
  * looks for a lot with which that happens.
  */
 import type { ComparingEngine } from '../src/engine/engine';
@@ -15,19 +15,15 @@ import { renew } from './cases';
 /** With these moves, the player allows a mate at once. */
 const worst = { white: ['f2f3', 'g2g4'], black: ['f7f6', 'g7g5'] };
 
-/**
- * One game goes on after the first eight half-moves, where opponents choose by another rule. It is not
- * much longer than that, because a browser test plays it as well.
- */
-const long = { from: 10, to: 16 };
+/** A game may have so many more half-moves than it has to have. */
+const MORE = 6;
 
 await renew<Case>('src/game/cases.json', async (one, engine) => {
-  const isLong = one.moves.split(' ').length >= long.from;
   // A browser test can only draw the same byte again and again, so a lot is one of these.
   for (let byte = 0; byte < 256; byte++) {
     const gameLot = byte.toString(16).padStart(2, '0').repeat(16);
-    const game = await playOut(one, gameLot, engine, isLong);
-    if (game.end && (!isLong || game.line.ply >= long.from)) {
+    const game = await playOut(one, gameLot, engine);
+    if (game.end && game.line.ply >= (one.least ?? 0)) {
       return { ...one, lot: gameLot, moves: movesOf(game) };
     }
   }
@@ -36,18 +32,17 @@ await renew<Case>('src/game/cases.json', async (one, engine) => {
 
 /** Plays until the end, or until it takes too long. */
 async function playOut(
-  { opponent, player }: Case,
+  { opponent, player, least = 0 }: Case,
   gameLot: string,
   engine: ComparingEngine,
-  isLong: boolean,
 ): Promise<Game> {
   let game = beginGame({ opponent, colour: player }, gameLot, 1500);
   const plan = [...worst[player]];
-  while (!game.end && game.line.ply < long.to) {
+  while (!game.end && game.line.ply < least + MORE) {
     const { line, turn } = game;
     if (turn === 'opponent') {
       game = game.play((await moveOf(opponentWith(opponent), line, gameLot, engine))!, 0);
-    } else if (isLong) {
+    } else if (least) {
       // Nobody gets a new queen that early.
       const all = allMoves(line.position);
       game = game.play(move(all[Math.floor(lot(`${gameLot} ${line.ply}`) * all.length)]!), 0);

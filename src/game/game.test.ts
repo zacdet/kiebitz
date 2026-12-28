@@ -167,6 +167,37 @@ describe('the entries are all there is to a game', () => {
     }
   });
 
+  test('a move that is not possible there does not count', () => {
+    const [beginning, first, second] = play(begin('white'), 'e2e4 e7e5').entries;
+    const all = [beginning!, first!, first!, second!];
+    expect(seen(Game.of(all))).toEqual(seen(play(begin('white'), 'e2e4 e7e5')));
+    expect(Game.of(all).entries).toEqual(all);
+  });
+
+  test('after the end, neither a move nor another end counts', () => {
+    const late: Entry[] = [
+      { kind: 'move', move: 'g1f3', duration: 1000 },
+      { kind: 'end', by: 'abandoned' },
+      { kind: 'end', by: 'resignation', winner: 'white' },
+    ];
+    const resigned = play(begin('white'), 'e2e4 e7e5').resign();
+    const mate = play(begin('white'), 'f2f3 e7e5 g2g4 d8h4');
+    for (const over of [resigned, mate]) {
+      expect(seen(Game.of([...over.entries, ...late]))).toEqual(seen(over));
+    }
+  });
+
+  test('an abandoned game may be played to its end all the same, in another window', () => {
+    const before = play(begin('white'), 'f2f3 e7e5');
+    const over = play(before, 'g2g4 d8h4');
+    const abandoned: End = { kind: 'end', by: 'abandoned' };
+    const [move, mate, end] = over.entries.slice(before.entries.length);
+    const all = [...before.entries, abandoned, move!, mate!, end!];
+    expect(Game.of(all.slice(0, -3)).end).toEqual(abandoned);
+    expect(Game.of(all.slice(0, -2)).end, 'it is not over yet').toEqual(abandoned);
+    expect(seen(Game.of(all))).toEqual(seen(over));
+  });
+
   test('a game that was cut off right after the last move is over all the same', () => {
     const { entries: all, end } = play(begin('white'), 'f2f3 e7e5 g2g4 d8h4');
     expect(Game.of(all.slice(0, -1)).end).toEqual(end);

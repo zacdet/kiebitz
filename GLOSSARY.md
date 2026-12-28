@@ -111,8 +111,12 @@ _Avoid_: Help, solution
 ### Playing
 
 **Game** (Partie):
-The moves from a starting position to an end, either against an opponent or read in from a file.
+The moves from a starting position to an end, either against an opponent or read in from a file. Only one is played at a time.
 _Avoid_: Match, session
+
+**Abandoned** (abgebrochen):
+How a game ends when the player wants another one instead. Nobody has won or lost it, and it stays among their games.
+_Avoid_: Aborted, cancelled
 
 **Opponent** (Gegner):
 One of the eight strengths the computer plays at, from 1, which beginners can beat, to 8.
@@ -121,6 +125,10 @@ _Avoid_: Level, stage, bot
 **Lot** (Los):
 What decides in a game about everything that is left to chance. With the same lot, an opponent always plays the same after the same moves.
 _Avoid_: Seed, random number
+
+**Test game** (Testpartie):
+A game that opponents play against each other, or against a program to compare them with. No player sees it. All test games together show how strong each opponent is.
+_Avoid_: Simulation, match
 
 **Halt** (Halt):
 The moment a game stops after a blunder, so that the player sees the reply and can look for a better move. Only happens in games that were started that way.
@@ -223,7 +231,7 @@ What happened in one attempt at one puzzle. Never changes once recorded.
 _Avoid_: Event, log entry
 
 **Entry** (Eintrag):
-One step in what is kept of a game, such as its beginning, a move, an evaluation, a halt or its end. Never changes once recorded.
+One step in what is kept of a game, such as its beginning, a move, an evaluation, a halt or its end. Says which one it comes after, and never changes once recorded.
 _Avoid_: Event, log entry
 
 **Occasion** (Art):

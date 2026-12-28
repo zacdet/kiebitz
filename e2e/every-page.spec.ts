@@ -1,8 +1,10 @@
 import { globSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { toFile } from '../src/progress/file';
+import { firstFileWithGames } from '../src/progress/storage.checks';
 import { replaceEngine } from './support/engine';
 import { playerAfter } from './support/profile';
-import { fillStorage, keep, lastingStorage } from './support/progress';
+import { fillStorage, keep, lastingStorage, readIn } from './support/progress';
 import { answer, forTheTest, servePuzzles } from './support/round';
 import { everythingInReach, putIntoDock } from './support/window';
 
@@ -48,6 +50,18 @@ const visitors: Visitor[] = [
     // Only the start page has this reminder.
     visits: ['#start'],
     sees: 'Your browser may delete your progress.',
+  },
+  {
+    name: 'a player who has not finished a game yet',
+    prepare: async (page) => {
+      await page.goto('./#progress');
+      // The last entry says that the second game was abandoned.
+      const { entries } = JSON.parse(firstFileWithGames);
+      await readIn(page, toFile([], entries.slice(0, -1)));
+      await expect(page.getByRole('status')).toHaveText('New or continued games: 2');
+    },
+    visits: ['#play', '#games', '#games/g1'],
+    sees: 'is not over yet',
   },
   {
     name: 'a player whose last result could not be saved',

@@ -398,8 +398,12 @@ test('the way back leads from the question to the pieces, and from there to the 
 
 test('whoever is done with it does not come by there on the way back', async ({ page }) => {
   const { board } = await openAnalysis(page);
-  // The app itself may still be on its way back, and `page.goBack` would not wait for that.
-  const goBack = () => page.evaluate(() => history.back());
+  // The app itself may still be on its way back, and `page.goBack` would not wait for that. Neither
+  // would WebKit: when two steps come at once, it only takes one. So the app goes first.
+  const goBack = async () => {
+    await expect(setUp(page)).toBeVisible();
+    await page.evaluate(() => setTimeout(() => history.back()));
+  };
   await setUp(page).click();
   await done(page).click();
   await button(page, 'Back').click();

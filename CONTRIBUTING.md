@@ -20,7 +20,7 @@ Install and start the app as in the [README](README.md#start). `BROWSER=none pnp
 
 A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --project=chromium`. GitHub runs all of them for every pull request, except those that need a Mac, and also the tests of [the calibration](content/calibration/README.md) in Python, as far as they do without its data. [AGENTS.md](AGENTS.md) says how long each of them takes and what has gone wrong with them before. It is for AI tools, but the traps are the same for everybody.
 
-GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pull request that changes `mac/`, `src/image/`, `src/progress/` or the chess engine. It takes about fourteen minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
+GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pull request that changes `mac/`, `src/image/`, `src/progress/` or the chess engine. It takes about seventeen minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
 
 The browser tests have [a font of their own](scripts/test-font.ts), so every text is as wide on your computer as on GitHub. It is one of the widest: what fits there fits with other fonts as well. `e2e/every-page.spec.ts` visits all pages in both languages, in small windows and with large letters. A new page is in it by itself. Only what follows after a slash, as in `#practice/mistakes`, has to be added there.
 
@@ -38,12 +38,12 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `docs/adr/`: decisions, and why they were made
 - `e2e/`: the checks in real browsers
 - `mac/`: the window around the app on a Mac
-- `scripts/`: what chooses the puzzles, asks the engine, teaches the recogniser, puts the website together and tests the tests
+- `scripts/`: what chooses the puzzles, asks the engine, has the opponents play each other, teaches the recogniser, puts the website together and tests the tests
 - `src/analysis/`: the analysis board: who is better, the best moves, the list of moves and setting up a position
 - `src/board/`: the board: moves, putting pieces anywhere, arrows and circles, stepping back and forth
 - `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish, except the rule that makes opponents weaker
 - `src/exercise/`: one puzzle or one demo on the board, and where the next puzzle comes from
-- `src/game/`: a game against an opponent: how it goes on, how it ends and what the opponent plays
+- `src/game/`: a game against an opponent: how it goes on, how it ends, what the opponent plays and how strong it is. Also the list of all games
 - `src/home/`: the start page and what is next
 - `src/i18n/`: the texts, in every language. Those of a demo stand next to its moves
 - `src/image/`: reading a position from a screenshot
@@ -266,19 +266,35 @@ On the analysis board you can paste a screenshot, drop it there or open it as a 
 
 ### Playing against the computer
 
-You choose an opponent and a colour, and then you play a whole game. While it goes on, the app says neither who is better nor what to play. You can take back your last move at any time, even after the end, and with it whatever the opponent has played since. The game is there as long as the app is open, so you can look at another page meanwhile.
+You choose an opponent and a colour, and then you play a whole game. While it goes on, the app says neither who is better nor what to play. You can take back your last move at any time, even after the end, and with it whatever the opponent has played since. Every move is kept at once. So you can look at another page meanwhile, or quit the app and go on another day. There is one game at a time: whoever wants a new one after a restart has to abandon the old one first. If a file brings several that are not over yet, they wait one after the other. “Your games” lists all of them, also those that were abandoned, and there you can step through each of them again.
 
-A game is [a list of entries that never change](docs/adr/0009-games-are-kept-beside-the-results.md): its beginning, every move, what was taken back, and its end. `src/game/game.ts` works out everything else from them. An entry of a kind that it does not know changes nothing. It sees on the board when a game is over, without asking the engine: by checkmate, by stalemate, because there are too few pieces, when the same position is there for the third time, or after 50 moves without a capture or a pawn move.
+A game is [a list of entries that never change](docs/adr/0009-games-are-kept-beside-the-results.md): its beginning, every move, what was taken back, and its end. Each but the beginning names the one before it, so that a later version of the app can tell when a game went on in two places at once. `src/game/game.ts` works out everything else from them. An entry of a kind that it does not know changes nothing. `src/game/table.ts` has every entry kept as soon as it is there, finds the game that was not over yet when the app starts, and follows what happens to it in another window. The list does without the moves: `src/game/summary.ts` says who has played and how it has ended. `game.ts` sees on the board when a game is over, without asking the engine: by checkmate, by stalemate, because there are too few pieces, when the same position is there for the third time, or after 50 moves without a capture or a pawn move.
 
-All opponents are the same engine, but the weaker ones look less far ahead and leave more to chance. Stockfish has a rule for that itself, but it draws by the clock, so nobody could check what an opponent does. That is why `src/game/opponents.ts` has the engine find the four best moves, and then draws one of them by the same rule, with a lot that belongs to the game. In the first eight half-moves it draws from all moves that are at most 0.3 pawns worse than the best one, or every game would begin the same way. With the same lot, the same opponent always plays the same after the same moves. The engine gets to know all of them, because the position alone does not tell that it was there before.
+All eight opponents are the same engine. What sets them apart is how they choose from what it finds. `src/game/opponents.ts` has the rules, and a lot that belongs to the game decides about everything that is left to chance:
 
-`src/game/playing.ts` lets the opponent move as soon as it is its turn, but never before you have had time to see your own move. `src/game/cases.json` holds nine games that opponents play with certain lots, and the checks in real browsers play all of them.
+- **1 to 4** draw from all moves. The more a move loses, the rarer it is, and the weaker the opponent, the less a loss matters. They look no further than the reply to their move. When something of theirs has just been taken, they look twenty times as closely, so even 1 takes back most of the time if that wins a piece.
+- **5 to 7** draw from the four best moves, and the stronger ones look further ahead. The rule is the one with which Stockfish makes itself weaker. But Stockfish draws by the clock, and then nobody could check what an opponent does. So the app draws itself, by the lot.
+- **8** plays the best move that the engine finds in a million positions.
+
+In the first eight half-moves, 5 to 8 draw from all moves that are at most 0.3 pawns worse than the best one, or every game would begin the same way. With the same lot, the same opponent always plays the same after the same moves. The engine gets to know all of them, because the position alone does not tell that it was there before.
+
+`src/game/playing.ts` lets the opponent move as soon as it is its turn, but never before you have had time to see your own move. `src/game/cases.json` holds a whole game against every opponent with either colour, and two that are longer, all of them with certain lots. The checks in real browsers play them, except for the longer one against 8. That one is for `pnpm mac:check`.
+
+### How strong the opponents are
+
+The opponents have played 9,200 test games. `src/game/test-games.json` says how each of these ended: 1,000 between any two neighbours, half of them with either colour, and 200 between 7 and 8, because 8 takes its time. 1 has also played against a program that thinks no further than its next move, and 4 and 5 against an opponent that plays by the rule of the lowest `Skill Level` of Stockfish.
+
+All of these games together give every opponent a number, on a scale on which 400 points more mean ten times as many points in a game. That `Skill Level` counts as 1320, as its developers say, and the others are counted from there. If they are wrong about it, all eight are wrong by the same amount. `src/game/strengths.json` has the numbers. Whoever changes an opponent has to [measure again](#changing-the-opponents).
 
 ### Progress
 
-What you solve stays on your device: on the website in the browser, in a database called `freibauer`, and in the Mac app in `~/Library/Application Support/Freibauer/progress.jsonl`, [a file that only grows](docs/adr/0006-on-the-mac-progress-is-a-file-that-only-grows.md). The two do not see each other. If you want to put another file in that place, such as an older copy, quit the app first. The page behind the numbers on the profile saves progress as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
+What you solve and play stays on your device: on the website in the browser, in two databases called `freibauer` and `freibauer.games`, and in the Mac app in `~/Library/Application Support/Freibauer/`, in `progress.jsonl` and `games.jsonl`, two [files that only grow](docs/adr/0006-on-the-mac-progress-is-a-file-that-only-grows.md). The browser and the app do not see each other. If you want to put another file in that place, such as an older copy, quit the app first. The page behind the numbers on the profile saves progress as one file and reads such files in, also those from another device. What the device has no room for any more is in that file as well, as long as the app is open. Every result and every entry of a game counts once, however often you read it in.
 
 `src/progress/index.ts` says where progress is kept. Any other place has to pass the checks in `src/progress/storage.checks.ts` as well.
+
+Results, entries of games and the files that players save each have a version of their own. `src/progress/file.ts` says which file has which. Files with progress lie on devices that nobody can reach any more, so every version that was ever there can still be read. A new kind of entry needs no new version, because older versions of the app keep what they do not know and pass over it.
+
+[A game takes up much more room than a result.](docs/adr/0009-games-are-kept-beside-the-results.md) So only saving reads all games, and no page may. `src/progress/games.ts` gives a page the entries of one game, or a summary of every game that does without the moves. In the Mac app, even a file that somebody saves comes together piece by piece.
 
 ## Puzzles
 
@@ -288,6 +304,16 @@ They lie in [small packs by area and rating](docs/adr/0007-puzzles-come-in-small
 
 The puzzles on strategy come from [a collection by neilgd](https://github.com/neilgd/chess-position-analysis-results) (MIT). Strong players have chosen them, named their themes and graded them in four steps. `pnpm strategy` downloads the collection and writes `content/strategy/strategy.json`.
 
+## Changing the opponents
+
+`src/game/opponents.ts` has the settings of all eight, from the weakest to the strongest, and the rules by which they choose.
+
+1. Change them, and raise `OPPONENTS_VERSION`. Every game says which version it was played against, so the strengths of the older ones stay.
+2. `pnpm opponents:measure --games 10` shows whether you are on the right track. Every pairing plays ten games with each colour then, which takes half an hour on a busy Mac. They never count, because you have chosen the settings by them.
+3. `pnpm opponents:measure` plays the test games. All of them took six and a half hours on a busy Mac, and should take about half of that on a quiet one. You can stop at any time, and the next time it goes on from there. After a small change, it plays only those again in which somebody plays differently now. At the end it writes down who has won and how strong everybody is. What it says then belongs in the pull request.
+4. `pnpm game:cases` plays the games for the browser tests again.
+5. `pnpm test` compares all of that with the opponents of today. It wants every opponent to get at least 70 % of the points against the next weaker one, and the program that thinks no further than its next move to get at least 60 % against 1. Everybody has to take back most of the time where that wins a piece, and may give away the queen within ten moves in a quarter of the games at most. How long they think, `pnpm mac:check --project=measures --no-deps` shows: at most 1.5 seconds on average.
+
 ## A new version of the engine
 
 `scripts/engine-file.ts` changes one file of Stockfish.js a little and says why. `src/why/cases.json` holds wrong moves for which it is known what the app has to say, and what the engine finds there. `src/analysis/cases.json` holds positions for the analysis board, and `src/game/cases.json` games against every opponent.
@@ -295,6 +321,7 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 1. Set the version in `package.json`, and the date of the change in `scripts/engine-file.ts`. `src/sources/sources.ts` has the link to the source code and the name of the net.
 2. `pnpm why:cases`, `pnpm analysis:cases` and `pnpm game:cases` ask the new version about them, and `pnpm test` shows whether the app still says the same. What it says on the analysis board stands in `e2e/analysis.spec.ts`.
 3. If it finds other moves than before, measure again how often the app is right: `pnpm why:measure` draws wrong moves by chance, asks the engine the way the app does, and has it look again at ten times as many positions wherever the app speaks of mate or material. It takes about 25 minutes for 300 moves.
+4. The opponents play differently with it as well, so [measure them again](#changing-the-opponents).
 
 ## Teaching the recogniser
 
@@ -308,7 +335,7 @@ What the net for screenshots has learned is in `src/image/recogniser.bin`. There
 
 `pnpm mac:install ~/Desktop` puts the app into another folder than “Applications”. It is built with Swift 6 from Apple's Command Line Tools, for the kind of processor your Mac has: an app from a Mac with Apple silicon does not run on one with Intel.
 
-Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the file with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
+Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the files with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
 
 It is meant to stay small: at most 150 MB of memory at rest and 250 MB while somebody plays, and 100 MB more once the chess engine has started, which happens with the first wrong move, on the analysis board or when an opponent moves. `mac/check/measures.spec.ts` has the exact limits, also for a larger window.
 

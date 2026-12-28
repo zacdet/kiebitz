@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { playedAt } from '../src/home/played.test-support';
 import { toFile } from '../src/progress/file';
 import { firstFile } from '../src/progress/storage.checks';
+import { longGames } from './support/game';
 import { goodStart, suggests, suggestsSomething } from './support/home';
 import { solveOwnPuzzle } from './support/own-puzzles';
 import { lastingStorage, readIn, save } from './support/progress';
@@ -41,6 +42,29 @@ test('without lasting storage, the start page reminds of saving now and then', a
   await page.clock.fastForward(2 * DAY);
   await page.reload();
   await expect(reminder(page)).toBeVisible();
+});
+
+test('it also comes for whoever has only played games', async ({ page }) => {
+  await lastingStorage(page, false);
+  await page.goto('./#progress');
+  await readIn(page, toFile([], longGames(1)));
+  await expect(page.getByRole('status')).toHaveText('New or continued games: 1');
+  await backToStart(page);
+  await expect(reminder(page)).toBeVisible();
+});
+
+test('the question before the test does not hide it from them either', async ({ page }) => {
+  await lastingStorage(page, false);
+  await putIntoDock(page);
+  await page.goto('./#play');
+  await page.getByRole('button', { name: 'Begin the game' }).click();
+  await expect(page.getByRole('button', { name: 'Resign' })).toBeVisible();
+  // The browser is asked for lasting storage first, as with a result.
+  await expect.poll(() => asked(page)).toBe(1);
+  await page.goto('./');
+  await expect(page.getByRole('link', { name: 'Skip the test' })).toBeVisible();
+  await expect(reminder(page)).toBeVisible();
+  await expect(offer(page)).toBeHidden();
 });
 
 test('a clock that was wrong once does not silence it', async ({ page }) => {

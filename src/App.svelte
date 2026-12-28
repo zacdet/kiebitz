@@ -1,7 +1,9 @@
 <script lang="ts">
   import type { Component } from 'svelte';
   import Home from './home/Home.svelte';
+  import deGame from './i18n/de/game';
   import de from './i18n/de/practice';
+  import enGame from './i18n/en/game';
   import en from './i18n/en/practice';
   import { language, languages, texts } from './i18n/language.svelte';
   import OfflineReady from './offline/OfflineReady.svelte';
@@ -20,8 +22,8 @@
 
   let address = $state(location.hash);
   /**
-   * After the first slash, there may be an exercise as in "#practice/zugzwang", an area, or a
-   * position. All of it belongs together, even if there are more slashes in it.
+   * After the first slash, there may be an exercise as in "#practice/zugzwang", an area, a game, or
+   * a position. All of it belongs together, even if there are more slashes in it.
    */
   const [name = '', part] = $derived(address.split(/\/(.*)/));
   /** What there is to see without any address, as soon as that is clear. */
@@ -29,12 +31,22 @@
   const Page = $derived(address ? (pages[name] ?? Home) : first);
 
   const t = $derived(texts({ de, en }));
-  /** Where the link at the top leads: from an exercise to all of them, otherwise to the start. */
-  const up = $derived(
-    name === '#practice' && part && !hasExercises(part)
-      ? { address: '#practice', name: t.practise }
-      : { address: '#start', name: 'Freibauer' },
-  );
+  const gameTexts = $derived(texts({ de: deGame, en: enGame }));
+  /**
+   * Where the link at the top leads: from an exercise or a game to all of them, from the games to
+   * where the player plays them, and otherwise to the start.
+   */
+  const up = $derived.by(() => {
+    if (name === '#practice' && part && !hasExercises(part)) {
+      return { address: '#practice', name: t.practise };
+    }
+    if (name === '#games') {
+      return part
+        ? { address: '#games', name: gameTexts.yourGames }
+        : { address: '#play', name: gameTexts.play };
+    }
+    return { address: '#start', name: 'Freibauer' };
+  });
   const other = $derived(language.current === 'de' ? 'en' : 'de');
 
   $effect(() => {
@@ -137,7 +149,7 @@
     --puzzle: 11rem;
     --around: max(var(--puzzle), var(--measured, 0px));
     --board: max(320px, 100dvh - var(--around));
-    /* Only the analysis board and the board to play on have something there. */
+    /* Only the analysis board and the boards for games have something there. */
     --beside: 0px;
     width: min(100% - 1rem, max(20rem, var(--board) + var(--beside)), 48rem + var(--beside));
     margin: auto;
@@ -215,10 +227,11 @@
     font-weight: 600;
   }
 
+  /* With large letters, a name of two words needs two lines. */
   a {
     display: flex;
     align-items: center;
-    height: 2.75rem;
+    min-height: 2.75rem;
     padding-right: 0.5rem;
     margin-left: -0.5rem;
     color: inherit;

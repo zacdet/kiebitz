@@ -35,8 +35,7 @@ export async function repeatKnown(mac: Mac, app: App): Promise<Case[]> {
   }));
   const file = join(mac.home, 'missed.json');
   writeFileSync(file, toFile(missed));
-  await app.toProfile();
-  await app.click('In total: ');
+  await app.toProgress();
   await app.pickNext(file);
   await app.click('Read in a file');
   await app.shows(`New results: ${missed.length}`);
