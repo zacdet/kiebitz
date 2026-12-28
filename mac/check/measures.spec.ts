@@ -182,7 +182,7 @@ test('500 games go into a file and come out of one', async ({ mac }) => {
   const file = join(mac.home, 'again.json');
   await fillWithGames(mac, 500, limits.atMost);
   const app = await mac.start();
-  await toProgress(app);
+  await app.toProgress();
   await app.pickNext(file);
   await app.click('Save as a file');
   await expect.poll(() => existsSync(file)).toBe(true);
@@ -211,7 +211,7 @@ async function fillWithGames(mac: Mac, count: number, atMost = Infinity): Promis
   const app = await mac.start();
   const file = join(mac.home, 'games.json');
   writeFileSync(file, toFile([], longGames(count)));
-  await toProgress(app);
+  await app.toProgress();
   await app.pickNext(file);
   await app.click('Read in a file');
   await app.shows(`New or continued games: ${count}`);
@@ -223,12 +223,6 @@ async function fillWithGames(mac: Mac, count: number, atMost = Infinity): Promis
   console.log(`    ${count} games take ${saved} MB in a file and ${kept} MB in the app.`);
   console.log(`    Memory at most, for reading them in: ${reading.text}`);
   expect(reading.total).toBeLessThan(atMost);
-}
-
-async function toProgress(app: App): Promise<void> {
-  await app.click('Freibauer');
-  await app.click('Profile');
-  await app.click('In total: ');
 }
 
 /** Plays ten puzzles, from the one on the board to the outcome of the round. */

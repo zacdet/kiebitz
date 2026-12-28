@@ -1,6 +1,6 @@
 # On the Mac, progress is a file that only grows
 
-The Mac app keeps progress in `progress.jsonl` in its data folder and only ever adds lines at the end. What is in the file is never written again, so neither a crash nor a full disk nor a second open window can harm it. If a line was only partly written, it is not JSON and does not count, and the next one starts after a line break of its own.
+The Mac app keeps progress in `progress.jsonl` in its data folder, with the games in `games.jsonl` next to it, and only ever adds lines at the end. What is in the file is never written again, so neither a crash nor a full disk nor a second open window can harm it. If a line was only partly written, it is not JSON and does not count, and the next one starts after a line break of its own.
 
 ## Considered options
 

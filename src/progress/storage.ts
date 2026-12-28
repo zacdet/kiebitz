@@ -30,11 +30,14 @@ export interface GameStorage {
   add(entries: readonly KeptEntry[]): Promise<void>;
 }
 
-/** The entries of one game, or those of some kinds from all games. */
-export type Which = { game: string } | { kinds: readonly string[] };
+/** The entries that have one of these values there: those of a game, or those of some kinds. */
+export interface Which {
+  field: 'game' | 'kind';
+  values: readonly string[];
+}
 
-export function isAmong({ game, kind }: Partial<KeptEntry>, which: Which): boolean {
-  return 'game' in which ? game === which.game : which.kinds.includes(kind!);
+export function isAmong(entry: Partial<KeptEntry>, { field, values }: Which): boolean {
+  return values.includes(entry[field]!);
 }
 
 /** What was added. Apart from the id, it may look different: other versions of the app add as well. */

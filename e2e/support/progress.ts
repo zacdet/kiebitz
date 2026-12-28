@@ -43,7 +43,7 @@ export const databases = ['freibauer', 'freibauer.games'];
 /** Opens the dialog for reading a file in. What it returns picks a file with this content. */
 export async function openDialog(page: Page): Promise<(content: string) => Promise<void>> {
   const dialog = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Read in a file' }).click();
+  await page.getByRole('button', { name: /^(Read in a file|Datei einlesen)$/ }).click();
   const chooser = await dialog;
   return (content) =>
     chooser.setFiles({

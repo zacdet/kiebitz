@@ -24,6 +24,14 @@ const button = (page: Page, name: string) => page.getByRole('button', { name });
 /** The games on their page, the latest first. */
 const games = (page: Page) => page.getByRole('listitem');
 
+/** Starts the app again. The list only comes when everything is written. */
+async function restart(page: Page): Promise<void> {
+  await page.goto('./#games');
+  await expect(games(page).first()).toBeVisible();
+  await page.goto('./#play');
+  await page.reload();
+}
+
 /** What the opponent finds in the game that White loses as fast as possible. */
 const [reply, mate] = findingsFor(foolsMate, 'black');
 
@@ -37,6 +45,9 @@ test('in the middle of a game the app starts again, and the player goes on to th
   await page.reload();
   await board.shows(afterTwo);
   await expect(status(page)).toHaveText('Your game against opponent 2 is not over yet');
+  // Until the player goes on, the board takes no moves.
+  await board.play('g2g4');
+  await board.shows(afterTwo);
   await button(page, 'Go on with the game').click();
   await expect(status(page)).toHaveText('It is your turn');
   await board.play('g2g4');
@@ -64,7 +75,7 @@ test('in the middle of a game the app starts again, and the player goes on to th
   await board.shows(mated);
 
   // A game that is over does not wait for anybody.
-  await page.goto('./#play');
+  await restart(page);
   await expect(button(page, 'Begin the game')).toBeVisible();
 });
 
@@ -93,7 +104,7 @@ test('whoever wants another game is asked first, and the one before stays in the
   await sitDown(page, 'black').play(foolsMate);
   await expect(status(page)).toHaveText('Checkmate, you have won');
 
-  await page.reload();
+  await restart(page);
   // None of them waits.
   await expect(button(page, 'Begin the game')).toBeVisible();
   await page.getByRole('link', { name: 'Your games' }).click();
@@ -105,6 +116,14 @@ test('whoever wants another game is asked first, and the one before stays in the
   await button(page, 'To the end').click();
   await board.shows(afterTwo);
   const up = page.getByRole('banner').getByRole('link');
+  await up.click();
+  await expect(games(page)).toHaveCount(2);
+  // An address can also lead from one game to another.
+  const latest = await games(page).first().getByRole('link').getAttribute('href');
+  await games(page).last().getByRole('link').click();
+  await expect(status(page)).toHaveText('The game was abandoned');
+  await page.goto(`./${latest}`);
+  await expect(status(page)).toHaveText('Checkmate, you have won');
   await up.click();
   await expect(games(page)).toHaveCount(2);
   await up.click();
@@ -159,12 +178,14 @@ test('while there is no room for a game, the player knows, and nothing is missin
   await expect(games(page)).toContainText('Not over yet');
   await page.goto('./#start');
   await expect(warning).toHaveText('Not saved');
+  await storage.evaluate(({ makeRoom }) => makeRoom());
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await expect(warning).toBeHidden();
 
   await page.goto('./#play');
-  await storage.evaluate(({ makeRoom }) => makeRoom());
   await new ScreenBoard(page).play('g2g4');
-  await expect(warning).toBeHidden();
-  await page.reload();
+  await expect(status(page)).toHaveText('Checkmate, opponent 1 has won');
+  await restart(page);
   await page.getByRole('link', { name: 'Your games' }).click();
   await expect(games(page)).toHaveCount(1);
   await games(page).getByRole('link').click();
@@ -279,20 +300,22 @@ test.describe('in German, with wide letters', () => {
     await page.goto('./#progress');
     // The last entry of a game says that the player has resigned.
     await readIn(page, toFile([], longGames(1).slice(0, -1)));
+    await expect(status(page)).toHaveText('Neue oder weitergespielte Partien: 1');
     await page.goto('./#play');
-    await page.addStyleTag({ content: wideLetters });
+    const wide = await page.addStyleTag({ content: wideLetters });
     await expect(status(page)).toHaveText('Deine Partie gegen Gegner 1 ist noch nicht zu Ende');
     const places = async () => {
       await everythingFits(page);
-      await largeLettersFit(page);
       await page.setViewportSize({ width: 360, height: 640 });
       const things = await page.locator('cg-board, .choices > *').all();
       return Promise.all(things.map((thing) => thing.boundingBox()));
     };
     const waiting = await places();
+    await largeLettersFit(page);
     await button(page, 'Neue Partie').click();
     await expect(button(page, 'Ja, abbrechen')).toBeVisible();
     expect(await places()).toEqual(waiting);
+    await largeLettersFit(page);
     await button(page, 'Nein, behalten').click();
     await button(page, 'Partie fortsetzen').click();
     await expect(button(page, 'Aufgeben')).toBeVisible();
@@ -305,12 +328,16 @@ test.describe('in German, with wide letters', () => {
     // None of the texts there is longer.
     await status(page).evaluate((one, text) => (one.textContent = text), de.fiftyMoves);
     expect(await places()).toEqual(waiting);
+    // Those lines are so tight that very wide letters nearly touch when they are large as well.
+    await wide.evaluate((style) => (style as HTMLElement).remove());
+    await largeLettersFit(page);
   });
 
   test('everything fits on the pages of the games', async ({ page }) => {
     test.slow();
     await page.goto('./#progress');
     await readIn(page, toFile([], longGames(3)));
+    await expect(status(page)).toHaveText('Neue oder weitergespielte Partien: 3');
     await page.goto('./#games');
     await expect(games(page)).toHaveCount(3);
     await page.addStyleTag({ content: wideLetters });

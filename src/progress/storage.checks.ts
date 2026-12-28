@@ -43,7 +43,7 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     }
   },
 
-  'whoever asks while a result is being recorded gets it as well': async (open) => {
+  'whoever asks while something is being recorded gets it as well': async (open) => {
     const drawer = new Drawer();
     const here = start(open('here'), drawer);
     const recorded = here.record(attempt('one'), 1);
@@ -53,6 +53,10 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     void here.record(attempt('two'), 2);
     await here.save();
     equal(names(JSON.parse(drawer.file ?? '').results).sort(), ['one', 'two']);
+
+    const game = played('g1');
+    void here.games.record('one', game, 3);
+    equal((await here.games.all()).length, game.length);
   },
 
   'two windows keep what is recorded in both of them at once': async (open) => {
@@ -500,7 +504,7 @@ const attempt = (puzzle: string, solved = true): NewResult => ({
   duration: 4000,
 });
 
-/** What has happened in a game of the example below, step by step. */
+/** What has happened in a game of the example above, step by step. */
 const played = (game: string): Entry[] =>
   JSON.parse(firstFileWithGames)
     .entries.filter((entry: KeptEntry) => entry.game === game)

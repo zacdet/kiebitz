@@ -3,7 +3,7 @@ import de from '../i18n/de/game';
 import { begin, play } from './game.test-support';
 import { Game } from './game';
 import type { End } from './entry';
-import { describeGame, outcomeOf } from './wording';
+import { describeGame, describeEnd } from './wording';
 
 const opponent = { number: 3, version: 0 };
 const mateByBlack = 'f2f3 e7e5 g2g4 d8h4';
@@ -45,5 +45,5 @@ test.each([
   [Game.of([...begin('white').entries, { kind: 'end', by: 'abandoned' }]), 'Abgebrochen'],
 ])('in a list, it says what has come of the game for the player: %#', (game, words) => {
   const { beginning, end } = game;
-  expect(outcomeOf({ id: 'any', time: 0, beginning, end }, de)).toBe(words);
+  expect(describeEnd({ id: 'any', time: 0, beginning, end }, de)).toBe(words);
 });

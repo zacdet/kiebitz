@@ -17,7 +17,7 @@ export const describeWaiting = ({ beginning }: Game, t: typeof texts): string =>
   t.waits.replace('{n}', `${beginning.opponent.number}`);
 
 /** What has come of a game for the player, in a word or two. */
-export function outcomeOf({ beginning, end }: Summary, t: typeof texts): string {
+export function describeEnd({ beginning, end }: Summary, t: typeof texts): string {
   if (!end) return t.goesOn;
   if (end.winner) return end.winner === beginning.player ? t.isWon : t.isLost;
   return end.by === 'abandoned' ? t.isAbandoned : t.isDrawn;

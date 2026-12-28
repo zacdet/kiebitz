@@ -3,6 +3,7 @@ import { fileName, fromFile, toFile } from './file';
 import type { Flaw } from './flaw';
 import { Games } from './games';
 import { newId } from './id';
+import { inOrder } from './order';
 import { flawOf, isResult, resultVersion, type NewResult, type Result } from './result';
 import type { Kept, ProgressStorage } from './storage';
 import { Writer } from './writer';
@@ -116,5 +117,3 @@ export class Progress {
  * reading its id can fail as well.
  */
 export type Recorded = NewResult & Pick<Result, 'version' | 'id' | 'time'>;
-
-const inOrder = (a: Recorded, b: Recorded) => a.time - b.time || (a.id < b.id ? -1 : 1);

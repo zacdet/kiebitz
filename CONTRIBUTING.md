@@ -250,7 +250,7 @@ What you solve and play stays on your device: on the website in the browser, in 
 
 Results, entries of games and the files that players save each have a version of their own. `src/progress/file.ts` says which file has which. Files with progress lie on devices that nobody can reach any more, so every version that was ever there can still be read. A new kind of entry needs no new version, because older versions of the app keep what they do not know and pass over it.
 
-[A game takes up much more room than a result.](docs/adr/0009-games-are-kept-beside-the-results.md) So no page may read all games as a whole. `src/progress/games.ts` gives a page the entries of one game, or those of a few kinds from all of them.
+[A game takes up much more room than a result.](docs/adr/0009-games-are-kept-beside-the-results.md) So only saving reads all games as a whole, and no page may. `src/progress/games.ts` gives a page the entries of one game, or a summary of every game that does without the moves.
 
 ## Puzzles
 

@@ -2,11 +2,12 @@ import {
   entryVersion,
   flawOfEntry,
   type Entry,
-  type Envelope,
   type KeptEntry,
+  type RecordedEntry,
 } from '../game/entry';
 import { summarize, summaryKinds, type Summary } from '../game/summary';
 import { newId } from './id';
+import { inOrder } from './order';
 import { isAmong, type Kept, type ProgressStorage, type Which } from './storage';
 import { Writer } from './writer';
 
@@ -59,7 +60,7 @@ export class Games {
 
   /** Everything that has happened in a game, as far as this version can read it. */
   async entriesOf(game: string): Promise<RecordedEntry[]> {
-    const entries = (await this.read({ game })).sort(inOrder);
+    const entries = (await this.read({ field: 'game', values: [game] })).sort(inOrder);
     const last = entries.at(-1);
     if (last) this.latest.set(game, last.time);
     return entries;
@@ -67,7 +68,7 @@ export class Games {
 
   /** A summary of every game, the latest first. */
   async list(): Promise<Summary[]> {
-    return summarize(await this.read({ kinds: summaryKinds }));
+    return summarize(await this.read({ field: 'kind', values: summaryKinds }));
   }
 
   /** All that can be saved, also what only a newer version can read. */
@@ -102,9 +103,4 @@ export class Games {
   }
 }
 
-/** An entry from the moment it is recorded. The device only comes when it is written. */
-export type RecordedEntry = Entry & Omit<Envelope, 'device'>;
-
 const isEntry = (value: unknown): value is KeptEntry => flawOfEntry(value) === undefined;
-
-const inOrder = (a: RecordedEntry, b: RecordedEntry) => a.time - b.time || (a.id < b.id ? -1 : 1);

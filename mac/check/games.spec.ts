@@ -51,7 +51,7 @@ test('a file moves games from the Mac app to the browser and back, and twice mak
   const app = await mac.openStartPage();
   await playFirstHalf(app);
   const fromMac = join(mac.home, 'from the Mac.json');
-  await toProgress(app);
+  await app.toProgress();
   await app.pickNext(fromMac);
   await app.click('Save as a file');
   await expect.poll(() => existsSync(fromMac)).toBe(true);
@@ -77,7 +77,7 @@ test('a file moves games from the Mac app to the browser and back, and twice mak
   const fromBrowser = join(mac.home, 'from the browser.json');
   writeFileSync(fromBrowser, (await save(page)).content);
 
-  await toProgress(app);
+  await app.toProgress();
   for (const answer of ['New or continued games: 2', 'Nothing new in this file']) {
     await app.pickNext(fromBrowser);
     await app.click('Read in a file');
@@ -95,12 +95,6 @@ async function playFirstHalf(app: App): Promise<void> {
   // Before that, the board does not take any moves.
   await app.shows('Resign');
   await playGame(app.playerOf('white'), 'white', firstHalf.join(' '));
-}
-
-async function toProgress(app: App): Promise<void> {
-  await app.click('Freibauer');
-  await app.click('Profile');
-  await app.click('In total: ');
 }
 
 const click = (page: Page, name: string) => page.getByRole('button', { name }).click();

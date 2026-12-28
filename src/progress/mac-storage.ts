@@ -103,7 +103,7 @@ class MacGames implements GameStorage {
     return ids;
   }
 
-  /** Goes through the whole file and hands out every line in which there may be such entries. */
+  /** Goes through the whole file and hands out what is in the lines that may have such entries. */
   private async each(which: Which | undefined, take: (entry: Kept) => void): Promise<void> {
     const signs = signsOf(which);
     let from = 0;
@@ -140,8 +140,7 @@ class MacGames implements GameStorage {
 /** One of these is in every line with such an entry. */
 function signsOf(which?: Which): string[] {
   if (!which) return ['"id":'];
-  if ('game' in which) return [`"game":${plainText(which.game)}`];
-  return which.kinds.map((kind) => `"kind":${plainText(kind)}`);
+  return which.values.map((value) => `"${which.field}":${plainText(value)}`);
 }
 
 /**

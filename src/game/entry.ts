@@ -68,7 +68,7 @@ export interface End {
     | 'repetition'
     | 'fiftyMoves'
     | 'resignation'
-    /** The player has begun another game instead. */
+    /** The player wants another game instead. */
     | 'abandoned';
   /** The side that has won. There is none if it is a draw, or if the game was abandoned. */
   winner?: Color;
@@ -76,6 +76,9 @@ export interface End {
 
 /** An entry the way it is kept. */
 export type KeptEntry = Entry & Envelope;
+
+/** The same from the moment it is recorded. The device only comes when it is written. */
+export type RecordedEntry = Entry & Omit<Envelope, 'device'>;
 
 /** What every entry has, whatever it tells about the game. */
 export interface Envelope {

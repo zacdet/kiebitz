@@ -71,8 +71,7 @@ class BrowserGames implements GameStorage {
   async read(which?: Which): Promise<Kept[]> {
     const requests = await this.database.run('entries', 'readonly', (store) => {
       if (!which) return [store.getAll()];
-      if ('game' in which) return [store.index('game').getAll(which.game)];
-      return which.kinds.map((kind) => store.index('kind').getAll(kind));
+      return which.values.map((value) => store.index(which.field).getAll(value));
     });
     return requests.flatMap(({ result }) => result);
   }

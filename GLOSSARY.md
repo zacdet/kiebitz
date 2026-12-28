@@ -111,7 +111,7 @@ _Avoid_: Help, solution
 ### Playing
 
 **Game** (Partie):
-The moves from a starting position to an end, either against an opponent or read in from a file. There is one at most that goes on.
+The moves from a starting position to an end, either against an opponent or read in from a file. Only one is played at a time.
 _Avoid_: Match, session
 
 **Abandoned** (abgebrochen):

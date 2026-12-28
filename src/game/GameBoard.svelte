@@ -25,10 +25,10 @@
   });
 
   /** This has to come first. It finds the game that the player has not finished yet. */
-  export const look = () => inTime(table.look(), undefined);
+  export const look = () => answerOr(table.look(), undefined);
 
   /** What the storage answers or, if it hangs, what to go on with. */
-  const inTime = <T,>(answer: Promise<T>, otherwise: T): Promise<T> =>
+  const answerOr = <T,>(answer: Promise<T>, otherwise: T): Promise<T> =>
     Promise.race([answer, new Promise<T>((done) => setTimeout(() => done(otherwise), PATIENCE))]);
 </script>
 
@@ -84,7 +84,7 @@
     const lot = newId();
     // The results only say how strong the player is. If the storage hangs, it is as if there were
     // none.
-    const { overall } = assess(await inTime(results, []));
+    const { overall } = assess(await answerOr(results, []));
     isBeginning = false;
     // The player may have left, or gone on in another window.
     if (view || !isThere) return;

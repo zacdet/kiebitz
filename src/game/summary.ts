@@ -1,4 +1,5 @@
-import type { Beginning, End, Entry, Envelope } from './entry';
+import { inOrder } from '../progress/order';
+import type { Beginning, End, Entry, RecordedEntry } from './entry';
 
 /** What there is to say about a game without looking at its moves. */
 export interface Summary {
@@ -13,14 +14,11 @@ export interface Summary {
 /** The kinds of entries that a summary comes from. There are few of them, unlike the moves. */
 export const summaryKinds = ['beginning', 'takenBack', 'end'] as const;
 
-/** An entry, as far as a summary needs it. */
-type Kept = Entry & Pick<Envelope, 'game' | 'time'>;
-
 /** A summary of every game whose beginning is among these entries, the latest game first. */
-export function summarize(entries: readonly Kept[]): Summary[] {
+export function summarize(entries: readonly RecordedEntry[]): Summary[] {
   const games = new Map<string, Summary>();
   // The beginning comes before all that has happened since.
-  for (const entry of entries.toSorted((a, b) => a.time - b.time)) {
+  for (const entry of entries.toSorted(inOrder)) {
     const { game: id, time } = entry;
     const game = games.get(id);
     if (game) game.end = endAfter(game.end, entry);

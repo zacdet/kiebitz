@@ -4,7 +4,7 @@
   import { language, texts } from '../i18n/language.svelte';
   import { progress } from '../progress';
   import type { Summary } from './summary';
-  import { outcomeOf } from './wording';
+  import { describeEnd } from './wording';
 
   const t = $derived(texts({ de, en }));
 
@@ -35,7 +35,7 @@
       <li>
         <a href="#games/{game.id}">
           <span>{t.opponent} {opponent.number}</span>
-          <span class="outcome">{outcomeOf(game, t)}</span>
+          <span class="end">{describeEnd(game, t)}</span>
           <span class="quiet">{when.format(game.time)}</span>
           <span class="quiet">{t[player]}</span>
         </a>
@@ -80,7 +80,7 @@
     background: var(--press);
   }
 
-  .outcome,
+  .end,
   .quiet:last-child {
     text-align: right;
   }

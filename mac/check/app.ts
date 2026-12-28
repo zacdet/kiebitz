@@ -211,6 +211,12 @@ export class App {
     await this.click('Profile');
   }
 
+  /** The same, and on to the page that saves progress and reads it in. */
+  async toProgress(): Promise<void> {
+    await this.toProfile();
+    await this.click('In total: ');
+  }
+
   /** Solves the puzzle on the board, whichever it is. */
   async solvePuzzle(): Promise<void> {
     const { puzzle, player } = await this.puzzleOnBoard();

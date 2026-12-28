@@ -171,6 +171,29 @@ test('a game that waits is gone once it is over in another window', async () => 
   expect(second.sees).toEqual({ moves: '', isWaiting: true, end: undefined });
 });
 
+test('what has happened to a game no longer matters once the player is done with it', async () => {
+  const { games, table } = await open('done');
+  table.begin('one', begin('white'));
+  await games.catchUp();
+  const [first, second] = [await open('done'), await open('done')];
+  // It waits in one of them, and goes on in the other.
+  first.table.goOn();
+  second.table.goOn();
+  second.table.play(move('f2f3'));
+  await second.games.catchUp();
+  const looking = first.table.look();
+  first.table.clear();
+  await looking;
+  expect(first.sees).toBe(undefined);
+
+  await first.table.look();
+  expect(first.sees).toMatchObject({ isWaiting: true });
+  const again = first.table.look();
+  first.table.abandon();
+  await again;
+  expect(first.sees).toBe(undefined);
+});
+
 test('nothing takes the place of a game that has begun meanwhile', async () => {
   const before = await open('meanwhile');
   before.table.begin('one', begin('white'));
