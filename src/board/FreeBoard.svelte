@@ -20,7 +20,7 @@
     marks?: Mark[];
     /** Somebody puts a piece from one square onto another. */
     onmove: (from: Square, to: Square) => void;
-    /** Somebody puts a piece onto the board with which `take` has begun. */
+    /** Somebody puts a piece onto the board with which `dragIn` has begun. */
     onput: (piece: Piece, square: Square) => void;
     /** Somebody drags a piece off the board. */
     onremove: (square: Square) => void;
@@ -98,8 +98,8 @@
       if (removed === undefined) return;
       onremove(removed);
     }
-    // Chessground plays chess: a pawn that somebody only puts onto another file may have taken one
-    // in passing.
+    // What stands there now is up to `board`, also where that is the same as before. And Chessground
+    // plays chess: a pawn that somebody only puts onto another file may have taken one in passing.
     showPieces();
   }
 
@@ -132,14 +132,14 @@
    * Somebody drags a piece onto the board that lies next to it. From here on, the board follows the
    * mouse or the finger.
    */
-  export function take(piece: Piece, event: PointerEvent) {
+  export function dragIn(piece: Piece, event: PointerEvent) {
     ground.state.dom.bounds.clear();
     ground.dragNewPiece(piece, event, true);
   }
 </script>
 
-<!-- Chessground listens to the page, so it has always done its part before this. A tap moves a piece
-     when it begins, and dragging does so when it ends. -->
+<!-- Chessground listens to the board and to the page, which both hear of everything before the window
+     does. A tap moves a piece when it begins, and dragging does so when it ends. -->
 <svelte:window onmousedown={look} ontouchstart={look} onmouseup={look} ontouchend={look} />
 
 <Frame {mount} />

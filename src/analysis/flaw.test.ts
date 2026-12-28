@@ -58,7 +58,8 @@ test.each([
   ['three bishops on squares of one colour', '4k3/8/8/8/8/B7/1B6/K1B5 w'],
   ['five pawns on one file', '4k3/P7/P7/P7/P7/P7/8/4K3 w'],
   ['a king where the other one began', '4K3/8/8/8/8/8/8/4k3 b'],
-  ['check from three sides', '4k3/8/2N5/1B6/8/8/4R3/K7 b'],
+  // The knight has made way for the rook.
+  ['check by two pieces at once', '4k3/2N5/8/8/8/8/4R3/K7 b'],
   ['checkmate', 'R3k3/8/4K3/8/8/8/8/8 b'],
   ['stalemate', 'k7/8/1Q6/8/8/8/8/4K3 b'],
   ['nothing but the kings', '4k3/8/8/8/8/8/8/4K3 w'],

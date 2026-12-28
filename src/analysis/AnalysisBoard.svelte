@@ -134,9 +134,9 @@
   }
 
   /** Both take the place of each other, and nothing here has an address of its own. */
-  function setUp(begins: boolean) {
+  function showSetUp(isShown: boolean) {
     study = study.pause();
-    isSettingUp = begins;
+    isSettingUp = isShown;
     beginPage();
   }
 
@@ -145,7 +145,7 @@
     if (address !== location.hash) location.hash = address;
     else {
       study = begin();
-      setUp(false);
+      showSetUp(false);
     }
   }
 </script>
@@ -155,7 +155,7 @@
     first={study.shown.position}
     bind:orientation
     onfinish={open}
-    oncancel={() => setUp(false)}
+    oncancel={() => showSetUp(false)}
   />
 {:else}
   <Layout>
@@ -230,9 +230,9 @@
           bind:line={() => study.shown, (shown) => (study = study.browse(shown))}
           bind:orientation
         />
-        <!-- The last one is out of the way of the others, because it cannot be undone. -->
+        <!-- The last one is as far from the others as there is room, because it cannot be undone. -->
         <div class="end">
-          <button onclick={() => setUp(true)}>{setUpTexts.setUp}</button>
+          <button onclick={() => showSetUp(true)}>{setUpTexts.setUp}</button>
           <IconButton
             label={t.startOver}
             icon="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-.6 5"
@@ -390,14 +390,17 @@
   .buttons {
     display: flex;
     flex-wrap: wrap;
+    column-gap: 0.25rem;
   }
 
   .end {
     display: flex;
-    margin: 0 -0.5rem 0 auto;
+    flex: 1;
+    justify-content: space-between;
+    margin-right: -0.5rem;
   }
 
-  /* Every word has a line of its own, and none of them needs more than one. */
+  /* No wider than its longest word, and no word goes on in the next line. */
   .end button {
     width: min-content;
     hyphens: manual;

@@ -15,6 +15,8 @@ export class Draft implements Setting {
   private constructor(
     readonly board: Board,
     readonly turn: Color | undefined,
+    /** The rooks with which a side can still castle. Nobody can unless somebody has said so. */
+    readonly castling = SquareSet.empty(),
   ) {}
 
   static of({ board, turn }: Setting): Draft {
@@ -30,7 +32,7 @@ export class Draft implements Setting {
   put(piece: Piece, square: Square): Draft {
     const board = this.board.clone();
     board.set(square, piece);
-    return new Draft(board, this.turn);
+    return new Draft(board, this.turn, this.castling);
   }
 
   /** Puts the piece from one square onto another. It is no move of a game, so nothing else happens. */
@@ -42,16 +44,21 @@ export class Draft implements Setting {
   remove(square: Square): Draft {
     const board = this.board.clone();
     board.take(square);
-    return new Draft(board, this.turn);
+    return new Draft(board, this.turn, this.castling);
   }
 
-  /** Takes all the pieces away. */
+  /** Takes all the pieces away. Whatever comes then is another position. */
   clear(): Draft {
     return new Draft(Board.empty(), this.turn);
   }
 
   withTurn(turn: Color): Draft {
-    return new Draft(this.board, turn);
+    return new Draft(this.board, turn, this.castling);
+  }
+
+  /** Somebody says that a side can castle with this rook, or takes that back. */
+  toggleCastling(rook: Square): Draft {
+    return new Draft(this.board, this.turn, this.castling.toggle(rook));
   }
 
   /** Why it cannot come up in a game. */
@@ -60,8 +67,8 @@ export class Draft implements Setting {
   }
 
   /**
-   * The rooks that may still be able to castle: they and their king stand where they began. Whether
-   * one of them has moved in between, the board does not show.
+   * The rooks about which somebody has to say that: they and their king stand where they began.
+   * Whether one of them has moved in between, the board does not show.
    */
   get castlingRooks(): SquareSet {
     const home = (color: Color, role: 'king' | 'rook') =>
@@ -72,13 +79,14 @@ export class Draft implements Setting {
     );
   }
 
-  /** The position, if it has no flaw. With these rooks, a side can still castle. */
-  position(castling: SquareSet): Chess {
+  /** The position that comes out of it, unless something is wrong with it. */
+  position(): Chess | undefined {
+    if (this.flaw) return undefined;
     return Chess.fromSetup({
       ...emptySetup(),
       board: this.board,
       turn: this.turn!,
-      castlingRights: castling.intersect(this.castlingRooks),
+      castlingRights: this.castling.intersect(this.castlingRooks),
     }).unwrap();
   }
 }

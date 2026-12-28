@@ -1,6 +1,6 @@
 import type { Chess } from 'chessops/chess';
-import type { Color } from 'chessops/types';
-import { opposite } from 'chessops/util';
+import type { Color, Square } from 'chessops/types';
+import { opposite, squareFile, squareRank } from 'chessops/util';
 import { chance } from '../engine/chance';
 import type { Score } from '../engine/engine';
 import type analysis from '../i18n/en/analysis';
@@ -45,6 +45,12 @@ export function asNumber(score: Score, turn: Color, t: Texts): string {
 /** Why a position cannot come up in a game, in one sentence. */
 export const whatIsWrong = ({ kind, side }: Flaw, t: typeof setup, sides: Texts): string =>
   side ? t[kind].replace('{side}', sides[side]) : t[kind];
+
+/** That a side can still castle with this rook, which stands where it began. */
+export function canStillCastle(rook: Square, t: typeof setup, sides: Texts): string {
+  const words = squareFile(rook) === 0 ? t.castlesLong : t.castlesShort;
+  return words.replace('{side}', squareRank(rook) === 0 ? sides.white : sides.black);
+}
 
 /** How the game has ended, if it has. The app sees that for itself. */
 export function ending(position: Chess): 'checkmate' | 'stalemate' | 'tooFewPieces' | undefined {

@@ -1,8 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addressOf } from '../src/analysis/address';
-import { position } from '../src/why/play.test-support';
+import { best, moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START, type Point } from './support/board';
-import { replaceEngine } from './support/engine';
 import { enlargeLetters, largeLettersFit, nothingOutside, wideLetters } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -13,16 +11,12 @@ const empty = '8/8/8/8/8/8/8/8';
 /** The two kings with a pawn each. Nobody can castle, and the game goes on. */
 const few = '4k3/4p3/8/8/8/8/4P3/4K3 w - - 0 1';
 
-const status = (page: Page) => page.getByRole('status');
 const setUp = (page: Page) =>
   page.getByRole('button', { name: /^(Set up position|Stellung aufbauen)$/ });
 const done = (page: Page) => page.getByRole('button', { name: /^(Done|Fertig)$/ });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const toMove = (page: Page, side: string) => page.getByRole('radio', { name: `${side} to move` });
 const canCastle = (page: Page) => page.getByRole('checkbox');
-const best = (page: Page) => page.getByRole('list', { name: 'Best moves' }).getByRole('button');
-const moves = (page: Page) =>
-  page.getByRole('list', { name: 'Moves', exact: true }).getByRole('button');
 
 /** One of the pieces next to the board, like "White queen". */
 function inBox(page: Page, piece: string) {
@@ -35,12 +29,7 @@ function inBox(page: Page, piece: string) {
  * about it, and these about whatever comes next. Also returns what the app has told it so far.
  */
 async function openAnalysis(page: Page, fen = start, ...findings: string[][]) {
-  // The engine starts as soon as the analysis board is there. So another page comes first.
-  await page.goto('./#sources');
-  const told = await replaceEngine(page, undefined, ...findings);
-  await page.goto(`./${addressOf(position(fen))}`);
-  const board = new ScreenBoard(page);
-  await board.shows(fen.split(' ')[0]!);
+  const { board, told } = await openWith(page, fen, [undefined, ...findings]);
   await expect.poll(async () => (await told()).at(-1)).toMatch(/^go /);
   return { board, told };
 }
@@ -147,6 +136,11 @@ test.describe('from an empty board to the best moves', () => {
       const { board, told } = await openSetUp(page, start, found);
       await button(page, 'Clear board').tap();
       await board.shows(empty);
+      // No finger keeps quite still, and that is still a tap.
+      const king = await middleOf(page, 'White king');
+      await dragWithFinger(page, king, { x: king.x + 3, y: king.y });
+      await expect(inBox(page, 'White king')).toHaveAttribute('aria-pressed', 'true');
+      await inBox(page, 'White king').tap();
       const pieces = ['White king g1', 'White rook a1', 'Black king e8', 'Black queen d5'];
       await bring(page, board, [...pieces, 'Black pawn d6'], dragWithFinger);
       await board.shows('4k3/8/3p4/3q4/8/8/8/R5K1');
@@ -246,6 +240,9 @@ test('putting pieces somewhere is no game of chess', async ({ page }) => {
   await board.shows('r2Pk3/8/5R2/3p4/8/8/8/7K');
   await dragWithMouse(page, await board.point('f6'), await middleOf(page, 'Black pawn'));
   await board.shows('r2Pk3/8/8/3p4/8/8/8/7K');
+  // And what is gone does not come back with the next one.
+  await board.drag('h1', 'g1');
+  await board.shows('r2Pk3/8/8/3p4/8/8/8/6K1');
 });
 
 test('a tap does what one has chosen last, and nothing else', async ({ page }) => {
@@ -272,6 +269,12 @@ test('a tap does what one has chosen last, and nothing else', async ({ page }) =
   await isChosen('queen');
   await board.click('a5');
   await board.drag('c3', 'h3');
+  await board.shows('4k3/4p3/8/Q7/2Q5/7Q/4P3/4K3');
+  // Whoever drags a piece away and back again has not tapped its square.
+  await board.grab('e2', 'd3');
+  const { x, y } = await board.point('e2');
+  await page.mouse.move(x, y);
+  await page.mouse.up();
   await board.shows('4k3/4p3/8/Q7/2Q5/7Q/4P3/4K3');
 
   await button(page, 'Delete').click();
@@ -328,7 +331,10 @@ test('what the board plays by itself waits until somebody is back', async ({ pag
     'score cp 0 nodes 1 pv e8f7',
   ]);
   await board.play('e1d1');
+  await expect(best(page)).toHaveCount(3);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await best(page).first().click();
+  await page.clock.runFor(1000);
   const shown = '4k3/8/8/4p3/8/8/4P3/3K4';
   await board.shows(shown);
   await setUp(page).click();
@@ -346,13 +352,23 @@ test('asks who can still castle, but only where king and rook stand as at first'
   // The board stays turned until the end, also where another address begins.
   await board.flip();
   await done(page).click();
-  await expect(status(page)).toHaveText('White to move. Which of these is true?');
-  await expect(canCastle(page)).toHaveCount(4);
-  for (const one of await canCastle(page).all()) await expect(one).not.toBeChecked();
+  const isNoSoFar = async () => {
+    await expect(status(page)).toHaveText('White to move. Which of these is true?');
+    await expect(canCastle(page)).toHaveCount(4);
+    for (const one of await canCastle(page).all()) await expect(one).not.toBeChecked();
+  };
+  await isNoSoFar();
   // The question is about this position, so it does not change any more.
   await board.drag('e2', 'e4');
   await board.click('e2');
   await board.shows(START);
+  await page.getByText('Black can still castle long').click();
+
+  // Whoever starts over has not said anything about it.
+  await button(page, 'Back').click();
+  await button(page, 'Starting position').click();
+  await done(page).click();
+  await isNoSoFar();
   await page.getByText('Black can still castle long').click();
 
   // Back at the pieces, the same rook stands somewhere else for a while.
@@ -438,6 +454,18 @@ test.describe('with the longer German words, in letters that need much room', ()
     return found;
   }
 
+  /** Brings up the shortest of all the sentences. */
+  async function sayTheShortest(page: Page) {
+    await button(page, 'Brett leeren').click();
+    await expect(status(page)).toHaveText('Weiß hat keinen König');
+  }
+
+  /** Brings up the longest one. */
+  async function sayTheLongest(page: Page) {
+    await bring(page, new ScreenBoard(page), ['Weiß Bauer e8']);
+    await expect(status(page)).toHaveText('Auf der ersten und letzten Reihe steht nie ein Bauer');
+  }
+
   test('the board never moves, nor does anything below it, and nobody has to scroll', async ({
     page,
   }) => {
@@ -450,11 +478,11 @@ test.describe('with the longer German words, in letters that need much room', ()
     expect(await places(page, board)).toEqual(before);
     const controls = [done(page), button(page, 'Löschen'), button(page, 'Abbrechen')];
     const settled = await places(page, ...controls);
-    // Of all the sentences, this one is the longest.
-    await bring(page, new ScreenBoard(page), ['Weiß Bauer e8']);
-    await expect(status(page)).toHaveText('Auf der ersten und letzten Reihe steht nie ein Bauer');
-    expect(await places(page, board)).toEqual(before);
-    expect(await places(page, ...controls)).toEqual(settled);
+    for (const say of [sayTheShortest, sayTheLongest]) {
+      await say(page);
+      expect(await places(page, board)).toEqual(before);
+      expect(await places(page, ...controls)).toEqual(settled);
+    }
 
     await button(page, 'Grundstellung').click();
     await done(page).click();
@@ -486,6 +514,27 @@ test.describe('with the longer German words, in letters that need much room', ()
     await setUp(page).click();
     expect(await place()).toEqual(before);
     await largeLettersFit(page);
+
+    // Whatever the app says, everything below that stays where it is.
+    const below = async () => {
+      const found = [];
+      for (const [times, width] of [
+        [1.25, 390],
+        [2, 360],
+      ] as const) {
+        await page.setViewportSize({ width, height: 844 });
+        const shrinkAgain = await enlargeLetters(page, times);
+        found.push(await button(page, 'Löschen').boundingBox());
+        await shrinkAgain();
+      }
+      return found;
+    };
+    await sayTheShortest(page);
+    const settled = await below();
+    await sayTheLongest(page);
+    expect(await below()).toEqual(settled);
+
+    await button(page, 'Grundstellung').click();
     await done(page).click();
     await expect(canCastle(page)).toHaveCount(4);
     expect(await place()).toEqual(before);

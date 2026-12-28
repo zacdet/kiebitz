@@ -1,8 +1,6 @@
 <script lang="ts">
   import type { Chess } from 'chessops/chess';
-  import { SquareSet } from 'chessops/squareSet';
   import { COLORS, type Color, type Piece, type Square } from 'chessops/types';
-  import { squareFile } from 'chessops/util';
   import { untrack } from 'svelte';
   import FlipButton from '../board/FlipButton.svelte';
   import FreeBoard from '../board/FreeBoard.svelte';
@@ -22,7 +20,7 @@
   import { Draft } from './draft';
   import type { Setting } from './flaw';
   import Layout from './Layout.svelte';
-  import { whatIsWrong } from './wording';
+  import { canStillCastle, whatIsWrong } from './wording';
 
   interface Props {
     /** What it begins with. That may be impossible, and it may leave open who is to move. */
@@ -58,8 +56,6 @@
 
   /** The position is there, and the app asks who can still castle. */
   let isAsking = $state(false);
-  /** The rooks with which somebody can. Nobody can unless it is said. */
-  let castling = $state.raw(SquareSet.empty());
 
   const toMove = $derived(draft.turn === 'white' ? boardTexts.whiteToMove : boardTexts.blackToMove);
   const words = $derived.by(() => {
@@ -86,7 +82,7 @@
   function drag(event: PointerEvent) {
     if (!pressed) return;
     if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < TAP) return;
-    freeBoard.take(pressed.piece, event);
+    freeBoard.dragIn(pressed.piece, event);
     pressed = undefined;
   }
 
@@ -99,14 +95,15 @@
   }
 
   function finish() {
-    if (flaw) return;
-    if (isAsking || draft.castlingRooks.isEmpty()) onfinish(draft.position(castling));
-    else ask(true);
+    const position = draft.position();
+    if (!position) return;
+    if (isAsking || draft.castlingRooks.isEmpty()) onfinish(position);
+    else showQuestion(true);
   }
 
-  /** The question comes in place of the pieces, and goes again. */
-  function ask(asks: boolean) {
-    isAsking = asks;
+  /** The question and the pieces take the place of each other. */
+  function showQuestion(isShown: boolean) {
+    isAsking = isShown;
     beginPage();
   }
 </script>
@@ -135,19 +132,18 @@
     {#if isAsking}
       <div class="castling">
         {#each draft.castlingRooks as rook (rook)}
-          {const way = $derived(squareFile(rook) === 0 ? t.castlesLong : t.castlesShort)}
           <label>
             <input
               type="checkbox"
-              checked={castling.has(rook)}
-              onchange={() => (castling = castling.toggle(rook))}
+              checked={draft.castling.has(rook)}
+              onchange={() => (draft = draft.toggleCastling(rook))}
             />
-            {way.replace('{side}', sides[draft.board.getColor(rook)!])}
+            {canStillCastle(rook, t, sides)}
           </label>
         {/each}
       </div>
       <div class="tools">
-        <button onclick={() => ask(false)}>{boardTexts.back}</button>
+        <button onclick={() => showQuestion(false)}>{boardTexts.back}</button>
       </div>
     {:else}
       <div class="box">
@@ -341,7 +337,6 @@
 
     p {
       flex-basis: 100%;
-      min-height: 4lh;
     }
 
     .side {

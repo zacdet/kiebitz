@@ -1,6 +1,5 @@
 import { Chess } from 'chessops/chess';
 import { makeBoardFen, makeFen, parseFen } from 'chessops/fen';
-import { SquareSet } from 'chessops/squareSet';
 import { makeSquare } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
 import { Draft } from './draft';
@@ -78,20 +77,38 @@ describe('castling', () => {
 
 describe('the position that comes out of it', () => {
   const draft = draftOf('r3k2r/8/8/8/8/8/8/R3K2R b');
-  const h1 = SquareSet.fromSquare(7);
-  const fen = (made: Draft, castling: SquareSet) => makeFen(made.position(castling).toSetup());
+  const [e1, f1, h1, h2, a8] = [4, 5, 7, 15, 56];
+  const fen = (made: Draft) => makeFen(made.position()!.toSetup());
 
   test('nobody can castle unless somebody says so', () => {
-    expect(fen(draft, SquareSet.empty())).toBe('r3k2r/8/8/8/8/8/8/R3K2R b - - 0 1');
-    expect(fen(draft, h1.with(56))).toBe('r3k2r/8/8/8/8/8/8/R3K2R b Kq - 0 1');
+    expect(fen(draft)).toBe('r3k2r/8/8/8/8/8/8/R3K2R b - - 0 1');
+    const said = draft.toggleCastling(h1).toggleCastling(a8);
+    expect(fen(said)).toBe('r3k2r/8/8/8/8/8/8/R3K2R b Kq - 0 1');
+    expect(fen(said.toggleCastling(h1))).toBe('r3k2r/8/8/8/8/8/8/R3K2R b q - 0 1');
   });
 
-  test('a rook that has left its corner since then counts no more', () => {
-    expect(fen(draft.remove(7), h1)).toBe('r3k2r/8/8/8/8/8/8/R3K3 b - - 0 1');
+  test('that counts as long as king and rook stand where they began, whatever else changes', () => {
+    const said = draft.toggleCastling(h1);
+    const away = said.move(h1, h2).withTurn('white');
+    expect(fen(away)).toBe('r3k2r/8/8/8/8/8/7R/R3K3 w - - 0 1');
+    expect(fen(away.move(h2, h1))).toBe('r3k2r/8/8/8/8/8/8/R3K2R w K - 0 1');
+    // chessops itself would let the king castle from there as well.
+    expect(fen(said.move(e1, f1))).toBe('r3k2r/8/8/8/8/8/8/R4K1R b - - 0 1');
   });
 
-  test('a flaw stands in its way', () => {
-    expect(draft.flaw).toBeUndefined();
-    expect(draft.clear().flaw?.kind).toBe('noKing');
+  test('whoever starts over has not said anything about it', () => {
+    const again = [...draft.board].reduce(
+      (made, [square, piece]) => made.put(piece, square),
+      draft.toggleCastling(h1).clear(),
+    );
+    expect(fen(again)).toBe('r3k2r/8/8/8/8/8/8/R3K2R b - - 0 1');
+    expect(fen(Draft.start())).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1');
+  });
+
+  test('nothing comes out as long as something is wrong', () => {
+    expect(draft.clear().position()).toBeUndefined();
+    expect(Draft.of({ board: draft.board }).position()).toBeUndefined();
+    // chessops itself would not mind these nine pawns.
+    expect(draftOf('4k3/8/8/8/8/P7/PPPPPPPP/4K3 w').position()).toBeUndefined();
   });
 });

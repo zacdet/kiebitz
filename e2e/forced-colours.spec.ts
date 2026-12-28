@@ -123,6 +123,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         [pieces.first(), pieces.last()],
       ] as const) {
         await one.click();
+        // On a phone, there is no mouse on it either.
+        await page.mouse.move(0, 0);
         const [chosen, idle] = await Promise.all([leftOf(one), leftOf(other)]);
         expect(await contrastBetween(page, chosen, idle)).toBeGreaterThan(3);
       }
