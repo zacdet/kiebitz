@@ -48,6 +48,9 @@ const LOOKS = [
   { x: -0.02, y: -0.015, size: 8.04 },
 ];
 
+/** If more squares than that are not certain, something else is on them, such as numbers. */
+const HALF = 32;
+
 function readBoard(picture: Picture, board: Area, weights: Weights): Reading {
   // Signs may stand outside the board, so there is a margin around it that is as wide as a square.
   const [across, down] = [board.width / 8, board.height / 8];
@@ -67,8 +70,8 @@ function readBoard(picture: Picture, board: Area, weights: Weights): Reading {
     if (looks.length === 1 && isClear(shares)) break;
   }
   const { pieces, unsure, isUnusual } = decide(looks, hiddenSquares(picture, board, near));
-  // Where not a single piece stands, it is just a pattern.
-  if (/^\.*$/.test(pieces)) return { kind: 'none' };
+  // Where not a single piece stands, or hardly anything is certain, it is just a pattern.
+  if (/^\.*$/.test(pieces) || unsure.length > HALF) return { kind: 'none' };
   const { below, isSure: isViewSure } = viewOf(near, pieces, weights);
   // Up to here, squares are counted from the upper left corner of the picture. That is a8 or h1.
   const isTurned = below === 'black';

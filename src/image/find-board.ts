@@ -7,6 +7,8 @@ import { sample, type Area, type Picture } from './picture';
 
 /** The picture is made at most this large before the search, so that it always takes about as long. */
 const LARGEST = 1000;
+/** But it never gets narrower than that. On a very long one, a board would become too small. */
+const NARROWEST = 300;
 /** On every level of the search, squares have from 10 to 20 points. Smaller ones are not found. */
 const SMALLEST_SQUARE = 10;
 /** A board may reach this many points out of the picture. Two rows of its squares are missing then. */
@@ -41,10 +43,12 @@ interface Candidate extends Area {
 
 /** All boards in a picture, the clearest one first. */
 export function findBoards(picture: Picture): Area[] {
-  const scale = Math.min(1, LARGEST / Math.max(picture.width, picture.height));
-  const whole = { x: 0, y: 0, width: picture.width, height: picture.height };
-  const columns = Math.round(picture.width * scale);
-  const rows = Math.round(picture.height * scale);
+  const { width, height } = picture;
+  const large = LARGEST / Math.max(width, height);
+  const scale = Math.min(1, Math.max(large, NARROWEST / Math.min(width, height)));
+  const whole = { x: 0, y: 0, width, height };
+  const columns = Math.round(width * scale);
+  const rows = Math.round(height * scale);
   const candidates: Candidate[] = [];
   let gray = brightness(picture, whole, columns, rows);
   for (let size = 1; Math.min(gray.width, gray.height) >= 7 * SMALLEST_SQUARE; size *= 2) {

@@ -74,6 +74,35 @@ describe('the whole board is in doubt', () => {
   });
 });
 
+test('squares with something else on them are no board', () => {
+  const picture = open(named('first/light-1'));
+  const [left, top, width] = named('first/light-1').board as [number, number, number];
+  // On every row there is the same large text, as on a page with a sudoku.
+  const text = open(named('first/none-1'));
+  for (let y = 0; y < width; y++) {
+    const line = 80 + (y % Math.floor(width / 8));
+    for (let x = 0; x < width; x++) {
+      if (text.data[(line * text.width + 20 + x) * 4]! < 128) continue;
+      const at = ((top + y) * picture.width + left + x) * 4;
+      picture.data.fill(0, at, at + 3);
+    }
+  }
+  expect(readPicture(picture, weights)).toEqual({ kind: 'none' });
+});
+
+test('a picture may be as long as a whole page', () => {
+  const shot = named('first/light-1');
+  const { width, data } = open(shot);
+  // Below the board, there is nothing any more.
+  const lines = (from: number, count: number) => {
+    const points = new Uint8ClampedArray(count * width * 4).fill(255);
+    points.set(data.subarray(from * width * 4, (from + count) * width * 4));
+    return points;
+  };
+  const reading = readPicture({ width, height: 12 * width, depth: 4, lines }, weights);
+  expect(reading).toMatchObject({ kind: 'board', fen: shot.fen });
+});
+
 test('what a window hides on the board is not simply empty', () => {
   const shot = named('first/light-1');
   const picture = open(shot);
