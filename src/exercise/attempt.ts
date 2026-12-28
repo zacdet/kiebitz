@@ -35,6 +35,22 @@ type Phase =
 /** What comes after a wrong move: the solution, or the player searches on. */
 export type AfterMistake = 'solution' | 'search';
 
+/** Where the player stands. */
+type Status =
+  /** They search for a move, or the opponent is about to move. */
+  | 'find'
+  /** The same, after a wrong move at this position. */
+  | 'findBetter'
+  /** The better move is on the board, or the last one of a puzzle that is no longer solved. */
+  | 'found'
+  /** The board shows a wrong move, or what follows it. */
+  | 'failed'
+  /** They have asked for the solution, and it is about to come. */
+  | 'comes'
+  /** Everything is found without a wrong move. */
+  | 'solved'
+  | 'solution';
+
 /** What the player can ask for at the moment. */
 export interface Help {
   /** Their last wrong move, and the reply to it, once more */
@@ -139,6 +155,27 @@ export class Attempt {
 
   get canMove(): boolean {
     return this.phase === 'player' && this.line.ply === this.state.game.ply;
+  }
+
+  get status(): Status {
+    const { game, mistake, solved } = this.state;
+    switch (this.phase) {
+      case 'opponent':
+      case 'player':
+        if (this.hasJustFound) return 'found';
+        return game.ply === mistake?.better.ply ? 'findBetter' : 'find';
+      case 'complete':
+        return solved ? 'solved' : 'found';
+      case 'over':
+      case 'waiting':
+      case 'reply':
+      case 'back':
+        return 'failed';
+      case 'deciding':
+        return 'comes';
+      case 'solution':
+        return 'solution';
+    }
   }
 
   /** What the player can ask for. That is nothing before the first wrong move, nor in the test. */

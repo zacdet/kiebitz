@@ -1,6 +1,4 @@
 import { makeFen } from 'chessops/fen';
-import type { NormalMove } from 'chessops/types';
-import { makeUci } from 'chessops/util';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { NODES, type Engine, type Finding } from '../engine/engine';
 import { mistakes } from '../practice/mistakes';

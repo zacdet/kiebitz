@@ -235,6 +235,36 @@ describe('what the player has missed', () => {
   });
 });
 
+test('the attempt says where the player stands', () => {
+  const statuses = (attempts: Attempt[]) => attempts.map(({ status }) => status);
+  const start = Attempt.at(fork, undefined, 'search');
+  const failed = start.proceed().play(move('f4h5'));
+  const certain = follows(failed, 'g3g4', 'worse', true);
+  expect(statuses([start, start.proceed()])).toEqual(['find', 'find']);
+  expect(statuses([failed, ...watch(failed.answer(certain))])).toEqual([
+    ...['failed', 'failed', 'failed'],
+    'findBetter',
+  ]);
+  const searching = rest(failed.answer(certain));
+  expect(searching.browse(searching.line.first()).status).toBe('findBetter');
+
+  const found = searching.play(move('f4e2'));
+  const last = found.proceed().play(move('e2g3'));
+  expect(statuses([found, found.proceed(), last])).toEqual(['found', 'find', 'found']);
+  expect(statuses([failed.reveal(), last.reveal()])).toEqual(['comes', 'solution']);
+
+  const solved = start.proceed().play(move('f4e2'));
+  expect(solved.status, 'nothing was wrong before').toBe('find');
+  expect(solved.proceed().play(move('e2g3')).status).toBe('solved');
+
+  const inTheTest = Attempt.at(fork).proceed().play(move('f4h5'));
+  const answered = inTheTest.answer(follows(inTheTest, 'g3g4', 'worse', true));
+  expect(statuses(watch(answered).slice(0, 4))).toEqual([
+    ...['failed', 'failed', 'failed'],
+    'solution',
+  ]);
+});
+
 test('that the opponent gives mate stands next to the reply, not next to the better move', () => {
   const failed = ready(fork).play(move('f4h5'));
   const steps = watch(failed.answer(follows(failed, 'g3g4 b5c4', 'mate', false)));

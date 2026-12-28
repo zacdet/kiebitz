@@ -35,6 +35,7 @@
     {#snippet children(puzzle)}
       <PuzzleBoard
         {puzzle}
+        after="search"
         notKept={recorder.notKept}
         onresult={(attempt) => recorder.record({ kind: 'free', ...attempt })}
         onnext={() => turn++}
