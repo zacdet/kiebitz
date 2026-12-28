@@ -174,6 +174,16 @@ describe('the entries are all there is to a game', () => {
     expect(Game.of(all).entries).toEqual(all);
   });
 
+  test('if the opponent has answered in two windows, the second answer counts for nobody', () => {
+    const game = play(begin('white'), 'e2e4 e7e5');
+    // The player may have taken their move back in one of them.
+    for (const before of [game, game.takeBack()]) {
+      const after = Game.of([...before.entries, game.entries.at(-1)!]);
+      expect(seen(after)).toEqual(seen(before));
+      expect(after.own).toEqual(before.own);
+    }
+  });
+
   test('after the end, neither a move nor another end counts', () => {
     const late: Entry[] = [
       { kind: 'move', move: 'g1f3', duration: 1000 },

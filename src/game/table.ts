@@ -1,5 +1,5 @@
 import type { NormalMove } from 'chessops/types';
-import type { ComparingEngine } from '../engine/engine';
+import type { SharedEngine } from '../engine/engine';
 import type { Games } from '../progress/games';
 import type { Game } from './game';
 import { keptGame } from './kept';
@@ -31,7 +31,7 @@ export class Table {
 
   constructor(
     private readonly games: Games,
-    private readonly engine: ComparingEngine,
+    private readonly engine: SharedEngine,
     private readonly onchange: (view: View | undefined) => void,
   ) {}
 
@@ -86,7 +86,9 @@ export class Table {
    */
   abandon(): void {
     const [first, ...others] = this.unfinished;
-    void this.games.record(first!.id, [{ kind: 'end', by: 'abandoned' }]);
+    const { id, game } = first!;
+    // The game may have stopped at a draw. Then the board has already ended it.
+    void this.games.record(id, [game.end ?? { kind: 'end', by: 'abandoned' }]);
     this.wait(others);
   }
 
@@ -107,6 +109,22 @@ export class Table {
 
   resign(): void {
     this.playing!.resign();
+  }
+
+  hint(): void {
+    this.playing!.hint();
+  }
+
+  reveal(): void {
+    this.playing!.reveal();
+  }
+
+  playBest(): void {
+    this.playing!.playBest();
+  }
+
+  stay(): void {
+    this.playing!.stay();
   }
 
   /** The opponent tries once more to move, after it could not. */
@@ -133,7 +151,8 @@ export class Table {
   private wait(unfinished: readonly Unfinished[]): void {
     this.unfinished = unfinished;
     const first = unfinished[0];
-    this.onchange(first && { ...first, isStuck: false, isWaiting: true });
+    const still = { isStuck: false, canTakeBack: false };
+    this.onchange(first && { ...first, ...still, isWaiting: true });
   }
 
   /** All games that are not over yet, the latest first. */
@@ -143,7 +162,7 @@ export class Table {
       // A newer version of the app may have more opponents than this one.
       if (end || !opponents[beginning.opponent.number - 1]) continue;
       const game = await keptGame(this.games, id);
-      if (game && !game.end) found.push({ id, game });
+      if (game && !game.isOver) found.push({ id, game });
     }
     return found;
   }

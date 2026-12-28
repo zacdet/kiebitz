@@ -10,10 +10,16 @@ export interface Choice {
   /** The number of the opponent, from 1 on. */
   opponent: number;
   colour: Color | 'random';
+  /** The game stops after a blunder. */
+  halts?: boolean;
 }
 
 /** A new game with this lot, for a player who is that strong at puzzles. */
-export function beginGame({ opponent, colour }: Choice, gameLot: string, rating: number): Game {
+export function beginGame(
+  { opponent, colour, halts = false }: Choice,
+  gameLot: string,
+  rating: number,
+): Game {
   const drawn = lot(`${gameLot} colour`) < 0.5 ? 'white' : 'black';
   return Game.begin({
     player: colour === 'random' ? drawn : colour,
@@ -21,7 +27,7 @@ export function beginGame({ opponent, colour }: Choice, gameLot: string, rating:
     engine: ENGINE_VERSION,
     start: INITIAL_FEN,
     lot: gameLot,
-    halts: false,
+    halts,
     strength: Math.round(rating),
   });
 }

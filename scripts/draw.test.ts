@@ -5,9 +5,10 @@ import type { Engine } from '../src/engine/engine';
 import { belongsTo, exercises } from '../src/practice/exercises';
 import {
   addDrawn,
-  blunderOf,
+  lineOf,
   draw,
   drawBlunders,
+  drawMoves,
   usedBefore,
   wrongMoveFor,
   type Draw,
@@ -164,10 +165,56 @@ describe('blunders from games', () => {
   });
 });
 
+describe('moves from games', () => {
+  /** 90 games between players of any strength, some of them long and some of them short. */
+  const games = Array.from({ length: 90 }, (_, i): Game => ({
+    id: `game${`${i}`.padStart(4, '0')}`,
+    elo: { white: 700 + ((i * 37) % 1700), black: 700 + ((i * 91) % 1700) },
+    moves: Array.from({ length: i % 2 ? 90 : 10 }, () => ({ san: 'e4' })),
+  }));
+
+  const places = (count: number, seed = 'a', from = games) =>
+    drawMoves(from, seed, count).map(({ game, ply }) => `${game.id} ${ply}`);
+
+  test('the same seed always draws the same, in whatever order the games come', () => {
+    expect(places(60, 'a', games.toReversed())).toEqual(places(60));
+    expect(places(30)).toEqual(places(60).slice(0, 30));
+    expect(places(60, 'b')).not.toEqual(places(60));
+  });
+
+  test('it draws equally from weak, average and strong players, by who moves', () => {
+    const draws = drawMoves(games, 'a', 60);
+    const isIn = (from: number, to: number) =>
+      draws.filter(({ game, ply }) => {
+        const elo = game.elo[ply % 2 ? 'black' : 'white'];
+        return elo >= from && elo < to;
+      });
+    expect(isIn(0, 1200)).toHaveLength(20);
+    expect(isIn(1200, 1800)).toHaveLength(20);
+    expect(isIn(1800, 4000)).toHaveLength(20);
+  });
+
+  test('every move has the same chance, but there is only one from each game', () => {
+    const draws = drawMoves(games, 'a', 45);
+    expect(new Set(draws.map(({ game }) => game.id)).size).toBe(45);
+    // Nine of ten moves are from the long games.
+    const long = draws.filter(({ game }) => game.moves.length === 90);
+    expect(long.length).toBeGreaterThan(33);
+    const late = long.filter(({ ply }) => ply >= 45);
+    expect(late.length).toBeGreaterThan(10);
+    expect(late.length).toBeLessThan(long.length - 10);
+  });
+
+  test('it leaves out games that were used before', () => {
+    const used = new Set(drawMoves(games, 'a', 30).map(({ game }) => game.id));
+    for (const { game } of drawMoves(games, 'a', 30, used)) expect(used).not.toContain(game.id);
+  });
+});
+
 test('the game up to a blunder, with the move of the opponent before it', () => {
   const moves = ['f3', 'e5', 'g4', 'Qh4#'].map((san) => ({ san }));
   const game = { id: 'aaaaaaaa', elo: { white: 1100, black: 1850 }, moves };
-  const line = blunderOf({ game, ply: 2, strength: 0 });
+  const line = lineOf({ game, ply: 2, strength: 0 });
   expect([line.back().lastMove!, line.lastMove!].map(makeUci)).toEqual(['e7e5', 'g2g4']);
   expect(line.first().ply).toBe(0);
   expect(line.last()).toBe(line);

@@ -260,3 +260,8 @@ test.each<{ reason: Parameters<typeof sentence>[0]; de: string; en: string }>([
   expect(sentence(reason, de)).toBe(german);
   expect(sentence(reason, en)).toBe(english);
 });
+
+test('to an older version of the app, a reason that it does not know is not certain', () => {
+  const says = 'fromLater' as 'newSquare';
+  expect(sentence({ says, pieces: ['queen'] }, de)).toBe('Grund nicht sicher');
+});

@@ -8,14 +8,18 @@ import { test as base, expect } from '@playwright/test';
 import type { Color } from 'chessops/types';
 import { preview } from 'vite';
 import { middleOf, piecesOnBoard, type Box } from '../../e2e/support/board';
+import { byteOf, drawWithNextClick } from '../../e2e/support/game';
 import {
   ownPuzzles,
   playSolution,
   playWrongMove,
   type Player,
 } from '../../e2e/support/own-puzzles';
+import type { Case } from '../../src/game/cases.test-support';
 import texts from '../../src/i18n/en/aftermath';
 import exercise from '../../src/i18n/en/exercise';
+import game from '../../src/i18n/en/game';
+import halt from '../../src/i18n/en/halt';
 
 export { expect };
 
@@ -253,6 +257,22 @@ export class App {
     await expect.poll(isThere, often).toBe(true);
   }
 
+  /**
+   * Begins a game that stops at blunders, against the opponent of this one, who plays the same as
+   * long as the player does. Returns whoever plays it.
+   */
+  async beginGame({ lot, opponent, player }: Case): Promise<Player> {
+    await this.click('Freibauer');
+    await this.click('Play');
+    await this.click(`${game.opponent} ${opponent}`);
+    await this.click(game[player]);
+    await this.evaluate(drawWithNextClick, byteOf(lot));
+    await this.click(halt.halting);
+    // Before that, the board does not take any moves.
+    await this.shows(game.resign);
+    return this.playerOf(player);
+  }
+
   private async puzzleOnBoard() {
     await this.shows('Find the best move for ');
     const text = await this.text();
@@ -281,13 +301,18 @@ export class App {
   }
 
   /** The position on the board, seen from this side of it. */
-  private pieces(bottom: Color): Promise<string> {
+  pieces(bottom: Color): Promise<string> {
     return this.evaluate(piecesOnBoard, bottom === 'black');
   }
 
   /** Waits until the page shows this text. */
   async shows(text: string): Promise<void> {
     await expect.poll(() => this.text(), often).toContain(text);
+  }
+
+  /** Whether the page shows this text now. */
+  async has(text: string): Promise<boolean> {
+    return (await this.text()).includes(text);
   }
 
   /** What the player picks in the next dialog. */

@@ -15,7 +15,7 @@ type Texts = typeof analysis;
 /** From so many winning chances of a hundred on, a side is slightly better, better, or winning. */
 const SLIGHTLY_BETTER = 55;
 const BETTER = 65;
-const WINNING = 75;
+export const WINNING = 75;
 
 /** Who is better, and by how much. The score is for the side to move. */
 export function whoIsBetter(score: Score, turn: Color, t: Texts): string {

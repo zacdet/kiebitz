@@ -73,11 +73,11 @@ The moves the board plays after the reply, or after one of the best moves. They 
 _Avoid_: Variation, refutation
 
 **Cost** (was er kostet):
-What a wrong move or a blunder leads to after the reply: mate, lost material, a worse position or only a missed chance. Never an amount.
+What a wrong move or a blunder leads to after the reply: mate, lost material, a worse position or only a missed chance. In a game, it can also be a draw instead of a win. Never an amount.
 _Avoid_: Loss, penalty
 
 **Missed chance** (verpasste Chance):
-The cost of a wrong move that leaves the player about as well off as at the start of the puzzle.
+The cost of a wrong move that leaves the player about as well off as at the start of the puzzle, or of a blunder that leaves them as well off as before the opponent’s last move.
 _Avoid_: Inaccuracy
 
 **Gain** (was sie bringt):
@@ -101,7 +101,7 @@ The list of puzzles a player has missed in a round and of the blunders from thei
 _Avoid_: Review queue, history
 
 **Blunder** (Blunder):
-A move in a game that throws away a large part of the winning chances, gives away a piece or lets the opponent give mate, as long as the game is still open. Belongs to games, not to puzzles.
+A move in a game that throws away a win or a large part of the winning chances, gives away a piece or lets the opponent give mate, as long as the game is still open. Belongs to games, not to puzzles.
 _Avoid_: Mistake, wrong move
 
 **Hint** (Tipp):
@@ -136,6 +136,10 @@ _Avoid_: Pause, interruption
 
 **Blunder check** (Blunder-Prüfung):
 What decides whether a move in a game was a blunder for a player of this strength.
+_Avoid_: Verdict, judgement
+
+**Evaluation** (Bewertung):
+What the engine has found before and after a move in a game: a score, and the best move with what may follow it. The blunder check needs nothing else to know about the move.
 _Avoid_: Verdict, judgement
 
 **Winning chances** (Gewinnchance):
@@ -231,7 +235,7 @@ What happened in one attempt at one puzzle. Never changes once recorded.
 _Avoid_: Event, log entry
 
 **Entry** (Eintrag):
-One step in what is kept of a game, such as its beginning, a move, an evaluation, a halt or its end. Says which one it comes after, and never changes once recorded.
+One step in what is kept of a game, such as its beginning, a move, an evaluation, a halt, a hint or its end. Says which one it comes after, and never changes once recorded.
 _Avoid_: Event, log entry
 
 **Occasion** (Art):

@@ -40,10 +40,11 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `mac/`: the window around the app on a Mac
 - `scripts/`: what chooses the puzzles, asks the engine, has the opponents play each other, teaches the recogniser, puts the website together and tests the tests
 - `src/analysis/`: the analysis board: who is better, the best moves, the list of moves and setting up a position
+- `src/blunder/`: whether a move in a game is a blunder, and what it leads to
 - `src/board/`: the board: moves, putting pieces anywhere, arrows and circles, stepping back and forth
 - `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish, except the rule that makes opponents weaker
 - `src/exercise/`: one puzzle or one demo on the board, and where the next puzzle comes from
-- `src/game/`: a game against an opponent: how it goes on, how it ends, what the opponent plays and how strong it is. Also the list of all games
+- `src/game/`: a game against an opponent: how it goes on, what the opponent plays and how strong it is, how the game stops after a blunder and how it ends. Also the list of all games
 - `src/home/`: the start page and what is next
 - `src/i18n/`: the texts, in every language. Those of a demo stand next to its moves
 - `src/image/`: reading a position from a screenshot
@@ -266,9 +267,9 @@ On the analysis board you can paste a screenshot, drop it there or open it as a 
 
 ### Playing against the computer
 
-You choose an opponent and a colour, and then you play a whole game. While it goes on, the app says neither who is better nor what to play. You can take back your last move at any time, even after the end, and with it whatever the opponent has played since. Every move is kept at once. So you can look at another page meanwhile, or quit the app and go on another day. There is one game at a time: whoever wants a new one after a restart has to abandon the old one first. If a file brings several that are not over yet, they wait one after the other. “Your games” lists all of them, also those that were abandoned, and there you can step through each of them again.
+You choose an opponent and a colour, and then you play a whole game, either normally or with [stops at your blunders](#stopping-at-blunders). Apart from those, the app says neither who is better nor what to play while it goes on. You can take back your last move at any time, even after the end, and with it whatever the opponent has played since. Every move is kept at once. So you can look at another page meanwhile, or quit the app and go on another day. There is one game at a time: whoever wants a new one after a restart has to abandon the old one first. If a file brings several that are not over yet, they wait one after the other. “Your games” lists all of them, also those that were abandoned, and there you can step through each of them again.
 
-A game is [a list of entries that never change](docs/adr/0009-games-are-kept-beside-the-results.md): its beginning, every move, what was taken back, and its end. Each but the beginning names the one before it, so that a later version of the app can tell when a game went on in two places at once. `src/game/game.ts` works out everything else from them. An entry of a kind that it does not know changes nothing. `src/game/table.ts` has every entry kept as soon as it is there, finds the game that was not over yet when the app starts, and follows what happens to it in another window. The list does without the moves: `src/game/summary.ts` says who has played and how it has ended. `game.ts` sees on the board when a game is over, without asking the engine: by checkmate, by stalemate, because there are too few pieces, when the same position is there for the third time, or after 50 moves without a capture or a pawn move.
+A game is [a list of entries that never change](docs/adr/0009-games-are-kept-beside-the-results.md): its beginning, every move, what was taken back, what the engine has found, every halt with what you asked for there, and its end. Each but the beginning names the one before it, and does not count if that one is missing. A later version of the app can also tell by it when a game went on in two places at once. `src/game/game.ts` works out everything else from them. An entry of a kind that it does not know changes nothing. `src/game/table.ts` has every entry kept as soon as it is there, finds the game that was not over yet when the app starts, and follows what happens to it in another window. The list does without the moves: `src/game/summary.ts` says who has played and how it has ended. `game.ts` sees on the board when a game is over, without asking the engine: by checkmate, by stalemate, because there are too few pieces, when the same position is there for the third time, or after 50 moves without a capture or a pawn move.
 
 All eight opponents are the same engine. What sets them apart is how they choose from what it finds. `src/game/opponents.ts` has the rules, and a lot that belongs to the game decides about everything that is left to chance:
 
@@ -286,6 +287,25 @@ The opponents have played 9,200 test games. `src/game/test-games.json` says how 
 
 All of these games together give every opponent a number, on a scale on which 400 points more mean ten times as many points in a game. That `Skill Level` counts as 1320, as its developers say, and the others are counted from there. If they are wrong about it, all eight are wrong by the same amount. `src/game/strengths.json` has the numbers. Whoever changes an opponent has to [measure again](#changing-the-opponents).
 
+### Stopping at blunders
+
+A game that you begin with “Stop at blunders” does not go on right after a blunder. The board shows the opponent’s reply and what your move costs, and one sentence below that says [why it was wrong](#why-a-move-was-wrong), that you have missed something, or that the reason is not certain. Then the board goes back to the position before your move. There you play something else, whatever you like, or you stay with your move. “Hint” marks the piece that has to move, and “Show solution” shows the best move, which you can then go on with. `src/game/halting.ts` says what the board shows at every step, and `src/game/playing.ts` when the game goes on.
+
+`src/blunder/check.ts` decides what a blunder is. It needs neither a page nor the engine, only what the engine has found before and after the move, and how strong the player is. The better both sides are, the more surely the same advantage wins, so `src/blunder/chance.ts` has five curves for the winning chances instead of the one on the analysis board. A move is a blunder if one of these is true:
+
+- The opponent can force mate after it, and could not before.
+- It gives away a piece: as soon as the board is quiet after the reply, there are at least three pawns less than before the move, and the winning chances have fallen by at least 5 of 100. So a good sacrifice is none.
+- The winning chances fall by at least 15 of 100, compared with the best move. So it is also one to miss a clear win.
+- It ends the game in a draw, such as by stalemate or because the same position is there for the third time, although the analysis board would have said that you were winning.
+
+The first choice of the engine never is one, nor the only move there is, nor any move in a game that is decided: with winning chances above 90 or below 10 of 100, before and after it.
+
+The engine looks at 100,000 positions before and after every move. If a move seems to be a blunder, or to cost 8 of 100 or more, it looks again at a million, and only that counts. Most of this does not take any of your time, because it looks at the position before your move while you think. If it is not clear after five seconds, the game goes on without stopping. Once it has stopped, the reason may take longer than that, because you can go on whenever you like. A game that you play normally gets the same looks, but the app keeps to itself what comes of them. All of it goes into the entries of the game. `src/game/blunders.ts` says which moves were blunders after that, also those that you have replaced since.
+
+`src/blunder/cases.json` holds moves from real games, half of them blunders. Somebody has decided about each of them by hand, with what the engine finds after ten times as long. `pnpm blunder:cases` asks the engine again what it finds in the app. The browser checks ten of them with the real engine.
+
+`pnpm blunder:sample --seed 72 --games 2026-11` tells how often the check is right in moves that nobody has chosen. It draws them by chance from the games of a month, equally from the same three groups of players as [for the reasons](#how-often-the-reasons-are-right), checks them the way the app does, and has the engine look again at ten times as many positions. That takes hours, because it goes on until there are 300 moves, 60 halts and 40 moves that cost at least 30 of 100. For no more than one halt in ten, the move may turn out to cost less than 10, and of those that cost at least 30, no more than one in 20 may go without a halt. In December 2026 it took 2,100 moves: 10 of 123 halts turned out to cost less than 10, and none of the 43 moves that cost at least 30 went without one. That makes about two halts in a game. Here, too, no game tells anything twice, so settle the rules before you draw, and take a new seed after you have changed them. `scripts/blunder-used.txt` names the games that somebody has seen already.
+
 ### Progress
 
 What you solve and play stays on your device: on the website in the browser, in two databases called `freibauer` and `freibauer.games`, and in the Mac app in `~/Library/Application Support/Freibauer/`, in `progress.jsonl` and `games.jsonl`, two [files that only grow](docs/adr/0006-on-the-mac-progress-is-a-file-that-only-grows.md). The browser and the app do not see each other. If you want to put another file in that place, such as an older copy, quit the app first. The page behind the numbers on the profile saves progress as one file and reads such files in, also those from another device. What the device has no room for any more is in that file as well, as long as the app is open. Every result and every entry of a game counts once, however often you read it in.
@@ -294,7 +314,7 @@ What you solve and play stays on your device: on the website in the browser, in 
 
 Results, entries of games and the files that players save each have a version of their own. `src/progress/file.ts` says which file has which. Files with progress lie on devices that nobody can reach any more, so every version that was ever there can still be read. A new kind of entry needs no new version, because older versions of the app keep what they do not know and pass over it.
 
-[A game takes up much more room than a result.](docs/adr/0009-games-are-kept-beside-the-results.md) So only saving reads all games, and no page may. `src/progress/games.ts` gives a page the entries of one game, or a summary of every game that does without the moves. In the Mac app, even a file that somebody saves comes together piece by piece.
+[A game takes up much more room than a result.](docs/adr/0009-games-are-kept-beside-the-results.md) So only saving a file and reading one in go through all games, and no page may. `src/progress/games.ts` gives a page the entries of one game, or a summary of every game that does without the moves. In the Mac app, a page only gets the lines it asks for, and a file that somebody saves or reads in goes piece by piece, with a short rest after every megabyte.
 
 ## Puzzles
 
@@ -316,10 +336,10 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 
 ## A new version of the engine
 
-`scripts/engine-file.ts` changes one file of Stockfish.js a little and says why. `src/why/cases.json` holds wrong moves for which it is known what the app has to say, and what the engine finds there. `src/analysis/cases.json` holds positions for the analysis board, and `src/game/cases.json` games against every opponent.
+`scripts/engine-file.ts` changes one file of Stockfish.js a little and says why. `src/why/cases.json` holds wrong moves for which it is known what the app has to say, and what the engine finds there. `src/analysis/cases.json` holds positions for the analysis board, `src/blunder/cases.json` moves in games, and `src/game/cases.json` games against every opponent.
 
 1. Set the version in `package.json`, and the date of the change in `scripts/engine-file.ts`. `src/sources/sources.ts` has the link to the source code and the name of the net.
-2. `pnpm why:cases`, `pnpm analysis:cases` and `pnpm game:cases` ask the new version about them, and `pnpm test` shows whether the app still says the same. What it says on the analysis board stands in `e2e/analysis.spec.ts`.
+2. `pnpm why:cases`, `pnpm analysis:cases`, `pnpm blunder:cases` and `pnpm game:cases` ask the new version about them, and `pnpm test` shows whether the app still says the same. What it says on the analysis board stands in `e2e/analysis.spec.ts`.
 3. If it finds other moves than before, measure again how often the app is right: `pnpm why:measure` draws wrong moves by chance, asks the engine the way the app does, and has it look again at ten times as many positions wherever the app speaks of mate or material. It takes about 25 minutes for 300 moves.
 4. The opponents play differently with it as well, so [measure them again](#changing-the-opponents).
 
@@ -337,7 +357,7 @@ What the net for screenshots has learned is in `src/image/recogniser.bin`. There
 
 Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the files with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
 
-It is meant to stay small: at most 150 MB of memory at rest and 250 MB while somebody plays, and 100 MB more once the chess engine has started, which happens with the first wrong move, on the analysis board or when an opponent moves. `mac/check/measures.spec.ts` has the exact limits, also for a larger window.
+It is meant to stay small: at most 150 MB of memory at rest and 250 MB while somebody plays, and 100 MB more once the chess engine has started, which happens with the first wrong move, on the analysis board or when a game begins. `mac/check/measures.spec.ts` has the exact limits, also for a larger window.
 
 If something goes wrong in the window, Safari shows its console in the menu “Develop”.
 

@@ -6,5 +6,6 @@ test-results/
 playwright-report/
 .claude/
 .DS_Store
+blunder-sample-*.jsonl
 test-games.jsonl
 why-sample.jsonl

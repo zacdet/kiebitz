@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { GLANCE } from '../../src/blunder/examine';
 
 /** The addresses of the files that the engine consists of. */
 export const engineFiles = /\/stockfish-[^/]*\.(js|wasm)(#|$)/;
@@ -18,19 +19,42 @@ export const tellLater = (page: Page) =>
   page.evaluate(() => new BroadcastChannel('later').postMessage(''));
 
 /**
+ * What it finds in these positions, however often the app looks at them. They are written like after
+ * "position fen" in UCI. Only a search that is not about how an opponent plays counts here: those go
+ * down to a certain depth.
+ */
+export const knows = (positions: Record<string, Found | ReturnType<typeof later>>) => ({
+  knows: positions,
+});
+
+/**
  * Something else answers in place of the engine, at once and on every computer the same: its first
  * search finds the first of these, and so on. After that a search goes on until it is stopped, and
- * so does one for which there is nothing here. Returns what the app tells it from then on.
+ * so does one for which there is nothing here. The first look at a move in a game never takes any of
+ * them away: only `knows` can say what it finds. Returns what the app tells it from then on.
  */
 export async function replaceEngine(
   page: Page,
-  ...findings: (Found | ReturnType<typeof later> | undefined)[]
+  ...findings: (Found | ReturnType<typeof later> | ReturnType<typeof knows> | undefined)[]
 ) {
+  const isKnown = (one: (typeof findings)[number]) =>
+    typeof one === 'object' && 'knows' in one ? [one.knows] : [];
   const body = `
-    const findings = ${JSON.stringify(findings)};
+    const findings = ${JSON.stringify(findings.filter((one) => !isKnown(one).length))};
+    const known = ${JSON.stringify(Object.assign({}, ...findings.flatMap(isKnown)))};
+    let position = '';
+    let count = 1;
+    let isSearching = false;
+    // The analysis board asks for as few positions at first, but for more than one move.
+    const isGlance = (command) => command === 'go nodes ${GLANCE}' && count === 1;
+    const next = (command) => {
+      if (command.startsWith('go nodes') && known[position]) return known[position];
+      return isGlance(command) ? undefined : findings.shift();
+    };
     const told = new BroadcastChannel('told');
     const later = new BroadcastChannel('later');
     const tell = (found) => {
+      isSearching = false;
       later.onmessage = null;
       for (const [i, one] of [found].flat().entries()) {
         if (one) postMessage('info depth 1 multipv ' + (i + 1) + ' ' + one);
@@ -39,9 +63,15 @@ export async function replaceEngine(
     };
     onmessage = ({ data }) => {
       told.postMessage(data);
-      const found = data.startsWith('go') && findings.shift();
+      if (data.startsWith('setoption name MultiPV')) count = Number(data.split(' ').at(-1));
+      if (data.startsWith('position fen ')) position = data.slice(13);
+      // Like the real one, it says nothing if there is nothing to stop.
+      if (data === 'stop' && isSearching) tell();
+      if (!data.startsWith('go')) return;
+      isSearching = true;
+      const found = next(data);
       if (found?.later) later.onmessage = () => tell(found.later);
-      else if (found || data === 'stop') tell(found);
+      else if (found) tell(found);
     };
   `;
   await page.unroute(engineFiles);

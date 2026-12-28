@@ -1,13 +1,17 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { makeBoardFen } from 'chessops/fen';
+import { INITIAL_FEN, makeBoardFen, makeFen } from 'chessops/fen';
 import type { Color } from 'chessops/types';
+import { GLANCE } from '../../src/blunder/examine';
 import { Line } from '../../src/board/line';
 import type { Case } from '../../src/game/cases.test-support';
 import { shortId, type Entry, type KeptEntry } from '../../src/game/entry';
+import { evaluationOf } from '../../src/game/evaluation';
 import { allMoves, begin, move } from '../../src/game/game.test-support';
 import { newId } from '../../src/progress/id';
+import type { WrittenFinding } from '../../src/why/cases.test-support';
 import { ScreenBoard } from './board';
+import { knows } from './engine';
 import type { Player } from './own-puzzles';
 
 /** Whole games of which it is known that the opponent plays them like that. */
@@ -40,13 +44,21 @@ export function drawWithNextClick(byte: number): void {
   addEventListener('click', click, { capture: true, once: true });
 }
 
-/** Opens the page and begins a game, with this lot if it matters. */
-export async function beginGame(page: Page, opponent: number, colour: Color, lot?: string) {
+/**
+ * Opens the page and begins a game: with this lot if it matters, and it stops at blunders only if the
+ * test says so.
+ */
+export async function beginGame(
+  page: Page,
+  opponent: number,
+  colour: Color,
+  { lot, halts }: { lot?: string; halts?: boolean } = {},
+) {
   await page.goto('./#play');
   await page.getByRole('button', { name: `Opponent ${opponent}` }).click();
   await page.getByRole('button', { name: colour === 'white' ? 'White' : 'Black' }).click();
   if (lot) await page.evaluate(drawWithNextClick, byteOf(lot));
-  await page.getByRole('button', { name: 'Begin the game' }).click();
+  await page.getByRole('button', { name: halts ? 'Stop at blunders' : 'Play normally' }).click();
   // Before that, the board does not take any moves.
   await page.getByRole('button', { name: 'Resign' }).waitFor();
   return sitDown(page, colour);
@@ -77,31 +89,70 @@ export async function playGame(player: Player, colour: Color, moves: string): Pr
 
 /**
  * What the engine finds whenever it is the turn of this side in a game: its move there is by far the
- * best. That is for the first eight half-moves, in which the opponent wants to know about all moves.
+ * best. In the first eight half-moves the opponent wants to know about all moves, and then about
+ * four of them.
  */
 export function findingsFor(moves: string, side: Color): string[][] {
   let line = Line.fromStart();
-  return moves.split(' ').flatMap((uci) => {
+  return moves.split(' ').flatMap((uci, ply) => {
     const { position } = line;
     line = line.play(move(uci));
     if (position.turn !== side) return [];
     const others = allMoves(position).filter((one) => one !== uci);
-    return [
-      [`score cp 0 nodes 1 pv ${uci}`, ...others.map((one) => `score cp -900 nodes 1 pv ${one}`)],
-    ];
+    // Even with much luck, the opponent never makes one of these.
+    const bad = others.slice(0, ply < 8 ? undefined : 3).map((one) => `cp -9000 nodes 1 pv ${one}`);
+    return [[`cp 0 nodes 1 pv ${uci}`, ...bad].map((one) => `score ${one}`)];
   });
 }
 
 /**
- * So many games of 40 moves for each side, as somebody has played them one after the other. In none
- * of them there is any plan, and in the end the player resigns.
+ * What the engine finds whenever the app looks at the moves in these games: both sides always stand
+ * equally well and play the best move, except after some of them.
  */
-export function longGames(count: number): KeptEntry[] {
+export function goodMoves(games: string[], except: Record<string, WrittenFinding> = {}) {
+  const found: Record<string, string> = {};
+  for (const moves of [...games, ...Object.keys(except)]) {
+    let line = Line.fromStart();
+    const played: string[] = [];
+    for (const next of [...moves.split(' '), undefined]) {
+      const { position } = line;
+      if (position.isEnd()) break;
+      const best = { cp: 0, moves: next ?? allMoves(position)[0]! };
+      const { moves: how, ...score } = except[played.join(' ')] ?? best;
+      const words = `score ${Object.entries(score).flat().join(' ')} nodes 1 pv ${how}`;
+      // The app names the moves up to there, or only the position when it looks for the reason.
+      const sofar = played.length ? `${INITIAL_FEN} moves ${played.join(' ')}` : INITIAL_FEN;
+      found[sofar] = found[makeFen(position.toSetup())] = words;
+      if (!next) break;
+      played.push(next);
+      line = line.play(move(next));
+    }
+  }
+  return knows(found);
+}
+
+/**
+ * So many games of 40 moves for each side, as somebody has played them one after the other. In none
+ * of them there is any plan, and in the end the player resigns. What the engine has found is more
+ * than half of a real game, but few tests need it.
+ */
+export function longGames(count: number, { areEvaluated = false } = {}): KeptEntry[] {
   let game = begin('white');
   for (let i = 0; game.line.ply < 80; i++) {
     const moves = allMoves(game.line.position);
     const next = game.play(move(moves[i % moves.length]!), 2500);
     if (!next.end) game = next;
+  }
+  if (areEvaluated) {
+    const { line, own } = game;
+    const found = (ply: number) => ({
+      score: { cp: 35 },
+      moves: line.at(ply).rest.slice(0, 16),
+    });
+    for (const { line: move } of own) {
+      const look = { before: found(move.ply - 1), after: found(move.ply) };
+      game = game.note(evaluationOf(move, look, GLANCE));
+    }
   }
   const entries: Entry[] = [...game.resign().entries];
   const device = newId();

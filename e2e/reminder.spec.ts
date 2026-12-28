@@ -57,7 +57,7 @@ test('the question before the test does not hide it from them either', async ({ 
   await lastingStorage(page, false);
   await putIntoDock(page);
   await page.goto('./#play');
-  await page.getByRole('button', { name: 'Begin the game' }).click();
+  await page.getByRole('button', { name: 'Play normally' }).click();
   await expect(page.getByRole('button', { name: 'Resign' })).toBeVisible();
   // The browser is asked for lasting storage first, as with a result.
   await expect.poll(() => asked(page)).toBe(1);

@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import de from '../src/i18n/de/game';
 import { ScreenBoard, START } from './support/board';
 import { blockEngine, later, replaceEngine, tellLater } from './support/engine';
@@ -13,7 +13,7 @@ import {
 } from './support/game';
 import { suggestsSomething } from './support/home';
 import { keepStorageBusy } from './support/progress';
-import { enlargeLetters, everythingFits, largeLettersFit } from './support/window';
+import { enlargeLetters, placesOf } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -35,7 +35,7 @@ for (const { opponent, player, least, lot, moves } of games) {
       test.slow();
       test.skip(!!least, '`pnpm mac:check` plays it');
     }
-    const { board, play } = await beginGame(page, opponent, player, lot);
+    const { board, play } = await beginGame(page, opponent, player, { lot });
     if (opponent === 8) board.patience = 15_000;
     await play(moves);
     await expect(status(page)).toHaveText(`Checkmate, opponent ${opponent} has won`);
@@ -62,7 +62,7 @@ test('a move can be taken back even after the end, and then the opponent plays t
   page,
 }) => {
   const { lot, moves, opponent } = games.find(({ moves }) => moves === foolsMate)!;
-  const { board, play } = await beginGame(page, opponent, 'white', lot);
+  const { board, play } = await beginGame(page, opponent, 'white', { lot });
   const takeBack = button(page, 'Take back');
   await expect(takeBack).toBeDisabled();
   await play(moves);
@@ -143,11 +143,11 @@ test('the game waits for a player who looks at something else', async ({ page })
 test('a game begins at once, even if the storage has become busy', async ({ page }) => {
   await page.clock.install();
   await page.goto('./#play');
-  await expect(button(page, 'Begin the game')).toBeVisible();
+  await expect(button(page, 'Play normally')).toBeVisible();
   await page.evaluateHandle(keepStorageBusy);
   // Now nothing can happen that only comes after a while.
   await stopClock(page);
-  await button(page, 'Begin the game').click();
+  await button(page, 'Play normally').click();
   await expect(status(page)).toHaveText('It is your turn');
 });
 
@@ -157,7 +157,7 @@ test('if the storage does not answer, a game begins without it, and only one', a
   await openWithBusyStorage(page);
   await button(page, `Opponent ${sensible}`).click();
   await button(page, 'Black').click();
-  await button(page, 'Begin the game').dblclick();
+  await button(page, 'Play normally').dblclick();
   await sitDown(page, 'black').play(foolsMate);
   await expect(status(page)).toHaveText('Checkmate, you have won');
 });
@@ -166,19 +166,19 @@ test('whoever leaves before a game can begin has begun none', async ({ page }) =
   await page.clock.install();
   await openWithBusyStorage(page);
   await stopClock(page);
-  await button(page, 'Begin the game').click();
+  await button(page, 'Play normally').click();
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await page.clock.runFor(5000);
   await page.clock.resume();
   await page.getByRole('link', { name: 'Play' }).click();
-  await expect(button(page, 'Begin the game')).toBeVisible();
+  await expect(button(page, 'Play normally')).toBeVisible();
 });
 
 test('in a low window, the board is there to see when a game begins', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 400 });
   await page.goto('./#play');
   // It scrolls down to the button.
-  await button(page, 'Begin the game').click();
+  await button(page, 'Play normally').click();
   await expect(button(page, 'Resign')).toBeAttached();
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
@@ -202,7 +202,7 @@ test('its code is only loaded when somebody opens the page, and with a new page 
   const newPage = page.waitForEvent('load');
   await button(page, 'Try again').click();
   await newPage;
-  await expect(button(page, 'Begin the game')).toBeVisible();
+  await expect(button(page, 'Play normally')).toBeVisible();
 });
 
 test('without the engine, the player learns why nothing happens, and can try again', async ({
@@ -223,7 +223,7 @@ test('the second click of a double click does nothing else', async ({ page }) =>
   await page.goto('./#play');
   await button(page, `Opponent ${sensible}`).click();
   await button(page, 'Black').click();
-  await button(page, 'Begin the game').dblclick();
+  await button(page, 'Play normally').dblclick();
   await expect(status(page)).toHaveText('It is your turn');
   const board = new ScreenBoard(page);
   board.bottom = 'black';
@@ -234,7 +234,7 @@ test('the second click of a double click does nothing else', async ({ page }) =>
   await expect(status(page)).toHaveText('You have resigned');
   // After that, the choice of the other colour is where the mouse is.
   await button(page, 'Another game').dblclick();
-  await expect(button(page, 'Begin the game')).toBeVisible();
+  await expect(button(page, 'Play normally')).toBeVisible();
   await expect(button(page, 'Black')).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -249,7 +249,7 @@ test.describe('in German', () => {
     const all = page.locator('cg-board, .choices > *');
     const [board] = await placesOf(page, all);
 
-    await button(page, 'Partie beginnen').click();
+    await button(page, 'Normal spielen').click();
     await expect(status(page)).toHaveText('Du bist am Zug');
     const places = await placesOf(page, all);
     expect(places[0]).toEqual(board);
@@ -284,7 +284,7 @@ test.describe('in German', () => {
     await blockEngine(page);
     await page.goto('./#play');
     await button(page, 'Schwarz').click();
-    await button(page, 'Partie beginnen').click();
+    await button(page, 'Normal spielen').click();
     await expect(button(page, 'Noch einmal versuchen')).toBeVisible();
     await placesOf(page, status(page));
   });
@@ -294,36 +294,14 @@ test.describe('in German', () => {
 async function openWithBusyStorage(page: Page): Promise<void> {
   // After this, there is a storage for games as well.
   await page.goto('./#play');
-  await expect(button(page, 'Begin the game')).toBeVisible();
+  await expect(button(page, 'Play normally')).toBeVisible();
   await page.goto('./#start');
   await suggestsSomething(page);
   await page.evaluateHandle(keepStorageBusy);
   await page.getByRole('link', { name: 'Play' }).click();
   // The page waits for the storage as well, but only for a second.
-  await expect(button(page, 'Begin the game')).toBeVisible();
+  await expect(button(page, 'Play normally')).toBeVisible();
 }
 
 const stopClock = async (page: Page) =>
   page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
-
-/**
- * Checks that all of the page fits, also with larger letters. Returns where each of these things is
- * in a wide window and on a phone.
- */
-async function placesOf(page: Page, things: Locator) {
-  await everythingFits(page);
-  await largeLettersFit(page);
-  const places: unknown[][] = [];
-  for (const viewport of [
-    { width: 1280, height: 720 },
-    { width: 360, height: 640 },
-  ]) {
-    await page.setViewportSize(viewport);
-    // A large board becomes smaller in the first frame.
-    await page.evaluate(() => new Promise(requestAnimationFrame));
-    for (const [i, thing] of (await things.all()).entries()) {
-      (places[i] ??= []).push(await thing.boundingBox());
-    }
-  }
-  return places;
-}

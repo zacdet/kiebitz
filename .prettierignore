@@ -5,6 +5,7 @@ docs/
 # Written by scripts, one puzzle per line
 content/**/*.json
 src/analysis/cases.json
+src/blunder/cases.json
 src/game/cases.json
 src/game/strengths.json
 src/game/test-games.json

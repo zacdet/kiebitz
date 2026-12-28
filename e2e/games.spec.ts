@@ -85,7 +85,7 @@ test('in the middle of a game the app starts again, and the player goes on to th
 
   // A game that is over does not wait for anybody.
   await restart(page);
-  await expect(button(page, 'Begin the game')).toBeVisible();
+  await expect(button(page, 'Play normally')).toBeVisible();
 });
 
 test('whoever wants another game is asked first, and the one before stays in the list', async ({
@@ -110,13 +110,13 @@ test('whoever wants another game is asked first, and the one before stays in the
   await button(page, `Opponent ${sensible}`).click();
   await button(page, 'Black').click();
   await replaceEngine(page, ...findingsFor(foolsMate, 'white'));
-  await button(page, 'Begin the game').click();
+  await button(page, 'Play normally').click();
   await sitDown(page, 'black').play(foolsMate);
   await expect(status(page)).toHaveText('Checkmate, you have won');
 
   await restart(page);
   // None of them waits.
-  await expect(button(page, 'Begin the game')).toBeVisible();
+  await expect(button(page, 'Play normally')).toBeVisible();
   await page.getByRole('link', { name: 'Your games' }).click();
   await expect(games(page)).toHaveCount(2);
   await expect(games(page).first()).toContainText('Won');
@@ -137,7 +137,7 @@ test('whoever wants another game is asked first, and the one before stays in the
   await up.click();
   await expect(games(page)).toHaveCount(2);
   await up.click();
-  await expect(button(page, 'Begin the game')).toBeVisible();
+  await expect(button(page, 'Play normally')).toBeVisible();
 });
 
 test('whoever comes back to a window finds what has happened to the game in the other one', async ({
@@ -163,7 +163,7 @@ test('whoever comes back to a window finds what has happened to the game in the 
 
   // The list looks for more as well.
   await button(other, 'Another game').click();
-  await button(other, 'Begin the game').click();
+  await button(other, 'Play normally').click();
   await expect(button(other, 'Resign')).toBeVisible();
   await expect(async () => {
     await page.evaluate(() => dispatchEvent(new Event('focus')));
@@ -181,7 +181,7 @@ test('games from a file wait as well, one after the other, before another one ca
 }) => {
   await page.clock.install();
   await page.goto('./#play');
-  await button(page, 'Begin the game').click();
+  await button(page, 'Play normally').click();
   await button(page, 'Resign').click();
   await button(page, 'Yes, resign').click();
   await page.goto('./#progress');
@@ -201,14 +201,14 @@ test('games from a file wait as well, one after the other, before another one ca
   const storage = await page.evaluateHandle(keepStorageBusy);
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await button(page, 'Another game').click();
-  await button(page, 'Begin the game').click();
+  await button(page, 'Play normally').click();
   await storage.evaluate(({ release }) => release());
   for (let i = 0; i < 2; i++) {
     await expect(status(page)).toHaveText('Your game against opponent 1 is not over yet');
     await button(page, 'New game').click();
     await button(page, 'Yes, abandon it').click();
   }
-  await button(page, 'Begin the game').click();
+  await button(page, 'Play normally').click();
   await expect(status(page)).toHaveText('It is your turn');
 });
 
@@ -219,7 +219,7 @@ test('while there is no room for a game, the player knows, and nothing is missin
   await replaceEngine(page, reply, mate);
   const storage = await page.evaluateHandle(fillStorage);
   await button(page, `Opponent ${sensible}`).click();
-  await button(page, 'Begin the game').click();
+  await button(page, 'Play normally').click();
   const warning = page.getByRole('alert');
   await expect(warning).toHaveText('Not saved');
   const { play } = sitDown(page, 'white');
@@ -246,17 +246,30 @@ test('while there is no room for a game, the player knows, and nothing is missin
 
 test('if there is no room to abandon a game either, the player knows', async ({ page }) => {
   await page.goto('./#play');
-  await button(page, 'Begin the game').click();
+  await button(page, 'Play normally').click();
   await restart(page);
   await button(page, 'New game').click();
   const storage = await page.evaluateHandle(fillStorage);
   await button(page, 'Yes, abandon it').click();
-  await expect(button(page, 'Begin the game')).toBeVisible();
+  await expect(button(page, 'Play normally')).toBeVisible();
   const warning = page.getByRole('alert');
   await expect(warning).toHaveText('Not saved');
   await storage.evaluate(({ makeRoom }) => makeRoom());
   await page.evaluate(() => dispatchEvent(new Event('focus')));
   await expect(warning).toBeHidden();
+});
+
+test('if there is no room for the games in a file, the player knows, and can try again', async ({
+  page,
+}) => {
+  await page.goto('./#progress');
+  const file = toFile([], longGames(2));
+  const storage = await page.evaluateHandle(fillStorage);
+  await readIn(page, file);
+  await expect(status(page)).toHaveText('That did not work. Please try again.');
+  await storage.evaluate(({ makeRoom }) => makeRoom());
+  await readIn(page, file);
+  await expect(status(page)).toHaveText('New or continued games: 2');
 });
 
 test('as long as the storage does not answer, the player knows that nothing is kept', async ({
@@ -436,6 +449,11 @@ test.describe('in German', () => {
     // None of the texts there is longer.
     await status(page).evaluate((one, text) => (one.textContent = text), de.fiftyMoves);
     expect(await places()).toEqual(waiting);
+    await largeLettersFit(page);
+    // Before the next game, it still says so.
+    await button(page, 'Noch eine Partie').click();
+    await expect(page.getByRole('alert')).toHaveText('Nicht gespeichert');
+    await everythingFits(page);
     await largeLettersFit(page);
   });
 

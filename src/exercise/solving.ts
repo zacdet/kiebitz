@@ -2,22 +2,20 @@ import type { NormalMove } from 'chessops/types';
 import type { Line } from '../board/line';
 import type { Engine } from '../engine/engine';
 import type { AttemptMade } from '../progress/result';
+import { pauses as aftermathPauses } from '../why/aftermath';
 import { askAbout, isWorthTheWait, PATIENCE, type Question } from '../why/ask';
 import type { Attempt } from './attempt';
 
 /** How long the board waits before it goes on by itself, in milliseconds. */
 const pauses: Partial<Record<Attempt['pause'], number>> = {
+  ...aftermathPauses,
   opponent: 600,
   complete: 1000,
-  wrong: 1000,
   // For the reply, on top of the second before. And then for what the move costs.
-  waiting: PATIENCE - 1000,
-  reply: 1200,
+  waiting: PATIENCE - aftermathPauses.wrong,
   back: 1000,
   // For the reason why a move was wrong
   deciding: PATIENCE,
-  solution: 1200,
-  reading: 3000,
 };
 
 interface Listeners {

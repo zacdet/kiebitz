@@ -66,16 +66,27 @@ export class Games {
     await this.writer.write(...recorded);
   }
 
-  /** Everything that has happened in a game, as far as this version can read it. */
+  /**
+   * Everything that has happened in a game, as far as this version can read it, up to where something
+   * is missing. An entry only counts if the one that it names is there and counts as well: what is
+   * left of a file that was not read in to its end lacks everything that was taken back.
+   */
   async entriesOf(game: string): Promise<RecordedEntry[]> {
-    const entries = (await this.read({ field: 'game', values: [game] })).sort(inOrder);
-    this.goOnAfter(entries.at(-1));
-    return entries;
+    const { entries, others } = await this.read({ field: 'game', values: [game] });
+    // Nobody here can read these, but they are not missing.
+    const known = new Set(others.map(({ id }) => shortId(id)));
+    const counting = entries.sort(inOrder).filter((entry) => {
+      const counts = entry.kind === 'beginning' || known.has(entry.after);
+      if (counts) known.add(shortId(entry.id));
+      return counts;
+    });
+    this.goOnAfter(counting.at(-1));
+    return counting;
   }
 
   /** A summary of every game, the latest first. */
   async list(): Promise<Summary[]> {
-    return summarize(await this.read(forTheList));
+    return summarize((await this.read(forTheList)).entries);
   }
 
   /**
@@ -95,20 +106,45 @@ export class Games {
     yield once(notKept);
   }
 
-  /** Adds entries from somewhere else and says how many games are new or go on with them. */
-  async add(entries: readonly KeptEntry[]): Promise<number> {
+  /**
+   * Adds entries from somewhere else and says how many games are new or go on with them. There may be
+   * many megabytes of them, so only some come at a time, and it goes through them twice.
+   *
+   * The moves of whole games come first. They are nearly all there is, and as long as a game has no
+   * beginning, it does not count. What the list of all games needs comes at the end. So does the
+   * last entry before the end of a game, or the board could show an end that the list does not know.
+   * What goes on in a game that is here already comes then as well, and all of it together.
+   */
+  async add(entries: Lots<KeptEntry>): Promise<number> {
     const known = await this.writer.inTurn(() => this.storage.games.ids());
-    const added = entries.filter(({ id }) => !known.has(id));
-    const games = [...Map.groupBy(added, ({ game }) => game).values()];
-    // Whoever plays meanwhile waits for a few of them at most.
-    while (games.length > 0) {
-      const [moves, others] = inTwoParts(games.splice(0, 10));
-      await this.writer.inTurn(async () => {
-        await this.storage.games.add(moves);
-        await this.storage.games.add(others);
-      });
+    const added = new Set<string>();
+    const whole = new Set<string>();
+    const beforeEnd = new Set<string>();
+    for await (const some of entries) {
+      for (const entry of some) {
+        if (known.has(entry.id)) continue;
+        if (isEntry(entry)) added.add(entry.game);
+        if (entry.kind === 'beginning') whole.add(entry.game);
+        if (entry.kind === 'end') beforeEnd.add(entry.after);
+      }
     }
-    return new Set(added.filter(isEntry).map(({ game }) => game)).size;
+    const others: KeptEntry[] = [];
+    const addSome = (some: KeptEntry[]) => this.writer.inTurn(() => this.storage.games.add(some));
+    // Whoever plays meanwhile waits for a few of them at most.
+    for await (const some of entries) {
+      const moves: KeptEntry[] = [];
+      for (const entry of some) {
+        if (known.has(entry.id)) continue;
+        const waits = isAmong(entry, forTheList) || beforeEnd.has(shortId(entry.id));
+        (whole.has(entry.game) && !waits ? moves : others).push(entry);
+      }
+      await addSome(moves);
+    }
+    const games = [...Map.groupBy(others, ({ game }) => game).values()];
+    while (games.length > 0) await addSome(games.splice(0, 10).flat());
+    // Of some games, there may only be what is left of a file that was not read in to its end.
+    const beginnings = await this.storage.games.read({ field: 'kind', values: ['beginning'] });
+    return beginnings.filter((entry) => isEntry(entry) && added.has(entry.game)).length;
   }
 
   /** Waits for everything that is being written. What could not be written gets another chance. */
@@ -122,34 +158,29 @@ export class Games {
     if (last && (!known || inOrder(known, last) < 0)) this.latest.set(last.game, last);
   }
 
-  /** This never fails: if nothing can be read, there still is what was recorded here. */
-  private async read(which: Which): Promise<RecordedEntry[]> {
+  /**
+   * The entries, and besides them the others that this version cannot read. This never fails: if
+   * nothing can be read, there still is what was recorded here.
+   */
+  private async read(which: Which): Promise<{ entries: RecordedEntry[]; others: Kept[] }> {
     await this.catchUp();
     const kept = await this.storage.games.read(which).catch(() => undefined);
     this.hasFailed = !kept;
     const recorded = this.recorded.filter((entry) => isAmong(entry, which));
     const entries = new Map(recorded.map((entry) => [entry.id, entry]));
-    for (const entry of kept ?? []) if (isEntry(entry)) entries.set(entry.id, entry);
-    return [...entries.values()];
+    const others: Kept[] = [];
+    for (const entry of kept ?? []) {
+      if (isEntry(entry)) entries.set(entry.id, entry);
+      else others.push(entry);
+    }
+    return { entries: [...entries.values()], others };
   }
 }
 
 /** What a list of all games is made of. */
 const forTheList: Which = { field: 'kind', values: summaryKinds };
 
-/**
- * What is added to some games, in two parts. The moves of whole games come first. They are nearly
- * all there is, and on a Mac, a list of all games can pass over them like this. If the second part
- * does not get there, the game has no beginning and does not count. But what goes on in a game stays
- * together in that part: without what was taken back, a move could count for something else.
- */
-function inTwoParts(games: readonly (readonly KeptEntry[])[]): [KeptEntry[], KeptEntry[]] {
-  const parts: [KeptEntry[], KeptEntry[]] = [[], []];
-  for (const game of games) {
-    const isWhole = game.some(({ kind }) => kind === 'beginning');
-    for (const entry of game) parts[isWhole && !isAmong(entry, forTheList) ? 0 : 1].push(entry);
-  }
-  return parts;
-}
+/** Many of something, but only some at a time, and all of them again whenever somebody asks. */
+type Lots<T> = Iterable<readonly T[]> | AsyncIterable<readonly T[]>;
 
 const isEntry = (value: unknown): value is KeptEntry => flawOfEntry(value) === undefined;

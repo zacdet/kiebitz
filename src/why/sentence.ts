@@ -10,6 +10,8 @@ export function sentence(
 ): string {
   if (typeof about === 'string') return t[about];
   const { says, pieces, moves } = about;
+  // A game can come from a newer version of the app, which knows more reasons.
+  if (!(says in t)) return t.unsure;
   return withPieces(t[says].replace('{moves}', `${moves}`), pieces, t);
 }
 

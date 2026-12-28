@@ -2,7 +2,7 @@ import type { Chess } from 'chessops/chess';
 import { INITIAL_FEN } from 'chessops/fen';
 import type { Color, NormalMove } from 'chessops/types';
 import { makeUci, parseUci } from 'chessops/util';
-import type { ComparingEngine } from '../engine/engine';
+import type { ComparingEngine, SharedEngine } from '../engine/engine';
 import type { Beginning } from './entry';
 import { Game } from './game';
 
@@ -21,8 +21,19 @@ export const begin = (player: Color, more: Partial<Beginning> = {}): Game =>
     ...more,
   });
 
-/** An engine that finds these best moves. An opponent never asks it for anything else. */
-export const engineThat = (bestMoves: ComparingEngine['bestMoves']): ComparingEngine => ({
+/**
+ * An engine that finds these best moves. An opponent never asks it for anything else. In the
+ * background, it finds nothing at all if nobody says what.
+ */
+export const engineThat = (
+  bestMoves: ComparingEngine['bestMoves'],
+  inBackground: ComparingEngine['bestMoves'] = async () => [],
+): SharedEngine => ({
+  ...comparing(bestMoves),
+  inBackground: comparing(inBackground),
+});
+
+const comparing = (bestMoves: ComparingEngine['bestMoves']): ComparingEngine => ({
   search: () => Promise.reject(new Error('An opponent only asks for the best moves')),
   bestMoves,
 });

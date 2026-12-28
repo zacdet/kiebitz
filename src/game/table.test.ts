@@ -2,9 +2,11 @@ import 'fake-indexeddb/auto';
 import { makeUci } from 'chessops/util';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Line } from '../board/line';
+import type { SharedEngine } from '../engine/engine';
 import { BrowserStorage } from '../progress/browser-storage';
 import { Progress } from '../progress/progress';
 import { begin, engineThat, move, play } from './game.test-support';
+import { keptGame } from './kept';
 import { opponents } from './opponents';
 import { Table, type View } from './table';
 
@@ -12,14 +14,17 @@ import { Table, type View } from './table';
 beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] }));
 afterEach(() => void vi.useRealTimers());
 
-/** What the opponent plays, by the number of moves before. */
-const answers = ['', 'e7e5', '', 'd8h4'];
+/** The best moves, by the number of moves before. The last one is mate. */
+const answers = ['b1c3', 'e7e5', 'b1c3', 'd8h4'];
+
+const findsAnswers: SharedEngine['bestMoves'] = async (line) => {
+  const { ply } = line as Line;
+  return [{ moves: [move(answers[ply]!)], score: ply === 3 ? { mate: 1 } : { cp: 0 } }];
+};
 
 /** Opens the app once more over the same storage, and with it the page to play on. */
-async function open(name: string) {
-  const engine = engineThat(async (line) => [
-    { moves: [move(answers[(line as Line).ply]!)], score: { cp: 0 } },
-  ]);
+async function open(name: string, bestMoves = findsAnswers) {
+  const engine = { ...engineThat(bestMoves), search: async () => undefined };
   const { games } = new Progress(new BrowserStorage(name), noDialogs);
   let view: View | undefined;
   const table = new Table(games, engine, (latest) => (view = latest));
@@ -34,6 +39,10 @@ async function open(name: string) {
       const { game, isWaiting, isStuck } = view;
       const moves = game.line.first().rest.map(makeUci).join(' ');
       return { moves, isWaiting, end: game.end?.by, ...(isStuck && { isStuck }) };
+    },
+    /** What the board shows since the game has stopped. */
+    get halt() {
+      return view?.halt;
     },
   };
 }
@@ -68,6 +77,96 @@ test('after a restart, a game waits until the player goes on with it', async () 
   expect(await after.games.list()).toMatchObject([{ id: 'one', end: { by: 'checkmate' } }]);
   const kinds = (await after.games.entriesOf('one')).map(({ kind }) => kind);
   expect(kinds, 'each of them once').toEqual(['beginning', ...Array(4).fill('move'), 'end']);
+});
+
+test('after a restart, a game that has stopped at a blunder is still there', async () => {
+  const before = await open('halt');
+  before.table.begin('one', begin('white', { halts: true }));
+  before.table.play(move('f2f3'));
+  await vi.advanceTimersByTimeAsync(1000);
+  before.table.play(move('g2g4'));
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(before.halt?.cost).toBe('mate');
+  before.table.leave();
+  await before.games.catchUp();
+
+  const after = await open('halt');
+  expect(after.sees).toEqual({ moves: 'f2f3 e7e5 g2g4', isWaiting: true, end: undefined });
+  expect(after.halt, 'nothing happens yet').toBeUndefined();
+  after.table.goOn();
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(after.halt?.cost).toBe('mate');
+  after.table.hint();
+  after.table.reveal();
+  after.table.playBest();
+  expect(after.halt).toBeUndefined();
+  expect(after.sees).toMatchObject({ moves: 'f2f3 e7e5 b1c3' });
+  after.table.leave();
+  await after.games.catchUp();
+  const kinds = (await after.games.entriesOf('one')).map(({ kind }) => kind);
+  expect(kinds.slice(kinds.indexOf('halt')), 'the halt only once').toEqual([
+    'halt',
+    'hint',
+    'solution',
+    'takenBack',
+    'move',
+  ]);
+});
+
+const findsMate = async () => [{ moves: [move('g1g7')], score: { mate: 1 } }];
+
+/** White could give mate at once, but leaves Black without a move. So the game stops at a draw. */
+async function stopAtDraw(name: string) {
+  const window = await open(name, findsMate);
+  const start = '7k/8/5K2/8/8/8/8/6Q1 w - - 0 1';
+  window.table.begin('one', begin('white', { start, halts: true }));
+  window.table.play(move('g1g6'));
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(window.halt).toBeDefined();
+  window.table.leave();
+  await window.games.catchUp();
+  expect(await window.games.list()).toMatchObject([{ id: 'one', end: undefined }]);
+}
+
+test('a draw at which the game has stopped is the end only once the player stays with it', async () => {
+  await stopAtDraw('draw');
+  const [first, second] = [await open('draw', findsMate), await open('draw', findsMate)];
+  for (const { table } of [first, second]) table.goOn();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(first.halt).toBeDefined();
+  expect(second.halt).toBeDefined();
+  first.table.stay();
+  await first.games.catchUp();
+  await second.table.look();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(second.halt, 'the player has decided in the other window').toBeUndefined();
+  expect(await second.games.list()).toMatchObject([{ id: 'one', end: { by: 'stalemate' } }]);
+  expect((await open('draw', findsMate)).sees).toBe(undefined);
+});
+
+test('whoever wants another game instead of such a draw has not abandoned this one', async () => {
+  await stopAtDraw('another instead');
+  const after = await open('another instead', findsMate);
+  expect(after.sees).toMatchObject({ isWaiting: true });
+  after.table.abandon();
+  await after.games.catchUp();
+  // The list does not know the board, and still says the same as the game.
+  const end = { by: 'stalemate' };
+  expect(await after.games.list()).toMatchObject([{ id: 'one', end }]);
+  expect(await keptGame(after.games, 'one')).toMatchObject({ isOver: true, end });
+  expect((await open('another instead', findsMate)).sees).toBe(undefined);
+});
+
+test('at a halt, the player can stay with their move', async () => {
+  const { table, ...window } = await open('stay');
+  table.begin('one', begin('white', { halts: true }));
+  table.play(move('f2f3'));
+  await vi.advanceTimersByTimeAsync(1000);
+  table.play(move('g2g4'));
+  await vi.advanceTimersByTimeAsync(10_000);
+  table.stay();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect((await window.games.list()).map(({ end }) => end?.by)).toEqual(['checkmate']);
 });
 
 test('whoever wants another game instead has abandoned the one before', async () => {
