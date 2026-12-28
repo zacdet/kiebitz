@@ -9,7 +9,8 @@ test('the start page leads to the sources, and their page leads back', async ({ 
   await page.getByRole('link', { name: 'Sources' }).click();
   await expect(page.getByRole('heading', { name: 'Sources' })).toBeInViewport();
   const works = page.getByRole('definition');
-  await expect(works.filter({ hasText: 'Lichess puzzle database' })).toContainText('CC0-1.0');
+  const database = works.filter({ hasText: 'Lichess puzzle database' });
+  await expect(database.first()).toContainText('CC0-1.0');
   await expect(works.filter({ hasText: 'chess-position-analysis-results' })).toContainText(
     'neilgd, Liwia Jarocka, Michalina Rudzińska, Margarita Voyska, Vlad Ghita, Fiddler, MIT',
   );

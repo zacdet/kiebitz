@@ -32,7 +32,7 @@ export const open = (shot: Screenshot): WholePicture => readPng(readFileSync(pat
 
 /**
  * The same picture, but on some squares there is what stands on others of the same colour. With half
- * the strength, one sees both at once.
+ * the strength, one sees both at once. White has to sit at the bottom.
  */
 export function withCopies(
   shot: Screenshot,

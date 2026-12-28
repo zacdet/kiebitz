@@ -219,6 +219,7 @@ final class CheckedApp: App {
     let middle = page.convert(NSPoint(x: page.bounds.midX, y: page.bounds.midY), to: nil)
     let dragged = DraggedFile(file, to: middle, in: window)
     defer { dragged.draggingPasteboard.releaseGlobally() }
+    try await inPage("window.dropped = new Promise((tell) => addEventListener('drop', tell))")
     var operation = page.draggingEntered(dragged)
     // Nobody lets go at once, and the page only says whether it takes the file while that moves. It
     // has a process of its own, so the answer comes a little later.
@@ -230,7 +231,15 @@ final class CheckedApp: App {
       page.draggingExited(dragged)
       return false
     }
-    return page.performDragOperation(dragged)
+    guard page.performDragOperation(dragged) else { return false }
+    // The page also finds out later which file it is. Until then, that has to be there.
+    try await inPage("await window.dropped")
+    return true
+  }
+
+  /// Runs a script that the page itself does not notice.
+  private func inPage(_ script: String) async throws {
+    _ = try await page.callAsyncJavaScript(script, contentWorld: .defaultClient)
   }
 
   /// ⌘Q as AppKit hands it on after a click into the page: first to the window in front, and to the

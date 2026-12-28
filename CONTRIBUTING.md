@@ -294,11 +294,11 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 
 ## Teaching the recogniser
 
-What the net for screenshots has learned is in `src/image/recogniser.bin`. There are others that read a board about as well, but they have also learned from pieces that may not be used freely, and this app is free with everything in it. Ours has only seen free ones. The page of sources names all of them, and `pnpm test` fails if one is missing there.
+What the net for screenshots has learned is in `src/image/recogniser.bin`. There are others that read a board, but they have also learned from pieces that may not be used freely, and this app is free with everything in it. Ours has only seen free ones. The page of sources names all of them, and `pnpm test` fails if one is missing there.
 
 `pnpm recogniser` teaches it from the beginning. It draws the pieces of many sets, the signs along the edge in many fonts and positions out of games, and puts them together to boards that never come twice: other colours, marked squares, arrows, edges that are cut off. For that it needs Python with `numpy` and `torch`, such as `PYTHON=~/venv/bin/python pnpm recogniser`, about an hour and 2 GB of memory on a Mac with an M5. A new set of pieces goes into `scripts/screenshots/piece-sets.ts`.
 
-`pnpm test image` reads the pictures in `src/image/screenshots/` and counts how many of them come out right. `pnpm screenshots` has drawn them, in two halves. The first one is for trying things out. The second one was drawn when the net and all limits were finished, and some of its pieces nobody had tried before. So only that half says how good the app is with a program that nobody has thought of. If you change anything because of a picture in there, that is over. Then draw another one, with another seed and with pieces that are new again.
+`pnpm test image` reads the pictures in `src/image/screenshots/` and counts how many of them come out right. `pnpm screenshots` has drawn them, in two halves. The first one is for trying things out. The second one was drawn when the net and all limits were finished, and some of its pieces nobody had tried before. So only that half says how good the app is with a program that nobody has thought of. If you change anything because of a picture in there, that is over. Then draw another one, with another seed and with pieces that are new again. This has happened once: the net took the black rooks of one set for white ones and the queens of another for pawns, so by now it has learned from both.
 
 ## Mac app
 
