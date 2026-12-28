@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -164,6 +165,36 @@ test('if a file cannot be saved as a whole, the one from before stays', async ({
   await expect.poll(() => readFileSync(file, 'utf8')).not.toBe('from before');
   expect(JSON.parse(readFileSync(file, 'utf8')).entries).toHaveLength(count);
   expect(readdirSync(folder)).toEqual(['progress.json']);
+});
+
+test('a file for another disk needs no room on the one of the Mac', async ({ mac }) => {
+  const image = join(mac.home, 'stick.dmg');
+  const stick = mkdtempSync(join(mac.home, 'stick-'));
+  // Most sticks are like this. On other disks, nobody may see what is there in the meantime.
+  execFileSync('hdiutil', ['create', '-quiet', '-size', '16m', '-fs', 'ExFAT', image]);
+  execFileSync('hdiutil', ['attach', '-quiet', '-nobrowse', '-mountpoint', stick, image]);
+  try {
+    const file = join(stick, 'progress.json');
+    // Beside each of them, the system puts what such a disk has no place for.
+    const onStick = () =>
+      readdirSync(stick, { recursive: true, encoding: 'utf8' }).filter(
+        (name) => /Freibauer|progress/.test(name) && !name.includes('._'),
+      );
+    const count = keepGames(mac);
+    const app = await mac.start();
+    await app.toProgress();
+    await app.evaluate(slowDown, 'games.jsonl', 0);
+    await app.pickNext(file);
+    await app.click('Save as a file');
+    // A folder with the first part of the file in it
+    await expect.poll(onStick).toHaveLength(2);
+    expect(existsSync(file)).toBe(false);
+    await app.quit();
+    expect(onStick()).toEqual(['progress.json']);
+    expect(JSON.parse(readFileSync(file, 'utf8')).entries).toHaveLength(count);
+  } finally {
+    execFileSync('hdiutil', ['detach', '-quiet', '-force', stick]);
+  }
 });
 
 test('whoever closes a dialog again changes nothing', async ({ mac }) => {
