@@ -62,3 +62,11 @@ export const twoMates = {
   area: 'tactics' as const,
   themes: [],
 };
+
+/** https://lichess.org/training/W2kmg: the king leaves his rook without cover. */
+export const hangs = {
+  fen: '1R6/2pr4/5p2/R1k2r2/1p6/7P/6P1/6K1 b - - 1 44',
+  moves: ['c5d6', 'a5f5'],
+  area: 'tactics' as const,
+  themes: ['hangingPiece'],
+};

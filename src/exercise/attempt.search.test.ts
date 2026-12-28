@@ -6,6 +6,7 @@ import {
   circle,
   follows,
   fork,
+  hangs,
   move,
   rest,
   right,
@@ -48,6 +49,11 @@ const searching = () => {
 };
 
 const shown = (attempt: Attempt) => ({ board: board(attempt), marks: attempt.marks });
+const says = (attempt: Attempt) => {
+  const { reason } = attempt.why ?? {};
+  return typeof reason === 'string' ? reason : reason?.says;
+};
+const forked = [arrow('e2', 'g1'), arrow('e2', 'g3'), circle('g3')];
 
 test('the way forward shows the own move and the reply again, never the solution', () => {
   const start = searching();
@@ -168,12 +174,6 @@ test('without the engine, the player searches on at once', () => {
 
 describe('what the player has missed', () => {
   const failed = ready(fork).play(move('f4h5'));
-  const says = (attempt: Attempt) => {
-    const { reason } = attempt.why ?? {};
-    return typeof reason === 'string' ? reason : reason?.says;
-  };
-  const forked = [arrow('e2', 'g1'), arrow('e2', 'g3'), circle('g3')];
-
   test('is said once they have found the better move, and stays there', () => {
     const start = rest(failed.answer(follows(failed, 'g3g4', 'worse', true)));
     expect(says(start), 'that would give it away').toBeUndefined();
@@ -232,5 +232,179 @@ describe('what the player has missed', () => {
     expect(says(found)).toBe('mateAtOnce');
     expect(found.marks).toEqual([right('b8'), circle('g8')]);
     expect(found.pause).toBe('reading');
+  });
+});
+
+describe('a hint', () => {
+  test('marks the piece that has to move, until it has', () => {
+    const helped = searching().hint();
+    expect(shown(helped)).toEqual({ board: beforeFork, marks: [circle('f4')] });
+    expect(helped.canMove).toBe(true);
+    expect(helped.help!.hint, 'it is there already').toBe(false);
+
+    const back = helped.browse(helped.line.back());
+    expect(back.marks).toEqual([]);
+    expect(back.help!.hint, 'it leads back').toBe(true);
+    expect(shown(back.hint())).toEqual(shown(helped));
+
+    const again = rest(helped.play(move('f4d3')).answer());
+    expect(shown(again)).toEqual(shown(helped));
+
+    const next = helped.play(move('f4e2')).proceed();
+    expect(next.marks, 'the next move has none yet').toEqual([]);
+    expect(next.hint().marks).toEqual([circle('e2')]);
+  });
+
+  test('takes the board back to where the player searches', () => {
+    const failed = ready(fork).play(move('f4h5'));
+    const answered = failed.answer(follows(failed, 'g3g4', 'worse', true));
+    for (const attempt of [failed, failed.proceed(), answered.proceed(), answered.stop()]) {
+      expect(attempt.help!.hint).toBe(true);
+      const helped = attempt.hint();
+      expect(shown(helped)).toEqual({ board: beforeFork, marks: [circle('f4')] });
+      expect(helped.canMove).toBe(true);
+      expect(helped.play(move('f4e2')).proceed().canMove, 'it goes on by itself').toBe(true);
+    }
+  });
+
+  test('comes only after the first wrong move, never in the test, and not for the opponent', () => {
+    const start = ready(fork);
+    const right = start.play(move('f4e2'));
+    const found = searching().play(move('f4e2'));
+    const inTheTest = Attempt.at(fork).proceed().play(move('f4h5'));
+    for (const attempt of [Attempt.at(fork, undefined, 'search'), start, right, inTheTest]) {
+      expect(attempt.help).toBeUndefined();
+      expect(attempt.hint()).toBe(attempt);
+    }
+    expect(found.help!.hint).toBe(false);
+    expect(found.hint()).toBe(found);
+  });
+});
+
+describe('the solution', () => {
+  const failed = ready(fork).play(move('f4h5'));
+  const certain = follows(failed, 'g3g4', 'worse', true);
+  const start = { board: beforeFork, marks: [arrow('f4', 'e2'), ...forked] };
+
+  test('plays once the player asks for it, with the reason and the motif', () => {
+    const answered = failed.answer(certain);
+    for (const attempt of [answered, answered.proceed(), answered.stop(), rest(answered)]) {
+      expect(attempt.help!.solution).toBe(true);
+      const solution = attempt.reveal();
+      expect(shown(solution)).toEqual(start);
+      expect(says(solution)).toBe('wouldAttackBoth');
+      expect(solution.pause).toBe('reading');
+      expect(solution.canMove).toBe(false);
+      expect(solution.help).toMatchObject({ hint: false, solution: false });
+      expect(watch(solution).map(shown)).toEqual([
+        { board: '4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPP1/3R1RK1', marks: forked },
+        {
+          board: '4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPPK/3R1R2',
+          marks: [arrow('e2', 'g3')],
+        },
+        { board: '4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4nP/5PPK/3R1R2', marks: [] },
+      ]);
+    }
+  });
+
+  test('waits until the engine has made up its mind about the reason', () => {
+    const open = failed.answer({ ...certain, isSure: undefined });
+    for (const attempt of [failed, failed.proceed(), open, open.proceed(), rest(open)]) {
+      const asked = attempt.reveal();
+      expect(asked.phase).toBe('deciding');
+      expect(shown(asked)).toEqual({ board: beforeFork, marks: [] });
+      expect(asked.why).toBeUndefined();
+      expect(asked.canMove).toBe(false);
+      expect(asked.help).toMatchObject({ hint: false, solution: false });
+      expect(shown(asked.answer(certain))).toEqual(start);
+      expect(says(asked.answer({ ...certain, isSure: false }))).toBe('unsure');
+      expect(says(asked.answer()), 'the engine does not work').toBe('unsure');
+
+      const late = asked.proceed();
+      expect(shown(late)).toEqual({ board: beforeFork, marks: [arrow('f4', 'e2')] });
+      expect(says(late), 'it takes too long').toBe('unsure');
+      expect(says(late.answer(certain)), 'nobody wants to read something else').toBe('unsure');
+    }
+  });
+
+  test('does not wait where there is nothing to find out', () => {
+    const mate = ready(twoMates).play(move('b1b7')).reveal();
+    expect(says(mate)).toBe('mateAtOnce');
+    const unsure = failed.answer({ ...certain, isSure: false });
+    expect(says(unsure.reveal())).toBe('unsure');
+    const mated = failed.answer({ ...certain, cost: 'mate', isSure: false });
+    expect(says(mated.reveal())).toBe('opponentMates');
+  });
+
+  test('also begins if the player goes on by hand or draws, but then it does not play', () => {
+    const asked = failed.reveal();
+    const forward = asked.browse(asked.line.forward());
+    expect(board(forward)).toBe('4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPP1/3R1RK1');
+    expect(watch(forward)).toEqual([]);
+    for (const solution of [asked.stop().proceed(), asked.stop().answer(certain)]) {
+      expect(solution.phase).toBe('solution');
+      expect(watch(solution)).toEqual([]);
+    }
+  });
+
+  test('goes on from a later move, and there is nothing to wait for', () => {
+    const open = rest(failed.answer({ ...certain, isSure: undefined }));
+    const next = open.play(move('f4e2')).answer(certain).proceed();
+    const solution = next.reveal();
+    expect(shown(solution)).toEqual({
+      board: '4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPPK/3R1R2',
+      marks: [arrow('e2', 'g3'), circle('g3')],
+    });
+    expect(solution.motif!.says, 'why this one works, not the one before').toBe('isWorthMore');
+    expect(says(solution)).toBeUndefined();
+    expect(watch(solution).map(board)).toEqual([
+      '4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4nP/5PPK/3R1R2',
+    ]);
+  });
+
+  test('plays from its start once the player has found all of it, and that solves nothing', () => {
+    const found = rest(failed.answer(certain)).play(move('f4e2')).proceed();
+    const last = found.play(move('e2g3'));
+    expect(last.phase).toBe('complete');
+    expect(last.marks).toEqual([right('g3')]);
+    expect(last.solved).toBe(false);
+    expect(last.canMove).toBe(false);
+    expect(last.pause).toBe('complete');
+    const whole = watch(last);
+    expect(whole.map(board)).toEqual([
+      beforeFork,
+      '4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPP1/3R1RK1',
+      '4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPPK/3R1R2',
+      '4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4nP/5PPK/3R1R2',
+    ]);
+    expect(whole.every(({ solved, phase }) => solved === false && phase === 'solution')).toBe(true);
+    // Whoever does not want to wait for it has it at once.
+    expect(shown(last.reveal())).toEqual(shown(whole[0]!));
+    expect(board(last.browse(last.line.back()))).toBe(board(whole[2]!));
+  });
+
+  test('waits after the last move as well, if it is still open why the other one was wrong', () => {
+    const failed = ready(hangs).play(move('a5a4'));
+    const certain = follows(failed, 'c7c5', 'worse', true);
+    const last = failed.proceed().proceed().play(move('a5f5'));
+    expect(last.phase).toBe('complete');
+    expect(last.marks).toEqual([right('f5')]);
+    expect(last.pause).toBe('deciding');
+
+    const sure = last.answer(certain);
+    expect(sure.phase, 'it is there to read').toBe('complete');
+    expect(sure.pause).toBe('reading');
+    expect(says(sure)).toBe('wasUncovered');
+    expect(sure.marks).toEqual([right('f5'), circle('f5')]);
+    expect(says(last.reveal().answer(certain))).toBe('wasUncovered');
+    expect(says(last.proceed())).toBe('unsure');
+  });
+
+  test('stays hidden until then', () => {
+    const start = ready(fork);
+    const inTheTest = Attempt.at(fork).proceed().play(move('f4h5'));
+    for (const attempt of [start, start.play(move('f4e2')), inTheTest]) {
+      expect(attempt.reveal()).toBe(attempt);
+    }
   });
 });
