@@ -227,10 +227,11 @@
     font-weight: 600;
   }
 
+  /* With large letters, a name of two words needs two lines. */
   a {
     display: flex;
     align-items: center;
-    height: 2.75rem;
+    min-height: 2.75rem;
     padding-right: 0.5rem;
     margin-left: -0.5rem;
     color: inherit;
