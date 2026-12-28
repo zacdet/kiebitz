@@ -30,17 +30,17 @@ export async function nothingOutside(page: Page): Promise<void> {
   expect(outside).toEqual([0, 0]);
 }
 
-/**
- * Checks a page on a phone for whoever has set letters twice as large: nobody has to scroll it
- * sideways, every button and every link is in reach, and nothing lies on anything else.
- */
+/** Checks that nothing sticks out or lies on anything else, and that no button is out of reach. */
+async function nothingMisplaced(page: Page): Promise<void> {
+  expect(await page.evaluate(misplaced)).toEqual([]);
+}
+
+/** Checks a page on a phone for whoever has set letters twice as large. */
 export async function largeLettersFit(page: Page): Promise<void> {
   // High enough for any page, because in some browsers a scroll bar takes from the width
   await page.setViewportSize({ width: 360, height: 2000 });
   const shrinkAgain = await enlargeLetters(page);
-  await expect(async () => expect(await page.evaluate(misplaced)).toEqual([])).toPass({
-    timeout: 2_000,
-  });
+  await expect(() => nothingMisplaced(page)).toPass({ timeout: 2_000 });
   await shrinkAgain();
 }
 
@@ -65,9 +65,9 @@ export async function enlargeLetters(page: Page, times = 2): Promise<() => Promi
 }
 
 /**
- * What sticks out of the page, what lies on something else, and which buttons are out of reach. The
- * browser does not count what sticks out on the left or above: nobody gets there, not even by
- * scrolling. The board is one picture.
+ * What sticks out of the page, what lies on something else, and which buttons and links are out of
+ * reach. The browser does not count what sticks out on the left or above: nobody gets there, not even
+ * by scrolling. The board is one picture.
  */
 function misplaced(): string[] {
   const { scrollWidth, clientWidth } = document.documentElement;
@@ -137,16 +137,16 @@ export const everythingFits = (page: Page): Promise<void> =>
   inEveryWindow(page, () => nothingOutside(page));
 
 /**
- * Checks a page in both languages, in all of these windows and with large letters. Whatever page it
- * is, nothing sticks out or lies on anything else, and every button is in reach. Where there is a
- * board, nobody has to scroll for that.
+ * Checks a page in all of these windows and with large letters, first in its own language and then in
+ * the other one, in which it stays. Nothing may be misplaced, and where there is a board, nobody has
+ * to scroll.
  */
-export async function pageFits(page: Page): Promise<void> {
+export async function everythingInReach(page: Page): Promise<void> {
   const boards = page.locator('cg-board').filter({ visible: true });
   const fits = async () => {
     await inEveryWindow(page, async () => {
       if ((await boards.count()) > 0) await nothingOutside(page);
-      expect(await page.evaluate(misplaced)).toEqual([]);
+      await nothingMisplaced(page);
     });
     await largeLettersFit(page);
   };

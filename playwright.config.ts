@@ -10,7 +10,7 @@ export default defineConfig({
   workers: 2,
   timeout: 15_000,
   reporter: 'list',
-  // Apart from dist/, because this build also holds pages for tests.
+  // Apart from dist/, because this build also holds pages for tests, and another font.
   webServer: buildAndServe('dist-e2e', 'e2e', [
     // For the arrival of a new version: the same once more, as if it came from a later commit.
     `FREIBAUER_COMMIT=next ${build('dist-e2e-next', 'e2e')}`,

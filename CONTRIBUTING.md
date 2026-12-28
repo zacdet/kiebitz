@@ -18,11 +18,11 @@ Install and start the app as in the [README](README.md#start). `BROWSER=none pnp
 - `pnpm size`: the app starts with at most 150 kB of JavaScript, packed with gzip
 - `pnpm test`: the rules of the app, all puzzles, the sources and the texts
 
-A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --project=chromium`. GitHub runs all of them for every pull request, except those that need a Mac, and also the tests of [the calibration](content/calibration/README.md), which are in Python. [AGENTS.md](AGENTS.md) says how long each of them takes and what has gone wrong with them before. It is for AI tools, but the traps are the same for everybody.
+A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --project=chromium`. GitHub runs all of them for every pull request, except those that need a Mac, and also the tests of [the calibration](content/calibration/README.md) in Python, as far as they do without its data. [AGENTS.md](AGENTS.md) says how long each of them takes and what has gone wrong with them before. It is for AI tools, but the traps are the same for everybody.
 
 GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pull request that changes `mac/`, `src/progress/` or the chess engine. It takes about ten minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
 
-The browser tests have [a font of their own](scripts/fixed-font.ts), so every text is as wide on your computer as on GitHub. It is one of the widest: what fits there fits with other fonts as well. `e2e/every-page.spec.ts` visits all pages in both languages, in small windows and with large letters. A new page is in it by itself.
+The browser tests have [a font of their own](scripts/test-font.ts), so every text is as wide on your computer as on GitHub. It is one of the widest: what fits there fits with other fonts as well. `e2e/every-page.spec.ts` visits all pages in both languages, in small windows and with large letters. A new page is in it by itself. Only what follows after a slash, as in `#practice/mistakes`, has to be added there.
 
 A new rule needs a check that fails without it. Break the rule once on purpose and see for yourself.
 

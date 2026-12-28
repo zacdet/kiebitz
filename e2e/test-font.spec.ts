@@ -10,5 +10,6 @@ test('a text is as wide as on any other computer', async ({ page }) => {
       return text.getBoundingClientRect().width;
     }),
   );
+  // As on a Mac, in both browsers
   expect(widths.map((width) => width.toFixed(1))).toEqual(['189.0', '210.9']);
 });

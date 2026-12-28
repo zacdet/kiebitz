@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { toFile } from '../src/progress/file';
+import type { Result } from '../src/progress/result';
 import type { Box } from './support/board';
 import { brightness, contrast, contrastBetween } from './support/colours';
 import { playerAfter, pointsOf, progressAfter } from './support/profile';
 import { blockStorage, keepStorageBusy, readIn } from './support/progress';
 import { answer, servePuzzles } from './support/round';
-import { enlargeLetters, largeLettersFit, nothingOutside } from './support/window';
+import { enlargeLetters, nothingOutside } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -274,7 +275,6 @@ for (const viewport of [
       await page.getByRole('button', { name: 'Deutsch' }).click();
       await expect(page.getByText('wahrscheinlich schwächer')).toBeVisible();
       await nothingOutside(page);
-      await largeLettersFit(page);
     });
   });
 }
@@ -296,7 +296,7 @@ test('with large letters, the average still runs through all the boxes', async (
 });
 
 /** Reads a file with these results in and goes on to the profile. */
-async function openWith(page: Page, results: ReturnType<typeof playerAfter>): Promise<void> {
+async function openWith(page: Page, results: Result[]): Promise<void> {
   await page.goto('./#progress');
   await readIn(page, toFile(results));
   const message = results.length > 0 ? 'New results' : 'Nothing new';

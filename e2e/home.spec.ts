@@ -3,7 +3,7 @@ import { playedAt } from '../src/home/played.test-support';
 import type { Occasion } from '../src/progress/result';
 import { openHome, suggests, suggestsSomething } from './support/home';
 import { keepStorageBusy, lastingStorage } from './support/progress';
-import { everythingFits, pageFits, putIntoDock } from './support/window';
+import { everythingFits, everythingInReach, putIntoDock } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ deviceScaleFactor: 1 });
@@ -43,7 +43,7 @@ async function openLongest(page: Page, reminder: boolean): Promise<void> {
 for (const reminder of [false, true]) {
   test(`everything fits, ${reminder ? 'with' : 'without'} a reminder`, async ({ page }) => {
     await openLongest(page, reminder);
-    await pageFits(page);
+    await everythingInReach(page);
   });
 }
 
@@ -52,7 +52,7 @@ test('everything fits for a new player who has opened the app from the Dock', as
   await page.goto('./#start');
   await suggestsSomething(page);
   await expect(page.getByText('Already practised in the browser?')).toBeVisible();
-  await pageFits(page);
+  await everythingInReach(page);
 });
 
 test('everything fits with two more links', async ({ page }) => {

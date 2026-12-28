@@ -61,6 +61,7 @@ for (const address of puzzlePages) {
     expect(await places(page)).toEqual(before);
   });
 
+  // The letters that every test has are wider than those of most phones.
   test(`on a phone with wide letters, a long text takes one more line at most: ${address}`, async ({
     page,
   }) => {

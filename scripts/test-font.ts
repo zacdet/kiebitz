@@ -5,8 +5,8 @@ import type { Plugin } from 'vite';
 const { resolve } = createRequire(import.meta.url);
 
 /**
- * Runs in the page before anything can be seen. An address in the styles would not do, not even one
- * that contains the whole font: in Chromium, the first texts would appear in another one.
+ * What runs in the page before anything can be seen. An address in the styles would not do, not even
+ * one that contains the whole font: in Chromium, the first texts would appear in another one.
  */
 function script(): string {
   const weights = [400, 700].map((weight) => {
@@ -15,7 +15,7 @@ function script(): string {
   });
   return `
 for (const [weight, letters] of ${JSON.stringify(weights)}) {
-  document.fonts.add(new FontFace('Fixed', Uint8Array.fromBase64(letters), { weight }));
+  document.fonts.add(new FontFace('Test', Uint8Array.fromBase64(letters), { weight }));
 }`;
 }
 
@@ -24,14 +24,14 @@ for (const [weight, letters] of ${JSON.stringify(weights)}) {
  * every computer. Otherwise a line that just fits on a Mac would break on Linux. Hardly any font
  * needs more room than this one, so what fits here fits elsewhere as well. No test has to ask for it.
  */
-export function fixedFont(): Plugin {
+export function testFont(): Plugin {
   return {
-    name: 'fixed-font',
-    enforce: 'pre',
+    name: 'test-font',
+    apply: (_, { mode }) => mode === 'e2e',
     transformIndexHtml: () => [{ tag: 'script', children: script(), injectTo: 'head-prepend' }],
     transform: {
       filter: { id: /\.css$/, code: 'system-ui' },
-      handler: (code) => code.replaceAll('system-ui', "'Fixed'"),
+      handler: (code) => code.replaceAll('system-ui', "'Test'"),
     },
   };
 }
