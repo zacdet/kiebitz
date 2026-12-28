@@ -5,7 +5,7 @@ import { addressOf } from '../src/analysis/address';
 import type { Case } from '../src/analysis/cases.test-support';
 import { play, position } from '../src/why/play.test-support';
 import { ScreenBoard, START } from './support/board';
-import { blockEngine, replaceEngine } from './support/engine';
+import { blockEngine, later, replaceEngine, tellLater, watchEngine } from './support/engine';
 import { suggestsSomething } from './support/home';
 import {
   enlargeLetters,
@@ -43,16 +43,21 @@ const isWhite = (page: Page, part: number) =>
 
 /**
  * Opens the analysis board with this position. In place of the engine, something else finds these.
- * Also returns what the app has told it so far.
+ * Also returns what the app has told it so far, and whether it still looks for something.
  */
-async function openWith(page: Page, fen: string, findings: (string[] | undefined)[] = []) {
+async function openWith(
+  page: Page,
+  fen: string,
+  findings: (string[] | ReturnType<typeof later> | undefined)[] = [],
+) {
   // The engine starts as soon as the analysis board is there. So another page comes first.
   await page.goto('./#sources');
   const told = await replaceEngine(page, ...findings);
+  const isSearching = await watchEngine(page);
   await page.goto(`./${addressOf(position(fen))}`);
   const board = new ScreenBoard(page);
   await board.shows(fen.split(' ')[0]!);
-  return { board, told };
+  return { board, told, isSearching };
 }
 
 /** The pieces after these moves from the start of a game. */
@@ -113,7 +118,7 @@ const { fens, expected } = {
       best: [
         'queen takes d1 check: Black mates in 3 moves',
         'rook f e8: White is slightly better (+1.3)',
-        'g6: White is winning (+5.7)',
+        'g6: White is winning (+5.6)',
       ],
       arrow: 'd4d1',
       white: 0,
@@ -176,6 +181,12 @@ test('you move for both sides, and the list leads back to every move', async ({ 
   await board.play('e2e4 e7e5 g1f3 b8c6');
   await areCalled(moves(page), ['e4', 'e5', 'knight f3', 'knight c6']);
   await expect(moves(page).last()).toHaveAttribute('aria-current', 'true');
+  // A picture stands for the piece, and it is a white one for both sides.
+  await expect(moves(page).last()).toHaveText('c6');
+  const picture = moves(page).last().locator('piece');
+  await expect(picture).toHaveClass('white knight');
+  await expect(picture).toHaveCSS('background-image', /^url/);
+  await expect(picture).toBeVisible();
 
   await moves(page).first().click();
   await board.shows(after('e2e4'));
@@ -266,6 +277,65 @@ test('whoever steps in while the board plays decides how it goes on', async ({ p
   await areCalled(moves(page), ['d4', 'c5']);
 });
 
+test('the words and the bar are about the move that the board plays through', async ({ page }) => {
+  const { board } = await openWith(page, start, [beginnings, beginnings]);
+  await best(page).last().click();
+  await board.shows(after('g1f3'));
+  await page.keyboard.press('ArrowRight');
+  await expect(status(page)).toHaveText('How it can go on');
+  await isWhite(page, 39);
+  await page.keyboard.press('ArrowLeft');
+  await expect(status(page)).toHaveText('Black is slightly better (−1.2)');
+  await isWhite(page, 39);
+  await page.keyboard.press('ArrowLeft');
+  await expect(status(page)).toHaveText('Equal (+0.4)');
+  await isWhite(page, 53);
+});
+
+test('while the board plays, the best moves stay, whatever the engine finds', async ({ page }) => {
+  const others = ['d2d4', 'c2c4', 'b1c3'].map((move) => `score cp 70 nodes 1 pv ${move}`);
+  const { isSearching } = await openWith(page, start, [beginnings, later(others)]);
+  const first = best(page).first();
+  await first.click();
+  await tellLater(page);
+  await expect.poll(isSearching).toBe(false);
+  const names = ['e4: Equal (+0.4)', 'd4: White is slightly better (+0.6)'];
+  await areCalled(best(page), [...names, 'knight f3: Black is slightly better (−1.2)']);
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+
+  await first.click();
+  const better = 'White is slightly better (+0.7)';
+  await areCalled(best(page), [`d4: ${better}`, `c4: ${better}`, `knight c3: ${better}`]);
+  await expect(status(page)).toHaveText(better);
+});
+
+test('whoever takes hold of a piece while the board plays has time to move it', async ({
+  page,
+}) => {
+  await page.clock.install();
+  const { board } = await openWith(page, start, [beginnings, beginnings]);
+  await expect(best(page).first()).toBeVisible();
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await best(page).first().click();
+  await page.clock.runFor(1000);
+  await board.shows(after('e2e4'));
+  const [from, to] = [await board.point('g8'), await board.point('f6')];
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y);
+  await page.clock.runFor(10_000);
+  await page.mouse.up();
+  await page.clock.resume();
+  await areCalled(moves(page), ['e4', 'knight f6']);
+});
+
+test('a double click on one of the best moves is one click', async ({ page }) => {
+  const { board } = await openWith(page, start, [beginnings, beginnings]);
+  await best(page).first().dblclick();
+  await expect(best(page).first()).toHaveAttribute('aria-pressed', 'true');
+  await board.shows(after('e2e4'));
+});
+
 test('the bar turns with the board', async ({ page }) => {
   const { board } = await openWith(page, start, [beginnings, beginnings]);
   await isWhite(page, 53);
@@ -294,6 +364,7 @@ for (const { fen, move, words, white } of [
     await expect(status(page)).toHaveAttribute('aria-busy', 'false');
     await isWhite(page, white);
     await expect(best(page)).toHaveCount(0);
+    await expect(page.getByText('Best moves')).toBeHidden();
     expect((await told()).filter((command) => command.startsWith('go'))).toHaveLength(1);
   });
 }
@@ -310,6 +381,7 @@ test('without the engine, the app says so, and the board still works', async ({ 
   await blockEngine(page);
   await page.goto('./#analysis');
   await expect(status(page)).toHaveText('The chess engine does not start');
+  await expect(page.getByText('Best moves')).toBeHidden();
   await new ScreenBoard(page).play('e2e4 e7e5');
   await areCalled(moves(page), ['e4', 'e5']);
 });
@@ -361,9 +433,10 @@ test.describe('in German, with wide letters', () => {
     { width: 800, height: 960, beside: false },
     { width: 480, height: 640, beside: false },
     { width: 360, height: 640, beside: false },
+    { width: 360, height: 640, beside: false, letters: 1.5 },
     { width: 360, height: 640, beside: false, letters: 2 },
   ]) {
-    const size = `${width} x ${height}${letters === 1 ? '' : ' with large letters'}`;
+    const size = `${width} x ${height}${letters === 1 ? '' : ` with letters times ${letters}`}`;
     test(`all of it stands ${beside ? 'next to' : 'below'} the board, which never moves: ${size}`, async ({
       page,
     }) => {
@@ -377,12 +450,13 @@ test.describe('in German, with wide letters', () => {
       ]);
       await page.addStyleTag({ content: wideLetters });
       if (letters !== 1) await enlargeLetters(page, letters);
-      // On a phone with large letters, the page scrolls, and the words may need another line.
+      // On a phone with large letters, the page scrolls, and some of the moves need two lines.
       const fits = beside || letters === 1;
       const flip = page.getByRole('button', { name: 'Brett drehen' });
       const places = async () => ({
         board: await board.box(),
         bar: (await page.locator('.bar').boundingBox())!,
+        best: (await page.locator('.best').boundingBox())!.y,
         // It comes after everything else.
         ...(fits && { flip: await flip.boundingBox() }),
       });

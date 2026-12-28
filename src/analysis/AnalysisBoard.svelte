@@ -2,7 +2,6 @@
   import type { Chess } from 'chessops/chess';
   import { makeSan } from 'chessops/san';
   import type { Color } from 'chessops/types';
-  import { moveEquals } from 'chessops/util';
   import { untrack } from 'svelte';
   import Board from '../board/Board.svelte';
   import Controls from '../board/Controls.svelte';
@@ -52,8 +51,8 @@
   const analyst = new Analyst(engine);
   /** The latest that is known, and about which position. */
   let latest = $state.raw<Analysis & { position: Chess }>();
-  /** What is known about this one. */
-  const analysis = $derived(latest?.position === position ? latest : undefined);
+  /** What is known about this one. While the board plays through a move, nothing about it changes. */
+  const analysis = $derived(study.analysis ?? (latest?.position === position ? latest : undefined));
 
   $effect(() => {
     const asked = position;
@@ -66,20 +65,22 @@
   });
 
   const over = $derived(ending(position));
+  const hasFailed = $derived(!!analysis?.isFinal && !analysis.moves.length);
 
-  /** Until something is known about a position, what is known about the one before stays. */
+  /**
+   * The words and the bar are about the move that the board plays through, or else about the best
+   * one. Until something is known about a position, what is known about the one before stays.
+   */
+  const judged = $derived(study.finding ?? latest?.moves[0]);
   const words = $derived.by(() => {
     if (!study.isReliable) return aftermathTexts.continuation;
     if (over) return over === 'tooFewPieces' ? t.tooFewPieces : boardTexts[over];
-    if (analysis?.isFinal && !analysis.moves.length) return t.noEngine;
-    const best = latest?.moves[0];
-    if (best) return whoIsBetter(best.score, latest!.position.turn, t);
+    if (hasFailed) return t.noEngine;
+    if (judged) return whoIsBetter(judged.score, latest!.position.turn, t);
     return position.turn === 'white' ? boardTexts.whiteToMove : boardTexts.blackToMove;
   });
   const white = $derived(
-    over || !latest
-      ? whiteChances(position)
-      : whiteChances(latest.position, latest.moves[0]?.score),
+    over || !latest ? whiteChances(position) : whiteChances(latest.position, judged?.score),
   );
 
   const marks = $derived.by((): Mark[] => {
@@ -87,9 +88,12 @@
     return best ? [{ kind: 'arrow', from: best.from, to: best.to }] : [];
   });
 
-  /** Whether the board is playing through this. The engine may have found the move once more since. */
-  const isShown = ({ moves: [move] }: Finding) =>
-    !!study.finding && moveEquals(study.finding.moves[0]!, move!);
+  /** The board begins to play through this move, or it goes back. */
+  function toggle(finding: Finding, { detail }: MouseEvent) {
+    // The second click of a double click is not meant to end what the first one has begun.
+    if (detail > 1) return;
+    study = finding === study.finding ? study.stop() : study.show(finding, analysis!);
+  }
 
   // Another of the best moves begins with a pause of its own.
   const playing = $derived(study.isPlaying ? study.finding : undefined);
@@ -121,13 +125,14 @@
 
 <div class="layout">
   <div class="board">
+    <!-- What plays by itself waits for whoever takes hold of a piece, or draws. -->
     <Board
       position={study.shown.position}
       lastMove={study.shown.lastMove}
       {orientation}
       {marks}
       onmove={(move) => (study = study.play(move))}
-      ondraw={() => (study = study.browse(study.shown))}
+      ontouch={() => (study = study.pause())}
     />
     <!-- The words say the same. -->
     <div class={{ bar: true, turned: orientation === 'black' }} aria-hidden="true">
@@ -136,7 +141,8 @@
   </div>
   <div class="rest">
     <p role="status" aria-busy={!over && !analysis?.isFinal}>{words}</p>
-    <div>
+    <!-- When the game is over, there are none, and nothing takes their place. -->
+    <div class={{ none: over || hasFailed }}>
       <h2 id="best">{position.turn === 'white' ? t.bestForWhite : t.bestForBlack}</h2>
       <!-- There is always room for all of them. -->
       <ol class="best" aria-labelledby="best">
@@ -147,8 +153,8 @@
               {const san = $derived(makeSan(position, finding.moves[0]!))}
               <button
                 aria-label="{spoken(san, t, names)}: {whoIsBetter(finding.score, position.turn, t)}"
-                aria-pressed={isShown(finding)}
-                onclick={() => (study = isShown(finding) ? study.stop() : study.show(finding))}
+                aria-pressed={finding === study.finding}
+                onclick={(event) => toggle(finding, event)}
               >
                 <Notation {san} />
                 <span>{asNumber(finding.score, position.turn, t)}</span>
@@ -247,6 +253,13 @@
     margin: 0;
   }
 
+  /* With large letters, some of the sentences take two lines. What stands below them never moves. */
+  @container (width < 18rem) {
+    p {
+      min-height: 2lh;
+    }
+  }
+
   /* It may still change its mind. */
   [aria-busy='true'] {
     color: var(--quiet);
@@ -258,6 +271,10 @@
     font-weight: 400;
     line-height: 1.25;
     color: var(--quiet);
+  }
+
+  .none {
+    visibility: hidden;
   }
 
   ol {
@@ -333,7 +350,9 @@
     }
 
     [aria-pressed='true'],
-    [aria-current] {
+    [aria-pressed='true']:hover,
+    [aria-current],
+    [aria-current]:hover {
       color: SelectedItemText;
       background: SelectedItem;
     }

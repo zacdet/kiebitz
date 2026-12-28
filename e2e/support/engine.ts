@@ -12,22 +12,36 @@ export const blockEngine = (page: Page) => page.route(engineFiles, (route) => ro
  */
 type Found = string | string[];
 
+/** Something that the engine finds as well, but only when `tellLater` says so. */
+export const later = (found: Found) => ({ later: found });
+export const tellLater = (page: Page) =>
+  page.evaluate(() => new BroadcastChannel('later').postMessage(''));
+
 /**
  * Something else answers in place of the engine, at once and on every computer the same: its first
  * search finds the first of these, and so on. After that a search goes on until it is stopped, and
  * so does one for which there is nothing here. Returns what the app tells it from then on.
  */
-export async function replaceEngine(page: Page, ...findings: (Found | undefined)[]) {
+export async function replaceEngine(
+  page: Page,
+  ...findings: (Found | ReturnType<typeof later> | undefined)[]
+) {
   const body = `
     const findings = ${JSON.stringify(findings)};
     const told = new BroadcastChannel('told');
+    const later = new BroadcastChannel('later');
+    const tell = (found) => {
+      later.onmessage = null;
+      for (const [i, one] of [found].flat().entries()) {
+        if (one) postMessage('info depth 1 multipv ' + (i + 1) + ' ' + one);
+      }
+      postMessage('bestmove');
+    };
     onmessage = ({ data }) => {
       told.postMessage(data);
       const found = data.startsWith('go') && findings.shift();
-      if (found) {
-        [found].flat().forEach((one, i) => postMessage('info depth 1 multipv ' + (i + 1) + ' ' + one));
-      }
-      if (found || data === 'stop') postMessage('bestmove');
+      if (found?.later) later.onmessage = () => tell(found.later);
+      else if (found || data === 'stop') tell(found);
     };
   `;
   await page.unroute(engineFiles);

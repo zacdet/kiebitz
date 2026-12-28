@@ -61,6 +61,12 @@ export class Line {
     return moves.reduce<Line>((line, move) => line.play(move), this).at(this.ply);
   }
 
+  /** The line without the moves that come after the point on the board. */
+  withoutRest(): Line {
+    const { positions, moves, ply } = this;
+    return new Line(positions.slice(0, ply + 1), moves.slice(0, ply), ply);
+  }
+
   first(): Line {
     return this.at(0);
   }

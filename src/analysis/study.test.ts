@@ -5,6 +5,7 @@ import { Line } from '../board/line';
 import type { Score } from '../engine/engine';
 import { readFinding } from '../why/cases.test-support';
 import { play, position } from '../why/play.test-support';
+import type { Analysis } from './analyst';
 import { Study } from './study';
 
 const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -30,9 +31,11 @@ test('a move goes into the line, and another one in the middle of it replaces th
 
 describe('one of the best moves', () => {
   const sicilian = finding('c7c5 g1f3 d7d6');
+  const french = finding('e7e6');
+  const known: Analysis = { moves: [sicilian, french], isFinal: false };
 
   test('plays at once, then goes on by itself, and comes back in the end', () => {
-    let now = study.show(sicilian);
+    let now = study.show(sicilian, known);
     expect(shown(now)).toBe('e2e4 c7c5');
     expect(now).toMatchObject({ finding: sicilian, isPlaying: true, isReliable: true });
     // The moves that somebody has made are still there.
@@ -43,14 +46,16 @@ describe('one of the best moves', () => {
     expect(now.isReliable, 'only the first move is').toBe(false);
     now = now.proceed();
     expect(shown(now)).toBe('e2e4 c7c5 g1f3 d7d6');
+    expect(now.analysis, 'what is known stays the same up to here').toBe(known);
 
     now = now.proceed();
     expect(shown(now)).toBe('e2e4');
-    expect(now).toMatchObject({ finding: undefined, isPlaying: false, line: study.line });
+    expect(now).toMatchObject({ finding: undefined, analysis: undefined, isPlaying: false });
+    expect(now.line).toBe(study.line);
   });
 
   test('waits for whoever steps through it, and ends where they step out of it', () => {
-    const second = study.show(sicilian).proceed();
+    const second = study.show(sicilian, known).proceed();
     const back = second.browse(second.shown.back());
     expect(shown(back)).toBe('e2e4 c7c5');
     expect(back).toMatchObject({ finding: sicilian, isPlaying: false });
@@ -65,22 +70,38 @@ describe('one of the best moves', () => {
     expect(shown(out.browse(out.shown.last()))).toBe('e2e4 e7e5 g1f3');
   });
 
+  test('waits for whoever touches the board', () => {
+    const waiting = study.show(sicilian, known).proceed().pause();
+    expect(shown(waiting)).toBe('e2e4 c7c5 g1f3');
+    expect(waiting).toMatchObject({ finding: sicilian, isPlaying: false });
+    expect(waiting.proceed()).toBe(waiting);
+    expect(study.pause(), 'nothing plays by itself here').toBe(study);
+  });
+
   test('gives way to another one, and to a point in the line', () => {
-    const playing = study.show(sicilian).proceed();
-    expect(shown(playing.show(finding('e7e6')))).toBe('e2e4 e7e6');
+    const playing = study.show(sicilian, known).proceed();
+    expect(shown(playing.show(french, known))).toBe('e2e4 e7e6');
     expect(shown(playing.goTo(3))).toBe('e2e4 e7e5 g1f3');
     expect(playing.goTo(3).finding).toBeUndefined();
     expect(shown(playing.stop())).toBe('e2e4');
   });
 
+  test('ends where the engine ends, also if it begins like the moves that somebody has made', () => {
+    const same = finding('e7e5 g1f3');
+    const longer = Study.of(play(start, 'e2e4 e7e5 g1f3 b8c6 f1b5').at(1));
+    const playing = longer.show(same, { moves: [same], isFinal: true });
+    expect(shown(playing.browse(playing.shown.last()))).toBe('e2e4 e7e5 g1f3');
+    expect(playing.stop().line.last().ply, 'theirs are still there afterwards').toBe(5);
+  });
+
   test('becomes part of the line up to where somebody makes a move of their own', () => {
-    const own = study.show(sicilian).proceed().play(move('b8c6'));
+    const own = study.show(sicilian, known).proceed().play(move('b8c6'));
     expect(shown(own)).toBe('e2e4 c7c5 g1f3 b8c6');
     expect(own.line.last().ply).toBe(4);
     expect(own.finding).toBeUndefined();
 
     // If it is the move that would have come next, the ones after it still are not theirs.
-    const same = study.show(sicilian).play(move('g1f3'));
+    const same = study.show(sicilian, known).play(move('g1f3'));
     expect(shown(same)).toBe('e2e4 c7c5 g1f3');
     expect(same.line.last().ply).toBe(3);
   });
@@ -89,7 +110,8 @@ describe('one of the best moves', () => {
 describe('it can go on for so long:', () => {
   /** What the board has shown when it is about to come back. */
   function playedThrough(fen: string, moves: string, score?: Score): string {
-    let now = Study.of(Line.from(position(fen))).show(finding(moves, score));
+    const only = finding(moves, score);
+    let now = Study.of(Line.from(position(fen))).show(only, { moves: [only], isFinal: true });
     let latest = now;
     while (now.finding) [latest, now] = [now, now.proceed()];
     return shown(latest);

@@ -21,6 +21,15 @@ test.each([
   ['something else', 'zugzwang'],
   ['no kings', '8/8/8/8/8/8/8/8_w_-_-_0_1'],
   ['the side in check has just moved', '4k3/8/8/8/8/8/4R3/4K3_w_-_-_0_1'],
+  // The engine refuses these.
+  ['nine pawns', '4k3/8/8/8/8/P7/PPPPPPPP/4K3_w_-_-_0_1'],
+  ['three knights and all the pawns', '4k3/8/8/8/8/N7/PPPPPPPP/RNBQKBNR_w_KQ_-_0_1'],
+  ['ten queens', '4k3/qqqqqqqq/qq6/8/8/8/8/4K3_w_-_-_0_1'],
 ])('with %s, it begins like a game', (_, part) => {
   expect(fenAt(part)).toBe(start);
+});
+
+test('pawns may have become other pieces', () => {
+  const fen = '4k3/qqqqqqqq/q7/8/8/N7/PPPPPPP1/RNBQKBNR w KQ - 0 1';
+  expect(fenAt(fen.replaceAll(' ', '_'))).toBe(fen);
 });
