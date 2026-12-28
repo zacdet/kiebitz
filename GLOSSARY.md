@@ -118,6 +118,10 @@ _Avoid_: Match, session
 One of the eight strengths the computer plays at, from 1, which beginners can beat, to 8.
 _Avoid_: Level, stage, bot
 
+**Lot** (Los):
+What decides in a game about everything that is left to chance. With the same lot, an opponent always plays the same after the same moves.
+_Avoid_: Seed, random number
+
 **Halt** (Halt):
 The moment a game stops after a blunder, so that the player sees the reply and can look for a better move. Only happens in games that were started that way.
 _Avoid_: Pause, interruption
@@ -137,6 +141,14 @@ _Avoid_: Editor, sandbox
 **Best moves** (beste Züge):
 The three moves of a position on the analysis board after which the side to move has the best winning chances, the best one first. If there are fewer moves, it is all of them.
 _Avoid_: Suggestion, candidates
+
+**Setting up** (Stellung aufbauen):
+Putting pieces anywhere on the analysis board and saying whose turn it is, until it is the position a player wants to know more about. None of that is a move.
+_Avoid_: Editor, custom position
+
+**Impossible position** (unmögliche Stellung):
+A position that can never come up in a game, for a reason the app can name, such as a missing king. The analysis board turns it down. One that is only unusual, such as with nine queens, is possible.
+_Avoid_: Illegal, invalid
 
 **Review** (Rückblick):
 What the app shows about a finished game: the curve, the accuracy, and every blunder with its reply. The outcome belongs to a round, the review to a game.

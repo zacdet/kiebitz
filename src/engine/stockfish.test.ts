@@ -1,6 +1,6 @@
 import { makeUci } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
-import { position } from '../why/play.test-support';
+import { play, position } from '../why/play.test-support';
 import type { ComparingEngine, Finding } from './engine';
 import { Stockfish, type Connection } from './stockfish';
 
@@ -113,6 +113,24 @@ test('it is told the position with all it takes, and to forget what it knew', as
     'ucinewgame',
     `position fen ${mated}`,
     'go nodes 1000000',
+  ]);
+});
+
+test('with a line, it is told how the game came to the position, and castling is a move of the king', async () => {
+  const { engine, programs } = start();
+  const begin = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  // Whoever castles can also put the king onto the rook, as White does here.
+  const line = play(begin, 'e2e4 b8c6 g1f3 d7d6 f1e2 c8g4 e1h1 d8d7 h2h3 e8c8 h3g4');
+  for (const reached of [line, line.at(7), line.first()]) {
+    const search = engine.bestMoves(reached, 1, 1000);
+    await settled();
+    programs[0]!.say('bestmove (none)');
+    await search;
+  }
+  expect(programs[0]!.told.filter((command) => command.startsWith('position'))).toEqual([
+    `position fen ${begin} moves e2e4 b8c6 g1f3 d7d6 f1e2 c8g4 e1g1 d8d7 h2h3 e8c8 h3g4`,
+    `position fen ${begin} moves e2e4 b8c6 g1f3 d7d6 f1e2 c8g4 e1g1`,
+    `position fen ${begin}`,
   ]);
 });
 
@@ -322,6 +340,33 @@ describe('a search for several moves', () => {
       'a7a8n',
       'a7a8b',
     ]);
+  });
+
+  test('looks no further ahead than it is allowed to, and stops at the number of positions', async () => {
+    const { engine, programs } = start();
+    const lines = [
+      'info depth 3 seldepth 6 multipv 1 score cp 43 nodes 1120 nps 80000 hashfull 0 time 14 pv d8e7 b1c3 g8f6',
+      'info depth 3 seldepth 6 multipv 2 score cp 35 nodes 1120 nps 80000 hashfull 0 time 14 pv d8f6 g1f3 g7g6 h5h3 g6g5',
+      'info depth 4 seldepth 5 multipv 1 score cp 43 nodes 2480 nps 137777 hashfull 0 time 18 pv d8e7 b1c3 c6d4',
+      'info depth 4 seldepth 8 multipv 2 score cp 30 nodes 2480 nps 137777 hashfull 0 time 18 pv g7g6 h5d1',
+    ];
+    const outOfNodes = [
+      'info depth 5 seldepth 8 multipv 1 score cp 46 nodes 3006 nps 158210 hashfull 0 time 19 pv d8e7 h5d1 g8f6 b1c3 c6d4 d2d3 c7c6',
+      'info depth 5 seldepth 7 multipv 2 score cp 32 nodes 3006 nps 158210 hashfull 0 time 19 pv g7g6 h5d1 g8f6 b1c3 f8g7',
+    ];
+    for (const { depth, nodes, said } of [
+      { depth: 4, nodes: 1_000_000, said: lines },
+      { depth: 9, nodes: 3000, said: [...lines, ...outOfNodes] },
+    ]) {
+      const search = engine.bestMoves(position(threat), 2, nodes, undefined, depth);
+      await settled();
+      expect(programs[0]!.told.at(-1)).toBe(`go depth ${depth} nodes ${nodes}`);
+      for (const line of [...said, 'bestmove d8e7']) programs[0]!.say(line);
+      expect((await search).map(read)).toEqual([
+        { score: { cp: 43 }, moves: 'd8e7 b1c3 c6d4' },
+        { score: { cp: 30 }, moves: 'g7g6 h5d1' },
+      ]);
+    }
   });
 
   test('finds nothing if it was over before every move had its turn', async () => {

@@ -20,7 +20,7 @@ Install and start the app as in the [README](README.md#start). `BROWSER=none pnp
 
 A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --project=chromium`. GitHub runs all of them for every pull request, except those that need a Mac, and also the tests of [the calibration](content/calibration/README.md) in Python, as far as they do without its data. [AGENTS.md](AGENTS.md) says how long each of them takes and what has gone wrong with them before. It is for AI tools, but the traps are the same for everybody.
 
-GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pull request that changes `mac/`, `src/progress/` or the chess engine. It takes about twelve minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
+GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pull request that changes `mac/`, `src/progress/` or the chess engine. It takes about fourteen minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
 
 The browser tests have [a font of their own](scripts/test-font.ts), so every text is as wide on your computer as on GitHub. It is one of the widest: what fits there fits with other fonts as well. `e2e/every-page.spec.ts` visits all pages in both languages, in small windows and with large letters. A new page is in it by itself. Only what follows after a slash, as in `#practice/mistakes`, has to be added there.
 
@@ -37,10 +37,11 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `e2e/`: the checks in real browsers
 - `mac/`: the window around the app on a Mac
 - `scripts/`: what chooses the puzzles, asks the engine and puts the website together
-- `src/analysis/`: the analysis board: who is better, the best moves and the list of moves
-- `src/board/`: the board: moves, arrows and circles, stepping back and forth
-- `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish
+- `src/analysis/`: the analysis board: who is better, the best moves, the list of moves and setting up a position
+- `src/board/`: the board: moves, putting pieces anywhere, arrows and circles, stepping back and forth
+- `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish, except the rule that makes opponents weaker
 - `src/exercise/`: one puzzle or one demo on the board, and where the next puzzle comes from
+- `src/game/`: a game against an opponent: how it goes on, how it ends and what the opponent plays
 - `src/home/`: the start page and what is next
 - `src/i18n/`: the texts, in every language. Those of a demo stand next to its moves
 - `src/offline/`: how the website works without the internet
@@ -229,7 +230,19 @@ The engine looks at every position twice: at 100,000 positions for an answer at 
 
 It is the same engine as for [wrong moves](#what-a-wrong-move-costs), and there is only one. What somebody waits for comes first: a search in the background makes way for it and begins anew after that, so it still finds [the same](docs/adr/0008-the-engine-counts-positions-not-seconds.md). `src/engine/index.ts` has both kinds.
 
+You can also set up a position: put pieces onto the board, move them anywhere, take them away and say whose turn it is. While you do, it may be one that can never come up in a game. Then the app says why, in one sentence that stands there at once, and draws circles around what is wrong. `src/analysis/flaw.ts` finds out both. The engine never hears of such a position. Whether somebody can still castle, no board shows. So the app asks, but only where king and rook stand as at first, and unless you say so, nobody can. It does not ask about taking in passing. `SetUp.svelte` takes any pieces and a side to move, if one is known, and returns a position that the app has checked. That one opens like any other, at an address of its own. The pieces and that question have none, but each has a place in the history. So the browser leads back from the question to the pieces, and from there to the position that was there before.
+
 An address can bring a position along: `#analysis/` and then its FEN, with a `_` instead of every space. `src/analysis/address.ts` writes and reads it. With one that cannot come up in a game, the board begins like a game. The page only loads its code when somebody opens it.
+
+### Playing against the computer
+
+You choose an opponent and a colour, and then you play a whole game. While it goes on, the app says neither who is better nor what to play. You can take back your last move at any time, even after the end, and with it whatever the opponent has played since. The game is there as long as the app is open, so you can look at another page meanwhile.
+
+A game is [a list of entries that never change](docs/adr/0009-games-are-kept-beside-the-results.md): its beginning, every move, what was taken back, and its end. `src/game/game.ts` works out everything else from them. An entry of a kind that it does not know changes nothing. It sees on the board when a game is over, without asking the engine: by checkmate, by stalemate, because there are too few pieces, when the same position is there for the third time, or after 50 moves without a capture or a pawn move.
+
+All opponents are the same engine, but the weaker ones look less far ahead and leave more to chance. Stockfish has a rule for that itself, but it draws by the clock, so nobody could check what an opponent does. That is why `src/game/opponents.ts` has the engine find the four best moves, and then draws one of them by the same rule, with a lot that belongs to the game. In the first eight half-moves it draws from all moves that are at most 0.3 pawns worse than the best one, or every game would begin the same way. With the same lot, the same opponent always plays the same after the same moves. The engine gets to know all of them, because the position alone does not tell that it was there before.
+
+`src/game/playing.ts` lets the opponent move as soon as it is its turn, but never before you have had time to see your own move. `src/game/cases.json` holds nine games that opponents play with certain lots, and the checks in real browsers play all of them.
 
 ### Progress
 
@@ -247,10 +260,10 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 
 ## A new version of the engine
 
-`scripts/engine-file.ts` changes one file of Stockfish.js a little and says why. `src/why/cases.json` holds wrong moves for which it is known what the app has to say, and what the engine finds there. `src/analysis/cases.json` holds positions for the analysis board.
+`scripts/engine-file.ts` changes one file of Stockfish.js a little and says why. `src/why/cases.json` holds wrong moves for which it is known what the app has to say, and what the engine finds there. `src/analysis/cases.json` holds positions for the analysis board, and `src/game/cases.json` games against every opponent.
 
 1. Set the version in `package.json`, and the date of the change in `scripts/engine-file.ts`. `src/sources/sources.ts` has the link to the source code and the name of the net.
-2. `pnpm why:cases` and `pnpm analysis:cases` ask the new version about them, and `pnpm test` shows whether the app still says the same. What it says on the analysis board stands in `e2e/analysis.spec.ts`.
+2. `pnpm why:cases`, `pnpm analysis:cases` and `pnpm game:cases` ask the new version about them, and `pnpm test` shows whether the app still says the same. What it says on the analysis board stands in `e2e/analysis.spec.ts`.
 3. If it finds other moves than before, measure again how often the app is right: `pnpm why:measure` draws wrong moves by chance, asks the engine the way the app does, and has it look again at ten times as many positions wherever the app speaks of mate or material. It takes about 25 minutes for 300 moves.
 
 ## Mac app
@@ -259,7 +272,7 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 
 Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the file with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
 
-It is meant to stay small: at most 150 MB of memory at rest and 250 MB while somebody plays, and 100 MB more once the chess engine has started, which happens with the first wrong move or on the analysis board. `mac/check/measures.spec.ts` has the exact limits, also for a larger window.
+It is meant to stay small: at most 150 MB of memory at rest and 250 MB while somebody plays, and 100 MB more once the chess engine has started, which happens with the first wrong move, on the analysis board or when an opponent moves. `mac/check/measures.spec.ts` has the exact limits, also for a larger window.
 
 If something goes wrong in the window, Safari shows its console in the menu “Develop”.
 

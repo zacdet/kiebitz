@@ -21,7 +21,7 @@ export async function suggests(page: Page, round: string, why: string): Promise<
 }
 
 /** Its other links, in English and in this order. */
-export const otherLinks = ['Practise', 'Profile', 'Solve a puzzle', 'Analyse', 'Sources'];
+export const otherLinks = ['Practise', 'Play', 'Profile', 'Solve a puzzle', 'Analyse', 'Sources'];
 
 /** Waits until the start page says what is next. By then, it has had a look at the results. */
 export const suggestsSomething = (page: Page): Promise<void> =>

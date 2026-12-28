@@ -23,6 +23,7 @@
     "mac:check": "playwright test -c playwright.mac.config.ts",
     "mac:install": "node mac/install.ts",
     "analysis:cases": "node scripts/run.ts scripts/analysis-cases.ts",
+    "game:cases": "node scripts/run.ts scripts/game-cases.ts",
     "why:cases": "node scripts/run.ts scripts/why-cases.ts",
     "why:measure": "node scripts/run.ts scripts/why-measure.ts",
     "why:sample": "node scripts/run.ts scripts/why-sample.ts"

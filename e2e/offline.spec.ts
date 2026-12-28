@@ -114,6 +114,13 @@ test('once it says so, the app works without the internet', async ({ page, websi
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await page.getByRole('link', { name: 'Analyse' }).click();
   await expect(page.getByRole('status')).toHaveText(/^Equal/);
+
+  // Nor has the game.
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.getByRole('link', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Black' }).click();
+  await page.getByRole('button', { name: 'Begin the game' }).click();
+  await expect(page.getByRole('status')).toHaveText('It is your turn');
 });
 
 test('without the internet, a new player still gets the question and the test', async ({

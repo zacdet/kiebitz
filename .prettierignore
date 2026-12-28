@@ -4,5 +4,6 @@ GLOSSARY.md
 docs/
 # Written by scripts, one puzzle per line
 content/**/*.json
-src/why/cases.json
 src/analysis/cases.json
+src/game/cases.json
+src/why/cases.json

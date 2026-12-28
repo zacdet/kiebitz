@@ -22,7 +22,8 @@ A chess trainer that finds out where you stand, gives you the one round to do ne
 - **Practice:** 23 exercises, each with a short example on the board, and about 33,000 puzzles.
 - **Your mistakes:** After a wrong move you see the best reply and what your move costs, and then you search on. Once you have found what was better, or had it shown, the app says why, if it is sure of it. What you have missed in a round comes again three days later.
 - **Just for fun:** Single puzzles, from easy to hard, and a board to try things out on.
-- **Analysis board:** Move for both sides and see who is better, what the best moves are and how it can go on.
+- **Games:** Play against the computer, with four opponents to choose from, and take back whatever you like.
+- **Analysis board:** Move for both sides, or set up any position, and see who is better, what the best moves are and how it can go on.
 - **Yours alone:** No account. Your progress stays on your device, and you can save it as a file.
 
 It speaks English and German and works without the internet. _Freibauer_ is German for passed pawn.
@@ -54,6 +55,6 @@ Safari 17.4, Chrome 117, Firefox 121 or anything newer. The Mac app needs macOS 
 
 ## Licence and sources
 
-[GNU General Public License](LICENSE), version 3 or later. The puzzles come from [Lichess](https://database.lichess.org/#puzzles) and [neilgd](https://github.com/neilgd/chess-position-analysis-results), the board from [Lichess](https://github.com/lichess-org/chessground), and the replies to wrong moves and the best moves on the analysis board from [Stockfish](https://stockfishchess.org). The page “Sources” in the app names everything, with all licences.
+[GNU General Public License](LICENSE), version 3 or later. The puzzles come from [Lichess](https://database.lichess.org/#puzzles) and [neilgd](https://github.com/neilgd/chess-position-analysis-results), the board from [Lichess](https://github.com/lichess-org/chessground), and the replies to wrong moves, the best moves on the analysis board and the moves of your opponents from [Stockfish](https://stockfishchess.org). The page “Sources” in the app names everything, with all licences.
 
 Want to help? [CONTRIBUTING.md](CONTRIBUTING.md) says how to add an example or an exercise, and how everything works.

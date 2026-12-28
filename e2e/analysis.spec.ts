@@ -4,8 +4,9 @@ import { makeBoardFen } from 'chessops/fen';
 import { addressOf } from '../src/analysis/address';
 import type { Case } from '../src/analysis/cases.test-support';
 import { play, position } from '../src/why/play.test-support';
+import { best, moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START } from './support/board';
-import { blockEngine, later, replaceEngine, tellLater, watchEngine } from './support/engine';
+import { blockEngine, later, tellLater } from './support/engine';
 import { suggestsSomething } from './support/home';
 import { enlargeLetters, everythingFits, largeLettersFit, nothingOutside } from './support/window';
 
@@ -13,12 +14,6 @@ import { enlargeLetters, everythingFits, largeLettersFit, nothingOutside } from 
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 
 const start = `${START} w KQkq - 0 1`;
-
-const status = (page: Page) => page.getByRole('status');
-const best = (page: Page) =>
-  page.getByRole('list', { name: /^(Best moves for|Beste Züge für) / }).getByRole('button');
-const moves = (page: Page) =>
-  page.getByRole('list', { name: /^(Moves|Züge)$/ }).getByRole('button');
 
 /** Checks what a screen reader says for each of these buttons. */
 const areCalled = (buttons: Locator, names: string[]) =>
@@ -34,25 +29,6 @@ const isWhite = (page: Page, part: number) =>
       }),
     )
     .toBe(part);
-
-/**
- * Opens the analysis board with this position. In place of the engine, something else finds these.
- * Also returns what the app has told it so far, and whether it still looks for something.
- */
-async function openWith(
-  page: Page,
-  fen: string,
-  findings: (string[] | ReturnType<typeof later> | undefined)[] = [],
-) {
-  // The engine starts as soon as the analysis board is there. So another page comes first.
-  await page.goto('./#sources');
-  const told = await replaceEngine(page, ...findings);
-  const isSearching = await watchEngine(page);
-  await page.goto(`./${addressOf(position(fen))}`);
-  const board = new ScreenBoard(page);
-  await board.shows(fen.split(' ')[0]!);
-  return { board, told, isSearching };
-}
 
 /** The pieces after these moves from the start of a game. */
 const after = (moves: string) => makeBoardFen(play(start, moves).position.board);

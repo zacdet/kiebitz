@@ -55,15 +55,6 @@ test('everything fits for a new player who has opened the app from the Dock', as
   await everythingInReach(page);
 });
 
-test('everything fits with one more link, even with a reminder', async ({ page }) => {
-  await openLongest(page, true);
-  await page.evaluate(() => {
-    const links = document.querySelector('nav')!;
-    links.append(links.lastElementChild!.cloneNode(true));
-  });
-  await everythingInReach(page);
-});
-
 for (const viewport of [
   { width: 360, height: 640 },
   { width: 1280, height: 720 },

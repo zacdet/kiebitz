@@ -1,5 +1,6 @@
 export default {
   practise: 'Practise',
+  play: 'Play',
   profile: 'Profile',
   solve: 'Solve a puzzle',
   analyse: 'Analyse',
