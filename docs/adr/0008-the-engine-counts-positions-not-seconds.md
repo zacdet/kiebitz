@@ -14,7 +14,7 @@ The slower the device, the longer it takes: after a wrong move about one or two 
 
 The analysis board has no such limit, because nothing comes after it. There the short search says something almost at once, and that stays until the long one is over.
 
-For a reason the board does not wait at all. The reply and the cost come out the same on every device, but whether a reason is certain in time depends on the speed: a slow device says that the reason is not certain where a faster one names it. Only a missed mate needs no search and is always named.
+Whether a reason is certain, the engine finds out while the player searches on. Whoever wants the solution earlier waits for that, again for five seconds at most. In the placement test, where the solution comes by itself, the board does not wait for it. The reply and the cost come out the same on every device, but whether a reason is certain in time depends on the speed: a slow device says that the reason is not certain where a faster one names it. Only a missed mate needs no search and is always named.
 
 There is one engine for everything, and it does one search at a time. What somebody waits for comes first: a search in the background stops for it and later begins anew. So what that finds does not depend on whether anything came in between.
 

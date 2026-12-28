@@ -71,7 +71,8 @@
     margin-top: 0.5rem;
   }
 
-  /* The same rows as below a puzzle, and as high. So nothing moves, whatever a step has to say. */
+  /* The same rows as below a puzzle, and as high, apart from what the player can ask for there after
+     a wrong move. So nothing moves, whatever a step has to say. */
   .rows {
     display: grid;
     grid-template: 'text leave' minmax(3rem, auto) 'about steps' 2.75rem / 1fr auto;

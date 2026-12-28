@@ -4,6 +4,7 @@ import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { skipDemo } from './support/demo';
 import { blockStorage, readIn } from './support/progress';
+import { reveal } from './support/puzzle';
 import { answer, currentPuzzle, isStrategy, play, servePuzzles } from './support/round';
 import { everythingFits, largeLettersFit, nothingOutside, wideLetters } from './support/window';
 
@@ -126,6 +127,7 @@ test('after a puzzle, an exercise names its own theme, and the repetition the on
   await skipDemo(page);
   await expect(page.getByText('Strategy: King safety')).toBeVisible();
   await answer(page, () => false);
+  await reveal(page);
   await expect(page.getByText('Theme: King safety')).toBeVisible();
   await page.getByRole('button', { name: 'Outcome' }).click();
   await later(page, 3 * DAY);
@@ -281,6 +283,7 @@ test.describe('in German', () => {
     await currentPuzzle(page);
     await fits();
     await answer(page, () => false);
+    await reveal(page);
     await expect(page.getByText('Dein Turm gibt Schach, nichts hilft dagegen.')).toBeVisible();
     await fits();
     await page.getByRole('button', { name: 'Auswertung' }).click();

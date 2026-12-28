@@ -19,16 +19,19 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Board in a grid:** The board centres itself with `margin: auto`. As a direct child of a grid or a flexbox it shrinks to nothing, and the console says “Expected length, "NaN"”. Put a `div` around it.
 - **Browsers side by side:** WebKit on a Mac copes with only a few windows at once, so `pnpm e2e` opens two. When two checkouts run it at the same time, tests still fail at their first click with “waiting for element to be visible, enabled and stable”, although nothing is wrong. So have one run at a time on every machine, and repeat such a failure alone before you look for a mistake.
 - **Clock in browser tests:** `page.clock.install()` lets the time run on. If a test is to show that something waits, stop the clock first with `page.clock.pauseAt(…)`.
+- **Clock that stands still in browser tests:** Pieces do not move either, so the board is “between squares” until you let the clock run for half a second.
 - **Commit during a run:** `e2e/offline.spec.ts` compares the build with the latest commit. If you commit while `pnpm e2e` is running, it fails.
 - **Fonts on GitHub:** Letters are about a tenth wider there than on a Mac, so a line that just fits here breaks there. `wideLetters` in `e2e/support/window.ts` shows that on a Mac as well.
 - **Installed app:** On a Mac, somebody may be playing in the installed app right now. Leave it and [its progress](CONTRIBUTING.md#progress) alone, also for a test.
 - **Linked `node_modules`:** Never link them to those of another checkout. pnpm would then change the original, and Playwright calls pnpm too. `pnpm install --frozen-lockfile --prefer-offline` takes a second.
 - **Many moves in one browser test:** On GitHub, WebKit takes up to 0.7 seconds for a move on a large board, and a test has 15 in all. From about 15 moves on, use a small screen, as `e2e/demo.spec.ts` does.
+- **Mouse in a low window:** Playwright scrolls to a button before it clicks, and then everything seems to have moved. Where a test compares places, use `dispatchEvent('click')`.
 - **Moving too early in a browser test:** The opponent takes 0.6 seconds for a move. Until then the board ignores yours, so wait for the position with `board.shows(…)`.
 - **Names in upper and lower case:** `./counter.svelte` stands for `counter.svelte.ts`. With a `Counter.svelte` next to it, a Mac takes that one and the build fails, while GitHub finds the right one. Give the component another name, such as `RoundCounter.svelte`.
 - **Preview left open:** There can be only one `vite preview` for each checkout. While yours is open, `pnpm e2e` and `pnpm size` stop with “Found another Vite preview process”. `pnpm dev` is not in their way.
 - **Real engine in browser tests:** On the analysis board it looks at three million positions, which takes about ten seconds on GitHub. Where it does not matter what it finds, take `replaceEngine` from `e2e/support/engine.ts`.
 - **Scroll bar in WebKit:** When the start page becomes higher than the window, `e2e/appearance.spec.ts` reports a wrong brightness on GitHub. WebKit paints a grey dot there. The colours are right, the page is too high.
 - **Service worker in browser tests:** `page.route` never sees the requests that it answers. Where one is running, use `replacePacks` from `e2e/support/packs.ts` instead of `servePacks`.
+- **Tab key in browser tests:** In WebKit on a Mac, only `Alt+Tab` reaches the buttons. On GitHub it is `Tab`, as in Chromium. `e2e/search.spec.ts` shows how to choose.
 - **Waiting for something that goes away:** “Solved” is there for a second, the position after a move for 0.6 seconds. On a busy machine a test misses both. Wait for something that stays.
 - **Window size in the Mac check:** A click that comes right before `app.move(…)` gets lost. Give the window its size first.

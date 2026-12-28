@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { cases, showsWhatFollows } from './support/cases';
 import { engineFiles, replaceEngine } from './support/engine';
 import { inOrder, servePacks } from './support/packs';
-import { afterKnight, openPuzzle, stopAfterWrongMove } from './support/puzzle';
+import { afterKnight, openPuzzle, reveal, stopAfterWrongMove } from './support/puzzle';
 
 /** The fork, and what happens if the knight goes to the edge instead. */
 const beforeKnight = '4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1';
@@ -11,7 +11,7 @@ const replied = '4r3/2p3k1/p1Nppqpp/1p5n/2P1p1Q1/PP5P/5PP1/3R1RK1';
 const goesOn = '4r3/2p3k1/p1Nppqpp/7n/2p1p1Q1/PP5P/5PP1/3R1RK1';
 const ends = '4r3/2p3k1/p1Nppqpp/7n/2P1p1Q1/P6P/5PP1/3R1RK1';
 
-test('after a wrong move the board shows the reply and what the move costs, then the solution', async ({
+test('after a wrong move the board shows the reply and what the move costs, and then the player searches on', async ({
   page,
 }) => {
   const board = await openPuzzle(page, 'fork');
@@ -37,11 +37,18 @@ test('after a wrong move the board shows the reply and what the move costs, then
   await page.clock.runFor(3000);
   await board.shows(goesOn);
 
-  // Then the board goes back, and the solution begins with the better move and the reason.
+  // Then the board goes back, and it is up to the player.
   await page.clock.runFor(2400);
   await board.shows(beforeKnight);
   expect(await board.drawings()).toEqual([]);
-  await expect(status).toHaveText('Just a missed chance');
+  await expect(status).toHaveText('Find a better move');
+  await page.clock.runFor('01:00');
+  await board.shows(beforeKnight);
+  expect(await board.drawings()).toEqual([]);
+  await expect(status).toHaveText('Find a better move');
+
+  // Whoever asks for the solution gets it from the better move on, with the reason.
+  await reveal(page);
   await expect(status).toHaveText('Solution: This wins material');
   await expect(page.getByText('Fork: Your knight attacks the king and the queen.')).toBeVisible();
   expect(await board.drawings()).toEqual(['e2g1', 'e2g3', 'f4e2', 'g3']);
@@ -58,19 +65,26 @@ test('if the reason is not certain in time, the app says so and leaves it at tha
   await expect.poll(told).toContain('go nodes 2000000');
   expect(await told()).not.toContain('stop');
 
-  await page.clock.runFor(5400);
+  // It goes on while the player searches, and the solution waits for it, but not for ever.
+  await page.clock.runFor('01:00');
   await board.shows(beforeKnight);
+  expect(await told()).not.toContain('stop');
+  await reveal(page);
+  await expect(page.getByRole('status')).toHaveText('The solution is on its way');
+  await page.clock.runFor(5000);
   await expect(page.getByRole('status')).toHaveText('Solution: This wins material');
   await expect(page.getByText('Reason not certain')).toBeVisible();
   expect(await board.drawings()).toEqual(['f4e2']);
   await expect.poll(told).toContain('stop');
 });
 
-for (const [way, goOn] of [
-  ['button', (page: Page) => page.getByRole('button', { name: 'Forward' }).click()],
-  ['key', (page: Page) => page.keyboard.press('ArrowDown')],
+for (const [way, goOn, next] of [
+  ['button', (page: Page) => page.getByRole('button', { name: 'Forward' }).click(), knightOnEdge],
+  ['key', (page: Page) => page.keyboard.press('ArrowDown'), ends],
 ] as const) {
-  test(`at the end of the reply the ${way} leads into the solution`, async ({ page }) => {
+  test(`at the end of the reply the ${way} leads back to where the player searches on`, async ({
+    page,
+  }) => {
     const board = await openPuzzle(page, 'fork');
     await replaceEngine(page, ...afterKnight);
     await board.shows(beforeKnight);
@@ -88,17 +102,25 @@ for (const [way, goOn] of [
 
     await goOn(page);
     await board.shows(beforeKnight);
-    await expect(page.getByRole('status')).toHaveText('Solution: This wins material');
+    await expect(page.getByRole('status')).toHaveText('Find a better move');
+    expect(await board.drawings()).toEqual([]);
+    // From there it leads to the wrong move and the reply once more, and never to the solution.
+    await goOn(page);
+    await page.clock.runFor(5000);
+    await board.shows(next);
+    // Whoever has asked for the solution goes through that step by step as well.
+    await reveal(page);
+    await page.keyboard.press('ArrowRight');
+    await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPP1/3R1RK1');
+    await page.keyboard.press('ArrowLeft');
     await expect(page.getByText('Fork: Your knight attacks the king and the queen.')).toBeVisible();
     expect(await board.drawings()).toEqual(['e2g1', 'e2g3', 'f4e2', 'g3']);
     await page.clock.runFor(5000);
     await board.shows(beforeKnight);
-    await page.keyboard.press('ArrowRight');
-    await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPP1/3R1RK1');
   });
 }
 
-test('if the engine takes too long, the solution comes without a reply', async ({ page }) => {
+test('if the engine takes too long, the player searches on without a reply', async ({ page }) => {
   const board = await openPuzzle(page, 'fork', 'endgame', 'twoMates');
   const told = await replaceEngine(page);
   const status = page.getByRole('status');
@@ -106,14 +128,14 @@ test('if the engine takes too long, the solution comes without a reply', async (
   await board.shows(beforeKnight);
   await board.drag('f4', 'h5');
   await expect.poll(told).toContain('go nodes 1000000');
-  await comesAfterFiveSeconds(page, 'Solution: This wins material');
+  await goesBackAfterFiveSeconds(page);
 
   // Perhaps the engine had to be loaded. So the next time it is worth the wait again.
   await next.click();
   board.bottom = 'white';
   await board.shows('7k/1R6/5N2/p7/1p2P3/2p2K2/3q4/8');
   await board.drag('b7', 'b8');
-  await comesAfterFiveSeconds(page, 'Solution: Mate');
+  await goesBackAfterFiveSeconds(page);
 
   // But whoever has waited in vain even then does not have to wait any more.
   await next.click();
@@ -121,17 +143,20 @@ test('if the engine takes too long, the solution comes without a reply', async (
   await board.drag('e3', 'e2');
   await stopAfterWrongMove(page);
   await page.clock.runFor(100);
+  await expect(status).toHaveText('Find a better move');
+  await reveal(page);
+  await page.clock.runFor(100);
   await expect(status).toHaveText('Solution: Mate');
 });
 
 /** Until then, the reply may still come. */
-async function comesAfterFiveSeconds(page: Page, solution: string): Promise<void> {
+async function goesBackAfterFiveSeconds(page: Page): Promise<void> {
   const status = page.getByRole('status');
   await stopAfterWrongMove(page);
   await page.clock.runFor(3000);
   await expect(status).toHaveText('Not solved');
   await page.clock.runFor(2000);
-  await expect(status).toHaveText(solution);
+  await expect(status).toHaveText('Find a better move');
   await page.clock.resume();
 }
 
@@ -139,7 +164,7 @@ for (const [part, files] of [
   ['the engine', engineFiles],
   ['the larger part of the engine', /\/stockfish-[^/]*\.wasm$/],
 ] as const) {
-  test(`if ${part} cannot be loaded, the solution comes without a gap`, async ({ page }) => {
+  test(`if ${part} cannot be loaded, nobody waits for it`, async ({ page }) => {
     const board = await openPuzzle(page, 'fork');
     await page.unroute(engineFiles);
     await page.route(files, (route) => route.abort());
@@ -147,6 +172,8 @@ for (const [part, files] of [
     await board.drag('f4', 'h5');
     // Whatever comes from then on has not waited any longer for the engine.
     await stopAfterWrongMove(page);
+    await expect(page.getByRole('status')).toHaveText('Find a better move');
+    await reveal(page);
     await expect(page.getByRole('status')).toHaveText('Solution: This wins material');
   });
 }
