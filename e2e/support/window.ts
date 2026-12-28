@@ -67,16 +67,19 @@ export async function enlargeLetters(page: Page, times = 2): Promise<() => Promi
 /**
  * What sticks out of the page, what lies on something else, and which buttons and links are out of
  * reach. The browser does not count what sticks out on the left or above: nobody gets there, not even
- * by scrolling. The board is one picture.
+ * by scrolling.
  */
 function misplaced(): string[] {
   const { scrollWidth, clientWidth } = document.documentElement;
   const found: string[] = [];
   if (scrollWidth > clientWidth) found.push(`${scrollWidth - clientWidth} pixels too wide`);
 
+  // The board is one picture. And some buttons only keep their place until somebody needs them.
+  const counts = (element: Element) =>
+    !element.closest('.frame') && element.checkVisibility({ visibilityProperty: true });
   const things: { node: Node; name: string; boxes: DOMRect[] }[] = [];
   for (const node of document.querySelectorAll('button, a, summary')) {
-    if (node.closest('.frame')) continue;
+    if (!counts(node)) continue;
     const name = node.ariaLabel ?? node.textContent!.trim();
     things.push({ node, name, boxes: [...node.getClientRects()] });
   }
@@ -84,7 +87,7 @@ function misplaced(): string[] {
   const range = document.createRange();
   for (let node = texts.nextNode(); node; node = texts.nextNode()) {
     const name = node.textContent!.trim();
-    if (!name || node.parentElement!.closest('.frame')) continue;
+    if (!name || !counts(node.parentElement!)) continue;
     range.selectNodeContents(node);
     things.push({ node, name, boxes: [...range.getClientRects()] });
   }
@@ -107,8 +110,8 @@ function misplaced(): string[] {
 
   // This comes last, because it scrolls.
   const before = scrollY;
-  for (const { node, name, boxes } of things) {
-    if (!(node instanceof Element) || boxes.length === 0) continue;
+  for (const { node, name } of things) {
+    if (!(node instanceof Element)) continue;
     node.scrollIntoView({ block: 'center' });
     const { left, top, width, height } = node.getClientRects()[0]!;
     const there = document.elementFromPoint(left + width / 2, top + height / 2);
