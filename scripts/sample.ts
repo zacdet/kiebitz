@@ -3,13 +3,13 @@ import { makeFen } from 'chessops/fen';
 import { makeUci } from 'chessops/util';
 import type { Line } from '../src/board/line';
 import { written } from '../src/board/marks.test-support';
-import { NODES, type Engine } from '../src/engine/engine';
+import type { Engine } from '../src/engine/engine';
 import { Attempt } from '../src/exercise/attempt';
 import type { Puzzle } from '../src/exercise/puzzle';
 import de from '../src/i18n/de/why';
 import type { Cost } from '../src/why/aftermath';
-import { askAbout, TWICE } from '../src/why/ask';
-import { whyInGame, type Look } from '../src/why/game';
+import { askAbout } from '../src/why/ask';
+import { askInGame } from '../src/why/game';
 import type { Lost } from '../src/why/lost';
 import { isMissed, type Missed, type NoReason, type Reason } from '../src/why/reason';
 import { sentence } from '../src/why/sentence';
@@ -84,7 +84,7 @@ export interface SaidInGame {
   /** The position before it, and the opponent's move that led to it. */
   fen: string;
   last?: string;
-  wrong: string;
+  blunder: string;
   /** What the engine would have played, and what it expects after the blunder. */
   best: string;
   reply: string;
@@ -97,26 +97,18 @@ export interface SaidInGame {
   marks?: string[];
 }
 
-/** Lets the engine look at a move before and after it, and once more for longer if that pays off. */
+/** Asks the engine about a move in a game, and lets it look for as long as it needs. */
 export async function whyItWasABlunder(move: Line, engine: Engine): Promise<SaidInGame> {
+  const why = await askInGame(move, engine);
+  if (!why) throw new Error('The engine does not work');
+  const { look, lost, missed } = why;
   const before = move.back();
-  const looks: Look[] = [];
-  let why = {} as ReturnType<typeof whyInGame>;
-  for (const nodes of [NODES, TWICE]) {
-    const best = await engine.search(before.position, nodes);
-    if (!best) throw new Error('The engine does not work');
-    looks.push({ before: best, after: await engine.search(move.position, nodes) });
-    why = whyInGame(move, looks);
-    if (!why.lost && !why.missed) break;
-  }
-  const { lost, missed } = why;
-  const last = looks.at(-1)!;
   return {
     fen: makeFen(before.position.toSetup()),
     last: before.lastMove && makeUci(before.lastMove),
-    wrong: makeUci(move.lastMove!),
-    best: last.before.moves.map(makeUci).join(' '),
-    reply: last.after?.moves.map(makeUci).join(' ') ?? '',
+    blunder: makeUci(move.lastMove!),
+    best: look.before.moves.map(makeUci).join(' '),
+    reply: look.after?.moves.map(makeUci).join(' ') ?? '',
     lost: lost?.kind,
     loses: lost && sentence(lost, de),
     missed: missed?.kind,

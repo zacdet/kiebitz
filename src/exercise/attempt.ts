@@ -276,12 +276,12 @@ export class Attempt {
 
   /**
    * Whether the board has just shown the reply, and the engine still has to decide what the wrong
-   * move loses. In the test nobody waits for that.
+   * move loses.
    */
   private get isLossOpen(): boolean {
-    const { after, lastWrong } = this.state;
-    if (after === 'solution' || this.phase !== 'reply' || this.sinceWrongMove !== 1) return false;
-    return !!lastWrong!.question && lastWrong!.answer!.lost === 'open' && !lastWrong!.isLate;
+    if (this.phase !== 'reply' || this.sinceWrongMove !== 1) return false;
+    const { question, answer, isLate } = this.state.lastWrong!;
+    return !!question && answer!.lost === 'open' && !isLate;
   }
 
   /** What the wrong move costs. That is said once the board has shown the reply. */
@@ -485,7 +485,7 @@ export class Attempt {
   answer(answer?: Answer): Attempt {
     const { game, line, lastWrong } = this.state;
     if (!lastWrong?.question) return this;
-    const known = answer ? this.withoutSolution(answer) : lastWrong.answer;
+    const known = answer ? this.forPlayer(answer) : lastWrong.answer;
     const answered = this.know({ answer: known, question: answer && lastWrong.question });
     // The board stays where it is, but there may be more to show after that.
     const extended = (line: Line) => line.followedBy(known?.line.at(line.ply).rest ?? []);
@@ -511,12 +511,13 @@ export class Attempt {
   }
 
   /**
-   * What the engine has said, as far as a player may see it who searches on. How it goes on may lead
-   * to what they have yet to find: a move from the solution, or a mate that was already there. The
-   * board stops before that.
+   * What the engine has said, as far as the player may see it. How it goes on may lead to what they
+   * have yet to find: a move from the solution, or a mate that was already there. The board stops
+   * before that. In the test nobody searches on. There a reason only stands at the solution, where
+   * what the move loses may matter less than what the player has missed. So it is left out.
    */
-  private withoutSolution(answer: Answer): Answer {
-    if (this.state.after === 'solution') return answer;
+  private forPlayer(answer: Answer): Answer {
+    if (this.state.after === 'solution') return { ...answer, lost: undefined };
     const { line, better } = this.state.lastWrong!;
     const toFind = better.rest.filter((_, i) => i % 2 === 0);
     const isToFind = (move: NormalMove) =>

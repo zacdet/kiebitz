@@ -357,6 +357,7 @@ describe('what the wrong move loses', () => {
     const late = replied().proceed();
     expect(late.awaitsReason).toBe(false);
     expect(late.pause).toBe('reply');
+    expect(late.browse(late.line.back()).awaitsReason, 'nobody waits twice').toBe(false);
     const known = late.answer(certain);
     expect(known.why).toBeUndefined();
     expect(rest(known).why).toBeUndefined();

@@ -302,23 +302,21 @@ describe('why the move was wrong', () => {
     expect(says(first!), 'and so does the player’s own mate').toBe('mateAtOnce');
   });
 
-  test('or what the wrong move loses, but the board does not wait for that', () => {
-    const known = { ...follows(failed, 'g3h4 b5c4', 'material', false), lost: losesKnight };
-    const steps = watch(failed.answer(known));
-    expect(steps.map(({ phase }) => phase)).toEqual([
-      ...['reply', 'reply', 'reply', 'back'],
-      ...Array(4).fill('solution'),
-    ]);
-    expect(steps.map(says)).toEqual([
-      ...Array(4).fill(undefined),
-      ...['newSquare', 'attacksBoth', 'attacksBoth', 'attacksBoth'],
-    ]);
-    const open = watch(failed.answer({ ...known, lost: 'open' }));
-    expect(open[1]!.pause).toBe('reading');
-    expect(open[1]!.awaitsReason).toBe(false);
-    expect(says(open[4]!)).toBe('unsure');
-    expect(says(open[4]!.answer(known)), 'nobody wants to read something else').toBe('unsure');
-    expect(open[4]!.question, 'and nobody will ask again').toBeUndefined();
+  test('leaves out what the move loses, and the engine does not look for that', () => {
+    for (const lost of [losesKnight, 'open'] as const) {
+      const found = { ...follows(failed, 'g3h4 b5c4', 'material', false), lost };
+      const attempt = failed.answer(found);
+      expect(attempt.question, 'nothing is left to find out').toBeUndefined();
+      const steps = watch(attempt);
+      expect(steps.map(({ phase }) => phase)).toEqual([
+        ...['reply', 'reply', 'reply', 'back'],
+        ...Array(4).fill('solution'),
+      ]);
+      expect(steps.map(says)).toEqual([
+        ...Array(4).fill(undefined),
+        ...['unsure', 'attacksBoth', 'attacksBoth', 'attacksBoth'],
+      ]);
+    }
   });
 
   test('stays there if the solution shows nothing else later on', () => {

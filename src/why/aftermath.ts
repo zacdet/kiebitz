@@ -2,7 +2,7 @@ import type { Line } from '../board/line';
 import { chance } from '../engine/chance';
 import type { Finding } from '../engine/engine';
 import { balance, ENOUGH } from './material';
-import { steps } from './steps';
+import { steps, type Step } from './steps';
 
 /** What a wrong move costs. How much it is, the app does not say. */
 export type Cost = 'mate' | 'material' | 'missed' | 'worse';
@@ -20,6 +20,9 @@ export interface Aftermath {
  * no reason speaks of it.
  */
 export const LONGEST_MATE = 5;
+
+/** A mate of the opponent that takes no longer still weighs as much as a queen. */
+export const LATE_MATE = 8;
 
 /** What only falls after so many half-moves is too uncertain. So the board stops there as well. */
 const CERTAIN = 6;
@@ -66,7 +69,7 @@ export function continuation(line: Line, finding: Finding): Line {
 }
 
 /** Whether the engine has found a mate for either side, near enough to play it to its end. */
-const endsInMate = (line: Line, { score }: Finding): boolean =>
+export const endsInMate = (line: Line, { score }: Finding): boolean =>
   'mate' in score && Math.abs(score.mate) <= LONGEST_MATE && line.last().position.isCheckmate();
 
 /**
@@ -99,7 +102,7 @@ export function lossesUntilQuiet(wrong: Line): number[] | undefined {
 
 /** How many half-moves follow until that point, at least one. */
 export function lengthUntilQuiet(line: Line): number | undefined {
-  const loud = steps(line).map(({ taken, promotion }) => taken !== undefined || !!promotion);
+  const loud = steps(line).map(isLoud);
   if (line.last().position.isEnd()) loud.push(...Array<boolean>(QUIET).fill(false));
   const quiet = loud.findIndex((_, i) => !loud.slice(i, i + QUIET).includes(true));
   if (quiet < 0 || quiet + QUIET > loud.length) return undefined;
@@ -112,8 +115,11 @@ export function lengthUntilQuiet(line: Line): number | undefined {
  */
 function course(wrong: Line): { loud: boolean; loss: number }[] {
   const { position: before } = wrong.back();
-  return steps(wrong).map(({ taken, promotion, after }) => ({
-    loud: taken !== undefined || !!promotion,
-    loss: balance(before, before.turn) - balance(after, before.turn),
+  return steps(wrong).map((step) => ({
+    loud: isLoud(step),
+    loss: balance(before, before.turn) - balance(step.after, before.turn),
   }));
 }
+
+/** Whether something is taken or promoted. */
+const isLoud = ({ taken, promotion }: Step): boolean => taken !== undefined || !!promotion;

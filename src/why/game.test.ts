@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
+import type { Line } from '../board/line';
+import { NODES, type Engine } from '../engine/engine';
 import de from '../i18n/de/why';
 import { readFinding } from './cases.test-support';
-import { whyInGame } from './game';
+import { askInGame } from './game';
 import { play } from './play.test-support';
 import { sentence } from './sentence';
 
@@ -17,18 +19,27 @@ interface Example {
   looks: { before: Written; after?: Written }[];
 }
 
-const why = ({ fen, last, move, looks }: Example) =>
-  whyInGame(
-    play(fen, `${last} ${move}`),
-    looks.map(({ before, after }) => ({
-      before: readFinding(before),
-      after: after && readFinding(after),
-    })),
-  );
+const lineOf = ({ fen, last, move }: Example) => play(fen, `${last} ${move}`);
+
+/** An engine that finds just this, and that remembers at how many positions it had to look. */
+function engineFor({ looks }: Pick<Example, 'looks'>, move: Line) {
+  const searches: number[] = [];
+  const search: Engine['search'] = ({ turn }, nodes) => {
+    searches.push(nodes);
+    const look = looks[nodes === NODES ? 0 : 1];
+    const found = turn === move.position.turn ? look?.after : look?.before;
+    return Promise.resolve(found && readFinding(found));
+  };
+  return { searches, engine: { search } satisfies Engine };
+}
+
+function why(example: Example, line = lineOf(example)) {
+  return askInGame(line, engineFor(example, line).engine);
+}
 
 /** What the move loses, and what the player has missed. */
-function says(example: Example) {
-  const { lost, missed } = why(example);
+async function says(example: Example, line?: Line) {
+  const { lost, missed } = (await why(example, line))!;
   return { lost: lost && sentence(lost, de), missed: missed && sentence(missed, de) };
 }
 
@@ -62,6 +73,22 @@ const mateAtOnce: Example = {
     {
       before: { mate: 1, moves: 'd4d5' },
       after: { cp: -669, moves: 'a8a5 d4f6 c6d7 f1d1 d7e8 f6h8 e8f7 h8h7 f7f6 h7h8 f6f7 h8h5' },
+    },
+  ],
+};
+
+const mateInTwo: Example = {
+  fen: '8/1Q4B1/p4nk1/1p5r/8/2N1P1pq/PPP4P/R5K1 w - - 1 23',
+  last: 'g7f6',
+  move: 'g3h2',
+  looks: [
+    {
+      before: { mate: 2, moves: 'h3h2 g1f1 h2f2' },
+      after: { cp: 850, moves: 'g1h1 g6f6 a1d1 h5e5 c3d5 e5d5 b7d5 h3e6 d1f1 f6e7 d5g2 e7d6' },
+    },
+    {
+      before: { mate: 2, moves: 'h3h2 g1f1 h2f2' },
+      after: { cp: 895, moves: 'g1h1 g6f6 a1d1 h3e3 d1f1 f6g5 c3e4 g5h4 b7e7 h5g5 e7g5 e3g5' },
     },
   ],
 };
@@ -160,6 +187,11 @@ test.each<{ name: string; example: Example; lost?: string; missed?: string }>([
     missed: 'Du konntest sofort mattsetzen.',
   },
   {
+    name: 'HzGNpMF8#46, the queen could take the pawn that the other pawn takes',
+    example: mateInTwo,
+    missed: 'Du hattest Matt in 2 Zügen.',
+  },
+  {
     name: 'kGnU5uMW#16, a bishop has just taken a pawn next to the king',
     example: bishopTakes,
     missed: 'Du hast nicht zurückgeschlagen.',
@@ -195,19 +227,78 @@ test.each<{ name: string; example: Example; lost?: string; missed?: string }>([
     lost: 'Dein Springer wird auf dem neuen Feld geschlagen.',
     missed: 'Du konntest den ungedeckten Springer schlagen.',
   },
-])('$name', ({ example, lost, missed }) => {
-  expect(says(example)).toEqual({ lost, missed });
+])('$name', async ({ example, lost, missed }) => {
+  expect(await says(example)).toEqual({ lost, missed });
 });
 
 test.each([
   ['a piece on both sides', both],
   ['a mate', mateAtOnce],
-])('all of it can be kept as JSON: %s', (_, example) => {
-  const reasons = why(example);
+])('all of it can be kept as JSON: %s', async (_, example) => {
+  const reasons = await why(example);
   expect(JSON.parse(JSON.stringify(reasons))).toEqual(reasons);
 });
 
-test('the player can also miss something with a move that ends the game', () => {
+describe('the engine', () => {
+  const line = lineOf(both);
+
+  test('looks twice, before and after the move, the second time at twice as many positions', async () => {
+    const { searches, engine } = engineFor(both, line);
+    const { look } = (await askInGame(line, engine))!;
+    expect(searches).toEqual([NODES, NODES, 2 * NODES, 2 * NODES]);
+    const { before, after } = both.looks[1]!;
+    expect(look, 'the last look').toEqual({
+      before: readFinding(before),
+      after: readFinding(after!),
+    });
+  });
+
+  test('does not look again if the first look has not led to a reason', async () => {
+    const quiet = { cp: 0, moves: 'a7a6 h2h3 a6a5 a2a3' };
+    const { searches, engine } = engineFor({ looks: [{ before: quiet, after: quiet }] }, line);
+    const { lost, missed } = (await askInGame(line, engine))!;
+    expect({ lost, missed }).toEqual({ lost: undefined, missed: undefined });
+    expect(searches).toEqual([NODES, NODES]);
+  });
+
+  test('does not look for the first time if somebody knows already what it finds', async () => {
+    const { searches, engine } = engineFor(both, line);
+    const { before, after } = both.looks[0]!;
+    const first = { before: readFinding(before), after: readFinding(after!) };
+    expect(await askInGame(line, engine, { first })).toEqual(await why(both));
+    expect(searches).toEqual([2 * NODES, 2 * NODES]);
+  });
+
+  test('leaves the reason open if it does not work, or breaks down in the middle', async () => {
+    const [first, second] = both.looks as [Example['looks'][0], Example['looks'][0]];
+    expect(await why({ ...both, looks: [] })).toBeUndefined();
+    expect(await why({ ...both, looks: [{ before: first.before }] })).toBeUndefined();
+    expect(await why({ ...both, looks: [first] })).toBeUndefined();
+    expect(await why({ ...both, looks: [first, { before: second.before }] })).toBeUndefined();
+  });
+
+  test('stops once nobody wants to know any more', async () => {
+    const { signal } = new AbortController();
+    const signals: (AbortSignal | undefined)[] = [];
+    const { engine } = engineFor(both, line);
+    const search: Engine['search'] = (position, nodes, signal) => {
+      signals.push(signal);
+      return engine.search(position, nodes);
+    };
+    await askInGame(line, { search }, { signal });
+    expect(signals).toEqual(Array(4).fill(signal));
+  });
+});
+
+test('how the game really went on does not matter', async () => {
+  const { fen, last, move, looks } = both;
+  // There the knight fell, and nothing else for a while. But the engine has not found that.
+  const game = play(fen, `${last} ${move} d4c2 a7a6 a2a3 h7h6 h2h3`).at(2);
+  const stopsTooEarly = looks.map((look) => ({ ...look, after: { cp: -225, moves: 'd4c2' } }));
+  expect((await says({ ...both, looks: stopsTooEarly }, game)).lost).toBe(undefined);
+});
+
+test('the player can also miss something with a move that ends the game', async () => {
   // The queen takes the last squares of the king, but gives no check. One step further is mate.
   const stalemate: Example = {
     fen: '8/5K1k/8/8/8/8/8/6Q1 b - - 0 1',
@@ -215,7 +306,7 @@ test('the player can also miss something with a move that ends the game', () => 
     move: 'g1g6',
     looks: Array(2).fill({ before: { mate: 1, moves: 'g1g7' } }),
   };
-  expect(says(stalemate)).toEqual({ missed: 'Du konntest sofort mattsetzen.' });
+  expect(await says(stalemate)).toEqual({ missed: 'Du konntest sofort mattsetzen.' });
 });
 
 describe('it says nothing', () => {
@@ -229,14 +320,28 @@ describe('it says nothing', () => {
     ),
   });
 
-  test('if the engine takes something else for best when it looks for longer', () => {
+  test('if the engine takes something else for best when it looks for longer', async () => {
     const quiet = { cp: 90, moves: 'c8b7 b1c3 b4c6 d4c6 b8c6 a2a4 e7e6 a4b5 c6d4 e2e4 d4b5 c3b5' };
-    expect(says(butLast(both, { before: quiet })).missed).toBe(undefined);
-    const longer = { mate: 2, moves: 'd4f6 c6d7 f6d8' };
-    expect(says(butLast(mateAtOnce, { before: longer })).missed).toBe(undefined);
+    expect((await says(butLast(both, { before: quiet }))).missed).toBe(undefined);
+    const longer = { mate: 4, moves: 'h3h2 g1f1 h5f5 f1e1 f5f1 e1f1 h2f2' };
+    expect((await says(butLast(mateInTwo, { before: longer }))).missed).toBe(undefined);
   });
 
-  test('if the move is the best one', () => {
+  test('if the move loses more than the player has missed', async () => {
+    // bLwxAzjR#61: the rook could take back the bishop. But now it is mate in three moves.
+    const isMated: Example = {
+      fen: '6k1/1p5p/p1b4b/3qPp2/PB1p1P1n/7P/1PP1Q2K/4NR2 b - - 1 30',
+      last: 'h6f4',
+      move: 'h2g1',
+      looks: Array(2).fill({
+        before: { cp: 531, moves: 'f1f4 d5h1 h2g3 h4g6 f4f5 h1g1 e1g2 c6g2 e2f2 g1f2 f5f2 g2d5' },
+        after: { mate: 3, moves: 'd5h1 g1f2 h1h2 e1g2 f4g3' },
+      }),
+    };
+    expect(await says(isMated)).toEqual(nothing);
+  });
+
+  test('if the move is the best one', async () => {
     // The queen gives herself up on the last rank, and the rook gives mate there.
     const mates: Example = {
       fen: '3r2k1/5ppp/3q4/8/8/8/P4PPP/R5K1 w - - 0 1',
@@ -247,16 +352,16 @@ describe('it says nothing', () => {
         after: { mate: -1, moves: 'a1d1 d8d1' },
       }),
     };
-    expect(says(mates)).toEqual(nothing);
+    expect(await says(mates)).toEqual(nothing);
   });
 
-  test('if the opponent could force mate anyway', () => {
+  test('if the opponent could force mate anyway', async () => {
     const lost = { mate: -4, moves: 'a4d1 d8h4 h3f4 h4f4 g3f4 g8e7 d2d3 e7g6 e2e3 g6h4' };
-    expect(says(butLast(queenHangs, { before: lost }))).toEqual(nothing);
+    expect(await says(butLast(queenHangs, { before: lost }))).toEqual(nothing);
   });
 
-  test('if the engine expects another reply when it looks for longer', () => {
+  test('if the engine expects another reply when it looks for longer', async () => {
     const quiet = { cp: 300, moves: 'd7d5 a4d1 g8f6 d2d3 f8e7 g1g2 e8g8 e2e3 f8e8 f1e2' };
-    expect(says(butLast(queenHangs, { after: quiet }))).toEqual(nothing);
+    expect(await says(butLast(queenHangs, { after: quiet }))).toEqual(nothing);
   });
 });

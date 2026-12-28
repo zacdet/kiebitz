@@ -21,10 +21,13 @@ const expected: [sentence: string, puzzles: string[]][] = [
     ['YWNb6', 'FZ8LM', 'SH9Sy', 'DU60s', 'o8cif', 'h1rCh', 'eLq4d', '0AHmy'],
   ],
   ['Das drohte schon vorher: Deine Dame fällt.', ['y1WjB', 'CBQ3Q', 'kY9Zq']],
-  ['Das drohte schon vorher: Dein Turm fällt.', ['R3h6v', '2Judk', 'oBx9L']],
+  ['Das drohte schon vorher: Dein Turm fällt.', ['R3h6v', '2Judk', 'oBx9L', '6zCdy']],
   ['Das drohte schon vorher: Dein Läufer fällt.', ['gUq8r', '9v8fS']],
   ['Das drohte schon vorher: Dein Springer fällt.', ['qwT4Q']],
-  ['Deine Dame wird auf dem neuen Feld geschlagen.', ['XbyX1', 'NT5NL', 'lvXqI', '6u5wr', 'N5W2V']],
+  [
+    'Deine Dame wird auf dem neuen Feld geschlagen.',
+    ['XbyX1', 'NT5NL', 'lvXqI', '6u5wr', 'N5W2V', 'PdH9q'],
+  ],
   ['Dein Turm wird auf dem neuen Feld geschlagen.', ['n3MQI', 'JA2w7']],
   ['Dein Springer wird auf dem neuen Feld geschlagen.', ['systE']],
 ];
@@ -63,6 +66,8 @@ const silent: [puzzle: string, because: string][] = [
   ['0cEqf', 'only a pawn falls, and the other one becomes a queen'],
   ['DO9zY', 'after the rook the queen falls as well'],
   ['orgOR', 'taking the rook gives mate'],
+  ['W6a5K', 'the knight falls, but seven moves later it is mate'],
+  ['GoxXt', 'the rook was under threat, but six moves later it is mate'],
   // What the move loses is something that the app has no sentence for.
   ['bkip5', 'at first only a pawn falls, and much later the queen'],
   ['EdjJf', 'the queen only falls after several moves'],

@@ -7,7 +7,7 @@ import de from '../i18n/de/why';
 import cases from './cases.json';
 import { gameUpTo, readFinding, reasonOf, solutionOf, type Case } from './cases.test-support';
 import { play } from './play.test-support';
-import { holds, reasonFor, withoutReason, type Missed } from './reason';
+import { agreed, holds, reasonFor, withoutReason, type Missed } from './reason';
 import { sentence } from './sentence';
 
 /** What the app says about a wrong move once the engine has found this in the position after it. */
@@ -52,10 +52,13 @@ const expected: [sentence: string, puzzles: string[]][] = [
     'Du konntest sofort mattsetzen.',
     [
       ...['LQdOc', 'yBlB1', '84dS5', 'FZ8LM', 'o8cif', 'kY9Zq', 'Tsr3G', 'OZHsI', 'n3MQI'],
-      ...['nIFf8', '0AHmy'],
+      ...['nIFf8', '0AHmy', 'GoxXt'],
     ],
   ],
-  ['Du hattest Matt in 2 Zügen.', ['lOBw6', 'BQn7c', '9RXPO', 'FuoxS', 'SH9Sy', 'h1rCh', '6u5wr']],
+  [
+    'Du hattest Matt in 2 Zügen.',
+    ['lOBw6', 'BQn7c', '9RXPO', 'FuoxS', 'SH9Sy', 'h1rCh', '6u5wr', 'W6a5K'],
+  ],
   ['Du hattest Matt in 3 Zügen.', ['gUq8r']],
   ['Du hast nicht zurückgeschlagen.', ['6NtaD', 'JNIyj', 'TMfZ9', 'R3h6v', 'bkip5', 'oBx9L']],
   ['Dein Läufer konnte die Dame schlagen.', ['GNcNb']],
@@ -85,7 +88,7 @@ const expected: [sentence: string, puzzles: string[]][] = [
       ...['BAQCm', 'Kwgqq', 'MW8M6', 'd1eEK', 'gjIZO', '0tVWZ', 'OjhXd', '62AXb', '4o16w'],
       ...['y1WjB', 'fg9dF', 'XbyX1', '7QC3z', 'ZxytZ', 'CBQ3Q', '2Judk', '9v8fS', 'qwT4Q'],
       ...['NT5NL', 'lvXqI', 'N5W2V', 'JA2w7', '1FtJL', 'a9Pu5', 'T6MU3', 'X6Uzw', '7xH4y'],
-      ...['0cEqf', 'DO9zY', 'BCmU9', 'J864o'],
+      ...['0cEqf', 'DO9zY', 'BCmU9', 'J864o', 'PdH9q', '6zCdy'],
     ],
   ],
 ];
@@ -846,6 +849,29 @@ test('a queen in front of a rook has to move, whatever else could', () => {
     wrong: 'a3a8',
   };
   expect(reasonFor(...linesOf(queenAndRook))?.says).toBe('wouldHaveToMove');
+});
+
+test('two looks only agree if they say the same', () => {
+  const fork: Missed = {
+    kind: 'winning',
+    says: 'wouldAttackBoth',
+    pieces: ['knight', 'king', 'rook'],
+    marks: [{ kind: 'circle', square: 6 }],
+    about: 6,
+    wins: 5,
+  };
+  const again: Missed = { ...fork, marks: [], wins: 3 };
+  expect(agreed([fork, again]), 'how much it is, nobody reads').toBe(again);
+  const others: (Missed | undefined)[] = [
+    { ...fork, says: 'gainsTime' },
+    { ...fork, pieces: ['knight', 'king', 'queen'] },
+    { ...fork, about: 7 },
+    undefined,
+  ];
+  for (const other of others) {
+    expect(agreed([fork, other])).toBeUndefined();
+    expect(agreed([other, fork])).toBeUndefined();
+  }
 });
 
 describe('taking back', () => {

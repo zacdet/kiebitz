@@ -32,7 +32,7 @@ export interface DrawnBlunder {
   strength: number;
 }
 
-/** The ratings at which each group of players begins. */
+/** The Elo at which each group of players begins. */
 export const STRENGTHS = [0, 1200, 1800] as const;
 
 /** What a pawn may become. */
@@ -106,8 +106,8 @@ export function drawBlunders(
 }
 
 /** How strong the player is who moves after so many moves. */
-const strengthAt = ({ ratings }: Game, ply: number): number =>
-  STRENGTHS.findLast((from) => ratings[ply % 2 ? 'black' : 'white'] >= from)!;
+const strengthAt = ({ elo }: Game, ply: number): number =>
+  STRENGTHS.findLast((from) => elo[ply % 2 ? 'black' : 'white'] >= from)!;
 
 /** The game up to a blunder. */
 export const blunderOf = ({ game, ply }: DrawnBlunder): Line =>

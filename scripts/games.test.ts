@@ -37,7 +37,7 @@ test('reads the moves of a game and what Lichess found, but not who played it', 
   expect(await gamesIn(written('aaaaaaaa'))).toEqual([
     {
       id: 'aaaaaaaa',
-      ratings: { white: 1100, black: 1850 },
+      elo: { white: 1100, black: 1850 },
       moves: [
         { san: 'f3', score: { cp: -70 } },
         { san: 'e5', score: { cp: -68 } },
@@ -120,7 +120,7 @@ describe('a move is a blunder', () => {
 
   const gameWith = (scores: (Score | undefined)[]): Game => ({
     id: 'aaaaaaaa',
-    ratings: { white: 1500, black: 1500 },
+    elo: { white: 1500, black: 1500 },
     moves: scores.map((score) => ({ san: 'e4', score })),
   });
 });

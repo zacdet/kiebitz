@@ -1,5 +1,6 @@
 // The open game database of Lichess, https://database.lichess.org/#standard_games
 import type { Color } from 'chessops/types';
+import { chance } from '../src/engine/chance';
 import type { Score } from '../src/engine/engine';
 import { unpackedLines } from './lichess';
 import { startOfFile } from './source-file';
@@ -17,7 +18,7 @@ export const gamesOf = (month: string): Promise<string> =>
 /** A rated game in which Lichess has looked at every position. Nothing in it says who played. */
 export interface Game {
   id: string;
-  ratings: Record<Color, number>;
+  elo: Record<Color, number>;
   moves: {
     san: string;
     /** What Lichess found in the position after it, for White. Missing where the game is over. */
@@ -39,7 +40,7 @@ export async function* readGames(file: string): AsyncGenerator<Game> {
     if (parseInt(tags.TimeControl!) >= LONG_ENOUGH && line.includes('[%eval ')) {
       yield {
         id: tags.Site!.split('/').at(-1)!,
-        ratings: { white: Number(tags.WhiteElo), black: Number(tags.BlackElo) },
+        elo: { white: Number(tags.WhiteElo), black: Number(tags.BlackElo) },
         moves: movesOf(line),
       };
     }
@@ -75,12 +76,11 @@ function isBlunder(before: Score, after: Score): boolean {
   const isMated = 'mate' in after && after.mate < 0;
   if (isMated) return hadMate || ('cp' in before && before.cp >= -DECIDED);
   if (hadMate) return 'cp' in after && after.cp <= DECIDED;
-  return 'cp' in before && 'cp' in after && chance(before.cp) - chance(after.cp) >= BLUNDER;
+  return 'cp' in before && 'cp' in after && chanceAt(before.cp) - chanceAt(after.cp) >= BLUNDER;
 }
 
-/** The chance to win from 0 to 100: https://lichess.org/page/accuracy. More than ten pawns do not count. */
-const chance = (cp: number): number =>
-  100 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, cp))));
+/** The winning chances. More than ten pawns do not count here at Lichess. */
+const chanceAt = (cp: number): number => chance({ cp: Math.max(-1000, Math.min(1000, cp)) });
 
 /** What Lichess found for White, the way a side sees it. */
 function seenBy(side: Color, score: Score): Score {

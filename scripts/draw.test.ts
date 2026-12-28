@@ -123,7 +123,7 @@ describe('blunders from games', () => {
     );
     return {
       id: `game${`${i}`.padStart(4, '0')}`,
-      ratings: { white: 700 + ((i * 37) % 1700), black: 700 + ((i * 91) % 1700) },
+      elo: { white: 700 + ((i * 37) % 1700), black: 700 + ((i * 91) % 1700) },
       moves: evaluations.map((cp) => ({ san: 'e4', score: { cp } })),
     };
   });
@@ -138,12 +138,12 @@ describe('blunders from games', () => {
   });
 
   test('it draws equally from weak, average and strong players, by who has blundered', () => {
-    const ratings = drawBlunders(games, 'a', 90).map(
-      ({ game, ply }) => game.ratings[ply % 2 ? 'black' : 'white'],
+    const elos = drawBlunders(games, 'a', 90).map(
+      ({ game, ply }) => game.elo[ply % 2 ? 'black' : 'white'],
     );
-    expect(ratings.filter((rating) => rating < 1200)).toHaveLength(30);
-    expect(ratings.filter((rating) => rating >= 1200 && rating < 1800)).toHaveLength(30);
-    expect(ratings.filter((rating) => rating >= 1800)).toHaveLength(30);
+    expect(elos.filter((elo) => elo < 1200)).toHaveLength(30);
+    expect(elos.filter((elo) => elo >= 1200 && elo < 1800)).toHaveLength(30);
+    expect(elos.filter((elo) => elo >= 1800)).toHaveLength(30);
   });
 
   test('it draws any blunder of a game, but only one, and only blunders', () => {
@@ -166,7 +166,7 @@ describe('blunders from games', () => {
 
 test('the game up to a blunder, with the move of the opponent before it', () => {
   const moves = ['f3', 'e5', 'g4', 'Qh4#'].map((san) => ({ san }));
-  const game = { id: 'aaaaaaaa', ratings: { white: 1100, black: 1850 }, moves };
+  const game = { id: 'aaaaaaaa', elo: { white: 1100, black: 1850 }, moves };
   const line = blunderOf({ game, ply: 2, strength: 0 });
   expect([line.back().lastMove!, line.lastMove!].map(makeUci)).toEqual(['e7e5', 'g2g4']);
   expect(line.first().ply).toBe(0);

@@ -4,7 +4,7 @@ import { opposite } from 'chessops/util';
 import { Line } from '../board/line';
 import type { Mark } from '../board/marks';
 import type { Finding } from '../engine/engine';
-import { LONGEST_MATE, lossesUntilQuiet, type Cost } from './aftermath';
+import { LATE_MATE, LONGEST_MATE, lossesUntilQuiet, type Cost } from './aftermath';
 import type { Lost } from './lost';
 import { balance, ENOUGH, exchangeFrom, kept, value, worth } from './material';
 import { best, circle, motifs, type Motif } from './motifs';
@@ -41,9 +41,6 @@ export interface Missed extends Pick<Motif, 'pieces'> {
   /** How much the better move brings, in pawns. The app does not show it. Not there for a mate. */
   wins?: number;
 }
-
-/** A mate of the opponent that takes no longer still weighs as much as a queen. */
-const LATE_MATE = 8;
 
 /** Whatever the solution wins after so many half-moves is hard to see beforehand. */
 const EARLY = 3;

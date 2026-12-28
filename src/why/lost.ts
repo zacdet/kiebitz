@@ -3,8 +3,8 @@ import type { Role, Square } from 'chessops/types';
 import { opposite } from 'chessops/util';
 import type { Line } from '../board/line';
 import type { Finding } from '../engine/engine';
-import { LONGEST_MATE, lossesUntilQuiet } from './aftermath';
-import { ENOUGH, exchange, exchangeFrom, value } from './material';
+import { LATE_MATE, LONGEST_MATE, lossesUntilQuiet } from './aftermath';
+import { ENOUGH, exchange, exchangeFrom, value, worth } from './material';
 import { choices, play, steps, type Step } from './steps';
 
 /** Why a move was wrong: what it loses. */
@@ -39,8 +39,10 @@ export function lostBy(wrong: Line, solution: Line, { score, moves }: Finding): 
   }
   const about = fallen(line, reply);
   if (about === undefined) return undefined;
+  const isMatedLater = mate > 0 && mate <= LATE_MATE;
+  if (isMatedLater && value(reply.before, about) < worth.queen) return undefined;
   const isNew = about === wrong.lastMove!.to;
-  const wasThreat = threat && pays(threat) && !falls(solution.at(wrong.ply - 1), about);
+  const wasThreat = threat && pays(threat) && !fallsAnyway(solution.at(wrong.ply - 1), about);
   if (!isNew && !wasThreat) return undefined;
   const kind = isNew ? 'newSquare' : 'threatened';
   return { kind, says: kind, pieces: [reply.before.board.getRole(about)!], about };
@@ -101,7 +103,7 @@ function pays({ from, to, before, after }: Step): boolean {
 }
 
 /** Whether a piece falls on a square after the better move as well, or still hangs at the end. */
-function falls(better: Line, square: Square): boolean {
+function fallsAnyway(better: Line, square: Square): boolean {
   const next = steps(better);
   const end = next.at(-1);
   return (

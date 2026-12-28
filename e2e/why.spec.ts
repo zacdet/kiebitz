@@ -106,9 +106,8 @@ for (const [id, says] of [
     const sentence = page.locator('p[aria-live]');
     await board.play(example.wrong);
     await stopAfterWrongMove(page);
-    await expect(sentence).toHaveText('The opponent’s reply');
+    await expect(sentence).toHaveText(enAftermath.reply);
 
-    // From then on nothing else may stand there until the board goes back.
     const better = example.puzzle.moves.split(' ')[example.ply]!.slice(0, 4);
     const read: string[] = [];
     await board.watchUntil(async () => {
@@ -117,11 +116,13 @@ for (const [id, says] of [
       expect(drawn, 'that would give the solution away').not.toContain(better);
       return (await page.getByRole('status').textContent()) === 'Find a better move';
     });
-    const stands = read.slice(read.indexOf(says), read.lastIndexOf(says) + 1);
-    expect(new Set(stands), read.join(' | ')).toEqual(new Set([says]));
+    // Nothing else comes in between, and once it is there, it stays until the board goes back.
+    const order = read.filter((text, i) => text !== read[i - 1]);
+    if (order[1] === enExercise.checksReason) order.splice(1, 1);
+    expect(order).toEqual([enAftermath.reply, says, '']);
     // Three seconds at the reply alone
-    expect(stands.length, 'half seconds').toBeGreaterThanOrEqual(6);
-    await expect(sentence).not.toHaveText(says);
+    const halfSeconds = read.filter((text) => text === says).length;
+    expect(halfSeconds).toBeGreaterThanOrEqual(6);
   });
 }
 

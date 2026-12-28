@@ -170,6 +170,27 @@ describe('what the wrong move loses', () => {
     }
   });
 
+  test('is not certain either if another piece falls then', async () => {
+    // One pawn attacks the bishop, another one the square that the knight goes to.
+    const puzzle = {
+      ...example('y1WjB').puzzle,
+      fen: '6k1/5ppp/3p4/p7/8/1B1N4/5PPP/6K1 b - - 0 1',
+      moves: 'a5a4 b3c2',
+    };
+    const one = { ...example('y1WjB'), puzzle, ply: 1, wrong: 'd3e5' };
+    const knight = readFinding({ cp: 300, moves: 'd6e5 b3c4 h7h6 h2h3 g8h7 g1h2' });
+    const bishop = readFinding({ cp: 300, moves: 'a4b3 e5c4 h7h6 h2h3 g8h7 g1h2' });
+    const lostAfter = async (first: Finding, second: Finding) => {
+      const { searches, told } = ask(one);
+      await searches[0]!.end(first);
+      await searches[1]!.end(second);
+      return lost(told)[1];
+    };
+    expect(await lostAfter(knight, knight)).toMatchObject({ pieces: ['knight'] });
+    expect(await lostAfter(bishop, bishop)).toMatchObject({ pieces: ['bishop'] });
+    expect(await lostAfter(knight, bishop)).toBeUndefined();
+  });
+
   test('needs no second look at a mate that was a threat before', async () => {
     const one = example('YWNb6');
     const { searches, told } = ask(one);
