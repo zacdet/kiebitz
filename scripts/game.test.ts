@@ -1,0 +1,77 @@
+import { makeFen } from 'chessops/fen';
+import { makeUci } from 'chessops/util';
+import { expect, test } from 'vitest';
+import type { Line } from '../src/board/line';
+import type { ComparingEngine } from '../src/engine/engine';
+import { begin, move, play } from '../src/game/game.test-support';
+import { opponents, reply } from '../src/game/opponents';
+import { withStockfish } from './stockfish';
+
+// The rules have tests of their own, next to them. Here is what only the real engine can show.
+
+/** The slowest of these searches take a third of a second, and there are many. */
+const timeout = 30_000;
+
+test(
+  'with the same lot, an opponent makes the same move in the same position',
+  { timeout },
+  async () => {
+    const opening = play(begin('white'), 'e2e4 e7e5 g1f3').line;
+    const later = play(begin('white'), 'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1h1').line;
+    const moves = await withStockfish([...opponents], async (opponent, engine) => {
+      const all: string[] = [];
+      // The engine looks at something else in between.
+      for (const line of [opening, later, opening, later]) {
+        all.push(makeUci((await reply(opponent, line, 'a', engine))!));
+      }
+      return all;
+    });
+    for (const all of moves) expect(all.slice(2)).toEqual(all.slice(0, 2));
+  },
+);
+
+test(
+  'twenty games begin in at least five ways, although the player does the same every time',
+  { timeout },
+  async () => {
+    const both = [
+      { player: 'white', moves: ['e2e4', 'g1f3'] },
+      { player: 'black', moves: ['e7e5', 'd7d6'] },
+    ] as const;
+    const all = opponents.flatMap((opponent) => both.map((plan) => ({ opponent, ...plan })));
+    const found = await withStockfish(all, async ({ opponent, player, moves }, engine) => {
+      const once = remembering(engine);
+      const ways = new Set<string>();
+      for (let game = 1; game <= 20 && ways.size < 5; game++) {
+        let { line } = begin(player);
+        const answers: string[] = [];
+        for (const own of moves) {
+          if (player === 'white') line = line.play(move(own));
+          const answer = (await reply(opponent, line, `game ${game}`, once))!;
+          answers.push(makeUci(answer));
+          line = line.play(answer);
+          if (player === 'black') line = line.play(move(own));
+        }
+        ways.add(answers.join(' '));
+      }
+      return ways.size;
+    });
+    for (const [i, { opponent, player }] of all.entries()) {
+      expect(found[i], `skill ${opponent.skill}, and the player has ${player}`).toBe(5);
+    }
+  },
+);
+
+/** It always finds the same in the same position, so it is enough to ask it once. */
+function remembering(engine: ComparingEngine): ComparingEngine {
+  const known = new Map<string, ReturnType<ComparingEngine['bestMoves']>>();
+  return {
+    search: (...question) => engine.search(...question),
+    bestMoves: (line, ...others) => {
+      const position = makeFen((line as Line).position.toSetup());
+      const found = known.get(position) ?? engine.bestMoves(line, ...others);
+      known.set(position, found);
+      return found;
+    },
+  };
+}
