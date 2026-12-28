@@ -61,7 +61,7 @@ A move that does not solve the puzzle. It either loses something or only misses 
 _Avoid_: Error, blunder
 
 **Aftermath** (was folgt):
-What the app shows and says after a wrong move, before it shows the solution: the reply, the continuation and the cost.
+What the app shows and says right after a wrong move, before the player searches on: the reply, the continuation and the cost.
 _Avoid_: Consequence, analysis
 
 **Reply** (Antwort):
@@ -83,6 +83,10 @@ _Avoid_: Inaccuracy
 **Gain** (was sie bringt):
 What the solution of a puzzle leads to: mate, a new queen, won material, a clear advantage or equality. Never an amount.
 _Avoid_: Profit, reward
+
+**Searching on** (weiter suchen):
+What a player does after a wrong move, for as long as they like, until they find the better one or have the solution shown. It never changes the result. The placement test does without it.
+_Avoid_: Retry, second attempt
 
 **Reason** (Grund):
 What makes a move wrong or a solution work, named only when it can be proven on the board.

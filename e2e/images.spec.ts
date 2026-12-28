@@ -5,6 +5,7 @@ import { openHome } from './support/home';
 import { servePacks, type TestPuzzle } from './support/packs';
 import { progressAfter } from './support/profile';
 import { lastingStorage } from './support/progress';
+import { reveal } from './support/puzzle';
 
 /** All pictures together may take this many bytes, because the repository keeps them for good. */
 const LIMIT = 300_000;
@@ -60,6 +61,8 @@ test('takes the pictures for the README', async ({ page }) => {
   await board.drag('d5', 'f6');
   // The whole sentence, because the one next to the better move begins just like it.
   const reason = page.getByText('Fork: Your knight attacks the king and the queen.');
+  await expect(page.getByRole('status')).toHaveText('Find a better move', { timeout: 30_000 });
+  await reveal(page);
   await expect(reason).toBeVisible({ timeout: 30_000 });
   // Otherwise the solution goes on.
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));

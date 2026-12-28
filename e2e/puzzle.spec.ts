@@ -9,7 +9,7 @@ import { contrast } from './support/colours';
 import { engineFiles } from './support/engine';
 import { packs } from './support/packs';
 import { blockStorage } from './support/progress';
-import { openPuzzle } from './support/puzzle';
+import { openPuzzle, reveal } from './support/puzzle';
 import { everythingFits, largeLettersFit, nothingOutside } from './support/window';
 
 /** The fork, move by move. The opponent has already made the first move. */
@@ -51,12 +51,15 @@ test('a puzzle solved wrong: the solution goes on from the position before the w
   await board.drag('f4', 'e2');
   await board.shows(fork[2]);
   await board.drag('e2', 'd4');
-  // There is nothing to go forward to, so the solution plays all the same.
+  // There is nothing to go forward to, so the board goes back all the same.
   await page.keyboard.press('ArrowRight');
   expect(await board.drawings()).toEqual(['d4✗']);
   await expect(page.getByRole('status')).toHaveText('Not solved');
 
   await board.shows(fork[2]);
+  await expect(page.getByRole('status')).toHaveText('Find a better move');
+  expect(await board.drawings()).toEqual([]);
+  await reveal(page);
   expect(await board.drawings()).toEqual(['e2g3']);
   await board.shows(fork[3]);
   expect(await board.drawings()).toEqual([]);
@@ -116,7 +119,7 @@ test('afterwards the player can browse and draw', async ({ page }) => {
   expect(await board.drawings()).toEqual(['b5', 'c5d6', 'd6']);
 });
 
-test('a drawing on the last move stays, and the solution waits', async ({ page }) => {
+test('a drawing on the last move stays, and the board waits', async ({ page }) => {
   const board = await openPuzzle(page, 'fork');
   await board.shows(fork[0]);
   await board.drag('f4', 'h5');
@@ -131,6 +134,7 @@ test('a drawing on the solution stays, and the solution waits', async ({ page })
   await board.shows(fork[0]);
   await board.drag('f4', 'h5');
   await board.shows(fork[0]);
+  await reveal(page);
   await board.click('g1', 'right');
   await page.clock.runFor('01:00');
   await board.shows(fork[0]);
@@ -238,9 +242,11 @@ for (const viewport of [
 
       await board.drag('f4', 'h5');
       await expect(status).toHaveText('Nicht gelöst');
-      await fits(page, ['Freibauer', 'Nächste Aufgabe', 'Zum Anfang', 'Brett drehen']);
+      const choices = ['Dein Zug', 'Tipp', 'Lösung zeigen'];
+      await fits(page, ['Freibauer', 'Nächste Aufgabe', ...choices, 'Zum Anfang', 'Brett drehen']);
       expect(await flip.boundingBox()).toEqual(before);
 
+      await reveal(page);
       await expect(status).toHaveText('Lösung: Das gewinnt Material');
       await everythingFits(page);
       await largeLettersFit(page);
@@ -266,6 +272,7 @@ for (const viewport of [
       await board.drag('f4', 'h5');
       await warns('Nicht gespeichert');
       // Now there is more to say.
+      await reveal(page);
       await expect(page.getByRole('status')).toHaveText('Lösung: Das gewinnt Material');
       await warns('Nicht gespeichert');
       await page.getByRole('button', { name: 'English' }).click();

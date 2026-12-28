@@ -13,6 +13,7 @@ import {
   keepStorageBusy,
   readIn,
 } from './support/progress';
+import { reveal } from './support/puzzle';
 import { answer, isStrategy, openOutcome, servePuzzles, showsOutcome } from './support/round';
 import { enlargeLetters, largeLettersFit, nothingOutside } from './support/window';
 
@@ -42,6 +43,10 @@ test('a whole round, and after a restart the rating is still the same', async ({
       await expect(status).toHaveText(solved ? 'Solved' : 'Not solved');
       // The app names the theme, but claims nothing about the solution.
       await page.clock.fastForward(1000);
+      if (!solved) {
+        await expect(page.getByText('Theme: Gaining space')).toBeHidden();
+        await reveal(page);
+      }
       await expect(page.getByText('Theme: Gaining space')).toBeVisible();
       await expect(status).toHaveText(solved ? 'Solved' : 'Solution');
       // The better move must not look like the mistake.

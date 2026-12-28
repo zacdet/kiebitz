@@ -84,6 +84,10 @@ export async function openAt(
   return board;
 }
 
+/** The player has searched long enough. The button is there from the first wrong move on. */
+export const reveal = (page: Page) =>
+  page.getByRole('button', { name: /^(Show solution|Lösung zeigen)$/ }).click();
+
 /** Lets a wrong move stay for as long as it always does, and then the clock stands still. */
 export const stopAfterWrongMove = async (page: Page) =>
   page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));

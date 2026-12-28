@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { measuredAreas } from '../src/exercise/puzzle';
 import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
+import { ScreenBoard } from './support/board';
 import { skipDemo } from './support/demo';
 import { replaceEngine } from './support/engine';
 import { goodStart, suggests } from './support/home';
@@ -14,6 +15,7 @@ import {
   currentPuzzle,
   forTheTest,
   play,
+  positionOf,
   servePuzzles,
   showsOutcome,
 } from './support/round';
@@ -268,10 +270,13 @@ test('a wrong move in the test shows what it costs as it always does, and counts
   await replaceEngine(page, ...afterRook);
   const header = page.getByRole('banner');
   await expect(header).toContainText('19 of 20');
-  await answer(page, () => false);
+  const id = await answer(page, () => false);
   await stopAfterWrongMove(page);
   await expect(page.getByText('The opponent’s reply')).toBeVisible();
   await page.clock.runFor(1200);
+  await expect(page.getByRole('status')).toHaveText('Just a missed chance');
+  // That still stands there when the board is back, until the solution begins.
+  await new ScreenBoard(page).watchUntil((seen) => seen.at(-1) === positionOf(id));
   await expect(page.getByRole('status')).toHaveText('Just a missed chance');
   await page.clock.runFor(10_000);
   await expect(page.getByRole('status')).toHaveText('Solution: Mate');

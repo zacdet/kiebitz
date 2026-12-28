@@ -4,13 +4,14 @@ import { makeBoardFen } from 'chessops/fen';
 import type { Line } from '../../src/board/line';
 import { written } from '../../src/board/marks.test-support';
 import texts from '../../src/i18n/en/aftermath';
+import exercise from '../../src/i18n/en/exercise';
 import reasons from '../../src/i18n/en/why';
 import { gameUpTo, readFinding, saidAbout, type Case } from '../../src/why/cases.test-support';
 import { play } from '../../src/why/play.test-support';
 import { sentence } from '../../src/why/sentence';
 import { ScreenBoard } from './board';
 import { watchEngine } from './engine';
-import { stopAfterWrongMove } from './puzzle';
+import { reveal, stopAfterWrongMove } from './puzzle';
 
 /** Wrong moves of which it is known what follows them. */
 export const cases: Case[] = JSON.parse(readFileSync('src/why/cases.json', 'utf8'));
@@ -48,22 +49,26 @@ export async function showsWhatFollows(page: Page, example: Case): Promise<numbe
   // Whether the reason is certain, it only knows once the engine has looked a second time.
   await expect.poll(isLooking, slowly).toBe(false);
 
-  const isSolution = async () => /^Solution: /.test((await status.textContent())!);
   const before = positions(solution)[ply]!;
-  const seen = await board.watchUntil(isSolution);
+  // What follows may pass through that position as well.
+  const isBack = async () => (await status.textContent()) === exercise.findBetter;
+  const seen = await board.watchUntil(async (seen) => seen.at(-1) === before && (await isBack()));
   // First come the moves that the engine has found, the reply at least, and then the way back.
   const found = positions(failed.followedBy(readFinding(example.after).moves).last());
   const shown = Math.max(1, seen.length - 1);
   expect(seen).toEqual([...found.slice(failed.ply + 1).slice(0, shown), before]);
 
-  // There the solution begins, with the better move and the reason.
+  // There the solution begins as soon as the player asks for it, with the better move and the reason.
+  // Drawings wait for the next frame, and there is none as long as the clock stands still.
+  const drawings = async () => (await Promise.all([board.drawings(), page.clock.runFor(100)]))[0];
+  expect(await drawings()).toEqual([]);
+  await reveal(page);
+  await expect(status).toHaveText(/^Solution: /);
   const said = saidAbout(example);
   await expect(page.getByText(sentence(said, reasons), { exact: true })).toBeVisible();
   const better = puzzle.moves.split(' ')[ply]!.slice(0, 4);
   const marks = typeof said === 'string' ? [] : written(said.marks);
-  // Drawings wait for the next frame, and there is none as long as the clock stands still.
-  const [drawings] = await Promise.all([board.drawings(), page.clock.runFor(100)]);
-  expect(drawings).toEqual([better, ...marks].sort());
+  expect(await drawings()).toEqual([better, ...marks].sort());
   const last = positions(solution).at(-1)!;
   const solved = await board.watchUntil((seen) => seen.at(-1) === last);
   expect(solved).toEqual(positions(solution).slice(ply));
