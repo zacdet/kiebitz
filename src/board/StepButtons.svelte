@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
   import type { Snippet } from 'svelte';
+  import IconButton from './IconButton.svelte';
 
   interface Step {
     /** Pressing it does the same as the button, wherever the player is on the page. */
@@ -34,9 +35,7 @@
 
 <div>
   {#each steps as { key, label, icon, to } (key)}
-    <button aria-label={label} title={label} disabled={to === at} onclick={() => (at = to)}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
-    </button>
+    <IconButton {label} {icon} disabled={to === at} onclick={() => (at = to)} />
   {/each}
   {@render children?.()}
 </div>
@@ -47,20 +46,5 @@
     display: flex;
     min-width: 0;
     margin-right: -0.5rem;
-  }
-
-  div :global(button) {
-    width: 2.75rem;
-    min-width: 0;
-    height: 2.75rem;
-    padding: 0.5rem;
-  }
-
-  div :global(path) {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
 </style>
