@@ -6,4 +6,5 @@ docs/
 content/**/*.json
 src/analysis/cases.json
 src/game/cases.json
+src/image/screenshots/list.json
 src/why/cases.json
