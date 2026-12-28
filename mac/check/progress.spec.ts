@@ -10,12 +10,11 @@ import { join } from 'node:path';
 import texts from '../../src/i18n/en/progress';
 import { toFile } from '../../src/progress/file';
 import type { Request } from '../../src/progress/mac-shell';
-import type { Kept } from '../../src/progress/storage';
-import { checks } from '../../src/progress/storage.checks';
+import { byId, checks } from '../../src/progress/storage.checks';
 import { longGames } from '../../e2e/support/game';
 import { solveOwnPuzzle } from '../../e2e/support/own-puzzles';
 import { readIn, save } from '../../e2e/support/progress';
-import { expect, test } from './app';
+import { expect, test, type Mac } from './app';
 
 test('what was solved is still there after a restart', async ({ mac }) => {
   const before = await mac.start();
@@ -141,10 +140,7 @@ test('if a file cannot be saved as a whole, the one from before stays', async ({
   const folder = mkdtempSync(join(mac.home, 'files-'));
   const file = join(folder, 'progress.json');
   writeFileSync(file, 'from before');
-  mkdirSync(mac.dataFolder, { recursive: true });
-  // The app gets that much in several pieces.
-  const lines = longGames(30).map((entry) => `\n${JSON.stringify([entry])}\n`);
-  writeFileSync(join(mac.dataFolder, 'games.jsonl'), lines.join(''));
+  const count = keepGames(mac);
 
   const app = await mac.start();
   await app.toProgress();
@@ -166,7 +162,7 @@ test('if a file cannot be saved as a whole, the one from before stays', async ({
   await app.pickNext(file);
   await app.click('Save as a file');
   await expect.poll(() => readFileSync(file, 'utf8')).not.toBe('from before');
-  expect(JSON.parse(readFileSync(file, 'utf8')).entries).toHaveLength(lines.length);
+  expect(JSON.parse(readFileSync(file, 'utf8')).entries).toHaveLength(count);
   expect(readdirSync(folder)).toEqual(['progress.json']);
 });
 
@@ -182,28 +178,39 @@ test('whoever closes a dialog again changes nothing', async ({ mac }) => {
   expect(await app.evaluate(status)).toBe('');
 });
 
-test('whoever quits while a file is being saved still gets all of it', async ({ mac }) => {
-  const file = join(mac.home, 'progress.json');
-  mkdirSync(mac.dataFolder, { recursive: true });
-  const lines = longGames(30).map((entry) => `\n${JSON.stringify([entry])}\n`);
-  writeFileSync(join(mac.dataFolder, 'games.jsonl'), lines.join(''));
-
+test('if the page crashes behind a dialog, the dialog closes as well', async ({ mac }) => {
   const app = await mac.start();
   await app.toProgress();
-  await app.evaluate(slowDown, 'games.jsonl');
+  await app.hesitate();
+  for (const button of ['Save as a file', 'Read in a file']) {
+    await app.click(button);
+    const isOpen = async () => (await app.look()).dialog;
+    await expect.poll(isOpen).toBe(true);
+    await app.crashPage();
+    await expect.poll(isOpen).toBe(false);
+  }
+});
+
+test('whoever quits while a file is being saved still gets all of it', async ({ mac }) => {
+  const file = join(mac.home, 'progress.json');
+  const count = keepGames(mac);
+  const app = await mac.start();
+  await app.toProgress();
+  // The app does not wait that long for a page that hangs.
+  await app.evaluate(slowDown, 'games.jsonl', 500);
   await app.pickNext(file);
   await app.click('Save as a file');
   await expect.poll(() => app.dialogs).toHaveLength(1);
   expect(existsSync(file)).toBe(false);
   await app.quit();
-  expect(JSON.parse(readFileSync(file, 'utf8')).entries).toHaveLength(lines.length);
+  expect(JSON.parse(readFileSync(file, 'utf8')).entries).toHaveLength(count);
 });
 
 for (const end of ['quit', 'close'] as const) {
   test(`what is not written yet is there after the player says “${end}”`, async ({ mac }) => {
     const before = await mac.openStartPage();
     await before.click('Solve a puzzle');
-    await before.evaluate(slowDown, 'progress.jsonl');
+    await before.evaluate(slowDown, 'progress.jsonl', 0);
     await before.solvePuzzle();
     await before.quit(end);
     const after = await mac.start();
@@ -226,10 +233,19 @@ for (const way of ['quit', '⌘Q', 'close'] as const) {
   });
 }
 
-const byId = (a: Kept, b: Kept): number => (a.id < b.id ? -1 : 1);
+/** Puts so many games there that the app gets them in several pieces. Says how many entries. */
+function keepGames(mac: Mac): number {
+  const lines = longGames(30).map((entry) => `\n${JSON.stringify([entry])}\n`);
+  mkdirSync(mac.dataFolder, { recursive: true });
+  writeFileSync(join(mac.dataFolder, 'games.jsonl'), lines.join(''));
+  return lines.length;
+}
 
-/** Runs in the page: until the player quits, nothing gets into this file or out of it. */
-function slowDown(file: string): void {
+/**
+ * Runs in the page: until the player quits, nothing gets into this file or out of it. From then on,
+ * it takes so many milliseconds each time.
+ */
+function slowDown(file: string, delay: number): void {
   const { freibauer } = window.webkit.messageHandlers;
   const post = freibauer.postMessage.bind(freibauer);
   const beforeQuit = window.beforeQuit!;
@@ -239,8 +255,13 @@ function slowDown(file: string): void {
       return beforeQuit();
     };
   });
-  freibauer.postMessage = (request: Request) =>
-    'file' in request && request.file === file ? end.then(() => post(request)) : post(request);
+  freibauer.postMessage = async (request: Request) => {
+    if ('file' in request && request.file === file) {
+      await end;
+      await new Promise((go) => setTimeout(go, delay));
+    }
+    return post(request);
+  };
   // Otherwise WebKit may forget about it.
   Object.assign(window, { freibauer });
 }

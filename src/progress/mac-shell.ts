@@ -1,7 +1,7 @@
 import type { Dialogs } from './dialogs';
 import { Turns } from './turns';
 
-/** What the Mac app does for the page in its window. For picking a file, WebKit is enough. */
+/** What the Mac app does for the page in its window. */
 export interface Shell extends Pick<Dialogs, 'save'> {
   /**
    * What is in a file of the data folder, from a position on: all of it, or at most so many
@@ -31,8 +31,9 @@ declare global {
     /** Comes from WebKit and is only there in the Mac app. */
     webkit: { messageHandlers: { freibauer: { postMessage(request: Request): Promise<unknown> } } };
     /**
-     * The Mac app calls this before it quits, and waits up to three seconds. The answer is whether
-     * everything is written. If it is not, the app asks the player before it quits.
+     * The Mac app calls this before it quits, and waits up to three seconds, or up to three more
+     * after every piece of a file. The answer is whether everything is written. If it is not, the
+     * app asks the player before it quits.
      */
     beforeQuit?: () => Promise<boolean>;
     /**
@@ -40,7 +41,7 @@ declare global {
      * of it after the other, until there is none left. It needs four times as much memory as it
      * gets at once.
      */
-    nextPiece?: () => Promise<string | undefined>;
+    nextPieceOfFile?: () => Promise<string | undefined>;
   }
 }
 
@@ -63,7 +64,7 @@ export function shellBehind(ask: (request: Request) => Promise<unknown>): Shell 
     save: (name, content) =>
       saves.inTurn(async () => {
         const pieces = content[Symbol.asyncIterator]();
-        window.nextPiece = async () => (await pieces.next()).value;
+        window.nextPieceOfFile = async () => (await pieces.next()).value;
         // Only the player knows how long the dialog takes.
         await ask({ do: 'save', name });
       }),

@@ -6,7 +6,7 @@ import { MacStorage } from './mac-storage';
 import { Progress } from './progress';
 import type { NewResult } from './result';
 import type { Kept } from './storage';
-import { checks, everything, firstFile, firstFileWithGames } from './storage.checks';
+import { byId, checks, everything, firstFile, firstFileWithGames } from './storage.checks';
 
 // In the window of the Mac app, `pnpm mac:check` runs them.
 for (const [name, check] of Object.entries(checks)) {
@@ -39,12 +39,17 @@ test('however many games there are, they never come or go in one piece', async (
   expect(file.length).toBeGreaterThan(1_000_000);
   expect(await mac.storage().games.read({ field: 'game', values: ['g1 999'] })).toHaveLength(9);
   expect(mac.longest).toBeLessThanOrEqual(64 * 1024);
-  // Each line is about one game, so nobody has to take in all of them to find one. And whoever
-  // needs a list of them does not have to take in the moves.
+  // Each line is about one game, so nobody has to take in all of them to find one.
   const lines = file.split('\n').filter((line) => line !== '');
-  expect(lines).toHaveLength(2000);
+  expect(lines).toHaveLength(1000);
+});
+
+test('whoever makes a list of games that were read in can pass over their moves', async () => {
+  const mac = new Mac();
+  await new Games(mac.storage()).add(copiesOf('g1', 25));
+  const lines = mac.files.get('games.jsonl')!.split('\n');
   const forTheList = lines.filter((line) => line.includes('"kind":"beginning"'));
-  expect(forTheList).toHaveLength(1000);
+  expect(forTheList).toHaveLength(25);
   expect(forTheList.join()).not.toContain('"kind":"move"');
 });
 
@@ -86,12 +91,38 @@ test('a crash while games are read in cuts none of them in two, wherever it happ
 test('what goes on in a game that is there already is added in one line', async () => {
   const [beginning, ...others] = entriesOf('g1');
   const mac = new Mac();
-  await mac.storage().games.add([beginning!]);
+  await new Games(mac.storage()).add([beginning!]);
   const before = mac.files.get('games.jsonl')!;
-  await mac.storage().games.add(others);
+  await new Games(mac.storage()).add(others);
   // A move without what was taken back before it could count for something else.
   const added = mac.files.get('games.jsonl')!.slice(before.length);
   expect(added).toBe(`\n${JSON.stringify(others)}\n`);
+});
+
+test('nothing is missing in the middle of a game, wherever a crash happens', async () => {
+  const steps = entriesOf('g1').map(({ version, id, game, device, time, ...entry }) => entry);
+  const mac = new Mac();
+  const storage = mac.storage();
+  const games = new Games(storage);
+  // These are written, but the answer is lost. So they come again, together with the next ones.
+  const { add } = storage.games;
+  storage.games.add = async (entries) => {
+    await add.call(storage.games, entries);
+    throw new Error('No answer');
+  };
+  await games.record('one', steps.slice(0, 5), 1);
+  const before = mac.files.get('games.jsonl')!.length;
+  storage.games.add = add;
+  await games.record('one', steps.slice(5), 2);
+  const file = mac.files.get('games.jsonl')!;
+  const seen = new Set<number>();
+  for (let end = before; end <= file.length; end++) {
+    mac.files.set('games.jsonl', file.slice(0, end));
+    const entries = await new Games(mac.storage()).entriesOf('one');
+    expect(entries).toMatchObject(steps.slice(0, entries.length));
+    seen.add(entries.length);
+  }
+  expect(seen).toEqual(new Set([5, steps.length]));
 });
 
 test('a crash while something is written harms nothing else, wherever it happens', async () => {
@@ -257,8 +288,6 @@ test('if somebody deletes the file while the app is open, a new one begins', asy
 });
 
 const ids = (...results: Kept[]) => new Set(results.map(({ id }) => id));
-
-const byId = (a: Kept, b: Kept): number => (a.id < b.id ? -1 : 1);
 
 /** The entries of a game in the example. */
 const entriesOf = (game: string): KeptEntry[] =>

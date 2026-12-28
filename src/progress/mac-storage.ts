@@ -1,5 +1,4 @@
 import type { KeptEntry } from '../game/entry';
-import { summaryKinds } from '../game/summary';
 import { isRecord } from './flaw';
 import { newId } from './id';
 import type { Shell } from './mac-shell';
@@ -130,32 +129,19 @@ class MacGames implements GameStorage {
     }
   }
 
+  /** Of every game, this adds all entries or none, because they share a line. */
   async add(entries: readonly KeptEntry[]): Promise<void> {
     let text = '';
     for (const together of Map.groupBy(entries, ({ game }) => game).values()) {
-      const lines = linesWith(together);
-      if (text && text.length + lines.length > this.piece) {
+      const line = lineWith(together);
+      if (text && text.length + line.length > this.piece) {
         await this.shell.append(this.file, text);
         text = '';
       }
-      text += lines;
+      text += line;
     }
     if (text) await this.shell.append(this.file, text);
   }
-}
-
-/**
- * What is added to one game, in a way that all of it counts or nothing, even if only a part gets
- * into the file. What goes on in a game shares a line. A whole game takes two: whoever makes a list
- * of all games can pass over the moves, which are nearly everything there is. They come first, and
- * without its beginning a game does not count.
- */
-function linesWith(game: readonly KeptEntry[]): string {
-  if (!game.some(({ kind }) => kind === 'beginning')) return lineWith(game);
-  const forTheList = { field: 'kind', values: summaryKinds } as const;
-  const others = game.filter((entry) => !isAmong(entry, forTheList));
-  const line = lineWith(game.filter((entry) => isAmong(entry, forTheList)));
-  return others.length > 0 ? lineWith(others) + line : line;
 }
 
 /**

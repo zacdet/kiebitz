@@ -25,13 +25,16 @@ export interface GameStorage {
   /** Some of the entries that were added, in any order. */
   read(which: Which): Promise<Kept[]>;
   /**
-   * All of them, in any order. They come a few at a time, because there may be many megabytes of
-   * them. One may come twice.
+   * All of them, in any order. They may come a few at a time, because there can be many megabytes
+   * of them. One may come twice.
    */
   all(): AsyncIterable<Kept[]>;
   /** The ids of all entries. */
   ids(): Promise<Ids>;
-  /** Adds entries, just like results. If this fails, some of the games may be there and others not. */
+  /**
+   * Adds entries, just like results. If this fails, some of the games may be there and others not,
+   * but of each of them all or nothing.
+   */
   add(entries: readonly KeptEntry[]): Promise<void>;
 }
 

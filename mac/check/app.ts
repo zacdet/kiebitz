@@ -295,6 +295,11 @@ export class App {
     await this.ask({ do: 'pick', file });
   }
 
+  /** From now on, the player leaves every dialog open. */
+  async hesitate(): Promise<void> {
+    await this.ask({ do: 'hesitate' });
+  }
+
   /** What there is to see of the app outside of its page. */
   look(): Promise<Look> {
     return this.ask({ do: 'look' }) as Promise<Look>;
@@ -423,7 +428,7 @@ type Command =
   | { do: 'move'; frame: string }
   | { do: 'answer'; button: string }
   | { do: 'cover'; covered: boolean }
-  | { do: 'look' | 'quit' | '⌘Q' | 'close' };
+  | { do: 'hesitate' | 'look' | 'quit' | '⌘Q' | 'close' };
 
 type Work<T, V extends unknown[]> = (...values: V) => T | Promise<T>;
 
@@ -432,6 +437,8 @@ type Answer = { value?: unknown; failed?: string };
 interface Look {
   active: boolean;
   alpha: number;
+  /** Whether a dialog for files is open. */
+  dialog: boolean;
   frame: string;
   /** All entries of the menu, and the key if it goes with ⌘. */
   menu: string[];

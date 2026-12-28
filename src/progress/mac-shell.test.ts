@@ -91,7 +91,7 @@ class Mac {
   readonly shell = shellBehind(async (request: Request) => {
     if (request.do !== 'save' || !(await this.place)) return;
     const pieces: string[] = [];
-    for (let piece; (piece = await window.nextPiece!()) !== undefined;) pieces.push(piece);
+    for (let piece; (piece = await window.nextPieceOfFile!()) !== undefined;) pieces.push(piece);
     this.files.push([request.name, ...pieces]);
   });
 }

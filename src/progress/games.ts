@@ -74,23 +74,24 @@ export class Games {
 
   /** A summary of every game, the latest first. */
   async list(): Promise<Summary[]> {
-    return summarize(await this.read({ field: 'kind', values: summaryKinds }));
+    return summarize(await this.read(forTheList));
   }
 
   /**
-   * All that can be saved, a few entries at a time: also what only a newer version can read, and
-   * what could not be kept.
+   * All that can be saved, also what only a newer version can read, and what could not be kept. It
+   * comes in as many parts as the storage hands out.
    */
   async *all(): AsyncGenerator<Kept[]> {
     await this.catchUp();
     // First of all, because it may be written meanwhile, but behind what was read by then.
     const notKept = await this.writer.complete([]);
     const ids = new Set<string>();
-    const isNew = ({ id }: Kept) => !ids.has(id) && ids.add(id);
+    const once = (entries: readonly Kept[]) =>
+      entries.filter(({ id }) => !ids.has(id) && ids.add(id));
     for await (const some of this.storage.games.all()) {
-      yield some.filter((entry) => isNew(entry) && flawOfEntry(entry) !== 'broken');
+      yield once(some).filter((entry) => flawOfEntry(entry) !== 'broken');
     }
-    yield notKept.filter(isNew);
+    yield once(notKept);
   }
 
   /** Adds entries from somewhere else and says how many games are new or go on with them. */
@@ -100,8 +101,11 @@ export class Games {
     const games = [...Map.groupBy(added, ({ game }) => game).values()];
     // Whoever plays meanwhile waits for a few of them at most.
     while (games.length > 0) {
-      const few = games.splice(0, 10).flat();
-      await this.writer.inTurn(() => this.storage.games.add(few));
+      const [moves, others] = inTwoParts(games.splice(0, 10));
+      await this.writer.inTurn(async () => {
+        await this.storage.games.add(moves);
+        await this.storage.games.add(others);
+      });
     }
     return new Set(added.filter(isEntry).map(({ game }) => game)).size;
   }
@@ -121,6 +125,24 @@ export class Games {
     for (const entry of kept ?? []) if (isEntry(entry)) entries.set(entry.id, entry);
     return [...entries.values()];
   }
+}
+
+/** What a list of all games is made of. */
+const forTheList: Which = { field: 'kind', values: summaryKinds };
+
+/**
+ * What is added to some games, in two parts. The moves of whole games come first. They are nearly
+ * all there is, and on a Mac, a list of all games can pass over them like this. If the second part
+ * does not get there, the game has no beginning and does not count. But what goes on in a game stays
+ * together in that part: without what was taken back, a move could count for something else.
+ */
+function inTwoParts(games: readonly (readonly KeptEntry[])[]): [KeptEntry[], KeptEntry[]] {
+  const parts: [KeptEntry[], KeptEntry[]] = [[], []];
+  for (const game of games) {
+    const isWhole = game.some(({ kind }) => kind === 'beginning');
+    for (const entry of game) parts[isWhole && !isAmong(entry, forTheList) ? 0 : 1].push(entry);
+  }
+  return parts;
 }
 
 const isEntry = (value: unknown): value is KeptEntry => flawOfEntry(value) === undefined;

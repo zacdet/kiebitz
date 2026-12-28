@@ -509,6 +509,9 @@ export async function text(pieces: AsyncIterable<string>): Promise<string> {
   return all;
 }
 
+/** For comparing what came in any order. */
+export const byId = (a: Kept, b: Kept): number => (a.id < b.id ? -1 : 1);
+
 /** Every entry that is kept. */
 export async function everything(games: Pick<GameStorage, 'all'>): Promise<Kept[]> {
   const all: Kept[] = [];
@@ -536,8 +539,6 @@ const played = (game: string): Entry[] =>
 function told({ version, id, game, device, time, ...entry }: Entry & Partial<Envelope>): Entry {
   return entry as Entry;
 }
-
-const byId = (a: Kept, b: Kept) => (a.id < b.id ? -1 : 1);
 
 const names = (results: Result[]) => results.map(({ puzzle }) => puzzle.id);
 

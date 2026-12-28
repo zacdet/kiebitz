@@ -10,6 +10,8 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
   let page: WKWebView
   private let dataFolder = DataFolder(.applicationSupportDirectory.appending(path: "Freibauer"))
   private var isShown = false
+  /// When it was last clear that the page does not hang
+  private var lastSign = ContinuousClock.now
 
   init(
     window: Window = Window(), configuration: WKWebViewConfiguration = WKWebViewConfiguration()
@@ -70,8 +72,12 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
 
   /// Gives the page time to write what it has. If it no longer answers, this ends anyway.
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    lastSign = .now
     let limit = Task {
-      try await Task.sleep(for: .seconds(3))
+      // A file that the player saves may take longer than that, but not a single piece of it.
+      while lastSign.duration(to: .now) < .seconds(3) {
+        try await Task.sleep(until: lastSign + .seconds(3), clock: .continuous)
+      }
       sender.reply(toApplicationShouldTerminate: true)
     }
     Task {
@@ -113,6 +119,9 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
 
   /// The page runs in a process of its own. If that one crashes, a new one starts.
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    // The page that has asked for a file, or for a place for one, is gone. If the player went on,
+    // nothing would happen, and nobody would tell them.
+    (window.attachedSheet as? NSSavePanel)?.cancel(nil)
     // Before the first page is there, WebKit has nothing to load again.
     if webView.reload() == nil { openStart() }
   }
@@ -152,23 +161,28 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
   }
 
   /// Puts away what the page has for a file. It comes piece by piece, because the app takes four
-  /// times as much memory as it gets at once.
-  private func save(to file: URL) async throws {
-    let pieces = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  /// times as much memory as it gets at once. An older file stays until all of the new one is there.
+  /// The main thread does not wait for the disk, which may lie somewhere on the network.
+  nonisolated private func save(to file: URL) async throws {
+    let files = FileManager.default
+    // This lies on the same disk as the file. The one of the Mac may be full, and that is when the
+    // player needs the file most.
+    let folder = try files.url(
+      for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: file, create: true)
+    defer { try? files.removeItem(at: folder) }
+    let pieces = folder.appending(path: file.lastPathComponent)
     try Data().write(to: pieces)
-    defer { try? FileManager.default.removeItem(at: pieces) }
     let handle = try FileHandle(forWritingTo: pieces)
-    while let piece = try await page.callAsyncJavaScript(
-      "return await window.nextPiece()", contentWorld: .page) as? String
-    {
-      try handle.write(contentsOf: Data(piece.utf8))
-    }
+    while let piece = try await nextPieceOfFile() { try handle.write(contentsOf: Data(piece.utf8)) }
     try handle.close()
-    // Only now, so that an older file stays until all of the new one is there. It may lie somewhere
-    // on the network.
-    try await Task.detached {
-      try Data(contentsOf: pieces, options: .alwaysMapped).write(to: file, options: .atomic)
-    }.value
+    _ = try files.replaceItemAt(file, withItemAt: pieces)
+  }
+
+  private func nextPieceOfFile() async throws -> String? {
+    let piece = try await page.callAsyncJavaScript(
+      "return await window.nextPieceOfFile()", contentWorld: .page)
+    lastSign = .now
+    return piece as? String
   }
 }
 
