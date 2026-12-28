@@ -24,6 +24,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Clock in browser tests:** `page.clock.install()` lets the time run on. If a test is to show that something waits, stop the clock first with `page.clock.pauseAt(…)`.
 - **Clock that stands still in browser tests:** Pieces do not move either, so the board is “between squares” until you let the clock run for half a second.
 - **Commit during a run:** `e2e/offline.spec.ts` compares the build with the latest commit. If you commit while `pnpm e2e` is running, it fails.
+- **Copy without git:** In a copy of the project that is no git repository, `pnpm exec playwright test --list` finds not one test, because `e2e/offline.spec.ts` asks git for the latest commit while it loads. `git init` and one commit are enough.
 - **Editing tests during a run:** After every failure, Playwright reads the test files again. If you change one while `pnpm e2e` is running, it reports an error that belongs to no test.
 - **Finger in browser tests:** Playwright can only tap. Dragging with a finger works in Chromium alone, as `dragWithFinger` in `e2e/set-up.spec.ts` does it. And over a piece on the board, a finger causes no `click`.
 - **Fonts on GitHub:** Letters are about a tenth wider there than on a Mac, so a line that just fits here breaks there. `wideLetters` in `e2e/support/window.ts` shows that on a Mac as well.
