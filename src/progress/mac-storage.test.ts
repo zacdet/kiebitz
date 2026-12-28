@@ -194,6 +194,22 @@ test('entries of a newer version stay in the file and do not get in the way', as
   await mac.storage().add([second]);
   expect(await mac.storage().read()).toEqual([first, second]);
   expect(mac.files.get('progress.jsonl')).toContain(newer);
+  // It is the same with games.
+  const game = entriesOf('g1');
+  mac.files.set('games.jsonl', newer);
+  await new Games(mac.storage()).add(game);
+  expect((await everything(mac.storage().games)).toSorted(byId)).toEqual(game.toSorted(byId));
+  expect(mac.files.get('games.jsonl')).toContain(newer);
+});
+
+test('whoever reads in nothing new leaves both files as they are', async () => {
+  const mac = new Mac();
+  const choose = async () => firstFileWithGames;
+  const progress = new Progress(mac.storage(), { ...mac.dialogs, choose });
+  expect(await progress.readIn()).toEqual({ results: 1, games: 2 });
+  const before = new Map(mac.files);
+  expect(await progress.readIn()).toEqual({ results: 0, games: 0 });
+  expect(mac.files).toEqual(before);
 });
 
 test('an id that another window makes up a little later does not count', async () => {

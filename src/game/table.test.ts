@@ -5,6 +5,7 @@ import type { Line } from '../board/line';
 import { BrowserStorage } from '../progress/browser-storage';
 import { Progress } from '../progress/progress';
 import { begin, engineThat, move, play } from './game.test-support';
+import { opponents } from './opponents';
 import { Table, type View } from './table';
 
 // Only these stand still: the database needs the others.
@@ -27,11 +28,12 @@ async function open(name: string) {
   return {
     games,
     table,
-    /** What there is to see: the moves, and whether the game waits for the player. */
+    /** What there is to see: the moves, and whether the game waits for the player or is stuck. */
     get sees() {
       if (!view) return undefined;
-      const { game, isWaiting } = view;
-      return { moves: game.line.first().rest.map(makeUci).join(' '), isWaiting, end: game.end?.by };
+      const { game, isWaiting, isStuck } = view;
+      const moves = game.line.first().rest.map(makeUci).join(' ');
+      return { moves, isWaiting, end: game.end?.by, ...(isStuck && { isStuck }) };
     },
   };
 }
@@ -88,10 +90,12 @@ test('whoever wants another game instead has abandoned the one before', async ()
 
 test('of several games that are not over, the latest one waits, and at most one goes on', async () => {
   const { games } = await open('several');
-  const tooStrong = begin('white', { opponent: { number: 99, version: 7 } });
+  const strongest = opponents.length;
+  const tooStrong = begin('white', { opponent: { number: strongest + 1, version: 7 } });
   // As if another window had ended it right after somebody has asked for the list
   const over = play(begin('white'), 'f2f3 e7e5 g2g4 d8h4').entries.slice(0, -1);
-  const unfinished = [begin('white'), play(begin('white'), 'f2f3'), tooStrong];
+  const latest = play(begin('white', { opponent: { number: strongest, version: 0 } }), 'f2f3');
+  const unfinished = [begin('white'), latest, tooStrong];
   for (const [i, entries] of [...unfinished.map(({ entries }) => entries), over].entries()) {
     // As if they came from several devices
     await games.record(`${i}`, entries, 1000 * (i + 1));
@@ -155,6 +159,25 @@ test('whoever comes back finds the game as it has gone on in another window', as
     await window.table.look();
     expect(window.sees).toMatchObject({ moves: 'f2f3 e7e5 g2g4 d8h4', end: 'checkmate' });
   }
+});
+
+test('the opponent stops thinking about a game that has gone on in another window', async () => {
+  const before = await open('overtaken');
+  before.table.begin('one', begin('white'));
+  before.table.play(move('f2f3'));
+  before.table.leave();
+  await before.games.catchUp();
+  const [first, second] = [await open('overtaken'), await open('overtaken')];
+  second.table.goOn();
+  await vi.advanceTimersByTimeAsync(500);
+  first.table.goOn();
+  // It takes 0.6 seconds for a move, so there it has moved by now, and here it has just begun.
+  await vi.advanceTimersByTimeAsync(150);
+  second.table.play(move('g2g4'));
+  await second.games.catchUp();
+  await first.table.look();
+  await vi.advanceTimersByTimeAsync(500);
+  expect(first.sees).toEqual({ moves: 'f2f3 e7e5 g2g4', isWaiting: false, end: undefined });
 });
 
 test('whoever goes on before the app has looked still gets what happened in another window', async () => {
@@ -235,10 +258,19 @@ test('what happens to a game no longer matters once the player is done with it',
   // There, the player takes the move back and gives up once more.
   second.table.takeBack();
   second.table.resign();
+  expect(second.sees).toMatchObject({ moves: '', end: 'resignation' });
   await second.games.catchUp();
   const looking = first.table.look();
   first.table.clear();
   await looking;
+  expect(first.sees).toBe(undefined);
+
+  // The same goes for what the opponent is thinking about.
+  first.table.begin('two', begin('white'));
+  first.table.play(move('f2f3'));
+  first.table.clear();
+  expect(first.sees).toBe(undefined);
+  await vi.advanceTimersByTimeAsync(1000);
   expect(first.sees).toBe(undefined);
 });
 
