@@ -60,6 +60,10 @@ const puzzleOf = ({ puzzle: { fen, moves, themes } }: Case) => ({
   area: areaByThemes(themes.split(' ')),
 });
 
+/** What the player does until they make the wrong move of the example. */
+const failing = ({ puzzle, ply, wrong }: Case) =>
+  [...puzzle.moves.split(' ').slice(0, ply), wrong].filter((_, i) => i % 2 === 1);
+
 /** The player makes these moves, and thinks for five seconds about each. */
 async function moves(player: Solving, ucis: string[]) {
   for (const uci of ucis) {
@@ -90,11 +94,7 @@ describe('what counts is settled with the first wrong move', () => {
         const { player, made } = begin(puzzleOf(example));
         const { id, rating, deviation } = example.puzzle;
         const { moves: all, area } = puzzleOf(example);
-        const mine = isSolved(i) ? all : [...all.slice(0, example.ply), example.wrong];
-        await moves(
-          player,
-          mine.filter((_, ply) => ply % 2 === 1),
-        );
+        await moves(player, isSolved(i) ? all.filter((_, ply) => ply % 2 === 1) : failing(example));
         if (!isSolved(i)) await goOn(player, example);
         await after(60_000);
         player.end();
@@ -177,4 +177,150 @@ describe('what counts is settled with the first wrong move', () => {
     await after(60_000);
     expect(made).toHaveLength(1);
   });
+});
+
+describe('the reason comes in time', () => {
+  /** Half as fast as the engine was on a fast computer: so many positions in a millisecond. */
+  const SLOW = 340;
+
+  /** Somebody makes the wrong move of the example, and the board shows the reply to it. */
+  async function fail(example: Case, speed: number) {
+    const { player } = begin(puzzleOf(example), engineFor(example, speed));
+    await moves(player, failing(example));
+    while (player.attempt.phase !== 'reply') await vi.advanceTimersToNextTimerAsync();
+    return player;
+  }
+
+  test.each(cases.map((example) => [example.puzzle.id, example] as const))(
+    'at %s, if somebody asks for the solution five seconds after the reply',
+    async (_, example) => {
+      const player = await fail(example, SLOW);
+      await after(5000);
+      player.reveal();
+      while (player.attempt.phase !== 'solution') await vi.advanceTimersToNextTimerAsync();
+      expect(player.attempt.why!.reason).toEqual(saidAbout(example));
+      // And it stays, whatever the engine still finds.
+      player.draw();
+      await after(20_000);
+      expect(player.attempt.why!.reason).toEqual(saidAbout(example));
+    },
+  );
+});
+
+describe('nobody waits for ever', () => {
+  const example = cases.find(({ puzzle }) => puzzle.id === 'W2kmg')!;
+
+  /** An engine that finds what is written down at once, but never gets to the end of a search twice as long. */
+  const withoutSecondLook: Engine = {
+    search: (position, nodes) =>
+      nodes === NODES
+        ? engineFor(example, Infinity).search(position, nodes)
+        : new Promise<undefined>(() => {}),
+  };
+
+  test('for the reason: the solution comes five seconds after the click', async () => {
+    for (const isDrawing of [false, true]) {
+      const { player } = begin(puzzleOf(example), withoutSecondLook);
+      await moves(player, failing(example));
+      await after(60_000);
+      expect(player.attempt.canMove).toBe(true);
+      player.reveal();
+      await after(2000);
+      if (isDrawing) player.draw();
+      await after(2999);
+      expect(player.attempt.phase).toBe('deciding');
+      await after(1);
+      expect(player.attempt.phase).toBe('solution');
+      expect(player.attempt.why!.reason).toBe('unsure');
+      // Whoever draws also stops the solution.
+      const start = board(player.attempt);
+      await after(60_000);
+      expect(board(player.attempt) === start).toBe(isDrawing);
+    }
+  });
+
+  test('on a slow device, where the engine never makes it in time', async () => {
+    // It says nothing until it is called off.
+    const slow: Engine = {
+      search: (_, __, signal) =>
+        new Promise((resolve) => signal!.addEventListener('abort', () => resolve(undefined))),
+    };
+    vi.resetModules();
+    const { Attempt } = await import('./attempt');
+    const { Solving } = await import('./solving');
+    /** How long it takes until the board is back after the wrong move, and then to the solution. */
+    const times = async () => {
+      const attempt = Attempt.at(puzzleOf(example), undefined, 'search');
+      const player = new Solving(attempt, slow, { onchange: () => {}, onresult: () => {} });
+      player.start();
+      await moves(player, failing(example));
+      const until = async (phase: string) => {
+        const start = performance.now();
+        while (player.attempt.phase !== phase) await vi.advanceTimersToNextTimerAsync();
+        return performance.now() - start;
+      };
+      const times = [await until('player')];
+      player.reveal();
+      times.push(await until('solution'));
+      player.end();
+      return times;
+    };
+    expect(await times()).toEqual([5000, 5000]);
+    expect(await times(), 'perhaps the engine had to be loaded').toEqual([5000, 5000]);
+    // Where one pause follows another, the clock of the tests needs a millisecond for none at all.
+    expect(await times()).toEqual([1001, 0]);
+  });
+});
+
+test('the opponent does not wait for a player who browses', async () => {
+  const { player } = begin(fork);
+  await moves(player, ['f4e2']);
+  await after(500);
+  player.browse(player.attempt.line.back());
+  await after(99);
+  expect(player.attempt.phase).toBe('opponent');
+  await after(1);
+  expect(player.attempt.phase).toBe('player');
+  expect(player.attempt.canMove).toBe(true);
+});
+
+test('while the player looks at something else, the puzzle waits, and that time does not count', async () => {
+  const { player, made } = begin(fork);
+  await after(100);
+  player.leave();
+  await after(30_000);
+  expect(player.attempt.phase).toBe('opponent');
+  player.comeBack();
+  await after(600);
+  expect(player.attempt.phase).toBe('player');
+  await after(2000);
+  player.leave();
+  await after(30_000);
+  player.comeBack();
+  await after(1000);
+  player.play(move('f4h5'));
+  expect(made).toMatchObject([{ solved: false, duration: 3000 }]);
+});
+
+test('every wrong move is a question to the engine, as long as nothing else has happened', async () => {
+  const asked: { fen: string; signal: AbortSignal }[] = [];
+  const { player } = begin(fork, {
+    search: (position, _, signal) => {
+      asked.push({ fen: makeFen(position.toSetup()), signal: signal! });
+      return new Promise(() => {});
+    },
+  });
+  await moves(player, ['f4h5']);
+  expect(asked).toHaveLength(1);
+  await after(10_000);
+  expect(asked[0]!.signal.aborted, 'it goes on while the player searches').toBe(false);
+  player.play(move('f4h5'));
+  await after(10_000);
+  expect(asked, 'the same move').toHaveLength(1);
+  player.play(move('f4d3'));
+  expect(asked).toHaveLength(2);
+  expect(asked[1]!.fen).not.toBe(asked[0]!.fen);
+  expect(asked.map(({ signal }) => signal.aborted)).toEqual([true, false]);
+  player.end();
+  expect(asked[1]!.signal.aborted).toBe(true);
 });
