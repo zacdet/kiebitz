@@ -54,3 +54,11 @@ export const fork = {
   area: 'tactics' as const,
   themes: ['fork', 'short'],
 };
+
+/** Both rooks can give mate on the last rank. The solution names only one of them. */
+export const twoMates = {
+  fen: '6k1/3n1ppp/8/8/8/8/5PPP/RR4K1 b - - 0 1',
+  moves: ['d7c5', 'a1a8'],
+  area: 'tactics' as const,
+  themes: [],
+};
