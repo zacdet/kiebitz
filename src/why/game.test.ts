@@ -211,11 +211,6 @@ test.each<{ name: string; example: Example; lost?: string; missed?: string }>([
     missed: 'Du hattest Matt in 2 Zügen.',
   },
   {
-    name: 'kGnU5uMW#16, a bishop has just taken a pawn next to the king',
-    example: bishopTakes,
-    missed: 'Du hast nicht zurückgeschlagen.',
-  },
-  {
     name: 'vMliUtjy#48, a knight could attack the king and the rook',
     example: {
       fen: 'r5k1/1q3ppp/1p6/3n4/4b1P1/1P2BN1P/2P1KP2/2QR4 w - - 0 24',
@@ -391,6 +386,12 @@ describe('it says nothing', () => {
     ),
   });
 
+  test('about a piece that was not taken back', async () => {
+    // kGnU5uMW#16: a bishop has just taken a pawn next to the king. At a puzzle the app would say
+    // so, but in games there were too few of them to tell how often that is right.
+    expect(await says(bishopTakes)).toEqual(nothing);
+  });
+
   test('if the engine takes something else for best when it looks for longer', async () => {
     const quiet = { cp: 90, moves: 'c8b7 b1c3 b4c6 d4c6 b8c6 a2a4 e7e6 a4b5 c6d4 e2e4 d4b5 c3b5' };
     expect((await says(butLast(both, { before: quiet }))).missed).toBe(undefined);
@@ -426,14 +427,14 @@ describe('it says nothing', () => {
   });
 
   test('if the move loses more than the player has missed', async () => {
-    // bLwxAzjR#61: the rook could take back the bishop. But now it is mate in three moves.
+    // Hq6zKq5Q#66: the rook could take the bishop with check. But now it is mate in four moves.
     const isMated: Example = {
-      fen: '6k1/1p5p/p1b4b/3qPp2/PB1p1P1n/7P/1PP1Q2K/4NR2 b - - 1 30',
-      last: 'h6f4',
-      move: 'h2g1',
+      fen: 'r3k3/p1b5/1p1pB3/1PpPp2q/P2nP3/3P1r2/R5Q1/5R1K w q - 0 33',
+      last: 'e6h3',
+      move: 'f3d3',
       looks: Array(2).fill({
-        before: { cp: 531, moves: 'f1f4 d5h1 h2g3 h4g6 f4f5 h1g1 e1g2 c6g2 e2f2 g1f2 f5f2 g2d5' },
-        after: { mate: 3, moves: 'd5h1 g1f2 h1h2 e1g2 f4g3' },
+        before: { cp: 2334, moves: 'f3h3 h1g1 e8c8 f1f5 d4f5 e4f5 d8h8 f5f6 h3h1 g1f2 h5h4 f2e2' },
+        after: { mate: 4, moves: 'g2g8 e8e7 g8g7 h5f7 f1f7 e7d8 g7g8' },
       }),
     };
     expect(await says(isMated)).toEqual(nothing);

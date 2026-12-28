@@ -3,11 +3,12 @@ import type { Reason } from './reason';
 /**
  * The kinds of reasons that the app names at puzzles and in games. Each of them has passed a test
  * there: of 60 sentences that were drawn by chance, at least 54 were right. CONTRIBUTING.md says how
- * to repeat it.
+ * to repeat it. In games, a piece that was not taken back came up less than 60 times among 5,000
+ * blunders.
  */
 const kinds: Record<'puzzles' | 'games', Reason['kind'][]> = {
   puzzles: ['mateThreatened', 'threatened', 'newSquare', 'mate', 'takingBack', 'winning'],
-  games: ['mateThreatened', 'threatened', 'newSquare', 'mate', 'takingBack', 'winning'],
+  games: ['mateThreatened', 'threatened', 'newSquare', 'mate', 'winning'],
 };
 
 /** The reason, if the app names that kind there. */

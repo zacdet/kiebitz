@@ -220,11 +220,11 @@ The engine looks twice, the second time at twice as many positions, and a senten
 
 Then the solution goes on, and the app says [why it works](#why-a-solution-works). A motif that was already there before the better move does not come up again, because it belongs to the reason. If that was not certain, the theme stands there instead.
 
-`src/why/game.ts` does the same for a move in a game. There is no solution there, so the best line that the engine finds takes its place. If that one loses about as much, the move is not to blame for it. Even a mate has to come up in both looks. Whoever has had the first look already, to find out whether the move was a blunder, can bring it along. It needs no page and no puzzle, and everything it says can be kept as JSON.
+`src/why/game.ts` does the same for a move in a game, with [fewer kinds](#how-often-the-reasons-are-right). There is no solution there, so the best line that the engine finds takes its place. If that one loses about as much, the move is not to blame for it. Even a mate has to come up in both looks. Whoever has had the first look already, to find out whether the move was a blunder, can bring it along. It needs no page and no puzzle, and everything it says can be kept as JSON.
 
 ### How often the reasons are right
 
-No kind of reason comes into the app before it has passed a test: of 60 sentences drawn by chance, at least 54 have to be right. Each kind is tested by itself, and once at puzzles and once in games, because it can be right at one and wrong at the other. `src/why/kinds.ts` lists those that have passed.
+No kind of reason comes into the app before it has passed a test: of 60 sentences drawn by chance, at least 54 have to be right. Each kind is tested by itself, and once at puzzles and once in games, because it can be right at one and wrong at the other. `src/why/kinds.ts` lists those that have passed. In games, taking back is not among them: 5,000 blunders had 36 of it.
 
 `pnpm why:sample --seed 21` draws wrong moves by chance and writes down what the app says about each of them. With `--games 2026-10` it draws blunders from the games of that month instead, from the [open database of Lichess](https://database.lichess.org/#standard_games), which is in the public domain (CC0). A month has about 30 GB, and the command only downloads the first 64 MB. It takes moves that cost at least 15 of 100 winning chances, in games with at least three minutes for each player, equally from players below 1200, from 1200 to 1799 and from 1800 on.
 
@@ -233,7 +233,7 @@ No puzzle and no game can tell how good the rules are twice: once somebody has l
 This is how to test a kind again, or a new one:
 
 1. Put it into `src/why/kinds.ts` for the time being, and settle the rules, the sentence and the seed. Write down which commit that is, before anybody judges.
-2. Draw until there are 60 sentences of this kind, and take the first 60. If 5,000 wrong moves or blunders do not have that many, the kind is too rare to tell.
+2. Draw until there are 60 sentences of this kind, and take the first 60. If about 5,000 wrong moves or blunders do not have that many, the kind is too rare to tell.
 3. Have them judged by somebody who does not know the rules, with lines from at least eight million positions for each move. A sentence is right if nothing in it is wrong and if it names what matters most, or something that matters about as much. Next to the reply that is the most important of what the move loses, and at the solution also what it misses.
 4. Do not change a verdict afterwards, and do not leave a case out. With fewer than 54 the kind goes out of the list again.
 

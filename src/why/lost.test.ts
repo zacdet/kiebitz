@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { Score } from '../engine/engine';
 import de from '../i18n/de/why';
 import cases from './cases.json';
-import { lostAt, readFinding, type Case } from './cases.test-support';
+import { readFinding, saidAtReply, type Case } from './cases.test-support';
 import { lostBy, type Lost } from './lost';
 import { play } from './play.test-support';
 import { agreed } from './reason';
@@ -12,7 +12,7 @@ const inWords = (lost?: Lost) => (lost ? sentence(lost, de) : 'nothing');
 
 /** What the app says next to the reply to a wrong move in `cases.json`. */
 const saysOf = (id: string) =>
-  inWords(lostAt((cases as Case[]).find(({ puzzle }) => puzzle.id === id)!));
+  inWords(saidAtReply((cases as Case[]).find(({ puzzle }) => puzzle.id === id)!));
 
 /** What it has to say there, written by hand. */
 const expected: [sentence: string, puzzles: string[]][] = [
@@ -37,7 +37,7 @@ test.each(expected)('%s', (sentence, ids) => {
 });
 
 test('it says nothing about any other wrong move', () => {
-  const speaking = (cases as Case[]).filter(lostAt).map(({ puzzle }) => puzzle.id);
+  const speaking = (cases as Case[]).filter(saidAtReply).map(({ puzzle }) => puzzle.id);
   expect(speaking.sort()).toEqual(expected.flatMap(([, ids]) => ids).sort());
 });
 

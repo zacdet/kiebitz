@@ -6,6 +6,7 @@ import type { Finding, Score } from '../engine/engine';
 import de from '../i18n/de/why';
 import cases from './cases.json';
 import { gameUpTo, readFinding, reasonOf, solutionOf, type Case } from './cases.test-support';
+import { named } from './kinds';
 import { play } from './play.test-support';
 import { agreed, holds, reasonFor, withoutReason, type Missed } from './reason';
 import { sentence } from './sentence';
@@ -22,7 +23,7 @@ const caseOf = (id: string) => (cases as Case[]).find(({ puzzle }) => puzzle.id 
 /** The same for a wrong move in `cases.json`, as long as nobody asks what it loses. */
 function saysOf(id: string): string {
   const example = caseOf(id);
-  return sentence(reasonOf(example) ?? withoutReason(example.cost), de);
+  return sentence(named('puzzles', reasonOf(example)) ?? withoutReason(example.cost), de);
 }
 
 /** A position with the opponent's last move in it, and what the player does then. */

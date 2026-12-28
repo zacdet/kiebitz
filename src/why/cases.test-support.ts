@@ -58,7 +58,7 @@ export function reasonOf(example: Case): Missed | undefined {
 }
 
 /** What the move loses, if that is certain after everything that the engine has found. */
-export function lostAt(example: Case): Lost | undefined {
+function lostAt(example: Case): Lost | undefined {
   const [wrong, solution] = [gameUpTo(example), solutionOf(example)];
   const findings = [example.after, example.deeper].map(readFinding);
   return agreed(findings.map((finding) => lostBy(wrong, solution, finding)));
