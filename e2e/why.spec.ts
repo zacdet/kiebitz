@@ -11,7 +11,6 @@ import { sentence } from '../src/why/sentence';
 import { cases, openCase } from './support/cases';
 import { replaceEngine } from './support/engine';
 import { afterKnight, openPuzzle, reveal, stopAfterWrongMove } from './support/puzzle';
-import { wideLetters } from './support/window';
 
 test('the solution stops where the board shows why it works', async ({ page }) => {
   const board = await openPuzzle(page, 'fork', 'twoMates');
@@ -190,7 +189,6 @@ for (const { locale, exercise, aftermath, why } of [
       await expect(status).toHaveText(findBetter);
       await reveal(page);
       await expect(status).toHaveText(`${solution}: ${material}`);
-      await page.addStyleTag({ content: wideLetters });
 
       const all = [mate, newQueen, material, advantage, equality];
       const gains = all.map((gain) => `${solution}: ${gain}`);

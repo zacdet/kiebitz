@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -98,6 +98,10 @@ export class Website {
 }
 
 const folderOf = (build: string) => join(import.meta.dirname, '../..', build);
+
+/** The commit that the app was built from for this run. By now, there may be a later one. */
+export const builtFrom = (): string =>
+  JSON.parse(readFileSync(join(folderOf('dist-e2e'), 'version.json'), 'utf8')).commit;
 
 /** Such files never get to GitHub Pages. */
 const isHidden = (path: string) => path.split('/').some((name) => name.startsWith('.'));

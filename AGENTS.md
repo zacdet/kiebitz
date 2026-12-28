@@ -23,11 +23,8 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Chessground tells you later:** It reports what somebody has done with `setTimeout`, and on a busy machine that takes 50 milliseconds and more. Whoever sets the pieces only then takes away the next one, which somebody is already dragging.
 - **Clock in browser tests:** `page.clock.install()` lets the time run on. If a test is to show that something waits, stop the clock first with `page.clock.pauseAt(…)`.
 - **Clock that stands still in browser tests:** Pieces do not move either, so the board is “between squares” until you let the clock run for half a second.
-- **Commit during a run:** `e2e/offline.spec.ts` compares the build with the latest commit. If you commit while `pnpm e2e` is running, it fails.
-- **Copy without git:** In a copy of the project that is no git repository, `pnpm exec playwright test --list` finds not one test, because `e2e/offline.spec.ts` asks git for the latest commit while it loads. `git init` and one commit are enough.
 - **Editing tests during a run:** After every failure, Playwright reads the test files again. If you change one while `pnpm e2e` is running, it reports an error that belongs to no test.
 - **Finger in browser tests:** Playwright can only tap. Dragging with a finger works in Chromium alone, as `dragWithFinger` in `e2e/set-up.spec.ts` does it. And over a piece on the board, a finger causes no `click`.
-- **Fonts on GitHub:** Letters are about a tenth wider there than on a Mac, so a line that just fits here breaks there. `wideLetters` in `e2e/support/window.ts` shows that on a Mac as well.
 - **Forced colours:** The browser puts a ground of its own behind all letters then. Where you choose both colours yourself, the letters may disappear on it. `forced-color-adjust: none` keeps it away.
 - **Halfway through a move:** A piece glides for 0.2 seconds. After half of that, a pawn that goes two squares stands exactly on the one in between, and a browser test reads a position that never was. Look a little earlier.
 - **Installed app:** On a Mac, somebody may be playing in the installed app right now. Leave it and [its progress](CONTRIBUTING.md#progress) alone, also for a test.
@@ -37,6 +34,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Mouse on a button:** After a click the mouse stays there, so a browser test only sees the colours that a button has under the mouse. On a phone there are none of those. Take it away first with `page.mouse.move(0, 0)`.
 - **Moving too early in a browser test:** The opponent takes 0.6 seconds for a move. Until then the board ignores yours, so wait for the position with `board.shows(…)`.
 - **Names in upper and lower case:** `./counter.svelte` stands for `counter.svelte.ts`. With a `Counter.svelte` next to it, a Mac takes that one and the build fails, while GitHub finds the right one. Give the component another name, such as `RoundCounter.svelte`.
+- **Pictures of the board:** The squares of the last move get their colour before the piece is there, and `board.shows(…)` does not wait for its last few pixels. Where a test compares two pictures, finish the move first with `page.clock.runFor(1000)`.
 - **Preview left open:** There can be only one `vite preview` for each checkout. While yours is open, `pnpm e2e` and `pnpm size` stop with “Found another Vite preview process”. `pnpm dev` is not in their way.
 - **Real engine in browser tests:** On the analysis board it looks at three million positions, which takes up to 18 seconds on GitHub. Where it does not matter what it finds, take `replaceEngine` from `e2e/support/engine.ts`.
 - **Scroll bar in WebKit:** When the start page becomes higher than the window, `e2e/appearance.spec.ts` reports a wrong brightness on GitHub. WebKit paints a grey dot there. The colours are right, the page is too high.

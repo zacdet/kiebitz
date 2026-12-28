@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { best, moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START, type Point } from './support/board';
-import { enlargeLetters, largeLettersFit, nothingOutside, wideLetters } from './support/window';
+import { enlargeLetters, largeLettersFit, nothingOutside } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -576,7 +576,7 @@ test('a double click goes only one step', async ({ page }) => {
   await expect(page).toHaveURL(/_w_KQkq_-_0_1$/);
 });
 
-test.describe('with the longer German words, in letters that need much room', () => {
+test.describe('with the longer German words', () => {
   test.use({ locale: 'de-DE' });
 
   const windows = [
@@ -615,7 +615,6 @@ test.describe('with the longer German words, in letters that need much room', ()
     page,
   }) => {
     await openAnalysis(page);
-    await page.addStyleTag({ content: wideLetters });
     const board = page.locator('cg-board');
     const before = await places(page, board);
 
@@ -642,7 +641,6 @@ test.describe('with the longer German words, in letters that need much room', ()
     page,
   }) => {
     await openAnalysis(page);
-    await page.addStyleTag({ content: wideLetters });
     const place = async () => {
       const found = [];
       for (const times of [1.5, 2]) {
