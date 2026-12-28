@@ -175,7 +175,9 @@ test('in a low window, the board is there to see when a game begins', async ({ p
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
-test('the code of the game is only loaded when somebody opens the page', async ({ page }) => {
+test('its code is only loaded when somebody opens the page, and with a new page if that fails', async ({
+  page,
+}) => {
   const itsCode = /\/GameBoard-[^/]*\.js$/;
   const asked: string[] = [];
   page.on('request', (request) => asked.push(request.url()));
@@ -187,6 +189,12 @@ test('the code of the game is only loaded when somebody opens the page', async (
 
   await page.getByRole('link', { name: 'Play' }).click();
   await expect(page.getByRole('alert')).toHaveText('The board could not be loaded');
+  await page.unroute(itsCode);
+  // Some browsers would never ask for it again on the same page.
+  const newPage = page.waitForEvent('load');
+  await button(page, 'Try again').click();
+  await newPage;
+  await expect(button(page, 'Begin the game')).toBeVisible();
 });
 
 test('without the engine, the player learns why nothing happens, and can try again', async ({

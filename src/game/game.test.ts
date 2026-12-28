@@ -110,7 +110,7 @@ describe('taking back', () => {
   test.each<[Color, (number | undefined)[]]>([
     ['white', [undefined, 0, 0, 2, 2]],
     ['black', [undefined, undefined, 1, 1, 3]],
-  ])('%s gets their last move back, and the opponent whatever came after it', (player, all) => {
+  ])('%s takes back their last move, and with it whatever came after it', (player, all) => {
     for (const [count, left] of all.entries()) {
       const game = after(player, mate.slice(0, count));
       expect(game.canTakeBack, `after ${count} moves`).toBe(left !== undefined);
