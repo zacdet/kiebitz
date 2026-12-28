@@ -4,7 +4,7 @@ import { NODES, type Engine, type Finding } from '../engine/engine';
 import { askAbout, isWorthTheWait, PATIENCE, type Answer } from './ask';
 import cases from './cases.json';
 import { gameUpTo, readFinding, solutionOf, type Case } from './cases.test-support';
-import { reasonFor, type Reason } from './reason';
+import { reasonFor, type Missed } from './reason';
 
 /** Stands in for the engine. The tests say when a search ends, and what it finds. */
 class Searches implements Engine {
@@ -29,7 +29,7 @@ class Searches implements Engine {
 
 const example = (id: string) => (cases as Case[]).find(({ puzzle }) => puzzle.id === id)!;
 
-function ask(example: Case, about = askAbout, reason?: Reason) {
+function ask(example: Case, about = askAbout, reason?: Missed) {
   const engine = new Searches();
   const wrong = gameUpTo(example);
   const told: (Answer | undefined)[] = [];

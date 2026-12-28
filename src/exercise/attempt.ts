@@ -346,7 +346,7 @@ export class Attempt {
   /** What the program shows on the board. */
   get marks(): Mark[] {
     const { motif, reason } = this;
-    const marks = typeof reason === 'object' ? reason.marks : [];
+    const marks = typeof reason === 'object' && 'marks' in reason ? reason.marks : [];
     switch (this.phase) {
       case 'opponent':
       case 'complete':

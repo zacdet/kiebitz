@@ -76,6 +76,9 @@ describe('what counts is settled with the first wrong move', () => {
   ];
   const DAY = 24 * 60 * 60 * 1000;
 
+  /** The fixed puzzles that there were when the results below were written down. */
+  const cases = allCases.slice(0, 46) as Case[];
+
   /**
    * Somebody plays the fixed puzzles, and four days later once more. Some they solve, at the others
    * they make the wrong move that is written down. After that, they go on as they like.

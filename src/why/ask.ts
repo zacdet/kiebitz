@@ -1,7 +1,7 @@
 import type { Line } from '../board/line';
 import { NODES, type Engine } from '../engine/engine';
 import { aftermath, type Aftermath } from './aftermath';
-import { holds, isProven, type Reason } from './reason';
+import { holds, isProven, type Missed } from './reason';
 
 /**
  * How long somebody waits for the reply at most, in milliseconds. By then most players will have
@@ -26,7 +26,7 @@ export interface Question {
   /** The game up to that move. */
   wrong: Line;
   /** Why it was wrong, as far as the solution alone can tell. */
-  reason?: Reason;
+  reason?: Missed;
 }
 
 /** What the engine has said about it so far. */

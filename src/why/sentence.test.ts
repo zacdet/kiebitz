@@ -152,6 +152,31 @@ test.each<{ reason: Parameters<typeof sentence>[0]; de: string; en: string }>([
     en: 'After your move, the opponent gives mate.',
   },
   {
+    reason: { says: 'mateThreatened', pieces: [] },
+    de: 'Das Matt drohte schon vorher.',
+    en: 'That mate was already a threat.',
+  },
+  {
+    reason: { says: 'threatened', pieces: ['rook'] },
+    de: 'Das drohte schon vorher: Dein Turm fällt.',
+    en: 'That was already a threat: Your rook falls.',
+  },
+  {
+    reason: { says: 'threatened', pieces: ['queen'] },
+    de: 'Das drohte schon vorher: Deine Dame fällt.',
+    en: 'That was already a threat: Your queen falls.',
+  },
+  {
+    reason: { says: 'newSquare', pieces: ['knight'] },
+    de: 'Dein Springer wird auf dem neuen Feld geschlagen.',
+    en: 'Your knight gets taken on its new square.',
+  },
+  {
+    reason: { says: 'newSquare', pieces: ['queen'] },
+    de: 'Deine Dame wird auf dem neuen Feld geschlagen.',
+    en: 'Your queen gets taken on its new square.',
+  },
+  {
     reason: { says: 'mateAtOnce', pieces: [], moves: 1 },
     de: 'Du konntest sofort mattsetzen.',
     en: 'You could have given mate at once.',

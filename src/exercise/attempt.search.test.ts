@@ -441,7 +441,11 @@ describe('how it goes on after the reply', () => {
       for (const uci of toFind.map(makeUci)) expect(own, puzzle.id).not.toContain(uci);
     }
     expect(shorter).toEqual({
+      '0cEqf': 'c4b3',
+      '2Judk': 'f3b3',
       '62AXb': 'f4g5',
+      '7xH4y': 'c4d3',
+      DO9zY: 'b8b1',
       // The king goes back and forth. Then it is as before the wrong move.
       FuoxS: 'f3e2 f6b2 e2f3',
       KJT33: 'g4f5',
