@@ -25,16 +25,17 @@
   import type { Setting } from './flaw';
   import Layout from './Layout.svelte';
   import Picture from './Picture.svelte';
+  import { addStep, currentStep, goToFirst, replaceStep } from './steps';
   import { canStillCastle, whatIsWrong, whatStandsThere } from './wording';
 
   interface Props {
     /** What it begins with. That may be impossible, and it may leave open who is to move. */
     first: Setting;
     /**
-     * The picture it comes from, and where the board is on it. It stays there to compare. Somebody
-     * has to look at everything that it leaves open.
+     * A picture of the position. It stays there to compare. If the app has read it, this says where
+     * the board is, and somebody has to look at everything that is still open.
      */
-    picture?: ({ excerpt: Excerpt; board: Area } & Open) | undefined;
+    picture?: { excerpt: Excerpt; reading?: { board: Area } & Open } | undefined;
     /** The side at the bottom of the board. */
     orientation: Color;
     /**
@@ -63,7 +64,10 @@
     })),
   }));
 
-  let draft = $state.raw(untrack(() => Draft.of(first, picture)));
+  /** What the app has read. */
+  const reading = $derived(picture?.reading);
+
+  let draft = $state.raw(untrack(() => Draft.of(first, reading)));
   const flaw = $derived(draft.flaw);
   const position = $derived(draft.position());
 
@@ -86,7 +90,7 @@
     if (doubt === 'all') return pictureTexts.unusual;
     if (doubt !== undefined) return whatStandsThere(draft.board.get(doubt), pictureTexts, names);
     if (flaw) return whatIsWrong(flaw, t, sides);
-    return picture ? pictureTexts.compare : t.howTo;
+    return reading ? pictureTexts.compare : t.howTo;
   });
   const marks = $derived.by((): Mark[] => {
     const wrong = doubt === undefined ? [...(flaw?.squares ?? [])] : [];
@@ -99,8 +103,8 @@
 
   /** Where the same square is on the picture. */
   const look = $derived.by((): Area | undefined => {
-    if (!picture || doubted === undefined) return undefined;
-    const { x, y, width, height } = picture.board;
+    if (!reading || doubted === undefined) return undefined;
+    const { x, y, width, height } = reading.board;
     const [file, rank] = [squareFile(doubted), squareRank(doubted)];
     const [column, row] = orientation === 'white' ? [file, 7 - rank] : [7 - file, rank];
     const square = { width: width / 8, height: height / 8 };
@@ -155,16 +159,12 @@
     beginPage();
   }
 
-  // Neither of them has an address of its own, but each has a place in the history. So the way back
-  // leads from the question to the pieces, and from there out of here. Only a click may add such a
-  // place. If a page adds one by itself, the button of the browser passes over where the page was
-  // before that, and may lead out of the app.
   const address = location.hash;
-  const enter = (place: 'pieces' | 'question') => history.pushState(place, '');
-  // Whoever loads the page again, or comes back from another one, is still at one of these places,
-  // although nothing is left of what they have set up.
-  if (history.state) history.replaceState('pieces', '');
-  else enter('pieces');
+  // Whoever loads the page again, or comes back from another one, is still at one of the steps,
+  // although nothing is left of what they have set up. And from a picture, FromPicture.svelte has
+  // already led here.
+  if (currentStep()) replaceStep('pieces');
+  else addStep('pieces');
 
   const hasQuestion = $derived(!!position && draft.castlingRooks.nonEmpty());
 
@@ -174,14 +174,13 @@
   function finish() {
     if (!position || finished) return;
     if (hasQuestion && !isAsking) {
-      enter('question');
+      addStep('question');
       showQuestion(true);
       return;
     }
     finished = position;
-    // It takes the place of the pieces, and from the question that is one step back.
-    if (isAsking) history.back();
-    else handOver(position);
+    // It takes the place of the first step, and none of the others is on the way back any more.
+    if (!goToFirst()) handOver(position);
   }
 
   function handOver(position: Chess) {
@@ -190,13 +189,14 @@
     onfinish(position);
   }
 
-  /** The way through the history has led to one of these places, or out of here. */
-  function arrive({ state }: PopStateEvent) {
+  /** The way through the history has led to one of these steps, or out of here. */
+  function arrive() {
     // It may also have led to another page.
     if (location.hash !== address) return;
+    const step = currentStep();
     if (finished) handOver(finished);
-    else if (state === 'pieces') showQuestion(false);
-    else if (state !== 'question') oncancel();
+    else if (step === 'pieces') showQuestion(false);
+    else if (step !== 'question') oncancel();
     // The pieces may stand somewhere else by now, and leave nothing to ask.
     else if (hasQuestion) showQuestion(true);
     else history.back();
@@ -240,7 +240,7 @@
       <div class="beside">
         <div class="controls">{@render controls()}</div>
         <div class="picture">
-          <Picture excerpt={picture.excerpt} boards={[picture.board]} {look} />
+          <Picture excerpt={picture.excerpt} boards={reading ? [reading.board] : []} {look} />
         </div>
       </div>
     {:else}
@@ -304,12 +304,12 @@
       <button aria-pressed={tool === 'remove'} onclick={() => choose('remove')}>
         {t.remove}
       </button>
-      {#if !picture}<button onclick={() => (draft = Draft.start())}>{t.start}</button>{/if}
+      {#if !reading}<button onclick={() => (draft = Draft.start())}>{t.start}</button>{/if}
       <button onclick={() => (draft = draft.clear())}>{t.clear}</button>
-      <!-- Next to a picture, the board has to stay as it is there. -->
-      {#if picture}<button onclick={turnAround}>{pictureTexts.turnAround}</button>{/if}
+      <!-- What comes from a picture has to stay as it is there. -->
+      {#if reading}<button onclick={turnAround}>{pictureTexts.turnAround}</button>{/if}
       <div class="end">
-        {#if !picture}<FlipButton bind:orientation />{/if}
+        {#if !reading}<FlipButton bind:orientation />{/if}
         <IconButton label={boardTexts.cancel} icon="M6 6l12 12M18 6L6 18" onclick={cancel} />
       </div>
     </div>

@@ -14,23 +14,25 @@
   import { texts } from '../i18n/language.svelte';
   import { readFile, type Answer, type Area } from '../image';
   import { beginPage } from '../page';
+  import type { Setting } from './flaw';
   import Layout from './Layout.svelte';
   import Picture from './Picture.svelte';
   import SetUp from './SetUp.svelte';
+  import { addStep, currentStep, goToFirst, replaceStep } from './steps';
 
   interface Props {
     /** What somebody has brought. It may be no picture at all. */
     file: File;
+    /** What there is to begin with for whoever would rather set up the position by hand. */
+    first: Setting;
     /** The side at the bottom of the board. In the end, it is the same as on the picture. */
     orientation: Color;
     /** Both as in SetUp.svelte */
     onfinish: (position: Chess) => void;
     oncancel: () => void;
-    /** Somebody would rather set up the position without the picture. */
-    onsetup: () => void;
   }
 
-  let { file, orientation = $bindable(), onfinish, oncancel, onsetup }: Props = $props();
+  let { file, first, orientation = $bindable(), onfinish, oncancel }: Props = $props();
 
   const t = $derived(texts({ de, en }));
   const boardTexts = $derived(texts({ de: deBoard, en: enBoard }));
@@ -44,13 +46,15 @@
   /** What has come of it, unless the app is still looking. */
   let result = $state.raw<Exclude<Answer, Kind<'opened'>>>();
 
-  /** Where somebody has said that the board is. */
+  /** Where somebody has said that the board is, and what the app had said before that. */
   let frame = $state.raw<Area>();
-  /** Goes up whenever the app shall look once more. */
-  let attempt = $state(0);
+  let before = $state.raw<typeof result>();
+
+  /** Somebody sets up the position by hand, with the picture next to it. */
+  let isByHand = $state(false);
 
   $effect(() => {
-    void attempt;
+    if (result || isByHand) return;
     const goesOn = new AbortController();
     readFile(file, frame, goesOn.signal, (answer) => {
       if (answer.kind === 'opened') opened = answer;
@@ -66,6 +70,32 @@
     result = answer;
     if (answer?.kind !== 'read' || answer.reading.kind !== 'board') return;
     below = answer.reading.below;
+    // Whoever has said where the board is can go back and say something else.
+    if (before) addStep('pieces');
+    beginPage();
+  }
+
+  function look(at: Area) {
+    before = result;
+    result = undefined;
+    frame = at;
+  }
+
+  function setUpByHand() {
+    isByHand = true;
+    below = orientation;
+    addStep('pieces');
+    beginPage();
+  }
+
+  /** Unless the board has come by itself, the way back from there leads to the picture. */
+  function goBack() {
+    if (isByHand) isByHand = false;
+    else if (before) {
+      result = before;
+      before = undefined;
+      frame = undefined;
+    } else return oncancel();
     beginPage();
   }
 
@@ -74,13 +104,16 @@
     onfinish(position);
   }
 
-  function look(at: Area | undefined) {
-    result = undefined;
-    frame = at;
-    attempt++;
-  }
-
   const found = $derived(result?.kind === 'read' ? result.reading : undefined);
+
+  /** What SetUp.svelte begins with, once it is its turn. */
+  const next = $derived.by(() => {
+    if (isByHand) return { first, picture: opened && { excerpt: opened.excerpt } };
+    if (result?.kind !== 'read' || result.reading.kind !== 'board') return undefined;
+    const { reading, excerpt } = result;
+    const board = parseBoardFen(reading.fen).unwrap();
+    return { first: { board }, picture: { excerpt: excerpt!, reading } };
+  });
 
   const words = $derived.by(() => {
     if (!result) return t.searching;
@@ -88,19 +121,18 @@
     return found?.kind === 'several' ? t.severalBoards : t.noBoard;
   });
 
-  // This has a place in the history, like setting up a position, which then takes the same one.
+  // This is always the first step. If somebody has been setting up a position, it takes the place of
+  // all of that.
   const address = location.hash;
-  // The question about castling had one of its own, on top of that of the pieces.
-  if (history.state === 'question') history.back();
-  else if (history.state) history.replaceState('picture', '');
-  else history.pushState('picture', '');
+  if (!currentStep()) addStep('picture');
+  else if (!goToFirst()) replaceStep('picture');
 
-  /** The way through the history has led out of here, unless it has led to another page. */
-  function arrive({ state }: PopStateEvent) {
-    // With a board, SetUp.svelte takes care of that.
-    if (location.hash !== address || found?.kind === 'board') return;
-    if (state === 'pieces') history.replaceState('picture', '');
-    else if (!state) oncancel();
+  /** The way through the history has led here, or out of here, unless it has led to another page. */
+  function arrive() {
+    // From there on, SetUp.svelte takes care of that.
+    if (location.hash !== address || next) return;
+    if (!currentStep()) oncancel();
+    else if (!goToFirst()) replaceStep('picture');
   }
 
   function cancel() {
@@ -111,14 +143,8 @@
 
 <svelte:window onpopstate={arrive} />
 
-{#if result?.kind === 'read' && found?.kind === 'board'}
-  <SetUp
-    first={{ board: parseBoardFen(found.fen).unwrap() }}
-    picture={{ ...found, excerpt: result.excerpt! }}
-    bind:orientation={below}
-    onfinish={finish}
-    {oncancel}
-  />
+{#if next}
+  <SetUp {...next} bind:orientation={below} onfinish={finish} oncancel={goBack} />
 {:else}
   <Layout>
     {#snippet board()}
@@ -137,9 +163,11 @@
       <p role="status" aria-busy={!result}>{words}</p>
       <div class="buttons">
         {#if result?.kind === 'notLoaded'}
-          <button class="primary" onclick={() => look(frame)}>{exerciseTexts.retry}</button>
+          <button class="primary" onclick={() => (result = undefined)}>
+            {exerciseTexts.retry}
+          </button>
         {/if}
-        <button onclick={onsetup}>{setUpTexts.setUp}</button>
+        <button onclick={setUpByHand}>{setUpTexts.setUp}</button>
         <div class="end">
           <IconButton label={boardTexts.cancel} icon="M6 6l12 12M18 6L6 18" onclick={cancel} />
         </div>

@@ -9,7 +9,7 @@ import { named, open, pathOf, weights, withCopies } from '../src/image/screensho
 import { moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START, type Box } from './support/board';
 import { test as online } from './support/website';
-import { largeLettersFit, nothingOutside } from './support/window';
+import { largeLettersFit, nothingOutside, pressBack } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -209,7 +209,10 @@ test('whoever sees that the other side sits at the bottom turns all of it around
   await board.shows(fen!);
 });
 
-test('without a board, or with two of them, the app asks where to look', async ({ page }) => {
+test('without a board, or with two of them, the app asks where to look', async ({
+  page,
+  browserName,
+}) => {
   // The test reads the picture as well.
   test.slow();
   const file = open(named('first/two-1'));
@@ -231,26 +234,51 @@ test('without a board, or with two of them, the app asks where to look', async (
   await page.mouse.move(x + width / 2, y + height / 2);
   await expect(picture(page).locator('.frame')).toHaveCount(0);
 
+  // Whoever sets up the position by hand still has the picture to look at.
+  const goBack = () => pressBack(page, browserName);
+  for (const leave of [goBack, () => button(page, 'Cancel').click()]) {
+    await button(page, 'Set up position').click();
+    await board.shows(START);
+    await expect(status(page)).toHaveText(/^Choose a piece and then a square,/);
+    await expect(picture(page)).toBeVisible();
+    await button(page, 'Clear board').click();
+    await button(page, 'Starting position').click();
+    await leave();
+    await expect(status(page)).toHaveText(/^No board found/);
+  }
+
   await paste(page, 'first/two-1');
   await expect(status(page)).toHaveText('Several boards found. Tap the right one.');
   const boards = page.getByRole('button', { name: /^Board \d$/ });
   await expect(boards).toHaveCount(2);
-  const frame = (await boards.first().boundingBox())!;
+  const frame = (await boards.last().boundingBox())!;
   // Hardly anybody holds the mouse quite still.
-  const { x: left, y: top } = (await boards.last().boundingBox())!;
+  const { x: left, y: top } = (await boards.first().boundingBox())!;
   await page.mouse.move(left + 20, top + 20);
   await page.mouse.down();
   await page.mouse.move(left + 28, top + 20);
   await page.mouse.up();
+  board.bottom = first.below;
+  await board.shows(first.fen);
+
+  // From the wrong one, the way back leads to where one chooses. Whoever draws a frame around the
+  // other one gets that one, even if it is a bit off.
+  await goBack();
+  await expect(boards).toHaveCount(2);
+  await drawFrame(page, frame);
   board.bottom = second.below;
   await board.shows(second.fen);
 
-  // Whoever draws a frame around the other one gets that one, even if it is a bit off.
-  await paste(page, 'first/two-1');
-  await expect(boards).toHaveCount(2);
-  await drawFrame(page, frame);
-  board.bottom = first.below;
-  await board.shows(first.fen);
+  // From the position, it does not come by any of these steps, however many there were.
+  await button(page, 'Done').click();
+  await expect(status(page)).toHaveText(/^White to move\. /);
+  await button(page, 'Done').click();
+  await expect(page).toHaveURL(addressOf(second.fen, 'w'));
+  await goBack();
+  await expect(page).toHaveURL(/_w_KQkq_-_0_1$/);
+  await board.shows(START);
+  await goBack();
+  await expect(page).toHaveURL(/#sources$/);
 });
 
 /** Draws a frame around something, about as well as people do it. */

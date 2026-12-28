@@ -205,10 +205,10 @@
   {#key setUp}
     <FromPicture
       file={setUp}
+      first={study.shown.position}
       bind:orientation
       onfinish={open}
       oncancel={() => showSetUp(undefined)}
-      onsetup={() => showSetUp('by hand')}
     />
   {/key}
 {:else}
