@@ -37,6 +37,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Real engine in browser tests:** On the analysis board it looks at three million positions, which takes up to 18 seconds on GitHub. Where it does not matter what it finds, take `replaceEngine` from `e2e/support/engine.ts`.
 - **Scroll bar in WebKit:** When the start page becomes higher than the window, `e2e/appearance.spec.ts` reports a wrong brightness on GitHub. WebKit paints a grey dot there. The colours are right, the page is too high.
 - **Service worker in browser tests:** `page.route` never sees the requests that it answers. Where one is running, use `replacePacks` from `e2e/support/packs.ts` instead of `servePacks`.
+- **Settings of the system in browser tests:** After `page.emulateMedia`, WebKit tells an object that `matchMedia` has returned before only with the next frame, which took up to 0.4 seconds. A new `matchMedia` is right at once, as in `src/board/ground.ts`.
 - **Tab key in browser tests:** In WebKit on a Mac, only `Alt+Tab` reaches the buttons. On GitHub it is `Tab`, as in Chromium. `e2e/search.spec.ts` shows how to choose.
 - **Waiting for something that goes away:** “Solved” is there for a second, the position after a move for 0.6 seconds. On a busy machine a test misses both. Wait for something that stays.
 - **Window size in the Mac check:** A click that comes right before `app.move(…)` gets lost. Give the window its size first.

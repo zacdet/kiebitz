@@ -9,6 +9,10 @@ export function openGround(element: HTMLElement, config: Config): Api {
   const forget = () => ground.state.dom.bounds.clear();
   element.addEventListener('mousedown', forget, { capture: true });
   element.addEventListener('touchstart', forget, { capture: true, passive: true });
+  // Where the system asks for less movement, pieces jump instead of gliding. Chessground looks this
+  // up before every move, so whoever changes the setting sees it from the next one on.
+  const glides = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  Object.defineProperty(ground.state.animation, 'enabled', { get: glides });
   return ground;
 }
 
