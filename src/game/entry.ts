@@ -1,5 +1,5 @@
 import { Chess } from 'chessops/chess';
-import { parseFen } from 'chessops/fen';
+import { INITIAL_FEN, parseFen } from 'chessops/fen';
 import { isNormal, type Color } from 'chessops/types';
 import { parseUci } from 'chessops/util';
 import {
@@ -126,7 +126,7 @@ const says: Record<Entry['kind'], (fields: Fields) => boolean> = {
     isCount(opponent.version) &&
     isText(engine) &&
     isText(start) &&
-    parseFen(start).chain((setup) => Chess.fromSetup(setup)).isOk &&
+    isPosition(start) &&
     isText(lot) &&
     typeof halts === 'boolean' &&
     isNumber(strength),
@@ -137,6 +137,13 @@ const says: Record<Entry['kind'], (fields: Fields) => boolean> = {
 };
 
 const isColour = (value: unknown): value is Color => value === 'white' || value === 'black';
+
+/**
+ * Nearly every game starts with the usual position. To work it out again for each of them would
+ * take most of the memory that a list of all games needs.
+ */
+const isPosition = (fen: string): boolean =>
+  fen === INITIAL_FEN || parseFen(fen).chain((setup) => Chess.fromSetup(setup)).isOk;
 
 function isMove(value: unknown): boolean {
   const move = isText(value) ? parseUci(value) : undefined;

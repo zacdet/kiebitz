@@ -1,5 +1,5 @@
 import type { Dialogs } from './dialogs';
-import { fileName, fromFile, toFile } from './file';
+import { fileName, fromFile, inPieces } from './file';
 import type { Flaw } from './flaw';
 import { Games } from './games';
 import { newId } from './id';
@@ -13,7 +13,7 @@ import { Writer } from './writer';
 export class Progress {
   readonly games: Games;
   private readonly writer: Writer<Recorded>;
-  /** The files that are read in. The same one may come again before it is finished. */
+  /** The files that are read in or saved. The same one may come again before it is finished. */
   private readonly files = new Turns();
   /**
    * Every result that is kept as far as this window knows: what it has read, and what was recorded
@@ -79,7 +79,15 @@ export class Progress {
   async save(now = new Date()): Promise<void> {
     const all = await this.writer.complete(await this.read());
     const results = all.filter((value) => flawOf(value) !== 'broken');
-    await this.dialogs.save(fileName(now), toFile(results, await this.games.all()));
+    const pieces = inPieces(results, this.games.all());
+    const { files } = this;
+    async function* content() {
+      // From now on there is a place for it, so nobody has to wait for the player any more.
+      files.inTurn(() => saved).catch(() => {});
+      yield* pieces;
+    }
+    const saved: Promise<void> = this.dialogs.save(fileName(now), content());
+    await saved;
   }
 
   /**
@@ -104,8 +112,8 @@ export class Progress {
   }
 
   /**
-   * Waits for everything that is being written, also from a file. What could not be written gets
-   * another chance.
+   * Waits for everything that is being written, also from a file or into one. What could not be
+   * written gets another chance.
    */
   async catchUp(): Promise<void> {
     await this.files.inTurn(async () => {});

@@ -22,6 +22,21 @@ export function toFile(results: readonly unknown[], entries: readonly unknown[] 
   return JSON.stringify({ app, version: withGames, results, entries });
 }
 
+/** The same file piece by piece, for entries of which only a few come at a time. */
+export async function* inPieces(
+  results: readonly unknown[],
+  entries: AsyncIterable<readonly unknown[]>,
+): AsyncGenerator<string> {
+  let isEmpty = true;
+  for await (const some of entries) {
+    if (some.length === 0) continue;
+    // Its end is missing, because more may come.
+    yield isEmpty ? toFile(results, some).slice(0, -2) : `,${JSON.stringify(some).slice(1, -1)}`;
+    isEmpty = false;
+  }
+  yield isEmpty ? toFile(results) : ']}';
+}
+
 /**
  * What is in a file: all of it or, if there is anything wrong with it, nothing. Among the entries,
  * there may be some that only a newer version of the app can read.

@@ -1,7 +1,18 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
+import texts from '../../src/i18n/en/progress';
+import { toFile } from '../../src/progress/file';
 import type { Request } from '../../src/progress/mac-shell';
+import type { Kept } from '../../src/progress/storage';
 import { checks } from '../../src/progress/storage.checks';
+import { longGames } from '../../e2e/support/game';
 import { solveOwnPuzzle } from '../../e2e/support/own-puzzles';
 import { readIn, save } from '../../e2e/support/progress';
 import { expect, test } from './app';
@@ -106,6 +117,59 @@ test('a file moves progress from the browser to the Mac app and back', async ({
   await expect(page.getByText('In total: 3')).toBeVisible();
 });
 
+test('a file comes in and goes out again with every letter in it', async ({ mac }) => {
+  const games = longGames(30);
+  // Only a newer version of the app knows such an entry.
+  const note = { ...games[1]!, id: 'n1', kind: 'note', text: 'Dvořák über „♞f3“ 😀' };
+  const entries = [...games, note];
+  const [file, again] = ['first.json', 'again.json'].map((name) => join(mac.home, name));
+  writeFileSync(file!, toFile([], entries));
+
+  const app = await mac.start();
+  await app.toProgress();
+  await app.pickNext(file!);
+  await app.click('Read in a file');
+  await app.shows('New or continued games: 30');
+  await app.pickNext(again!);
+  await app.click('Save as a file');
+  await expect.poll(() => existsSync(again!)).toBe(true);
+  const saved = JSON.parse(readFileSync(again!, 'utf8'));
+  expect(saved.entries.toSorted(byId)).toEqual(entries.toSorted(byId));
+});
+
+test('if a file cannot be saved as a whole, the one from before stays', async ({ mac }) => {
+  const folder = mkdtempSync(join(mac.home, 'files-'));
+  const file = join(folder, 'progress.json');
+  writeFileSync(file, 'from before');
+  mkdirSync(mac.dataFolder, { recursive: true });
+  // The app gets that much in several pieces.
+  const lines = longGames(30).map((entry) => `\n${JSON.stringify([entry])}\n`);
+  writeFileSync(join(mac.dataFolder, 'games.jsonl'), lines.join(''));
+
+  const app = await mac.start();
+  await app.toProgress();
+  await app.evaluate(() => {
+    const { freibauer } = window.webkit.messageHandlers;
+    const post = freibauer.postMessage.bind(freibauer);
+    freibauer.postMessage = async (request: Request) => {
+      if (request.do === 'read' && request.from > 0 && !('works' in window)) throw new Error();
+      return post(request);
+    };
+    // Otherwise WebKit may forget about it.
+    Object.assign(window, { freibauer });
+  });
+  await app.pickNext(file);
+  await app.click('Save as a file');
+  await app.shows(texts.error);
+  expect(readFileSync(file, 'utf8')).toBe('from before');
+  await app.evaluate(() => void Object.assign(window, { works: true }));
+  await app.pickNext(file);
+  await app.click('Save as a file');
+  await expect.poll(() => readFileSync(file, 'utf8')).not.toBe('from before');
+  expect(JSON.parse(readFileSync(file, 'utf8')).entries).toHaveLength(lines.length);
+  expect(readdirSync(folder)).toEqual(['progress.json']);
+});
+
 test('whoever closes a dialog again changes nothing', async ({ mac }) => {
   const app = await mac.start();
   await app.toProfile();
@@ -118,23 +182,28 @@ test('whoever closes a dialog again changes nothing', async ({ mac }) => {
   expect(await app.evaluate(status)).toBe('');
 });
 
+test('whoever quits while a file is being saved still gets all of it', async ({ mac }) => {
+  const file = join(mac.home, 'progress.json');
+  mkdirSync(mac.dataFolder, { recursive: true });
+  const lines = longGames(30).map((entry) => `\n${JSON.stringify([entry])}\n`);
+  writeFileSync(join(mac.dataFolder, 'games.jsonl'), lines.join(''));
+
+  const app = await mac.start();
+  await app.toProgress();
+  await app.evaluate(slowDown, 'games.jsonl');
+  await app.pickNext(file);
+  await app.click('Save as a file');
+  await expect.poll(() => app.dialogs).toHaveLength(1);
+  expect(existsSync(file)).toBe(false);
+  await app.quit();
+  expect(JSON.parse(readFileSync(file, 'utf8')).entries).toHaveLength(lines.length);
+});
+
 for (const end of ['quit', 'close'] as const) {
   test(`what is not written yet is there after the player says “${end}”`, async ({ mac }) => {
     const before = await mac.openStartPage();
     await before.click('Solve a puzzle');
-    await before.evaluate(() => {
-      // The disk is so slow that nothing is written until then.
-      const { freibauer } = window.webkit.messageHandlers;
-      const post = freibauer.postMessage.bind(freibauer);
-      const beforeQuit = window.beforeQuit!;
-      const end = new Promise<void>((begin) => {
-        window.beforeQuit = () => {
-          begin();
-          return beforeQuit();
-        };
-      });
-      freibauer.postMessage = (request: Request) => end.then(() => post(request));
-    });
+    await before.evaluate(slowDown, 'progress.jsonl');
     await before.solvePuzzle();
     await before.quit(end);
     const after = await mac.start();
@@ -155,4 +224,23 @@ for (const way of ['quit', '⌘Q', 'close'] as const) {
     await app.quit(way);
     expect(Date.now() - asked).toBeLessThan(5_000);
   });
+}
+
+const byId = (a: Kept, b: Kept): number => (a.id < b.id ? -1 : 1);
+
+/** Runs in the page: until the player quits, nothing gets into this file or out of it. */
+function slowDown(file: string): void {
+  const { freibauer } = window.webkit.messageHandlers;
+  const post = freibauer.postMessage.bind(freibauer);
+  const beforeQuit = window.beforeQuit!;
+  const end = new Promise<void>((begin) => {
+    window.beforeQuit = () => {
+      begin();
+      return beforeQuit();
+    };
+  });
+  freibauer.postMessage = (request: Request) =>
+    'file' in request && request.file === file ? end.then(() => post(request)) : post(request);
+  // Otherwise WebKit may forget about it.
+  Object.assign(window, { freibauer });
 }

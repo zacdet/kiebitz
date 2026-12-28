@@ -4,7 +4,7 @@ import type { Flaw } from './flaw';
 import { Progress } from './progress';
 import type { NewResult, Result } from './result';
 import { countSolved } from './solved';
-import type { Kept, ProgressStorage } from './storage';
+import type { GameStorage, Kept, ProgressStorage } from './storage';
 
 /** Opens the storage of a device, empty at first. The same name leads to the same place again. */
 type Open = (device: string) => ProgressStorage;
@@ -56,7 +56,7 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
 
     const game = played('g1');
     void here.games.record('one', game, 3);
-    equal((await here.games.all()).length, game.length);
+    equal((await everything(here.games)).length, game.length);
   },
 
   'two windows keep what is recorded in both of them at once': async (open) => {
@@ -493,13 +493,27 @@ function* brokenFiles(): Generator<string> {
 class Drawer implements Dialogs {
   constructor(public file?: string) {}
 
-  async save(_name: string, content: string): Promise<void> {
-    this.file = content;
+  async save(_name: string, content: AsyncIterable<string>): Promise<void> {
+    this.file = await text(content);
   }
 
   async choose(): Promise<string | undefined> {
     return this.file;
   }
+}
+
+/** All pieces of a file. */
+export async function text(pieces: AsyncIterable<string>): Promise<string> {
+  let all = '';
+  for await (const piece of pieces) all += piece;
+  return all;
+}
+
+/** Every entry that is kept. */
+export async function everything(games: Pick<GameStorage, 'all'>): Promise<Kept[]> {
+  const all: Kept[] = [];
+  for await (const some of games.all()) all.push(...some);
+  return all;
 }
 
 /** Starts the app on a device. */

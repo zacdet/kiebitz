@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { BrowserStorage } from './browser-storage';
 import { Progress } from './progress';
 import type { NewResult, Result } from './result';
-import { firstFile } from './storage.checks';
+import { firstFile, text } from './storage.checks';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -263,12 +263,45 @@ test('a saved file has the day in its name', async () => {
   vi.stubEnv('TZ', 'Asia/Tokyo');
   const halfPastMidnight = new Date(2027, 0, 5, 0, 30);
   expect(halfPastMidnight.toISOString()).toContain('2027-01-04');
-  const saved: [string, string][] = [];
-  const save = async (name: string, content: string) => void saved.push([name, content]);
+  const saved: string[] = [];
+  const save = async (name: string) => void saved.push(name);
   const progress = new Progress(new BrowserStorage('name'), { ...noDialogs, save });
   await progress.record(solved);
   await progress.save(halfPastMidnight);
-  expect(saved.map(([name]) => name)).toEqual(['freibauer-2027-01-05.json']);
+  expect(saved).toEqual(['freibauer-2027-01-05.json']);
+});
+
+test('to catch up, a file that is being saved has to be there as well, but nobody has to decide', async () => {
+  const [dialog, place, room] = [1, 2, 3].map(() => Promise.withResolvers<void>());
+  let isSaved = false;
+  const save = async (_: string, content: AsyncIterable<string>) => {
+    dialog!.resolve();
+    await place!.promise;
+    await text(content);
+    await room!.promise;
+    isSaved = true;
+  };
+  const progress = new Progress(new BrowserStorage('saving'), { ...noDialogs, save });
+  const saving = progress.save();
+  await dialog!.promise;
+  await progress.catchUp();
+  place!.resolve();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const caughtUp = progress.catchUp().then(() => isSaved);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  room!.resolve();
+  expect(await caughtUp).toBe(true);
+  await saving;
+});
+
+test('a file that could not be saved keeps nobody from catching up', async () => {
+  const save = async (_: string, content: AsyncIterable<string>) => {
+    await text(content);
+    throw new Error('The disk is full');
+  };
+  const progress = new Progress(new BrowserStorage('not saved'), { ...noDialogs, save });
+  await expect(progress.save()).rejects.toThrow('full');
+  await progress.catchUp();
 });
 
 const times = (results: Pick<Result, 'time'>[]) => results.map(({ time }) => time);

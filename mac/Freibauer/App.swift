@@ -26,6 +26,7 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     messages.addUserScript(
       WKUserScript(source: Self.links, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     page.navigationDelegate = self
+    page.uiDelegate = self
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
@@ -142,9 +143,42 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     NSWorkspace.shared.open(url)
   }
 
+  // MARK: Files
+
   /// Lets the player pick a file or a place for one.
   func pick(in panel: NSSavePanel) async -> URL? {
-    await panel.beginSheetModal(for: window) == .OK ? panel.url : nil
+    panel.allowedContentTypes = [.json]
+    return await panel.beginSheetModal(for: window) == .OK ? panel.url : nil
+  }
+
+  /// Puts away what the page has for a file. It comes piece by piece, because the app takes four
+  /// times as much memory as it gets at once.
+  private func save(to file: URL) async throws {
+    let pieces = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try Data().write(to: pieces)
+    defer { try? FileManager.default.removeItem(at: pieces) }
+    let handle = try FileHandle(forWritingTo: pieces)
+    while let piece = try await page.callAsyncJavaScript(
+      "return await window.nextPiece()", contentWorld: .page) as? String
+    {
+      try handle.write(contentsOf: Data(piece.utf8))
+    }
+    try handle.close()
+    // Only now, so that an older file stays until all of the new one is there. It may lie somewhere
+    // on the network.
+    try await Task.detached {
+      try Data(contentsOf: pieces, options: .alwaysMapped).write(to: file, options: .atomic)
+    }.value
+  }
+}
+
+/// The page asks for a file the way it does on the website, and WebKit hands it over.
+extension App: WKUIDelegate {
+  func webView(
+    _ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+    initiatedByFrame frame: WKFrameInfo
+  ) async -> [URL]? {
+    await pick(in: NSOpenPanel()).map { [$0] }
   }
 }
 
@@ -178,20 +212,10 @@ extension App: WKScriptMessageHandlerWithReply {
       if let url = URL(string: try value("address", of: request)) { openInBrowser(url) }
       return nil
     case "save":
-      let content: String = try value("content", of: request)
       let panel = NSSavePanel()
-      panel.allowedContentTypes = [.json]
       panel.nameFieldStringValue = try value("name", of: request)
-      guard let file = await pick(in: panel) else { return nil }
-      try await Task.detached { try Data(content.utf8).write(to: file, options: .atomic) }.value
+      if let file = await pick(in: panel) { try await save(to: file) }
       return nil
-    case "choose":
-      let panel = NSOpenPanel()
-      panel.allowedContentTypes = [.json]
-      guard let file = await pick(in: panel) else { return nil }
-      // It may lie somewhere on the network.
-      return try await Task.detached { String(decoding: try Data(contentsOf: file), as: UTF8.self) }
-        .value
     default:
       throw CocoaError(.featureUnsupported)
     }

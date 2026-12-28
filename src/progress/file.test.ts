@@ -1,9 +1,9 @@
 import 'fake-indexeddb/auto';
 import { expect, test } from 'vitest';
 import { BrowserStorage } from './browser-storage';
-import { fromFile, toFile } from './file';
+import { fromFile, inPieces, toFile } from './file';
 import { Progress } from './progress';
-import { firstFile, firstFileWithGames } from './storage.checks';
+import { firstFile, firstFileWithGames, text } from './storage.checks';
 
 /** What an app writes. In the examples, every entry has a line of its own. */
 const asWritten = (file: string) => file.replaceAll('\n', '');
@@ -21,7 +21,7 @@ const before =
 test('a result that is recorded now looks the same as ever, letter by letter', async () => {
   let saved = '';
   const progress = new Progress(new BrowserStorage('letters'), {
-    save: async (_, content) => void (saved = content),
+    save: async (_, content) => void (saved = await text(content)),
     choose: async () => undefined,
   });
   await progress.record(
@@ -51,6 +51,18 @@ test('with games, it has version 2, and the results in it look the same as ever'
   const file = toFile(results, entries);
   expect(file).toBe(asWritten(firstFileWithGames));
   expect(JSON.parse(file).version).toBe(2);
+});
+
+test('in pieces, a file looks the same, letter by letter', async () => {
+  const { results, entries } = JSON.parse(firstFileWithGames);
+  const [one, ...others] = entries;
+  for (const some of [[entries], [[one], others], [[], [one], [], others, []]]) {
+    expect(await text(inPieces(results, ofAll(some)))).toBe(asWritten(firstFileWithGames));
+  }
+  for (const none of [[], [[]], [[], []]]) {
+    const file = inPieces(JSON.parse(firstFile).results, ofAll(none));
+    expect(await text(file)).toBe(asWritten(firstFile));
+  }
 });
 
 test('a file of either version can be read', () => {
@@ -85,3 +97,7 @@ test('entries that only another version of the app can read are no reason to ref
   const content = JSON.stringify({ ...file, entries: [...entries, ...others] });
   expect(fromFile(content)).toEqual({ results: file.results, entries: [...entries, ...others] });
 });
+
+async function* ofAll<T>(all: readonly T[]): AsyncGenerator<T> {
+  yield* all;
+}

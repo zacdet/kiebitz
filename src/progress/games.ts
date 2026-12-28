@@ -77,11 +77,20 @@ export class Games {
     return summarize(await this.read({ field: 'kind', values: summaryKinds }));
   }
 
-  /** All that can be saved, also what only a newer version can read, and what could not be kept. */
-  async all(): Promise<Kept[]> {
+  /**
+   * All that can be saved, a few entries at a time: also what only a newer version can read, and
+   * what could not be kept.
+   */
+  async *all(): AsyncGenerator<Kept[]> {
     await this.catchUp();
-    const all = await this.writer.complete(await this.storage.games.read());
-    return all.filter((entry) => flawOfEntry(entry) !== 'broken');
+    // First of all, because it may be written meanwhile, but behind what was read by then.
+    const notKept = await this.writer.complete([]);
+    const ids = new Set<string>();
+    const isNew = ({ id }: Kept) => !ids.has(id) && ids.add(id);
+    for await (const some of this.storage.games.all()) {
+      yield some.filter((entry) => isNew(entry) && flawOfEntry(entry) !== 'broken');
+    }
+    yield notKept.filter(isNew);
   }
 
   /** Adds entries from somewhere else and says how many games are new or go on with them. */

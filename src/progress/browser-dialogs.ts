@@ -2,8 +2,10 @@ import type { Dialogs } from './dialogs';
 
 /** Files are saved as downloads and picked in the dialog of the browser. */
 export class BrowserDialogs implements Dialogs {
-  async save(name: string, content: string): Promise<void> {
-    const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
+  async save(name: string, content: AsyncIterable<string>): Promise<void> {
+    const pieces: string[] = [];
+    for await (const piece of content) pieces.push(piece);
+    const url = URL.createObjectURL(new Blob(pieces, { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = name;

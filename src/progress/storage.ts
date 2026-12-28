@@ -22,8 +22,13 @@ export interface ProgressStorage {
 
 /** Where the entries of all games are kept. */
 export interface GameStorage {
-  /** Every entry that was added or, if somebody needs only those, some of them. In any order. */
-  read(which?: Which): Promise<Kept[]>;
+  /** Some of the entries that were added, in any order. */
+  read(which: Which): Promise<Kept[]>;
+  /**
+   * All of them, in any order. They come a few at a time, because there may be many megabytes of
+   * them. One may come twice.
+   */
+  all(): AsyncIterable<Kept[]>;
   /** The ids of all entries. */
   ids(): Promise<Ids>;
   /** Adds entries, just like results. If this fails, some of the games may be there and others not. */

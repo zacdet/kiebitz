@@ -1,4 +1,5 @@
 import type { KeptEntry } from '../game/entry';
+import { summaryKinds } from '../game/summary';
 import { isRecord } from './flaw';
 import { newId } from './id';
 import type { Shell } from './mac-shell';
@@ -78,9 +79,9 @@ export class MacStorage implements ProgressStorage {
 }
 
 /**
- * Every line of its file is an array of entries that were added to a game together. There may be
- * many megabytes of them, and the Mac app needs four times as much memory as it hands over at once.
- * So they come and go piece by piece, and the page keeps only what somebody has asked for.
+ * Every line of its file is an array of entries that belong to the same game. There may be many
+ * megabytes of them, and the Mac app needs four times as much memory as it hands over at once. So
+ * they come and go piece by piece, and the page keeps only what somebody has asked for.
  */
 class MacGames implements GameStorage {
   constructor(
@@ -89,58 +90,72 @@ class MacGames implements GameStorage {
     private readonly piece: number,
   ) {}
 
-  async read(which?: Which): Promise<Kept[]> {
+  async read(which: Which): Promise<Kept[]> {
+    // One of these is in every line with such an entry.
+    const signs = which.values.map((value) => `"${which.field}":${plainText(value)}`);
     const found = new Map<string, Kept>();
-    await this.each(which, (entry) => {
-      if ((!which || isAmong(entry, which)) && !found.has(entry.id)) found.set(entry.id, entry);
-    });
+    for await (const some of this.inLinesWith(signs)) {
+      for (const entry of some) {
+        if (isAmong(entry, which) && !found.has(entry.id)) found.set(entry.id, entry);
+      }
+    }
     return [...found.values()];
+  }
+
+  all(): AsyncGenerator<Kept[]> {
+    return this.inLinesWith(['"id":']);
   }
 
   async ids(): Promise<Ids> {
     const ids = new Set<string>();
-    await this.each(undefined, ({ id }) => ids.add(id));
+    for await (const some of this.all()) for (const { id } of some) ids.add(id);
     return ids;
   }
 
-  /** Goes through the whole file and hands out what is in the lines that may have such entries. */
-  private async each(which: Which | undefined, take: (entry: Kept) => void): Promise<void> {
-    const signs = signsOf(which);
+  /** Goes through the whole file and hands out what is in the lines with one of these signs. */
+  private async *inLinesWith(signs: readonly string[]): AsyncGenerator<Kept[]> {
     let from = 0;
     let rest = '';
     for (;;) {
       const piece = await this.shell.read(this.file, from, this.piece);
-      const lines = (rest + (piece ?? '')).split('\n');
+      // The pieces are not put together, because that would copy the whole file once more.
+      const lines = (piece ?? '').split('\n');
+      lines[0] = rest + lines[0]!;
       // This one may go on in the next piece.
       if (piece) rest = lines.pop()!;
-      for (const line of lines) {
-        // Most lines are of no interest, and it takes much more time and memory to parse them all.
-        if (signs.some((sign) => line.includes(sign))) keptIn(line).forEach(take);
-      }
+      // Often, most lines are of no interest. It takes much more time and memory to parse them all.
+      yield lines.filter((line) => signs.some((sign) => line.includes(sign))).flatMap(keptIn);
       if (!piece) return;
       from += piece.length;
     }
   }
 
-  /** Of every game, this adds all entries or none, because they share a line. */
   async add(entries: readonly KeptEntry[]): Promise<void> {
     let text = '';
     for (const together of Map.groupBy(entries, ({ game }) => game).values()) {
-      const line = lineWith(together);
-      if (text && text.length + line.length > this.piece) {
+      const lines = linesWith(together);
+      if (text && text.length + lines.length > this.piece) {
         await this.shell.append(this.file, text);
         text = '';
       }
-      text += line;
+      text += lines;
     }
     if (text) await this.shell.append(this.file, text);
   }
 }
 
-/** One of these is in every line with such an entry. */
-function signsOf(which?: Which): string[] {
-  if (!which) return ['"id":'];
-  return which.values.map((value) => `"${which.field}":${plainText(value)}`);
+/**
+ * What is added to one game, in a way that all of it counts or nothing, even if only a part gets
+ * into the file. What goes on in a game shares a line. A whole game takes two: whoever makes a list
+ * of all games can pass over the moves, which are nearly everything there is. They come first, and
+ * without its beginning a game does not count.
+ */
+function linesWith(game: readonly KeptEntry[]): string {
+  if (!game.some(({ kind }) => kind === 'beginning')) return lineWith(game);
+  const forTheList = { field: 'kind', values: summaryKinds } as const;
+  const others = game.filter((entry) => !isAmong(entry, forTheList));
+  const line = lineWith(game.filter((entry) => isAmong(entry, forTheList)));
+  return others.length > 0 ? lineWith(others) + line : line;
 }
 
 /**

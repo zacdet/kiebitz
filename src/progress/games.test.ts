@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { Entry, KeptEntry } from '../game/entry';
 import { BrowserStorage } from './browser-storage';
 import { Progress } from './progress';
-import { firstFileWithGames } from './storage.checks';
+import { everything, firstFileWithGames, text } from './storage.checks';
 
 afterEach(() => void vi.restoreAllMocks());
 
@@ -33,10 +33,14 @@ test('whatever was played here is still there when nothing can be read any more'
   const storage = new BrowserStorage('lost its place');
   const progress = new Progress(storage, noDialogs);
   await progress.games.record('one', game.slice(0, 2), 1);
+  const blocked = new Error('The storage is blocked');
   for (const access of ['read', 'add', 'ids'] as const) {
-    vi.spyOn(storage.games, access).mockRejectedValue(new Error('The storage is blocked'));
+    vi.spyOn(storage.games, access).mockRejectedValue(blocked);
   }
-  vi.spyOn(storage, 'device').mockRejectedValue(new Error('The storage is blocked'));
+  vi.spyOn(storage.games, 'all').mockImplementation(async function* () {
+    throw blocked;
+  });
+  vi.spyOn(storage, 'device').mockRejectedValue(blocked);
   await progress.games.record('one', game.slice(2), 2);
   expect(await progress.games.entriesOf('one')).toMatchObject(game);
   expect(await progress.games.list()).toMatchObject([{ id: 'one', end: game.at(-1) }]);
@@ -86,33 +90,52 @@ test('what could not be kept is in the file all the same, and only once', async 
   const storage = new BrowserStorage('no room');
   let file = '';
   const dialogs = {
-    save: async (_: string, content: string) => void (file = content),
+    save: async (_: string, content: AsyncIterable<string>) => void (file = await text(content)),
     choose: async () => file,
   };
   const progress = new Progress(storage, dialogs);
   await progress.record(solved, 1);
   await progress.games.record('one', game.slice(0, 2), 1);
-  // This one is written, and only the answer is lost.
-  const { add } = storage.games;
-  vi.spyOn(storage.games, 'add').mockImplementationOnce(async (entries) => {
-    await add.call(storage.games, entries);
-    throw full;
-  });
+  // These are written, and only the answer is lost.
+  loseAnswer(storage);
+  loseAnswer(storage.games);
+  await progress.record(solved, 2);
   await progress.games.record('one', game.slice(2, 3), 2);
   for (const place of [storage, storage.games]) vi.spyOn(place, 'add').mockRejectedValue(full);
+  await progress.record(solved, 3);
   await progress.games.record('one', game.slice(3), 3);
-  await progress.record(solved, 2);
   await progress.save();
-  expect(JSON.parse(file).results).toHaveLength(2);
+  expect(JSON.parse(file).results).toHaveLength(3);
   expect(JSON.parse(file).entries).toHaveLength(game.length);
 
   const elsewhere = new Progress(new BrowserStorage('elsewhere'), dialogs);
-  expect(await elsewhere.readIn()).toEqual({ results: 2, games: 1 });
+  expect(await elsewhere.readIn()).toEqual({ results: 3, games: 1 });
   expect(await elsewhere.games.entriesOf('one')).toMatchObject(game);
   // As soon as there is room again, the same is here.
   vi.restoreAllMocks();
   await progress.catchUp();
   expect(await progress.readIn()).toEqual({ results: 0, games: 0 });
+});
+
+test('what is written while a file is being saved is in there as well', async () => {
+  const storage = new BrowserStorage('room again');
+  let file = '';
+  const progress = new Progress(storage, {
+    ...noDialogs,
+    save: async (_, content) => void (file = await text(content)),
+  });
+  await progress.games.record('one', game.slice(0, 2), 1);
+  vi.spyOn(storage.games, 'add').mockRejectedValue(full);
+  await progress.games.record('one', game.slice(2), 2);
+  const { all } = storage.games;
+  vi.spyOn(storage.games, 'all').mockImplementation(async function* () {
+    yield* all.call(storage.games);
+    vi.mocked(storage.games.add).mockRestore();
+    await progress.games.catchUp();
+  });
+  await progress.save();
+  expect(progress.notKept).toBe(false);
+  expect(JSON.parse(file).entries).toHaveLength(game.length);
 });
 
 test('whoever plays while a large file is read in does not wait for all of it', async () => {
@@ -132,7 +155,7 @@ test('whoever plays while a large file is read in does not wait for all of it', 
   expect(await games.entriesOf('one')).toHaveLength(game.length);
   expect(isDone).toBe(false);
   // Of every game that is there by now, all of it is.
-  const kept = Map.groupBy((await storage.games.read()) as KeptEntry[], ({ game }) => game);
+  const kept = Map.groupBy((await everything(storage.games)) as KeptEntry[], ({ game }) => game);
   expect(kept.size).toBeGreaterThan(1);
   for (const [id, entries] of kept) {
     expect(entries).toHaveLength(id.startsWith('g2') ? 3 : game.length);
@@ -146,7 +169,9 @@ test('to catch up, a file that is being read in has to be there as well', async 
   const progress = new Progress(storage, { ...noDialogs, choose: async () => firstFileWithGames });
   await new Promise<void>((begin) => void progress.readIn(begin));
   await progress.catchUp();
-  expect(await storage.games.read()).toHaveLength(JSON.parse(firstFileWithGames).entries.length);
+  expect(await everything(storage.games)).toHaveLength(
+    JSON.parse(firstFileWithGames).entries.length,
+  );
 });
 
 test('a step that could not be read later is refused', async () => {
@@ -154,10 +179,19 @@ test('a step that could not be read later is refused', async () => {
   const { games } = new Progress(storage, noDialogs);
   const move = { kind: 'move', move: 'f2f3', duration: NaN } as Entry;
   await expect(games.record('one', [game[0]!, move])).rejects.toThrow('not an entry');
-  expect(await storage.games.read()).toEqual([]);
+  expect(await everything(storage.games)).toEqual([]);
 });
 
 const kinds = async ({ games }: Progress) => (await games.entriesOf('one')).map(({ kind }) => kind);
+
+/** What comes next is written, but nobody hears of it. */
+function loseAnswer<T>(storage: { add(kept: readonly T[]): Promise<void> }): void {
+  const { add } = storage;
+  vi.spyOn(storage, 'add').mockImplementationOnce(async (kept) => {
+    await add.call(storage, kept);
+    throw full;
+  });
+}
 
 const solved = {
   kind: 'free',
@@ -166,4 +200,7 @@ const solved = {
   duration: 8123,
 } as const;
 
-const noDialogs = { save: async () => {}, choose: async () => undefined };
+const noDialogs = {
+  save: async (_: string, content: AsyncIterable<string>) => void (await text(content)),
+  choose: async () => undefined,
+};

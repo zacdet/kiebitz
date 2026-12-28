@@ -1,7 +1,8 @@
 import type { Dialogs } from './dialogs';
+import { Turns } from './turns';
 
-/** What the Mac app does for the page in its window. */
-export interface Shell extends Dialogs {
+/** What the Mac app does for the page in its window. For picking a file, WebKit is enough. */
+export interface Shell extends Pick<Dialogs, 'save'> {
   /**
    * What is in a file of the data folder, from a position on: all of it, or at most so many
    * characters. Every character is one byte. A file that is not there is empty. Nothing, if the
@@ -17,13 +18,13 @@ export interface Shell extends Dialogs {
 
 /**
  * What the page asks the Mac app for. mac/Freibauer/App.swift answers. The page does not ask about
- * links to websites: the app has to notice them itself and open them in the browser.
+ * links to websites: the app has to notice them itself and open them in the browser. The same goes
+ * for a file that the player wants to pick, for which the page asks as it does on the website.
  */
 export type Request =
   | { do: 'read'; file: string; from: number; count?: number }
   | { do: 'append'; file: string; text: string }
-  | { do: 'save'; name: string; content: string }
-  | { do: 'choose' };
+  | { do: 'save'; name: string };
 
 declare global {
   interface Window {
@@ -34,6 +35,12 @@ declare global {
      * everything is written. If it is not, the app asks the player before it quits.
      */
     beforeQuit?: () => Promise<boolean>;
+    /**
+     * Once the player has a place for the file that they save, the Mac app calls this for one piece
+     * of it after the other, until there is none left. It needs four times as much memory as it
+     * gets at once.
+     */
+    nextPiece?: () => Promise<string | undefined>;
   }
 }
 
@@ -47,13 +54,19 @@ const PATIENCE = 10_000;
 
 /** The Mac app behind the function that takes requests to it. */
 export function shellBehind(ask: (request: Request) => Promise<unknown>): Shell {
+  const saves = new Turns();
   return {
     read: async (file, from, count) =>
       (await inTime(ask({ do: 'read', file, from, count }))) as string | undefined,
     append: async (file, text) => void (await inTime(ask({ do: 'append', file, text }))),
-    // Only the player knows how long a dialog takes.
-    save: async (name, content) => void (await ask({ do: 'save', name, content })),
-    choose: async () => (await ask({ do: 'choose' })) as string | undefined,
+    // Otherwise the pieces of the next file would come in between.
+    save: (name, content) =>
+      saves.inTurn(async () => {
+        const pieces = content[Symbol.asyncIterator]();
+        window.nextPiece = async () => (await pieces.next()).value;
+        // Only the player knows how long the dialog takes.
+        await ask({ do: 'save', name });
+      }),
   };
 }
 
