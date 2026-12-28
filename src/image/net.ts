@@ -53,7 +53,8 @@ export function readWeights(file: ArrayBuffer): Weights {
  */
 export function classify(board: Float32Array, weights: Weights): Float32Array {
   const tiles = tilesOf(board);
-  const seen = tiles.map((tile) => lookAt(tile, TILE, 'square', weights));
+  const lists: Lists = new Map();
+  const seen = tiles.map((tile) => lookAt(tile, TILE, 'square', weights, lists));
   const features = seen[0]!.length;
   let all: Float32Array = new Float32Array(64 * features);
   seen.forEach((one, square) => all.set(one, square * features));
@@ -75,7 +76,7 @@ export function readSign(points: Float32Array, weights: Weights): Float32Array {
   );
   const { mean, spread } = evenness(gray, 4);
   const evened = gray.map((value) => (value - mean) / spread);
-  const scores = linear(lookAt(evened, SIGN, 'sign', weights), 'signs', weights);
+  const scores = linear(lookAt(evened, SIGN, 'sign', weights, new Map()), 'signs', weights);
   toShares(scores);
   return scores;
 }
@@ -112,18 +113,36 @@ function evenness(points: Float32Array, least: number): { mean: number; spread: 
   return { mean, spread: Math.max(spread, least) };
 }
 
+/**
+ * Long lists by the names of the steps that need them. Every square uses the same ones again: with
+ * new ones, there would be 45 MB of them for a picture until the browser clears them away.
+ */
+type Lists = Map<string, Float32Array>;
+
+function listFor(name: string, length: number, lists: Lists): Float32Array {
+  const list = lists.get(name) ?? new Float32Array(length);
+  lists.set(name, list);
+  return list;
+}
+
 /** What a net sees on a small picture by itself. */
-function lookAt(points: Float32Array, side: number, name: string, weights: Weights) {
+function lookAt(
+  points: Float32Array,
+  side: number,
+  name: string,
+  weights: Weights,
+  lists: Lists,
+): Float32Array {
   let seen = points;
   let size = side;
   for (let step = 0; weights.has(`${name}.step${step}.weight`); step++) {
     if (step > 0) {
-      seen = largestOfFour(seen, size);
+      seen = largestOfFour(seen, size, listFor(`${name}.half${step}`, seen.length / 4, lists));
       size /= 2;
     }
-    seen = filtered(seen, size, `${name}.step${step}`, weights);
+    seen = filtered(seen, size, `${name}.step${step}`, weights, lists);
     if (weights.has(`${name}.again${step}.weight`)) {
-      const more = filtered(seen, size, `${name}.again${step}`, weights);
+      const more = filtered(seen, size, `${name}.again${step}`, weights, lists);
       for (let i = 0; i < seen.length; i++) seen[i]! += more[i]!;
     }
   }
@@ -131,20 +150,26 @@ function lookAt(points: Float32Array, side: number, name: string, weights: Weigh
 }
 
 /** Runs filters of three by three points over a picture that has several layers. */
-function filtered(layers: Float32Array, size: number, name: string, weights: Weights) {
+function filtered(
+  layers: Float32Array,
+  size: number,
+  name: string,
+  weights: Weights,
+  lists: Lists,
+): Float32Array {
   const { shape, data: filter } = weights.get(`${name}.weight`)!;
   const bias = weights.get(`${name}.bias`)!.data;
   const [out, layerCount] = shape as [number, number];
   // With a margin of nothing around every layer
   const wide = size + 2;
-  const padded = new Float32Array(layerCount * wide * wide);
+  const padded = listFor(`${name}.padded`, layerCount * wide * wide, lists);
   for (let layer = 0; layer < layerCount; layer++) {
     for (let y = 0; y < size; y++) {
       const from = (layer * size + y) * size;
       padded.set(layers.subarray(from, from + size), (layer * wide + y + 1) * wide + 1);
     }
   }
-  const result = new Float32Array(out * size * size);
+  const result = listFor(name, out * size * size, lists);
   for (let o = 0; o < out; o++) {
     const to = o * size * size;
     result.fill(bias[o]!, to, to + size * size);
@@ -187,10 +212,8 @@ function filtered(layers: Float32Array, size: number, name: string, weights: Wei
 }
 
 /** Makes a picture half as wide and high. The largest of four points stays. */
-function largestOfFour(layers: Float32Array, size: number): Float32Array {
-  const half = size / 2;
+function largestOfFour(layers: Float32Array, size: number, result: Float32Array): Float32Array {
   const count = layers.length / (size * size);
-  const result = new Float32Array(count * half * half);
   let to = 0;
   for (let layer = 0; layer < count; layer++) {
     for (let y = 0; y < size; y += 2) {
