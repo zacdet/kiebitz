@@ -16,7 +16,7 @@ Install and start the app as in the [README](README.md#start). `BROWSER=none pnp
 - `pnpm e2e`: the whole app in Chromium and WebKit
 - `pnpm mac:check`: the Mac app: progress, crashes, the chess engine, connections to the outside, memory (only on a Mac)
 - `pnpm size`: the app starts with at most 150 kB of JavaScript, packed with gzip
-- `pnpm test`: all rules of the app, all puzzles, the sources and the texts
+- `pnpm test`: the rules of the app, all puzzles, the sources and the texts
 
 A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --project=chromium`. GitHub runs all of them for every pull request, except those that need a Mac. [AGENTS.md](AGENTS.md) says how long each of them takes and what has gone wrong with them before. It is for AI tools, but the traps are the same for everybody.
 

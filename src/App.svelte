@@ -1,29 +1,32 @@
 <script lang="ts">
   import type { Component } from 'svelte';
+  import Home from './home/Home.svelte';
   import de from './i18n/de/practice';
   import en from './i18n/en/practice';
   import { language, languages, texts } from './i18n/language.svelte';
   import OfflineReady from './offline/OfflineReady.svelte';
-  import { beginPage, ignoreRest } from './page';
+  import { beginPage, ignoreRest, type Pages } from './page';
   import { hasExercises } from './practice/exercises';
   import { progress } from './progress';
   import { isTestDue } from './session/placement';
   import RoundCounter from './session/RoundCounter.svelte';
-  import { hasJustEnded } from './session/TestPage.svelte';
+  import TestPage, { hasJustEnded } from './session/TestPage.svelte';
 
-  /** The pages of all folders. Any address that is not among them leads to the start page. */
-  const pages: Record<string, Component<{ part?: string }>> = Object.assign(
+  /** The pages of all folders. Any other address leads to the start page. */
+  const pages: Record<string, Component> = Object.assign(
     {},
-    ...Object.values(import.meta.glob('./*/pages.ts', { eager: true, import: 'default' })),
+    ...Object.values(import.meta.glob<Pages>('./*/pages.ts', { eager: true, import: 'default' })),
   );
-  const start = pages['#start'];
 
   let address = $state(location.hash);
-  /** After a slash, there may be an exercise as in "#practice/zugzwang", or an area. */
-  const [name = '', part] = $derived(address.split('/'));
+  /**
+   * After the first slash, there may be an exercise as in "#practice/zugzwang", or an area. All of it
+   * belongs together, even if there are more slashes in it.
+   */
+  const [name = '', part] = $derived(address.split(/\/(.*)/));
   /** What there is to see without any address, as soon as that is clear. */
-  let first = $state.raw<typeof start>();
-  const Page = $derived(address ? (pages[name] ?? start) : first);
+  let first = $state.raw<Component>();
+  const Page = $derived(address ? (pages[name] ?? Home) : first);
 
   const t = $derived(texts({ de, en }));
   /** Where the link at the top leads: from an exercise to all of them, otherwise to the start. */
@@ -44,7 +47,7 @@
    */
   async function decide() {
     const results = await progress.resultsKeptOrNot();
-    first = hasJustEnded() || isTestDue(results) ? pages['#test'] : start;
+    first = hasJustEnded() || isTestDue(results) ? TestPage : Home;
   }
 
   if (!location.hash) void decide();
@@ -100,10 +103,10 @@
 
 <!-- Until it is clear which page comes, nobody can know how wide its header is. So all of it comes at
      once. -->
-<div class="page" hidden={!Page} {@attach Page === start && fit}>
+<div class="page" hidden={!Page} {@attach Page === Home && fit}>
   <header>
     <h1>
-      {#if Page === start}
+      {#if Page === Home}
         Freibauer
       {:else}
         <a href={up.address}>
@@ -114,12 +117,13 @@
     </h1>
     <RoundCounter />
     <div class="end">
-      {#if Page === start}<OfflineReady />{/if}
+      {#if Page === Home}<OfflineReady />{/if}
       <button lang={other} onclick={() => (language.current = other)}>{languages[other]}</button>
     </div>
   </header>
   <main>
-    <Page {part} />
+    <!-- Most pages have no property for it. They ignore it. -->
+    <Page {...{ part }} />
   </main>
 </div>
 

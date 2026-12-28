@@ -32,3 +32,22 @@ test('no text is empty', () => {
     expect(empty, language).toEqual([]);
   }
 });
+
+/** Files with longer texts, each in a line of its own. */
+const long = [
+  // Where progress is kept and how it could get lost.
+  'progress.ts',
+];
+
+/** The name of a piece is always one word. What the demos say is checked in `content/demos/`. */
+test('no text has more than 12 words, except in the files above', () => {
+  for (const language of Object.keys(languages)) {
+    const short = textsIn(language).filter(({ name }) => !long.includes(name.split(':')[0]!));
+    expect(short, language).not.toEqual([]);
+    for (const { name, text } of short) {
+      expect(text.trim().split(/\s+/).length, `${language}/${name}: ${text}`).toBeLessThanOrEqual(
+        12,
+      );
+    }
+  }
+});
