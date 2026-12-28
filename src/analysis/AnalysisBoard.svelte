@@ -102,9 +102,12 @@
 
   const written = $derived(writeDown(study.line));
 
-  /** Keeps the move that is on the board in sight. Only the list scrolls for that, not the page. */
+  /**
+   * Keeps the last of these moves that is on the board in sight. Only the list scrolls for that, not
+   * the page, and it stays where somebody has scrolled it while the board plays by itself.
+   */
   function follow(list: HTMLElement) {
-    void study.line;
+    void position;
     const move = list.querySelector<HTMLElement>('[aria-current]');
     list.scrollTop = move ? move.offsetTop - (list.clientHeight - move.offsetHeight) / 2 : 0;
   }

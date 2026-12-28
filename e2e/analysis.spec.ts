@@ -363,7 +363,7 @@ test.describe('in German, with wide letters', () => {
     { width: 800, height: 960, beside: false },
     { width: 480, height: 640, beside: false },
     { width: 360, height: 640, beside: false },
-    { width: 360, height: 1400, beside: false, letters: 2 },
+    { width: 360, height: 640, beside: false, letters: 2 },
   ]) {
     const size = `${width} x ${height}${letters === 1 ? '' : ' with large letters'}`;
     test(`all of it stands ${beside ? 'next to' : 'below'} the board, which never moves: ${size}`, async ({
@@ -379,17 +379,20 @@ test.describe('in German, with wide letters', () => {
       ]);
       await page.addStyleTag({ content: wideLetters });
       if (letters !== 1) await enlargeLetters(page, letters);
+      // On a phone with large letters, the page scrolls, and the words may need another line.
+      const fits = beside || letters === 1;
+      const flip = page.getByRole('button', { name: 'Brett drehen' });
       const places = async () => ({
         board: await board.box(),
         bar: (await page.locator('.bar').boundingBox())!,
-        // What comes after everything else
-        flip: await page.getByRole('button', { name: 'Brett drehen' }).boundingBox(),
+        // It comes after everything else.
+        ...(fits && { flip: await flip.boundingBox() }),
       });
       const before = await places();
       const nothingMoves = async (words: string) => {
         await expect(status(page)).toHaveText(words);
         expect(await places()).toEqual(before);
-        await nothingOutside(page);
+        if (fits) await nothingOutside(page);
       };
 
       const [square, words] = [before.board, (await status(page).boundingBox())!];
@@ -402,9 +405,10 @@ test.describe('in German, with wide letters', () => {
       await nothingMoves('Schwarz steht etwas besser (−0,8)');
       await page.keyboard.press('ArrowLeft');
       await nothingMoves('Weiß setzt in einem Zug matt');
-      await best(page).nth(1).click();
+      // To click it with the mouse, a test would first scroll there.
+      await best(page).nth(1).dispatchEvent('click');
       await nothingMoves('So kann es weitergehen');
-      await best(page).nth(1).click();
+      await best(page).nth(1).dispatchEvent('click');
       await board.shows(crowded.split(' ')[0]!);
       await board.play('c7d8');
       await page.getByRole('button', { name: 'Dame', exact: true }).click();
@@ -425,11 +429,15 @@ test.describe('in German, with wide letters', () => {
   test('a long list only scrolls itself, and shows the move that is on the board', async ({
     page,
   }) => {
-    // With large letters, there is one turn on every line, and room for two of them.
     await page.setViewportSize({ width: 360, height: 1150 });
-    const { board } = await openWith(page, start);
+    const { board } = await openWith(page, start, [beginnings, beginnings]);
+    // With these, there is one turn on every line.
     await enlargeLetters(page);
-    await board.play('e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6');
+    // The board plays six moves. With the next one, all of them are in the list.
+    await best(page).first().click();
+    await page.keyboard.press('ArrowDown');
+    await board.play('b5a4 g8f6 e1g1 f8e7 f1e1 b7b5');
+    await expect(moves(page)).toHaveCount(12);
     await expect(moves(page).last()).toBeInViewport({ ratio: 1 });
     await expect(moves(page).first()).not.toBeInViewport();
     await page.keyboard.press('ArrowUp');
