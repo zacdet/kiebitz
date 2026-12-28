@@ -156,8 +156,7 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
 
   /// Lets the player pick a file or a place for one.
   func pick(in panel: NSSavePanel) async -> URL? {
-    panel.allowedContentTypes = [.json]
-    return await panel.beginSheetModal(for: window) == .OK ? panel.url : nil
+    await panel.beginSheetModal(for: window) == .OK ? panel.url : nil
   }
 
   /// Puts away what the page has for a file. It comes piece by piece, because the app takes four
@@ -190,7 +189,23 @@ extension App: WKUIDelegate {
     _ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
     initiatedByFrame frame: WKFrameInfo
   ) async -> [URL]? {
-    await pick(in: NSOpenPanel()).map { [$0] }
+    // WebKit does not say which files the page wants, but there is only one field for them at a
+    // time. If the page has crashed since then, nobody needs a file any more.
+    let accept = "return document.querySelector('input[type=file]').accept"
+    guard
+      let kinds = try? await page.callAsyncJavaScript(accept, contentWorld: .defaultClient)
+        as? String
+    else { return nil }
+    let panel = NSOpenPanel()
+    panel.allowedContentTypes = kinds.split(separator: ",").compactMap(contentType)
+    return await pick(in: panel).map { [$0] }
+  }
+
+  /// The page writes them as `.json`, `application/json` or `image/*`.
+  private func contentType(of kind: Substring) -> UTType? {
+    if kind == "image/*" { return .image }
+    if kind.hasPrefix(".") { return UTType(filenameExtension: String(kind.dropFirst())) }
+    return UTType(mimeType: String(kind))
   }
 }
 
@@ -226,6 +241,7 @@ extension App: WKScriptMessageHandlerWithReply {
       return nil
     case "save":
       let panel = NSSavePanel()
+      panel.allowedContentTypes = [.json]
       panel.nameFieldStringValue = try value("name", of: request)
       if let file = await pick(in: panel) { try await save(to: file) }
       return nil

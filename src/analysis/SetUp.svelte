@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Chess } from 'chessops/chess';
   import { COLORS, type Color, type Piece, type Square } from 'chessops/types';
+  import { opposite, squareFile, squareRank } from 'chessops/util';
   import { untrack } from 'svelte';
   import FlipButton from '../board/FlipButton.svelte';
   import FreeBoard from '../board/FreeBoard.svelte';
@@ -9,22 +10,32 @@
   import PieceDrawing from '../board/Piece.svelte';
   import deAnalysis from '../i18n/de/analysis';
   import deBoard from '../i18n/de/board';
+  import dePicture from '../i18n/de/picture';
   import de from '../i18n/de/setup';
   import deNames from '../i18n/de/why';
   import enAnalysis from '../i18n/en/analysis';
   import enBoard from '../i18n/en/board';
+  import enPicture from '../i18n/en/picture';
   import en from '../i18n/en/setup';
   import enNames from '../i18n/en/why';
   import { texts } from '../i18n/language.svelte';
+  import type { Area, Excerpt } from '../image';
   import { beginPage } from '../page';
-  import { Draft } from './draft';
+  import { Draft, type Open } from './draft';
   import type { Setting } from './flaw';
   import Layout from './Layout.svelte';
-  import { canStillCastle, whatIsWrong } from './wording';
+  import Picture from './Picture.svelte';
+  import { addStep, currentStep, goToFirst, replaceStep } from './steps';
+  import { canStillCastle, whatIsWrong, whatStandsThere } from './wording';
 
   interface Props {
     /** What it begins with. That may be impossible, and it may leave open who is to move. */
     first: Setting;
+    /**
+     * A picture of the position. It stays there to compare. If the app has read it, this says where
+     * the board is, and somebody has to look at everything that is still open.
+     */
+    picture?: { excerpt: Excerpt; reading?: { board: Area } & Open } | undefined;
     /** The side at the bottom of the board. */
     orientation: Color;
     /**
@@ -36,12 +47,13 @@
     oncancel: () => void;
   }
 
-  let { first, orientation = $bindable(), onfinish, oncancel }: Props = $props();
+  let { first, picture, orientation = $bindable(), onfinish, oncancel }: Props = $props();
 
   const t = $derived(texts({ de, en }));
   const boardTexts = $derived(texts({ de: deBoard, en: enBoard }));
   const names = $derived(texts({ de: deNames, en: enNames }));
   const sides = $derived(texts({ de: deAnalysis, en: enAnalysis }));
+  const pictureTexts = $derived(texts({ de: dePicture, en: enPicture }));
 
   /** All the pieces there are. */
   const box = COLORS.map((color) => ({
@@ -52,7 +64,10 @@
     })),
   }));
 
-  let draft = $state.raw(untrack(() => Draft.of(first)));
+  /** What the app has read. */
+  const reading = $derived(picture?.reading);
+
+  let draft = $state.raw(untrack(() => Draft.of(first, reading)));
   const flaw = $derived(draft.flaw);
   const position = $derived(draft.position());
 
@@ -62,14 +77,39 @@
   /** The position is there, and the app asks who can still castle. */
   let isAsking = $state(false);
 
+  /** What the app asks about next, as long as the picture leaves something open. */
+  const doubt = $derived(draft.doubt(orientation));
+  /** The square, if it is about one. */
+  const doubted = $derived(typeof doubt === 'number' ? doubt : undefined);
+
   const toMove = $derived(draft.turn === 'white' ? boardTexts.whiteToMove : boardTexts.blackToMove);
   const words = $derived.by(() => {
     if (isAsking) return `${toMove}. ${t.whatIsTrue}`;
-    return flaw ? whatIsWrong(flaw, t, sides) : t.howTo;
+    if (doubt === 'view')
+      return orientation === 'white' ? pictureTexts.whiteBelow : pictureTexts.blackBelow;
+    if (doubt === 'all') return pictureTexts.unusual;
+    if (doubt !== undefined) return whatStandsThere(draft.board.get(doubt), pictureTexts, names);
+    if (flaw) return whatIsWrong(flaw, t, sides);
+    return reading ? pictureTexts.compare : t.howTo;
   });
-  const marks = $derived(
-    [...(flaw?.squares ?? [])].map((square): Mark => ({ kind: 'circle', square })),
-  );
+  const marks = $derived.by((): Mark[] => {
+    const wrong = doubt === undefined ? [...(flaw?.squares ?? [])] : [];
+    const circles = doubted === undefined ? wrong : [doubted];
+    return [
+      ...circles.map((square): Mark => ({ kind: 'circle', square })),
+      ...[...draft.unsure].map((square): Mark => ({ kind: 'unsure', square })),
+    ];
+  });
+
+  /** Where the same square is on the picture. */
+  const look = $derived.by((): Area | undefined => {
+    if (!reading || doubted === undefined) return undefined;
+    const { x, y, width, height } = reading.board;
+    const [file, rank] = [squareFile(doubted), squareRank(doubted)];
+    const [column, row] = orientation === 'white' ? [file, 7 - rank] : [7 - file, rank];
+    const square = { width: width / 8, height: height / 8 };
+    return { x: x + column * square.width, y: y + row * square.height, ...square };
+  });
 
   let freeBoard: FreeBoard;
 
@@ -99,22 +139,32 @@
     if (tool) draft = tool === 'remove' ? draft.remove(square) : draft.put(tool, square);
   }
 
+  /** All pieces stay where they are on the screen, but the other side sits at the bottom. */
+  function turnAround() {
+    draft = draft.turnAround();
+    orientation = opposite(orientation);
+  }
+
+  /** Somebody says that it is right, whatever the app asks about, or that all of it is. */
+  function agree({ detail }: MouseEvent) {
+    // The second click of a double click is not meant for the next question, a third one is.
+    if (detail === 2) return;
+    if (doubt === undefined) finish();
+    else draft = draft.confirm(doubt);
+  }
+
   /** The question and the pieces take the place of each other. */
   function showQuestion(isShown: boolean) {
     isAsking = isShown;
     beginPage();
   }
 
-  // Neither of them has an address of its own, but each has a place in the history. So the way back
-  // leads from the question to the pieces, and from there out of here. Only a click may add such a
-  // place. If a page adds one by itself, the button of the browser passes over where the page was
-  // before that, and may lead out of the app.
   const address = location.hash;
-  const enter = (place: 'pieces' | 'question') => history.pushState(place, '');
-  // Whoever loads the page again, or comes back from another one, is still at one of these places,
-  // although nothing is left of what they have set up.
-  if (history.state) history.replaceState('pieces', '');
-  else enter('pieces');
+  // Whoever loads the page again, or comes back from another one, is still at one of the steps,
+  // although nothing is left of what they have set up. And from a picture, FromPicture.svelte has
+  // already led here.
+  if (currentStep()) replaceStep('pieces');
+  else addStep('pieces');
 
   const hasQuestion = $derived(!!position && draft.castlingRooks.nonEmpty());
 
@@ -124,14 +174,13 @@
   function finish() {
     if (!position || finished) return;
     if (hasQuestion && !isAsking) {
-      enter('question');
+      addStep('question');
       showQuestion(true);
       return;
     }
     finished = position;
-    // It takes the place of the pieces, and from the question that is one step back.
-    if (isAsking) history.back();
-    else handOver(position);
+    // It takes the place of the first step, and none of the others is on the way back any more.
+    if (!goToFirst()) handOver(position);
   }
 
   function handOver(position: Chess) {
@@ -140,13 +189,14 @@
     onfinish(position);
   }
 
-  /** The way through the history has led to one of these places, or out of here. */
-  function arrive({ state }: PopStateEvent) {
+  /** The way through the history has led to one of these steps, or out of here. */
+  function arrive() {
     // It may also have led to another page.
     if (location.hash !== address) return;
+    const step = currentStep();
     if (finished) handOver(finished);
-    else if (state === 'pieces') showQuestion(false);
-    else if (state !== 'question') oncancel();
+    else if (step === 'pieces') showQuestion(false);
+    else if (step !== 'question') oncancel();
     // The pieces may stand somewhere else by now, and leave nothing to ask.
     else if (hasQuestion) showQuestion(true);
     else history.back();
@@ -171,7 +221,7 @@
   onpopstate={arrive}
 />
 
-<Layout>
+<Layout isLong={!!picture}>
   {#snippet board()}
     <FreeBoard
       bind:this={freeBoard}
@@ -186,68 +236,85 @@
     />
   {/snippet}
   {#snippet rest()}
-    <div class="head">
-      <p role="status">{words}</p>
-      <button class="primary" aria-disabled={!!flaw} onclick={finish}>{t.done}</button>
-    </div>
-    {#if isAsking}
-      <div class="castling">
-        {#each draft.castlingRooks as rook (rook)}
-          <label>
-            <input
-              type="checkbox"
-              checked={draft.castling.has(rook)}
-              onchange={() => (draft = draft.toggleCastling(rook))}
-            />
-            {canStillCastle(rook, t, sides)}
-          </label>
-        {/each}
-      </div>
-      <div class="tools">
-        <button onclick={reopen}>{boardTexts.back}</button>
-      </div>
-    {:else}
-      <div class="box">
-        {#each box as { color, pieces } (color)}
-          <div class="side">
-            <div class="pieces" role="group" aria-label={sides[color]}>
-              {#each pieces as piece (piece)}
-                <button
-                  aria-label={names[piece.role]}
-                  aria-pressed={tool === piece}
-                  onpointerdown={(event) => press(piece, event)}
-                  onclick={() => choose(piece)}
-                >
-                  <PieceDrawing {...piece} />
-                </button>
-              {/each}
-            </div>
-            <label>
-              <input
-                type="radio"
-                name="turn"
-                checked={draft.turn === color}
-                onchange={() => (draft = draft.withTurn(color))}
-              />
-              <span>{color === 'white' ? boardTexts.whiteToMove : boardTexts.blackToMove}</span>
-            </label>
-          </div>
-        {/each}
-      </div>
-      <div class="tools">
-        <button aria-pressed={tool === 'remove'} onclick={() => choose('remove')}>
-          {t.remove}
-        </button>
-        <button onclick={() => (draft = Draft.start())}>{t.start}</button>
-        <button onclick={() => (draft = draft.clear())}>{t.clear}</button>
-        <div class="end">
-          <FlipButton bind:orientation />
-          <IconButton label={boardTexts.cancel} icon="M6 6l12 12M18 6L6 18" onclick={cancel} />
+    {#if picture}
+      <div class="beside">
+        <div class="controls">{@render controls()}</div>
+        <div class="picture">
+          <Picture excerpt={picture.excerpt} boards={reading ? [reading.board] : []} {look} />
         </div>
       </div>
+    {:else}
+      {@render controls()}
     {/if}
   {/snippet}
 </Layout>
+
+{#snippet controls()}
+  <div class="head">
+    <p role="status">{words}</p>
+    <button class="primary" aria-disabled={doubt === undefined && !!flaw} onclick={agree}>
+      {doubt === undefined ? t.done : pictureTexts.right}
+    </button>
+  </div>
+  {#if isAsking}
+    <div class="castling">
+      {#each draft.castlingRooks as rook (rook)}
+        <label>
+          <input
+            type="checkbox"
+            checked={draft.castling.has(rook)}
+            onchange={() => (draft = draft.toggleCastling(rook))}
+          />
+          {canStillCastle(rook, t, sides)}
+        </label>
+      {/each}
+    </div>
+    <div class="tools">
+      <button onclick={reopen}>{boardTexts.back}</button>
+    </div>
+  {:else}
+    <div class="box">
+      {#each box as { color, pieces } (color)}
+        <div class="side">
+          <div class="pieces" role="group" aria-label={sides[color]}>
+            {#each pieces as piece (piece)}
+              <button
+                aria-label={names[piece.role]}
+                aria-pressed={tool === piece}
+                onpointerdown={(event) => press(piece, event)}
+                onclick={() => choose(piece)}
+              >
+                <PieceDrawing {...piece} />
+              </button>
+            {/each}
+          </div>
+          <label>
+            <input
+              type="radio"
+              name="turn"
+              checked={draft.turn === color}
+              onchange={() => (draft = draft.withTurn(color))}
+            />
+            <span>{color === 'white' ? boardTexts.whiteToMove : boardTexts.blackToMove}</span>
+          </label>
+        </div>
+      {/each}
+    </div>
+    <div class="tools">
+      <button aria-pressed={tool === 'remove'} onclick={() => choose('remove')}>
+        {t.remove}
+      </button>
+      {#if !reading}<button onclick={() => (draft = Draft.start())}>{t.start}</button>{/if}
+      <button onclick={() => (draft = draft.clear())}>{t.clear}</button>
+      <!-- What comes from a picture has to stay as it is there. -->
+      {#if reading}<button onclick={turnAround}>{pictureTexts.turnAround}</button>{/if}
+      <div class="end">
+        {#if !reading}<FlipButton bind:orientation />{/if}
+        <IconButton label={boardTexts.cancel} icon="M6 6l12 12M18 6L6 18" onclick={cancel} />
+      </div>
+    </div>
+  {/if}
+{/snippet}
 
 <style>
   .head {
@@ -289,6 +356,8 @@
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     align-items: center;
+    /* Otherwise the pieces in it would lie above a board that covers them. */
+    isolation: isolate;
   }
 
   /* The pieces are drawn for light and dark squares, and one has to see those of both sides. So the
@@ -380,10 +449,42 @@
     margin-left: auto;
   }
 
+  /* AnalysisPage.svelte knows where there is most room for the picture. */
+  .beside {
+    flex: 1;
+    display: var(--scrolls, grid);
+    flex-direction: column;
+    grid-template: var(--with-picture);
+    gap: 0.5rem;
+  }
+
+  .controls {
+    display: var(--parts, flex);
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  /* Where the board stays in sight, so does the question, right below it. */
+  .controls .head {
+    position: var(--stays, static);
+    top: calc(min(100cqw, var(--board) + var(--bar)) - var(--bar));
+    z-index: 1;
+    background: var(--ground);
+  }
+
+  .picture {
+    aspect-ratio: var(--picture);
+  }
+
   /* With large letters, all of that takes more rows. */
   @container (width < 21.5rem) {
     p {
       min-height: 3lh;
+    }
+
+    /* There, it would leave no room for the picture. */
+    .controls .head {
+      position: static;
     }
 
     .tools {

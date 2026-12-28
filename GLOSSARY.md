@@ -158,6 +158,22 @@ _Avoid_: Editor, custom position
 A position that can never come up in a game, for a reason the app can name, such as a missing king. The analysis board turns it down. One that is only unusual, such as with nine queens, is possible.
 _Avoid_: Illegal, invalid
 
+**Screenshot** (Screenshot):
+A picture of a board on a screen, from which the app reads a position. A photo of a real board or a page of a book is none.
+_Avoid_: Photo, scan
+
+**Recogniser** (Erkenner):
+What reads a position from a screenshot: it finds the board, says which piece stands where, and on which squares it is not certain.
+_Avoid_: AI, model, scanner
+
+**Unsure square** (unsicheres Feld):
+A square of which the recogniser is not certain. It has a “?” until somebody confirms or changes it, and only then the position is done.
+_Avoid_: Error, guess
+
+**Unusual board** (ungewohntes Brett):
+A position from a screenshot that may be wrong on any square, because much of it is strange: a king is missing, there is more of a piece than at the beginning of a game, or several squares are unsure. Somebody has to compare all of it with the picture.
+_Avoid_: Suspicious, broken
+
 **Review** (Rückblick):
 What the app shows about a finished game: the curve, the accuracy, and every blunder with its reply. The outcome belongs to a round, the review to a game.
 _Avoid_: Analysis, outcome

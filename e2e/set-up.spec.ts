@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { best, moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START, type Point } from './support/board';
-import { enlargeLetters, largeLettersFit, nothingOutside } from './support/window';
+import { enlargeLetters, largeLettersFit, nothingOutside, pressBack } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -75,23 +75,6 @@ async function dragWithFinger(page: Page, from: Point, to: Point) {
     await touch('touchMove', [{ x, y }]);
   }
   await touch('touchEnd', []);
-  await session.detach();
-}
-
-/**
- * Goes back as the button of the browser does. When a page has added a place to the history without a
- * click, that one passes over where the page was before, and `page.goBack` does not. Again, this has
- * to ask Chromium. It only lets go of the button: pressing it would count as a click.
- */
-async function pressBack(page: Page) {
-  const session = await page.context().newCDPSession(page);
-  await session.send('Input.dispatchMouseEvent', {
-    type: 'mouseReleased',
-    button: 'back',
-    clickCount: 1,
-    x: 0,
-    y: 0,
-  });
   await session.detach();
 }
 
@@ -375,7 +358,7 @@ test('the way back leads from the question to the pieces, and from there to the 
   await board.play('e2e4 e7e5');
   const shown = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR';
   const changed = 'rnbqkbnr/pppp1ppp/8/P3p3/4P3/8/1PPP1PPP/RNBQKBNR';
-  const goBack = () => (browserName === 'chromium' ? pressBack(page) : page.goBack());
+  const goBack = () => pressBack(page, browserName);
   const change = async () => {
     await setUp(page).click();
     await board.drag('a2', 'a5');

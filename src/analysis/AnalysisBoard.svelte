@@ -13,17 +13,20 @@
   import deAftermath from '../i18n/de/aftermath';
   import de from '../i18n/de/analysis';
   import deBoard from '../i18n/de/board';
+  import dePicture from '../i18n/de/picture';
   import deSetUp from '../i18n/de/setup';
   import deNames from '../i18n/de/why';
   import enAftermath from '../i18n/en/aftermath';
   import en from '../i18n/en/analysis';
   import enBoard from '../i18n/en/board';
+  import enPicture from '../i18n/en/picture';
   import enSetUp from '../i18n/en/setup';
   import enNames from '../i18n/en/why';
   import { texts } from '../i18n/language.svelte';
   import { beginPage } from '../page';
   import { addressOf, positionAt } from './address';
   import { Analyst, MOVES, type Analysis } from './analyst';
+  import FromPicture from './FromPicture.svelte';
   import Layout from './Layout.svelte';
   import Notation from './Notation.svelte';
   import { spoken, writeDown } from './notation';
@@ -48,13 +51,17 @@
   const names = $derived(texts({ de: deNames, en: enNames }));
   const aftermathTexts = $derived(texts({ de: deAftermath, en: enAftermath }));
   const setUpTexts = $derived(texts({ de: deSetUp, en: enSetUp }));
+  const pictureTexts = $derived(texts({ de: dePicture, en: enPicture }));
 
   const begin = () => Study.of(Line.from(positionAt(part)));
 
   let study = $state.raw(untrack(begin));
 
-  /** Somebody sets up another position. Until then, nothing about this one changes. */
-  let isSettingUp = $state(false);
+  /**
+   * Somebody sets up another position, or has brought a file with a picture of one. Until that is
+   * there, nothing about this one changes.
+   */
+  let setUp = $state.raw<'by hand' | File>();
 
   /** The position that it is about, also while the board shows how it can go on. */
   const position = $derived(study.line.position);
@@ -67,7 +74,7 @@
 
   $effect(() => {
     const asked = position;
-    if (isSettingUp || asked.isEnd()) return;
+    if (setUp || asked.isEnd()) return;
     const goesOn = new AbortController();
     void analyst.analyse(asked, goesOn.signal, (known) => {
       latest = { ...known, position: asked };
@@ -133,11 +140,38 @@
     else study = begin();
   }
 
-  /** Both take the place of each other, and nothing here has an address of its own. */
-  function showSetUp(isShown: boolean) {
+  /** These take the place of each other, and nothing here has an address of its own. */
+  function showSetUp(how: typeof setUp) {
     study = study.pause();
-    isSettingUp = isShown;
+    setUp = how;
     beginPage();
+  }
+
+  let input: HTMLInputElement;
+
+  function choose() {
+    const [file] = input.files!;
+    // Otherwise nothing would happen when somebody chooses the same one again.
+    input.value = '';
+    if (file) showSetUp(file);
+  }
+
+  /** Somebody pastes something or lets go of it here. Whatever is no file is not meant for the app. */
+  function take(event: Event, data: DataTransfer | null) {
+    const files = [...(data?.files ?? [])];
+    // If there is no picture among them, the app says so.
+    const file = files.find(({ type }) => type.startsWith('image/')) ?? files[0];
+    if (!file) return;
+    // Otherwise the browser would show the file instead of the app.
+    event.preventDefault();
+    showSetUp(file);
+  }
+
+  /** The browser lets go of a file only where the page has agreed to that while it was there. */
+  function carry(event: DragEvent) {
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
   }
 
   /** Somebody has set up this position. The way back leads from there to the one that is here now. */
@@ -146,19 +180,37 @@
     if (address !== location.hash) location.replace(address);
     else {
       study = begin();
-      showSetUp(false);
+      showSetUp(undefined);
       history.back();
     }
   }
 </script>
 
-{#if isSettingUp}
+<svelte:window
+  onpaste={(event) => take(event, event.clipboardData)}
+  ondragover={carry}
+  ondrop={(event) => take(event, event.dataTransfer)}
+/>
+
+<input type="file" accept="image/*" hidden bind:this={input} onchange={choose} />
+
+{#if setUp === 'by hand'}
   <SetUp
     first={study.shown.position}
     bind:orientation
     onfinish={open}
-    oncancel={() => showSetUp(false)}
+    oncancel={() => showSetUp(undefined)}
   />
+{:else if setUp}
+  {#key setUp}
+    <FromPicture
+      file={setUp}
+      first={study.shown.position}
+      bind:orientation
+      onfinish={open}
+      oncancel={() => showSetUp(undefined)}
+    />
+  {/key}
 {:else}
   <Layout>
     {#snippet board()}
@@ -225,6 +277,7 @@
           </ol>
         {:else}
           {t.noMoves}
+          <button onclick={() => input.click()}>{pictureTexts.open}</button>
         {/if}
       </div>
       <div class="buttons">
@@ -234,7 +287,7 @@
         />
         <!-- The last one is as far from the others as there is room, because it cannot be undone. -->
         <div class="end">
-          <button onclick={() => showSetUp(true)}>{setUpTexts.setUp}</button>
+          <button onclick={() => showSetUp('by hand')}>{setUpTexts.setUp}</button>
           <IconButton
             label={t.startOver}
             icon="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-.6 5"

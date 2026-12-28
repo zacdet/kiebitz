@@ -14,6 +14,12 @@
     "noEmit": true
   },
   "include": ["src", "e2e/pages", "mac/check/pages"],
-  // Has tsconfig.worker.json
-  "exclude": ["src/offline/service-worker.ts"]
+  "exclude": [
+    // Have tsconfig.worker.json
+    "src/image/worker.ts",
+    "src/offline/service-worker.ts",
+    // Read files, so they are in tsconfig.node.json
+    "src/image/*.test.ts",
+    "src/image/screenshots.*.ts"
+  ]
 }

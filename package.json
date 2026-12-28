@@ -21,6 +21,8 @@
     "proof": "node scripts/proof.ts",
     "puzzles": "node scripts/puzzles.ts",
     "strategy": "node scripts/strategy.ts",
+    "recogniser": "node scripts/run.ts scripts/recogniser.ts",
+    "screenshots": "node scripts/run.ts scripts/screenshots.ts",
     "mac:check": "playwright test -c playwright.mac.config.ts",
     "mac:install": "node mac/install.ts",
     "analysis:cases": "node scripts/run.ts scripts/analysis-cases.ts",

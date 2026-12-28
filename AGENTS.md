@@ -9,11 +9,11 @@ If you run into a trap that is not in here yet, add it in the same pull request.
 These are the times on a fast Mac and on GitHub, in December 2026.
 
 - `pnpm check`: 7 seconds, on GitHub 20
-- `pnpm e2e`: on GitHub up to 12 minutes in Chromium and 16 in WebKit, side by side. Leave the whole run to GitHub. Before you push, run only the files that your change could break, such as `pnpm e2e demo --project=webkit`
-- `pnpm mac:check`: 15 minutes, 12 of them for the measurements at the end, which need a quiet Mac. `pnpm mac:check --project=measures --no-deps` repeats only those
+- `pnpm e2e`: on GitHub up to 13 minutes in Chromium and 11 for each half of WebKit, side by side. Leave the whole run to GitHub. Before you push, run only the files that your change could break, such as `pnpm e2e demo --project=webkit`
+- `pnpm mac:check`: 17 minutes, 15 of them for the measurements at the end, which need a quiet Mac. `pnpm mac:check --project=measures --no-deps` repeats only those
 - `pnpm proof`: between 2 and 5 minutes for 100 faults. After 5 it stops and says what is missing
 - `pnpm size`: 10 seconds
-- `pnpm test`: 30 seconds, on GitHub four minutes
+- `pnpm test`: a minute, on GitHub four
 
 ## Traps
 
@@ -29,6 +29,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Databases in browser tests:** `indexedDB.databases()` leaves out one that the app is only just creating. On GitHub, WebKit takes long enough for that to matter. `indexedDB.open` waits for it instead, so `keepStorageBusy` in `e2e/support/progress.ts` opens each of them by its name.
 - **Easy opponents in browser tests:** Opponents 1 to 4 may make any move, whatever `replaceEngine` lets the engine find. Where a test needs a certain one, take `sensible` from `e2e/support/game.ts`.
 - **Editing tests during a run:** After every failure, Playwright reads the test files again. If you change one while `pnpm e2e` is running, it reports an error that belongs to no test.
+- **Field for a file in the Mac app:** WebKit does not say which files the page wants, so `mac/Freibauer/App.swift` asks the first field for files that it finds there. With two of them on one page, its dialog may offer the wrong ones.
 - **Files of the shell during the Mac check:** It builds the app first. If you change something in `mac/Freibauer/` meanwhile, it stops with “was modified during the build”.
 - **Finger in browser tests:** Playwright can only tap. Dragging with a finger works in Chromium alone, as `dragWithFinger` in `e2e/set-up.spec.ts` does it. And over a piece on the board, a finger causes no `click`.
 - **Font of the browser tests:** They have [one of their own](scripts/test-font.ts). What only goes wrong with the font of a Mac does not show there, and a test may pass although the rule against it is missing. The comma that began a line of the list was such a case. So `widthsWithCommaAhead` in `e2e/games.spec.ts` makes the text itself narrower, and then it shows with every font.
@@ -37,13 +38,17 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Installed app:** On a Mac, somebody may be playing in the installed app right now. Leave it and [its progress](CONTRIBUTING.md#progress) alone, also for a test.
 - **JSON file with the name of a module:** Vitest remembers from run to run where an import leads. Once `./strengths` was `strengths.json`, a new `strengths.ts` next to it is never found, and the test says “is not a function”. Give the module another name, as `src/game/strength.ts` has.
 - **Linked `node_modules`:** Never link them to those of another checkout. pnpm would then change the original, and Playwright calls pnpm too. `pnpm install --frozen-lockfile --prefer-offline` takes a second.
+- **Lists in the innermost loop:** `const [a, b] = […]` leaves a new list behind every time. In a loop over the points of a picture, that was 180 MB in WebKit. `Float32Array.from` with a function first makes such a list of all numbers as well. `jsc`, which is part of macOS in the folder of its JavaScriptCore framework, runs a script without a browser, and `MemoryFootprint()` says there how much memory it takes.
 - **Lot of a game in tests:** The ids of its entries are drawn the same way. If every draw gives the same, all of them have the same id, and only the first one is kept, without any error. `drawWithNextClick` in `e2e/support/game.ts` fixes nothing but the lot.
 - **Many moves in one browser test:** On GitHub, WebKit takes up to 0.7 seconds for a move on a large board, and a test has 15 in all. From about 15 moves on, use a small screen, as `e2e/demo.spec.ts` does.
+- **Memory of a worker in the Mac check:** After the end of the worker, WebKit may take 0.7 seconds to give it back. A test that clicks at once finds more memory in use than any person ever would.
 - **Messages to the Mac app:** In `pnpm mac:check`, a test can put a function of its own in the place of `window.webkit.messageHandlers.freibauer.postMessage`, for example to hold a message back. WebKit may forget about that as soon as nobody holds on to the object, and then everything works as before. So keep the object on `window`, as `slowDown` in `mac/check/progress.spec.ts` does.
 - **Mouse in a low window:** Playwright scrolls to a button before it clicks, and then everything seems to have moved. Where a test compares places, use `dispatchEvent('click')`.
 - **Mouse on a button:** After a click the mouse stays there, so a browser test only sees the colours that a button has under the mouse. On a phone there are none of those. Take it away first with `page.mouse.move(0, 0)`.
 - **Moving too early in a browser test:** The opponent takes 0.6 seconds for a move. Until then the board ignores yours, so wait for the position with `board.shows(…)`.
 - **Names in upper and lower case:** `./counter.svelte` stands for `counter.svelte.ts`. With a `Counter.svelte` next to it, a Mac takes that one and the build fails, while GitHub finds the right one. Give the component another name, such as `RoundCounter.svelte`.
+- **Part of the name in browser tests:** `pnpm e2e screenshot` runs everything if a folder above the checkout has that word in its name, such as a worktree. `pnpm e2e e2e/screenshot` only runs that file.
+- **Pasting and dropping in browser tests:** Playwright can do neither with a file. `hand` in `e2e/screenshot.spec.ts` gives the page the same events. A browser only lets go of a file where the page has cancelled `dragover` before, so a test has to look for that as well.
 - **Pictures of the board:** The squares of the last move get their colour before the piece is there, and `board.shows(…)` does not wait for its last few pixels. Where a test compares two pictures, finish the move first with `page.clock.runFor(1000)`.
 - **Preview left open:** There can be only one `vite preview` for each checkout. While yours is open, `pnpm e2e` and `pnpm size` stop with “Found another Vite preview process”. `pnpm dev` is not in their way.
 - **Real engine in browser tests:** On the analysis board it looks at three million positions, which takes up to 18 seconds on GitHub, and opponent 8 at one million for every move. An `expect` gives up after five, so let it wait longer there, as with `board.patience` in `e2e/game.spec.ts`. Where it does not matter what it finds, take `replaceEngine` from `e2e/support/engine.ts`.
@@ -56,5 +61,5 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Two steps back at once:** If a test calls `history.back()` before WebKit has got to the one of the app, only one of them counts. In Chromium both do. Let the app go first, as `goBack` in `e2e/set-up.spec.ts` does.
 - **Values from `src/` in browser tests:** Playwright loads those files without Vite. If one of them does what only Vite understands, such as taking a single value out of a JSON file, not one browser test begins. `pnpm exec playwright test --list` shows it within seconds, because it loads them all.
 - **Waiting for something that goes away:** “Solved” is there for a second, the position after a move for 0.6 seconds. On a busy machine a test misses both. Wait for something that stays.
-- **Way back in browser tests:** When a page adds a place to the history without a click, such as in `popstate`, the button of the browser passes over where the page was before that. It may even lead out of the app. `page.goBack()` does not do that, and any `expect` counts as a click. `pressBack` in `e2e/set-up.spec.ts` goes back as the button does, in Chromium alone.
+- **Way back in browser tests:** When a page adds a place to the history without a click, such as in `popstate`, the button of the browser passes over where the page was before that. It may even lead out of the app. `page.goBack()` does not do that, and any `expect` counts as a click. `pressBack` in `e2e/support/window.ts` goes back as the button does, in Chromium alone.
 - **Window size in the Mac check:** A click that comes right before `app.move(…)` gets lost. Give the window its size first.

@@ -3,14 +3,20 @@ import { existsSync, statSync, writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import { deflateSync } from 'node:zlib';
 import { INITIAL_FEN } from 'chessops/fen';
 import type { Answer, Search } from '../../e2e/pages/engine';
 import { byteOf, drawWithNextClick, games, longGames, playGame } from '../../e2e/support/game';
+import { part, SIGNATURE, type WholePicture } from '../../scripts/png';
 import { opponents } from '../../src/game/opponents';
 import { knownMovesOf, type KnownMove } from '../../src/game/test-games.test-support';
+import picture from '../../src/i18n/en/picture';
 import texts from '../../src/i18n/en/placement';
 import practice from '../../src/i18n/en/practice';
+import setUp from '../../src/i18n/en/setup';
+import { named, open } from '../../src/image/screenshots.test-support';
 import { toFile } from '../../src/progress/file';
+import { randomNumbers } from '../../src/rating/simulated-player';
 import { expect, test, type App, type Mac } from './app';
 
 /**
@@ -144,6 +150,47 @@ for (const { name, frame, withEngine: limits } of windows) {
 }
 
 for (const { name, frame, withEngine: limits } of windows) {
+  test(`in a window ${name}, reading a screenshot needs little, too`, async ({ mac }) => {
+    // Most of it is waiting for the engine.
+    test.setTimeout(300_000);
+    const app = await mac.start();
+    // A click right before that would get lost.
+    if (frame) await app.move(frame);
+    const file = join(mac.home, 'screenshot.png');
+    writeFileSync(file, onLargeScreen(open(named('first/screen-1'))));
+    await app.click('Freibauer');
+    await app.click('Analyse');
+    // The engine has taken its memory by then, and it keeps that.
+    await engineRests(app);
+    const begin = performance.now();
+    await app.paste(file);
+    await app.shows(setUp.clear);
+    const seconds = (performance.now() - begin) / 1000;
+    // Nobody looks at the position for less than that before they answer.
+    await wait(2_000);
+    // Whatever the app is not sure about, it is right. A real click would only count a moment later.
+    const agree = () =>
+      app.evaluate((name) => {
+        const buttons = [...document.querySelectorAll('button')];
+        const button = buttons.find(({ textContent }) => textContent.trim() === name);
+        button?.click();
+        return !!button;
+      }, picture.right);
+    while (await agree());
+    await app.click('White to move');
+    await app.click(setUp.done);
+    await engineRests(app);
+
+    console.log(`    After a screenshot of 5120 by 2880 points, in a window ${name}:`);
+    console.log(`      Read in ${seconds.toFixed(1)} s`);
+    const needs = await needsSoFar(app);
+    expect(needs.atMost).toBeLessThan(limits.atMost);
+    expect(needs.atRest).toBeLessThan(limits.atRest);
+    expect(needs.processor).toBeLessThan(processor);
+  });
+}
+
+for (const { name, frame, withEngine: limits } of windows) {
   test(`in a window ${name}, a game needs little, too, even after 500 others`, async ({ mac }) => {
     // Most of it is waiting and a long game.
     test.setTimeout(300_000);
@@ -232,6 +279,38 @@ test('the engine does not fall asleep behind another window', async ({ mac }) =>
   // Without the first line that scripts/engine-file.ts adds, it takes at least seven times as long.
   expect(behind).toBeLessThan(5 * inFront);
 });
+
+/**
+ * The file of a screenshot with the same picture on one of the largest screens there are. Its first
+ * lines are as uneven as a photo, so nothing makes them much smaller, and the file has 3 MB. None
+ * of 58 real screenshots had more at this size.
+ */
+function onLargeScreen({ width, height, data }: WholePicture): Buffer {
+  const large = { width: 5120, height: 2880 };
+  const scale = Math.min(large.width / width, large.height / height);
+  const random = randomNumbers(1);
+  // Every line begins with a byte that says how it is written. What lies outside is white.
+  const size = 1 + 4 * large.width;
+  const lines = Buffer.alloc(large.height * size, 255);
+  for (let y = 0; y < large.height; y++) {
+    lines[y * size] = 0;
+    const uneven = y < 270 ? 12 : 0;
+    for (let x = 0; x < large.width; x++) {
+      const [column, row] = [Math.floor(x / scale), Math.floor(y / scale)];
+      if (column >= width || row >= height) continue;
+      const from = 4 * (row * width + column);
+      data.subarray(from, from + 3).forEach((value, k) => {
+        lines[y * size + 1 + 4 * x + k] = Math.max(0, value - uneven * random());
+      });
+    }
+  }
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(large.width, 0);
+  head.writeUInt32BE(large.height, 4);
+  head.set([8, 6], 8);
+  const points = part('IDAT', deflateSync(lines, { level: 1 }));
+  return Buffer.concat([SIGNATURE, part('IHDR', head), points, part('IEND', Buffer.of())]);
+}
 
 /** The player reads so many games in, and quits the app. It may need so much for that. */
 async function fillWithGames(mac: Mac, count: number, atMost = Infinity): Promise<void> {

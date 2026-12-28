@@ -5,13 +5,15 @@
     /** The board, and in the room to the right of it whatever belongs there. */
     board: Snippet;
     rest: Snippet;
+    /** There is more than fits on a phone. Then the board stays in sight while somebody scrolls. */
+    isLong?: boolean;
   }
 
-  let { board, rest }: Props = $props();
+  let { board, rest, isLong = false }: Props = $props();
 </script>
 
 <!-- The board has the same place and the same size, whatever there is around it. -->
-<div class="layout">
+<div class={{ layout: true, long: isLong }}>
   <div class="board">{@render board()}</div>
   <div class="rest">{@render rest()}</div>
 </div>
@@ -35,6 +37,20 @@
     max-width: calc(var(--board) + var(--bar));
     padding-right: var(--bar);
     margin: 0 auto;
+  }
+
+  /* No part of a grid could stay while its own row leaves. */
+  .long {
+    display: var(--scrolls, grid);
+    flex-direction: column;
+  }
+
+  .long .board {
+    position: var(--stays, relative);
+    top: 0;
+    /* What somebody drags off the board is above everything else. */
+    z-index: 2;
+    background: var(--ground);
   }
 
   .rest {

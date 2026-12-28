@@ -16,11 +16,11 @@ Install and start the app as in the [README](README.md#start). `BROWSER=none pnp
 - `pnpm e2e`: the whole app in Chromium and WebKit
 - `pnpm mac:check`: the Mac app: progress, crashes, the chess engine, connections to the outside, memory (only on a Mac)
 - `pnpm size`: the app starts with at most 150 kB of JavaScript, packed with gzip
-- `pnpm test`: the rules of the app, all puzzles, the sources and the texts
+- `pnpm test`: the rules of the app, all puzzles, the screenshots it can read, the sources and the texts
 
 A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --project=chromium`. GitHub runs all of them for every pull request, except those that need a Mac, and also the tests of [the calibration](content/calibration/README.md) in Python, as far as they do without its data. [AGENTS.md](AGENTS.md) says how long each of them takes and what has gone wrong with them before. It is for AI tools, but the traps are the same for everybody.
 
-GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pull request that changes `mac/`, `src/progress/` or the chess engine. It takes about fifteen minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
+GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pull request that changes `mac/`, `src/image/`, `src/progress/` or the chess engine. It takes about seventeen minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
 
 The browser tests have [a font of their own](scripts/test-font.ts), so every text is as wide on your computer as on GitHub. It is one of the widest: what fits there fits with other fonts as well. `e2e/every-page.spec.ts` visits all pages in both languages, in small windows and with large letters. A new page is in it by itself. Only what follows after a slash, as in `#practice/mistakes`, has to be added there.
 
@@ -38,7 +38,7 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `docs/adr/`: decisions, and why they were made
 - `e2e/`: the checks in real browsers
 - `mac/`: the window around the app on a Mac
-- `scripts/`: what chooses the puzzles, asks the engine, has the opponents play each other, puts the website together and tests the tests
+- `scripts/`: what chooses the puzzles, asks the engine, has the opponents play each other, teaches the recogniser, puts the website together and tests the tests
 - `src/analysis/`: the analysis board: who is better, the best moves, the list of moves and setting up a position
 - `src/board/`: the board: moves, putting pieces anywhere, arrows and circles, stepping back and forth
 - `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish, except the rule that makes opponents weaker
@@ -46,6 +46,7 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `src/game/`: a game against an opponent: how it goes on, how it ends, what the opponent plays and how strong it is. Also the list of all games
 - `src/home/`: the start page and what is next
 - `src/i18n/`: the texts, in every language. Those of a demo stand next to its moves
+- `src/image/`: reading a position from a screenshot
 - `src/offline/`: how the website works without the internet
 - `src/practice/`: the exercises and “Your mistakes”
 - `src/profile/`: the profile
@@ -253,9 +254,15 @@ The engine looks at every position twice: at 100,000 positions for an answer at 
 
 It is the same engine as for [wrong moves](#what-a-wrong-move-costs), and there is only one. What somebody waits for comes first: a search in the background makes way for it and begins anew after that, so it still finds [the same](docs/adr/0008-the-engine-counts-positions-not-seconds.md). `src/engine/index.ts` has both kinds.
 
-You can also set up a position: put pieces onto the board, move them anywhere, take them away and say whose turn it is. While you do, it may be one that can never come up in a game. Then the app says why, in one sentence that stands there at once, and draws circles around what is wrong. `src/analysis/flaw.ts` finds out both. The engine never hears of such a position. Whether somebody can still castle, no board shows. So the app asks, but only where king and rook stand as at first, and unless you say so, nobody can. It does not ask about taking in passing. `SetUp.svelte` takes any pieces and a side to move, if one is known, and returns a position that the app has checked. That one opens like any other, at an address of its own. The pieces and that question have none, but each has a place in the history. So the browser leads back from the question to the pieces, and from there to the position that was there before.
+You can also set up a position: put pieces onto the board, move them anywhere, take them away and say whose turn it is. While you do, it may be one that can never come up in a game. Then the app says why, in one sentence that stands there at once, and draws circles around what is wrong. `src/analysis/flaw.ts` finds out both. The engine never hears of such a position. Whether somebody can still castle, no board shows. So the app asks, but only where king and rook stand as at first, and unless you say so, nobody can. It does not ask about taking in passing. `SetUp.svelte` takes any pieces and a side to move, if one is known, and returns a position that the app has checked. That one opens like any other, at an address of its own. The pieces and that question have none, but each has a place in the history, which `steps.ts` looks after. So the browser leads back from the question to the pieces, and from there to the position that was there before.
 
 An address can bring a position along: `#analysis/` and then its FEN, with a `_` instead of every space. `src/analysis/address.ts` writes and reads it. With one that cannot come up in a game, the board begins like a game. The page only loads its code when somebody opens it.
+
+### Reading a screenshot
+
+On the analysis board you can paste a screenshot, drop it there or open it as a file. The app puts the pieces that it finds onto the board and shows your picture beside it. Where it is not certain, or where the picture ends or something covers the board, a square has a “?”, and the position is only done once somebody has confirmed or changed every one of them. If there are three of them or more, if a king is missing, or if there is more of a piece than at the beginning of a game, the app does not seem to know these pieces. Then it asks about the whole board as well. The picture does not tell whose turn it is, so the app asks, unless one side is in check. If the other side sits at the bottom than the app thinks, “Turn around” turns the position itself and not only the view. If the app finds no board on the picture, it asks for a frame around it, and if there are several, it asks which one it is. The way back leads there again, in case it was the wrong one. Whoever would rather set up the position by hand still has the picture beside the board. All of this happens on the device, and the picture is not kept.
+
+`src/image/` does the reading, in two workers, one after the other. The first one opens the file and finds the board, and the second one reads it. Each ends as soon as it is done, so the app never needs the memory for both at once. `open.ts` gets the points out of the file. A browser would unpack all of it at once, and of a picture of a very large screen, WebKit would take more memory than all the rest of the app. So the app reads PNG files itself, line by line, and nearly every screenshot is one. The browser only opens what `png.ts` does not know. If there are more points than on a screen of 2560 × 1600, several of them become one. `find-board.ts` looks for the 49 points at which four squares meet, because hardly anything else on a screen looks like them. `net.ts` is a small net that looks at every square by itself and then at all 64 together. That is how it copes with pieces that it has never seen: eight of them that look the same are probably pawns. `decide.ts` adds what every player knows, such as that each side has one king, and says which squares are not certain, and whether the whole board looks strange. `hidden.ts` finds those that one cannot see, because the net would call them empty. `view.ts` finds out who sits at the bottom, by the letters and digits along the edge and by where pawns and kings stand. It is made for boards on a screen, not for printed ones or photos.
 
 ### Playing against the computer
 
@@ -315,6 +322,14 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 2. `pnpm why:cases`, `pnpm analysis:cases` and `pnpm game:cases` ask the new version about them, and `pnpm test` shows whether the app still says the same. What it says on the analysis board stands in `e2e/analysis.spec.ts`.
 3. If it finds other moves than before, measure again how often the app is right: `pnpm why:measure` draws wrong moves by chance, asks the engine the way the app does, and has it look again at ten times as many positions wherever the app speaks of mate or material. It takes about 25 minutes for 300 moves.
 4. The opponents play differently with it as well, so [measure them again](#changing-the-opponents).
+
+## Teaching the recogniser
+
+What the net for screenshots has learned is in `src/image/recogniser.bin`. There are others that read a board, but they have also learned from pieces that may not be used freely, and this app is free with everything in it. Ours has only seen free ones. The page of sources names all of them, and `pnpm test` fails if one is missing there.
+
+`pnpm recogniser` teaches it from the beginning. It draws the pieces of many sets, the signs along the edge in many fonts and positions out of games, and puts them together to boards that never come twice: other colours, marked squares, arrows, edges that are cut off. For that it needs Python with `numpy` and `torch`, such as `PYTHON=~/venv/bin/python pnpm recogniser`, about an hour and 2 GB of memory on a Mac with an M5. A new set of pieces goes into `scripts/screenshots/piece-sets.ts`.
+
+`pnpm test image` reads the pictures in `src/image/screenshots/` and counts how many of them come out right. `pnpm screenshots` has drawn them, in two halves. The first one is for trying things out. The second one was drawn when the net and all limits were finished, and some of its pieces nobody had tried before. So only that half says how good the app is with a program that nobody has thought of. If you change anything because of a picture in there, that is over. Then draw another one, with another seed and with pieces that are new again. This has happened once: the net took the black rooks of one set for white ones and the queens of another for pawns, so by now it has learned from both.
 
 ## Mac app
 

@@ -157,3 +157,22 @@ export async function everythingInReach(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^(Deutsch|English)$/ }).click();
   await fits();
 }
+
+/**
+ * Goes back as the button of the browser does. When a page has added a place to the history without a
+ * click, that one passes over where the page was before, and `page.goBack` does not. This has to ask
+ * Chromium, because Playwright cannot. It only lets go of the button: pressing it would count as a
+ * click.
+ */
+export async function pressBack(page: Page, browser: string): Promise<void> {
+  if (browser !== 'chromium') return void (await page.goBack());
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    button: 'back',
+    clickCount: 1,
+    x: 0,
+    y: 0,
+  });
+  await session.detach();
+}

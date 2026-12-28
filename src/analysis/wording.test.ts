@@ -2,12 +2,23 @@ import type { Color } from 'chessops/types';
 import { describe, expect, test } from 'vitest';
 import type { Score } from '../engine/engine';
 import de from '../i18n/de/analysis';
+import dePicture from '../i18n/de/picture';
 import deSetUp from '../i18n/de/setup';
+import deNames from '../i18n/de/why';
 import en from '../i18n/en/analysis';
+import enPicture from '../i18n/en/picture';
 import enSetUp from '../i18n/en/setup';
+import enNames from '../i18n/en/why';
 import { Chess } from 'chessops/chess';
 import { position } from '../why/play.test-support';
-import { asNumber, canStillCastle, ending, whiteChances, whoIsBetter } from './wording';
+import {
+  asNumber,
+  canStillCastle,
+  ending,
+  whatStandsThere,
+  whiteChances,
+  whoIsBetter,
+} from './wording';
 
 /** A score, for which side to move it is, and what the app says to that. */
 type Example = [Score, Color, string];
@@ -103,4 +114,22 @@ test('who can still castle, and to which side', () => {
   expect(canStillCastle(h1, deSetUp, de)).toBe('Weiß kann noch kurz rochieren');
   expect(canStillCastle(a8, enSetUp, en)).toBe('Black can still castle long');
   expect(canStillCastle(h8, enSetUp, en)).toBe('Black can still castle short');
+});
+
+test('what the app asks about a square of which a picture does not say enough', () => {
+  expect(whatStandsThere({ color: 'white', role: 'queen' }, dePicture, deNames)).toBe(
+    'Steht im Kreis eine weiße Dame? Sonst ändere es.',
+  );
+  expect(whatStandsThere({ color: 'black', role: 'queen' }, dePicture, deNames)).toBe(
+    'Steht im Kreis eine schwarze Dame? Sonst ändere es.',
+  );
+  expect(whatStandsThere({ color: 'white', role: 'rook' }, dePicture, deNames)).toBe(
+    'Steht im Kreis ein weißer Turm? Sonst ändere es.',
+  );
+  expect(whatStandsThere({ color: 'black', role: 'knight' }, enPicture, enNames)).toBe(
+    'Is there a black knight in the circle? If not, change it.',
+  );
+  expect(whatStandsThere(undefined, dePicture, deNames)).toBe(
+    'Ist das Feld im Kreis leer? Sonst ändere es.',
+  );
 });

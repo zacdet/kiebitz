@@ -3,6 +3,7 @@
 // on its standard output.
 import AppKit
 import Network
+import UniformTypeIdentifiers
 import WebKit
 
 /// The page in it behaves as if somebody looked at it.
@@ -22,6 +23,37 @@ final class UnseenWindow: Window {
   override func setFrameAutosaveName(_ name: NSWindow.FrameAutosaveName) -> Bool {
     super.setFrameAutosaveName(name + home)
   }
+}
+
+/// A file that somebody drags out of another app, as AppKit tells the page about it.
+@MainActor
+final class DraggedFile: NSObject, NSDraggingInfo {
+  let draggingPasteboard = NSPasteboard.withUniqueName()
+  let draggingDestinationWindow: NSWindow?
+  let draggingLocation: NSPoint
+  let draggingSourceOperationMask = NSDragOperation.copy
+  let draggingSource: Any? = nil
+  let draggingSequenceNumber = 1
+  let draggedImage: NSImage? = nil
+  let draggedImageLocation = NSPoint.zero
+  let springLoadingHighlight = NSSpringLoadingHighlight.none
+  var draggingFormation = NSDraggingFormation.default
+  var animatesToDestination = false
+  var numberOfValidItemsForDrop = 1
+
+  init(_ file: URL, to place: NSPoint, in window: NSWindow) {
+    draggingLocation = place
+    draggingDestinationWindow = window
+    draggingPasteboard.writeObjects([file as NSURL])
+  }
+
+  func slideDraggedImage(to screenPoint: NSPoint) {}
+  func resetSpringLoading() {}
+  func enumerateDraggingItems(
+    options: NSDraggingItemEnumerationOptions, for view: NSView?, classes: [AnyClass],
+    searchOptions: [NSPasteboard.ReadingOptionKey: Any],
+    using block: @escaping (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void
+  ) {}
 }
 
 final class CheckedApp: App {
@@ -101,7 +133,10 @@ final class CheckedApp: App {
       return await super.pick(in: panel)
     }
     defer { nextFile = nil }
-    return nextFile
+    // All other files are grey in such a dialog.
+    let type = nextFile.flatMap { UTType(filenameExtension: $0.pathExtension) }
+    let allowed = panel.allowedContentTypes
+    return allowed.contains { type?.conforms(to: $0) == true } ? nextFile : nil
   }
 
   override func answer(to question: NSAlert) async -> NSApplication.ModalResponse {
@@ -134,6 +169,16 @@ final class CheckedApp: App {
       page.load(URLRequest(url: WebFiles.address(command["path"] as! String)))
     case "click":
       click(NSPoint(x: command["x"] as! Double, y: command["y"] as! Double))
+    case "paste":
+      let picture = try Data(contentsOf: URL(filePath: command["file"] as! String))
+      NSPasteboard.copies.clearContents()
+      // As the system does with a screenshot
+      NSPasteboard.copies.setData(picture, forType: .png)
+      let entry = entries(of: NSApp.mainMenu!).first { $0.keyEquivalent == "v" }!
+      // The menu hands it to whatever has the focus.
+      page.perform(entry.action!, with: nil)
+    case "drop":
+      return try await drop(URL(filePath: command["file"] as! String))
     case "pick":
       nextFile = URL(filePath: command["file"] as! String)
     case "hesitate":
@@ -181,6 +226,34 @@ final class CheckedApp: App {
         context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0)!
       if type == .leftMouseDown { page.mouseDown(with: event) } else { page.mouseUp(with: event) }
     }
+  }
+
+  /// Drags a file into the middle of the page and lets go. Says whether the page has taken it.
+  private func drop(_ file: URL) async throws -> Bool {
+    let middle = page.convert(NSPoint(x: page.bounds.midX, y: page.bounds.midY), to: nil)
+    let dragged = DraggedFile(file, to: middle, in: window)
+    defer { dragged.draggingPasteboard.releaseGlobally() }
+    try await inPage("window.dropped = new Promise((tell) => addEventListener('drop', tell))")
+    var operation = page.draggingEntered(dragged)
+    // Nobody lets go at once, and the page only says whether it takes the file while that moves. It
+    // has a process of its own, so the answer comes a little later.
+    for update in 0..<40 where update < 5 || operation.isEmpty {
+      try await Task.sleep(for: .milliseconds(50))
+      operation = page.draggingUpdated(dragged)
+    }
+    if operation.isEmpty || !page.prepareForDragOperation(dragged) {
+      page.draggingExited(dragged)
+      return false
+    }
+    guard page.performDragOperation(dragged) else { return false }
+    // The page also finds out later which file it is. Until then, that has to be there.
+    try await inPage("await window.dropped")
+    return true
+  }
+
+  /// Runs a script that the page itself does not notice.
+  private func inPage(_ script: String) async throws {
+    _ = try await page.callAsyncJavaScript(script, contentWorld: .defaultClient)
   }
 
   /// ⌘Q as AppKit hands it on after a click into the page: first to the window in front, and to the
@@ -242,6 +315,34 @@ let dataOfAllApps = URL.applicationSupportDirectory.path
 guard dataOfAllApps.hasPrefix(home + "/") else {
   // Not a crash, because the system would tell the user about it.
   print(#"{"error": "\#(dataOfAllApps) is not in \#(home)"}"#)
+  exit(1)
+}
+
+/// What the player has copied is never to be touched either. So in this app, copies lie elsewhere.
+extension NSPasteboard {
+  nonisolated(unsafe) static let copies = NSPasteboard.withUniqueName()
+
+  @objc dynamic class func generalOfCheck() -> NSPasteboard { copies }
+
+  /// Once both have changed places, this name stands for what the system does.
+  @objc dynamic class func ofCheck(name: Name) -> NSPasteboard {
+    name == .general ? copies : ofCheck(name: name)
+  }
+
+  static func replaceGeneral() {
+    for (before, now) in [
+      (#selector(getter: general), #selector(generalOfCheck)),
+      (#selector(NSPasteboard.init(name:)), #selector(ofCheck(name:))),
+    ] {
+      method_exchangeImplementations(
+        class_getClassMethod(self, before)!, class_getClassMethod(self, now)!)
+    }
+  }
+}
+
+NSPasteboard.replaceGeneral()
+guard [NSPasteboard.general, NSPasteboard(name: .general)].allSatisfy({ $0 == .copies }) else {
+  print(#"{"error": "What the player has copied is in reach"}"#)
   exit(1)
 }
 

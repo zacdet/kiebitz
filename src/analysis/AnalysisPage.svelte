@@ -45,6 +45,28 @@
     --apart: 0.5rem 0 0;
     /* So wide is each of the best moves at least. */
     --move: 5.75rem;
+    /* Whoever compares a position with the picture it comes from has to scroll. */
+    --with-picture: none / minmax(0, 1fr);
+    --picture: 1;
+  }
+
+  /* On a phone, the board stays in sight meanwhile. In a lower window, nothing else would be left. */
+  @media (max-aspect-ratio: 2/3) {
+    @container (width < 36rem) {
+      .analysis {
+        --scrolls: flex;
+        --stays: sticky;
+        --parts: contents;
+      }
+    }
+  }
+
+  /* There, the picture has room at the right. */
+  @container (width >= 36rem) {
+    .analysis {
+      --with-picture: 1fr / minmax(0, 1fr) 13rem;
+      --picture: auto;
+    }
   }
 
   /* In a wide window, all of it stands beside the board. */
@@ -59,6 +81,8 @@
       --height: 0;
       --apart: 0 0 0 1rem;
       --move: 100%;
+      --with-picture: auto minmax(11rem, 1fr) / minmax(0, 1fr);
+      --picture: auto;
     }
   }
 </style>
