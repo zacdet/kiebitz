@@ -53,6 +53,7 @@ test('on strategy the board goes back at once, and nobody asks the engine', asyn
   await servePuzzles(page, { measured: 0, strategy: 1 });
   await page.goto('./#practice/kingSafety');
   await skipDemo(page);
+  const told = await replaceEngine(page);
   const id = await answer(page, () => false);
   const status = page.getByRole('status');
   await expect(status).toHaveText('Not solved');
@@ -65,7 +66,7 @@ test('on strategy the board goes back at once, and nobody asks the engine', asyn
   await board.shows(positionOf(id));
   expect(await board.drawings()).toEqual([]);
   await expect(page.getByText('Theme: ')).toBeHidden();
-  expect(page.workers()).toEqual([]);
+  expect(await told()).toEqual([]);
   await reveal(page);
   await expect(page.getByText('Theme: King safety')).toBeVisible();
 });
