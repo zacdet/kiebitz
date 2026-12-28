@@ -9,7 +9,7 @@ import { expect, test, type App } from './app';
 /**
  * How many megabytes the app may take, together with all that WebKit starts for it: at rest, which
  * is a few seconds after there was something new to see, and at any moment. The first wrong move
- * starts the chess engine.
+ * starts the chess engine, and so does the analysis board.
  */
 const windows = [
   {
@@ -71,7 +71,7 @@ for (const { name, frame, ...limits } of windows) {
     await app.click('Play');
     await playRound(app, () => app.solvePuzzle());
     console.log('    After a whole round:');
-    const withoutEngine = await needsSoFar(app);
+    const withoutEngine = await needsSoFar(app, nextRound);
 
     // The first wrong move loads the engine. That takes the most right after something has moved on
     // the board, because WebKit still has all that it needs for drawing.
@@ -81,7 +81,7 @@ for (const { name, frame, ...limits } of windows) {
       else if (await app.missPuzzle()) replies++;
     });
     console.log(`    After another one with 9 wrong moves and ${replies} replies from the engine:`);
-    const withEngine = await needsSoFar(app);
+    const withEngine = await needsSoFar(app, nextRound);
 
     const connections = spawnSync('lsof', ['-wnP', '-a', '-i', '-p', idsOf(app).join()], {
       encoding: 'utf8',
@@ -95,6 +95,39 @@ for (const { name, frame, ...limits } of windows) {
     expect(withEngine.atMost).toBeLessThan(limits.withEngine.atMost);
     expect(withEngine.atRest).toBeLessThan(limits.withEngine.atRest);
     expect(withEngine.processor).toBeLessThan(processor);
+  });
+}
+
+for (const { name, frame, withEngine: limits } of windows) {
+  test(`in a window ${name}, the analysis board needs little, too`, async ({ mac }) => {
+    // The engine thinks for some seconds about each position, and most of the rest is waiting.
+    test.setTimeout(300_000);
+    const app = await mac.start();
+    // A click right before that would get lost.
+    if (frame) await app.move(frame);
+    const play = async (from: string, to: string) => {
+      await app.playerOf('white').move(from, to);
+      // Unless the test waits for its result, the next move comes in the middle of the search.
+      await wait(1_000);
+    };
+    await app.click('Freibauer');
+    await app.click('Analyse');
+    await engineRests(app);
+    await play('e2', 'e4');
+    await play('e7', 'e5');
+    await play('g1', 'f3');
+    await engineRests(app);
+    // The board shows how it can go on after this move, and then it comes back.
+    await app.click('knight c6');
+    await wait(10_000);
+    await play('b8', 'c6');
+    await engineRests(app);
+
+    console.log(`    On the analysis board, in a window ${name}:`);
+    const needs = await needsSoFar(app);
+    expect(needs.atMost).toBeLessThan(limits.atMost);
+    expect(needs.atRest).toBeLessThan(limits.atRest);
+    expect(needs.processor).toBeLessThan(processor);
   });
 }
 
@@ -122,12 +155,26 @@ async function playRound(app: App, play: (place: number) => Promise<unknown>): P
   await app.shows('Another round');
 }
 
-/** What the app has taken at most up to now, and what it takes while somebody thinks. */
-async function needsSoFar(app: App) {
-  const atMost = memory(app, 'at most');
-  console.log(`      Memory at most: ${atMost.text}`);
+async function nextRound(app: App): Promise<void> {
   await app.click('Another round');
   await app.shows('Find the best move for ');
+}
+
+/** Waits until the analysis board has its last result about the position. */
+async function engineRests(app: App): Promise<void> {
+  const isFinal = () =>
+    app.evaluate(() => !!document.querySelector('[role=status][aria-busy=false]'));
+  await expect.poll(isFinal).toBe(true);
+}
+
+/**
+ * What the app has taken at most up to now, and what it takes while somebody thinks. For that,
+ * `next` may first put something new on the board.
+ */
+async function needsSoFar(app: App, next?: (app: App) => Promise<void>) {
+  const atMost = memory(app, 'at most');
+  console.log(`      Memory at most: ${atMost.text}`);
+  await next?.(app);
   await wait(3_000);
   const ids = idsOf(app);
   const before = processorTime(ids);
@@ -136,7 +183,7 @@ async function needsSoFar(app: App) {
   const percent = ((processorTime(ids) - before) / (performance.now() - begin)) * 100_000;
   console.log(`      Processor while idle: ${percent.toFixed(2)} % over ${idle} s`);
   const atRest = memory(app, 'now');
-  console.log(`      Memory with a puzzle on the board: ${atRest.text}`);
+  console.log(`      Memory at rest: ${atRest.text}`);
   return { atMost: atMost.total, atRest: atRest.total, processor: percent };
 }
 

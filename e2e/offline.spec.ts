@@ -112,6 +112,11 @@ test('once it says so, the app works without the internet', async ({ page, websi
   await expect(solved).toBeVisible();
   await page.reload();
   await expect(solved).toBeVisible();
+
+  // Neither the analysis board nor the engine has been needed before.
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.getByRole('link', { name: 'Analyse' }).click();
+  await expect(page.getByRole('status')).toHaveText(/^Equal/);
 });
 
 test('without the internet, a new player still gets the question and the test', async ({

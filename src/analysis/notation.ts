@@ -1,0 +1,45 @@
+import { makeSan } from 'chessops/san';
+import type { Role } from 'chessops/types';
+import { charToRole } from 'chessops/util';
+import type { Line } from '../board/line';
+import type analysis from '../i18n/en/analysis';
+
+/** What White and Black play in one turn each. */
+export interface FullMove {
+  /** As it is written: "3." or, if White's move is not there, "3…" */
+  number: string;
+  /** Each with how many moves are on the board after it. */
+  moves: { ply: number; san: string }[];
+}
+
+/** All moves of a line, wherever in it the board is. */
+export function writeDown(line: Line): FullMove[] {
+  const written: FullMove[] = [];
+  for (let before = line.first(); before !== before.forward(); before = before.forward()) {
+    const { position } = before;
+    const { ply, lastMove } = before.forward();
+    const move = { ply, san: makeSan(position, lastMove!) };
+    const isWhite = position.turn === 'white';
+    if (!isWhite && written.length) written.at(-1)!.moves.push(move);
+    else written.push({ number: `${position.fullmoves}${isWhite ? '.' : '…'}`, moves: [move] });
+  }
+  return written;
+}
+
+/** A move like "Nxf7+", in words. */
+export function spoken(san: string, t: typeof analysis, names: Record<Role, string>): string {
+  const words: Record<string, string> = {
+    'O-O': t.castlesShort,
+    'O-O-O': t.castlesLong,
+    x: t.takes,
+    '+': t.check,
+    '#': t.mate,
+    // Comes before the piece that a pawn becomes.
+    '=': '',
+  };
+  const signs = san.match(/O-O(-O)?|[a-h][1-8]|./g) ?? [];
+  return signs
+    .map((sign) => words[sign] ?? (/[KQRBN]/.test(sign) ? names[charToRole(sign)!] : sign))
+    .filter(Boolean)
+    .join(' ');
+}

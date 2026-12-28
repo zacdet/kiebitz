@@ -58,6 +58,7 @@
     <a href="#practice">{t.practise}</a>
     <a href="#profile">{t.profile}</a>
     <a href="#puzzle">{t.solve}</a>
+    <a href="#analysis">{t.analyse}</a>
     <a href="#sources">{t.sources}</a>
   </nav>
   {#if notKept}
@@ -116,19 +117,23 @@
     color: var(--wrong);
   }
 
-  /* As wide as the button above. So all four fit side by side on a phone as well. */
+  /* On a phone they need two lines, which are about equally long. */
   nav {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    column-gap: 0.5rem;
-    max-width: 20rem;
-    margin: auto;
+    text-wrap: balance;
   }
 
   nav a {
+    display: inline-block;
+    margin: 0 0.5rem;
     line-height: 2.75rem;
     white-space: nowrap;
     color: var(--quiet);
+  }
+
+  /* With a reminder below them, two such lines are too high for a small phone. */
+  @media (height < 44rem) {
+    nav:not(:last-child) a {
+      line-height: 1.75rem;
+    }
   }
 </style>

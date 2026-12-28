@@ -1,0 +1,61 @@
+import type { Chess } from 'chessops/chess';
+import type { Color } from 'chessops/types';
+import { opposite } from 'chessops/util';
+import { chance } from '../engine/chance';
+import type { Score } from '../engine/engine';
+import type analysis from '../i18n/en/analysis';
+
+type Texts = typeof analysis;
+
+/** From so many winning chances of a hundred on, a side is slightly better, better, or winning. */
+const SLIGHTLY_BETTER = 55;
+const BETTER = 65;
+const WINNING = 75;
+
+/** Who is better, and by how much. The score is for the side to move. */
+export function whoIsBetter(score: Score, turn: Color, t: Texts): string {
+  const side = t[favours(score, turn)];
+  if ('mate' in score) {
+    const moves = Math.abs(score.mate);
+    const words = moves === 1 ? t.matesNext : t.mates.replace('{n}', `${moves}`);
+    return words.replace('{side}', side);
+  }
+  const chances = Math.max(chance(score), 100 - chance(score));
+  let words = t.equal;
+  if (chances >= SLIGHTLY_BETTER) words = t.slightlyBetter;
+  if (chances >= BETTER) words = t.better;
+  if (chances >= WINNING) words = t.winning;
+  return `${words.replace('{side}', side)} (${asNumber(score, turn, t)})`;
+}
+
+/**
+ * How much better a side is, in pawns, or in how many moves it gives mate. It is above zero for
+ * White and below for Black, as in every chess book.
+ */
+export function asNumber(score: Score, turn: Color, t: Texts): string {
+  const sign = favours(score, turn) === 'white' ? '+' : '−';
+  if ('mate' in score) return `${sign}M${Math.abs(score.mate)}`;
+  const tenths = Math.round(Math.abs(score.cp) / 10);
+  const pawns = (tenths / 10).toFixed(1).replace('.', t.decimalPoint);
+  return tenths === 0 ? pawns : sign + pawns;
+}
+
+/** How the game has ended, if it has. The app sees that for itself. */
+export function ending(position: Chess): 'checkmate' | 'stalemate' | 'tooFewPieces' | undefined {
+  if (position.isCheckmate()) return 'checkmate';
+  if (position.isStalemate()) return 'stalemate';
+  return position.isInsufficientMaterial() ? 'tooFewPieces' : undefined;
+}
+
+/** The winning chances of White, from 0 to 100. The score is for the side to move. */
+export function whiteChances(position: Chess, score?: Score): number {
+  const outcome = position.outcome();
+  if (outcome?.winner) return outcome.winner === 'white' ? 100 : 0;
+  if (outcome || !score) return 50;
+  return position.turn === 'white' ? chance(score) : 100 - chance(score);
+}
+
+function favours(score: Score, turn: Color): Color {
+  const isGood = ('mate' in score ? score.mate : score.cp) > 0;
+  return isGood ? turn : opposite(turn);
+}
