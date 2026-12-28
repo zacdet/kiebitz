@@ -14,6 +14,7 @@ import {
   type Player,
 } from '../../e2e/support/own-puzzles';
 import texts from '../../src/i18n/en/aftermath';
+import exercise from '../../src/i18n/en/exercise';
 
 export { expect };
 
@@ -207,21 +208,30 @@ export class App {
   }
 
   /**
-   * Gets the puzzle on the board wrong, whichever it is, and waits for the solution. Says whether
-   * the board has shown the opponent's reply before that, which only the chess engine knows.
+   * Gets the puzzle on the board wrong, whichever it is, and has the solution shown as soon as the
+   * board is back. Says whether it has shown the opponent's reply before that, which only the chess
+   * engine knows.
    */
   async missPuzzle(): Promise<boolean> {
     const { puzzle, player } = await this.puzzleOnBoard();
     await playWrongMove(puzzle, player);
     let replied = false;
-    const isOver = async () => {
+    const isBack = async () => {
       const text = await this.text();
       replied ||= text.includes(texts.reply);
-      // On strategy, the app only names the theme.
-      return /^(Solution|Theme): /m.test(text);
+      return text.includes(exercise.findBetter);
     };
-    await expect.poll(isOver, often).toBe(true);
+    await expect.poll(isBack, often).toBe(true);
+    await this.showSolution();
     return replied;
+  }
+
+  /** The player has searched long enough. */
+  async showSolution(): Promise<void> {
+    await this.click(exercise.reveal);
+    // On strategy, the app only names the theme.
+    const isThere = async () => /^(Solution|Theme): /m.test(await this.text());
+    await expect.poll(isThere, often).toBe(true);
   }
 
   private async puzzleOnBoard() {

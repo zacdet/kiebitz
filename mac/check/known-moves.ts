@@ -5,6 +5,7 @@ import { cases } from '../../e2e/support/cases';
 import { playSolution } from '../../e2e/support/own-puzzles';
 import { areaByThemes } from '../../src/exercise/puzzle';
 import texts from '../../src/i18n/en/aftermath';
+import exercise from '../../src/i18n/en/exercise';
 import reasons from '../../src/i18n/en/why';
 import { toFile } from '../../src/progress/file';
 import { gameUpTo, readFinding, saidAbout, type Case } from '../../src/why/cases.test-support';
@@ -64,9 +65,14 @@ export async function playUpTo(app: App, known: Case) {
       await player.sees(makeBoardFen(failed.play(reply!).position.board));
       await app.shows(texts[cost!]);
     },
-    /** Waits until the board is back before the wrong move, and for what the app says there. */
+    /**
+     * Waits until the board is back before the wrong move, has the solution shown, and waits for what
+     * the app says there.
+     */
     async seesReason() {
       await player.sees(makeBoardFen(position.board));
+      await app.shows(exercise.findBetter);
+      await app.showSolution();
       await app.shows(sentence(saidAbout(known), reasons));
     },
   };
