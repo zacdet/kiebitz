@@ -102,13 +102,15 @@ for (const { name, frame, withEngine: limits } of windows) {
   test(`in a window ${name}, the analysis board needs little, too`, async ({ mac }) => {
     // The engine thinks for some seconds about each position, and most of the rest is waiting.
     test.setTimeout(300_000);
-    const app = await mac.openStartPage();
+    const app = await mac.start();
+    // A click would get lost while the window changes its size.
     if (frame) await app.move(frame);
     const play = async (from: string, to: string) => {
       await app.playerOf('white').move(from, to);
       // Unless the test waits for its result, the next move comes in the middle of the search.
       await wait(1_000);
     };
+    await app.click('Freibauer');
     await app.click('Analyse');
     await engineRests(app);
     await play('e2', 'e4');
