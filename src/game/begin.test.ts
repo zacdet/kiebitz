@@ -7,8 +7,8 @@ test('the beginning names everything that has to be known about a game', () => {
   expect(beginning).toEqual({
     kind: 'beginning',
     player: 'black',
-    // Nobody has measured these opponents yet.
-    opponent: { number: 3, version: 0 },
+    // Whoever changes an opponent has to raise the version.
+    opponent: { number: 3, version: 1 },
     engine: '19.0.2',
     start: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
     lot: 'a1b2',

@@ -5,7 +5,7 @@ import { Stockfish } from '../src/engine/stockfish';
 import { file } from './engine-file';
 
 /** So many items are worked on side by side, each with an engine of its own. */
-const ENGINES = 2;
+export const ENGINES = 2;
 
 /**
  * Does something with every item, and with the engine that is in the app. The results come in the

@@ -163,17 +163,18 @@ export async function wrongMoveFor(draw: Draw, engine: Engine): Promise<Line> {
 /** Every move that is legal there, except for the solution and those that give mate. */
 function wrongMoves({ puzzle, ply }: Pick<Draw, 'puzzle' | 'ply'>): Line[] {
   const solution = play(puzzle.fen, puzzle.moves.slice(0, ply + 1).join(' '));
-  const before = solution.back();
-  return choices(before.position)
-    .flatMap(({ from, to, promotion }) =>
-      (promotion ? promotions : [undefined]).map((piece) =>
-        before.play({ from, to, promotion: piece }),
-      ),
-    )
-    .filter(
-      (line) => !moveEquals(line.lastMove!, solution.lastMove!) && !line.position.isCheckmate(),
-    );
+  return withEveryMove(solution.back()).filter(
+    (line) => !moveEquals(line.lastMove!, solution.lastMove!) && !line.position.isCheckmate(),
+  );
 }
+
+/** The line with one more move, for every move that is legal there. */
+export const withEveryMove = (line: Line): Line[] =>
+  choices(line.position).flatMap(({ from, to, promotion }) =>
+    (promotion ? promotions : [undefined]).map((piece) =>
+      line.play({ from, to, promotion: piece }),
+    ),
+  );
 
 /**
  * Draws a lot: a number from 0 up to 1 that looks random, but only depends on these. The app draws

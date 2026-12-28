@@ -13,11 +13,12 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - `pnpm mac:check`: 14 minutes, 11 of them for the measurements at the end, which need a quiet Mac. `pnpm mac:check --project=measures --no-deps` repeats only those
 - `pnpm proof`: between 2 and 5 minutes for 100 faults. After 5 it stops and says what is missing
 - `pnpm size`: 10 seconds
-- `pnpm test`: 30 seconds, on GitHub two minutes
+- `pnpm test`: 30 seconds, on GitHub four minutes
 
 ## Traps
 
 - **Board in a grid:** The board centres itself with `margin: auto`. As a direct child of a grid or a flexbox it shrinks to nothing, and the console says “Expected length, "NaN"”. Put a `div` around it.
+- **Break of 90 seconds in the Mac check:** “wrong moves get reply and reason, even after a break of 90 seconds” sometimes fails with “the timers of the page are slowed down”, on `main` as well, although nothing is wrong with the app. It seems to depend on the other windows on the screen, see [#100](https://github.com/zacdet/kiebitz/issues/100).
 - **Browsers side by side:** WebKit on a Mac copes with only a few windows at once, so `pnpm e2e` opens two. When two checkouts run it at the same time, tests still fail at their first click with “waiting for element to be visible, enabled and stable”, although nothing is wrong. So have one run at a time on every machine, and repeat such a failure alone before you look for a mistake.
 - **Chessground plays chess:** It does so even with `movable.free`. A king takes its rook along until `autoCastle` is off. A pawn that somebody puts onto an empty square of another file may take one in passing, and nothing turns that off. So `src/board/FreeBoard.svelte` sets the pieces again after every change.
 - **Chessground takes a press for a tap:** Once somebody has tapped a piece, the next press already moves it there, also when that press begins to drag another piece. With `movable.free`, this other one is gone then. So `src/board/FreeBoard.svelte` lets go of the first one before Chessground hears of the press.
@@ -25,11 +26,13 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Clock in browser tests:** `page.clock.install()` lets the time run on. If a test is to show that something waits, stop the clock first with `page.clock.pauseAt(…)`.
 - **Clock that stands still in browser tests:** Pieces do not move either, so the board is “between squares” until you let the clock run for half a second.
 - **Copy without git:** In a copy of the project that is no git repository, the app does not know its commit. One test in `e2e/offline.spec.ts` and two in `e2e/sources.spec.ts` fail then, although nothing is wrong. `git init` and one commit are enough.
+- **Easy opponents in browser tests:** Opponents 1 to 4 may make any move, whatever `replaceEngine` lets the engine find. Where a test needs a certain one, take opponent 5, as `e2e/game.spec.ts` does.
 - **Editing tests during a run:** After every failure, Playwright reads the test files again. If you change one while `pnpm e2e` is running, it reports an error that belongs to no test.
 - **Finger in browser tests:** Playwright can only tap. Dragging with a finger works in Chromium alone, as `dragWithFinger` in `e2e/set-up.spec.ts` does it. And over a piece on the board, a finger causes no `click`.
 - **Forced colours:** The browser puts a ground of its own behind all letters then. Where you choose both colours yourself, the letters may disappear on it. `forced-color-adjust: none` keeps it away.
 - **Halfway through a move:** A piece glides for 0.2 seconds. After half of that, a pawn that goes two squares stands exactly on the one in between, and a browser test reads a position that never was. Look a little earlier.
 - **Installed app:** On a Mac, somebody may be playing in the installed app right now. Leave it and [its progress](CONTRIBUTING.md#progress) alone, also for a test.
+- **JSON file with the name of a module:** Vitest remembers from run to run where an import leads. Once `./strengths` was `strengths.json`, a new `strengths.ts` next to it is never found, and the test says “is not a function”. Give the module another name, as `src/game/strength.ts` has.
 - **Linked `node_modules`:** Never link them to those of another checkout. pnpm would then change the original, and Playwright calls pnpm too. `pnpm install --frozen-lockfile --prefer-offline` takes a second.
 - **Many moves in one browser test:** On GitHub, WebKit takes up to 0.7 seconds for a move on a large board, and a test has 15 in all. From about 15 moves on, use a small screen, as `e2e/demo.spec.ts` does.
 - **Mouse in a low window:** Playwright scrolls to a button before it clicks, and then everything seems to have moved. Where a test compares places, use `dispatchEvent('click')`.
@@ -38,13 +41,14 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Names in upper and lower case:** `./counter.svelte` stands for `counter.svelte.ts`. With a `Counter.svelte` next to it, a Mac takes that one and the build fails, while GitHub finds the right one. Give the component another name, such as `RoundCounter.svelte`.
 - **Pictures of the board:** The squares of the last move get their colour before the piece is there, and `board.shows(…)` does not wait for its last few pixels. Where a test compares two pictures, finish the move first with `page.clock.runFor(1000)`.
 - **Preview left open:** There can be only one `vite preview` for each checkout. While yours is open, `pnpm e2e` and `pnpm size` stop with “Found another Vite preview process”. `pnpm dev` is not in their way.
-- **Real engine in browser tests:** On the analysis board it looks at three million positions, which takes up to 18 seconds on GitHub. Where it does not matter what it finds, take `replaceEngine` from `e2e/support/engine.ts`.
+- **Real engine in browser tests:** On the analysis board it looks at three million positions, which takes up to 18 seconds on GitHub, and opponent 8 at one million for every move. An `expect` gives up after five, so let it wait longer there, as with `board.patience` in `e2e/game.spec.ts`. Where it does not matter what it finds, take `replaceEngine` from `e2e/support/engine.ts`.
 - **Scroll bar in WebKit:** When the start page becomes higher than the window, `e2e/appearance.spec.ts` reports a wrong brightness on GitHub. WebKit paints a grey dot there. The colours are right, the page is too high.
 - **Service worker in browser tests:** `page.route` never sees the requests that it answers. Where one is running, use `replacePacks` from `e2e/support/packs.ts` instead of `servePacks`.
 - **Settings of the system in browser tests:** After `page.emulateMedia`, WebKit tells an object that `matchMedia` has returned before only with the next frame, which took up to 0.4 seconds. A new `matchMedia` is right at once, as in `src/board/ground.ts`.
 - **Size of the board:** When it changes, the squares follow at once, but the pieces only when the browser draws the next picture. At the start of a run, that takes WebKit half a second. A test that measures in between finds the pieces beside their squares, although nobody ever sees them there.
 - **State in the history:** When `location.replace` changes only what comes after the `#`, WebKit keeps the `history.state` of the place before, and Chromium does not. So `src/analysis/SetUp.svelte` clears it first.
 - **Tab key in browser tests:** In WebKit on a Mac, only `Alt+Tab` reaches the buttons. On GitHub it is `Tab`, as in Chromium. `e2e/search.spec.ts` shows how to choose.
+- **Two steps back at once:** If a test calls `history.back()` before WebKit has got to the one of the app, only one of them counts. In Chromium both do. Let the app go first, as `goBack` in `e2e/set-up.spec.ts` does.
 - **Values from `src/` in browser tests:** Playwright loads those files without Vite. If one of them does what only Vite understands, such as taking a single value out of a JSON file, not one browser test begins. `pnpm exec playwright test --list` shows it within seconds, because it loads them all.
 - **Waiting for something that goes away:** “Solved” is there for a second, the position after a move for 0.6 seconds. On a busy machine a test misses both. Wait for something that stays.
 - **Way back in browser tests:** When a page adds a place to the history without a click, such as in `popstate`, the button of the browser passes over where the page was before that. It may even lead out of the app. `page.goBack()` does not do that, and any `expect` counts as a click. `pressBack` in `e2e/set-up.spec.ts` goes back as the button does, in Chromium alone.
