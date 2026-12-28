@@ -93,6 +93,8 @@ test('entries that only another version of the app can read are no reason to ref
     // A word that every object knows is not a kind either.
     { ...move, id: 'h4', kind: 'constructor' },
     { ...end, id: 'h5', by: 'time' },
+    // This version lets every game begin with the usual position.
+    { ...beginning, id: 'h6', game: 'g3', start: '7k/8/6K1/8/8/8/8/R7 w - - 99 80' },
   ];
   const content = JSON.stringify({ ...file, entries: [...entries, ...others] });
   expect(fromFile(content)).toEqual({ results: file.results, entries: [...entries, ...others] });

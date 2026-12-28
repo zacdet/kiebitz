@@ -48,6 +48,7 @@ test('whatever was played here is still there when nothing can be read any more'
   vi.restoreAllMocks();
   await progress.games.list();
   expect(progress.games.notRead).toBe(false);
+  expect(progress.notKept, 'whoever asks for games gives them another chance').toBe(false);
 });
 
 test('what comes next is after all that was known before, even if nothing can be read now', async () => {
