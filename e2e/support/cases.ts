@@ -6,16 +6,61 @@ import { written } from '../../src/board/marks.test-support';
 import texts from '../../src/i18n/en/aftermath';
 import exercise from '../../src/i18n/en/exercise';
 import reasons from '../../src/i18n/en/why';
-import { gameUpTo, readFinding, saidAbout, type Case } from '../../src/why/cases.test-support';
+import {
+  gameUpTo,
+  readFinding,
+  saidAbout,
+  saidAtReply,
+  type Case,
+} from '../../src/why/cases.test-support';
 import { play } from '../../src/why/play.test-support';
 import { isMissed } from '../../src/why/reason';
 import { sentence } from '../../src/why/sentence';
 import { ScreenBoard } from './board';
-import { watchEngine } from './engine';
+import { replaceEngine, watchEngine } from './engine';
+import { inOrder, servePacks } from './packs';
 import { reveal, stopAfterWrongMove } from './puzzle';
 
-/** Wrong moves of which it is known what follows them. */
-export const cases: Case[] = JSON.parse(readFileSync('src/why/cases.json', 'utf8'));
+/**
+ * Wrong moves of which it is known what follows them. With the real engine, a browser takes about
+ * six seconds for each. So it only plays the first ones, which have everything that the app says.
+ * The others are there for the rules, and `pnpm test` looks at all of them.
+ */
+export const cases = (JSON.parse(readFileSync('src/why/cases.json', 'utf8')) as Case[]).slice(
+  0,
+  46,
+);
+
+/**
+ * Opens the page for puzzles with only this one, and plays it up to where the player goes wrong. In
+ * place of the engine, something else finds the same as the engine did.
+ */
+export async function openCase(page: Page, example: Case): Promise<ScreenBoard> {
+  await servePacks(page, () => inOrder([example.puzzle]));
+  await page.clock.install();
+  await page.goto('./#puzzle');
+  const found = [example.after, example.deeper].map(({ moves, ...score }) => {
+    const [[kind, value]] = Object.entries(score) as [[string, number]];
+    return `score ${kind} ${value} nodes 1 pv ${moves}`;
+  });
+  await replaceEngine(page, ...found);
+  return playUpTo(page, example);
+}
+
+/** Plays the puzzle on the board up to where the player goes wrong. */
+async function playUpTo(page: Page, example: Case): Promise<ScreenBoard> {
+  const { puzzle, ply } = example;
+  const board = new ScreenBoard(page);
+  board.bottom = gameUpTo(example).back().position.turn;
+  const solution = play(puzzle.fen, puzzle.moves);
+  for (const [i, move] of puzzle.moves.split(' ').slice(0, ply).entries()) {
+    // The opponent begins.
+    if (i % 2 === 1) await board.play(move);
+    else await page.clock.runFor(1000);
+    await board.shows(positions(solution)[i + 1]!);
+  }
+  return board;
+}
 
 /**
  * Plays the wrong move with the puzzle on the board, and checks what the board shows and what the
@@ -25,16 +70,9 @@ export const cases: Case[] = JSON.parse(readFileSync('src/why/cases.json', 'utf8
 export async function showsWhatFollows(page: Page, example: Case): Promise<number> {
   const { puzzle, ply, wrong, cost } = example;
   const status = page.getByRole('status');
-  const board = new ScreenBoard(page);
+  const board = await playUpTo(page, example);
   const failed = gameUpTo(example);
   const solution = play(puzzle.fen, puzzle.moves);
-  board.bottom = failed.back().position.turn;
-  for (const [i, move] of puzzle.moves.split(' ').slice(0, ply).entries()) {
-    // The opponent begins.
-    if (i % 2 === 1) await board.play(move);
-    else await page.clock.runFor(1000);
-    await board.shows(positions(solution)[i + 1]!);
-  }
   const isLooking = await watchEngine(page);
   await board.play(wrong);
   await expect(status).toHaveText('Not solved');
@@ -49,6 +87,8 @@ export async function showsWhatFollows(page: Page, example: Case): Promise<numbe
   if (cost) await expect(status).toHaveText(texts[cost]);
   // Whether the reason is certain, it only knows once the engine has looked a second time.
   await expect.poll(isLooking, slowly).toBe(false);
+  const lost = saidAtReply(example);
+  if (lost) await expect(page.getByText(sentence(lost, reasons), { exact: true })).toBeVisible();
 
   const before = positions(solution)[ply]!;
   // What follows may pass through that position as well.

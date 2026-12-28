@@ -4,6 +4,7 @@ import type { Line } from '../board/line';
 import type { Finding, Score } from '../engine/engine';
 import type { Pack } from '../exercise/puzzle';
 import { aftermath, type Cost } from './aftermath';
+import { named } from './kinds';
 import { lostBy, type Lost } from './lost';
 import { play } from './play.test-support';
 import {
@@ -71,9 +72,12 @@ export function lostAt(example: Case): Lost | undefined {
   return agreed(findings.map((finding) => lostBy(wrong, solution, finding)));
 }
 
-/** What the app says about the move after all that, also if the reason is not certain. */
+/** What the app says next to the reply, if anything. */
+export const saidAtReply = (example: Case): Lost | undefined => named('puzzles', lostAt(example));
+
+/** What the app says where the solution begins, also if no reason is certain. */
 export function saidAbout(example: Case): Reason | NoReason {
   const { after, start } = example;
   const { cost } = aftermath(gameUpTo(example), readFinding(after), readFinding(start));
-  return reasonOf(example) ?? lostAt(example) ?? withoutReason(cost);
+  return named('puzzles', reasonOf(example)) ?? saidAtReply(example) ?? withoutReason(cost);
 }
