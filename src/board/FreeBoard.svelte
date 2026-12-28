@@ -77,8 +77,21 @@
         drawable: { enabled: false },
       }),
     );
+    element.addEventListener('mousedown', letGo, { capture: true });
+    element.addEventListener('touchstart', letGo, { capture: true, passive: true });
     followTaps(element);
     return () => closeGround(ground);
+  }
+
+  /**
+   * Whoever takes hold of a piece may be about to drag it away. If another one has been tapped before,
+   * Chessground would first put that one here, and this one would be gone.
+   */
+  function letGo(event: MouseEvent | TouchEvent) {
+    const { clientX, clientY } = 'touches' in event ? event.touches[0]! : event;
+    const square = ground.getKeyAtDomPos([clientX, clientY]);
+    const { pieces, selected } = ground.state;
+    if (square && square !== selected && pieces.has(square)) ground.selectSquare(null);
   }
 
   const squareOf = (key: Key): Square => parseSquare(key as SquareName);

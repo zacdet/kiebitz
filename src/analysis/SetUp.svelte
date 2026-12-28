@@ -27,8 +27,12 @@
     first: Setting;
     /** The side at the bottom of the board. */
     orientation: Color;
-    /** Somebody has set up a position, and it can come up in a game. */
+    /**
+     * Somebody has set up a position, and it can come up in a game. In the history, whatever comes
+     * then has to take the place of this, as with `location.replace`.
+     */
     onfinish: (position: Chess) => void;
+    /** Somebody goes back to where they came from. */
     oncancel: () => void;
   }
 
@@ -50,6 +54,7 @@
 
   let draft = $state.raw(untrack(() => Draft.of(first)));
   const flaw = $derived(draft.flaw);
+  const position = $derived(draft.position());
 
   /** What a tap on a square does: it puts this piece there, or takes away whatever stands there. */
   let tool = $state.raw<Piece | 'remove'>();
@@ -94,21 +99,67 @@
     if (tool) draft = tool === 'remove' ? draft.remove(square) : draft.put(tool, square);
   }
 
-  function finish() {
-    const position = draft.position();
-    if (!position) return;
-    if (isAsking || draft.castlingRooks.isEmpty()) onfinish(position);
-    else showQuestion(true);
-  }
-
   /** The question and the pieces take the place of each other. */
   function showQuestion(isShown: boolean) {
     isAsking = isShown;
     beginPage();
   }
+
+  // Neither of them has an address of its own, but each has a place in the history. So the way back
+  // leads from the question to the pieces, and from there out of here. Only a click may add such a
+  // place: the button of the browser passes over those that a page has added by itself.
+  const address = location.hash;
+  const enter = (place: 'pieces' | 'question') => history.pushState(place, '');
+  enter('pieces');
+
+  const hasQuestion = $derived(!!position && draft.castlingRooks.nonEmpty());
+
+  /** The position, once the question is answered. */
+  let answered: Chess | undefined;
+
+  function finish() {
+    if (!position || answered) return;
+    if (!hasQuestion) onfinish(position);
+    else if (isAsking) {
+      // Whatever comes next takes the place of the pieces, and that is one step back from here.
+      answered = position;
+      history.back();
+    } else {
+      enter('question');
+      showQuestion(true);
+    }
+  }
+
+  /** The way through the history has led to one of these places, or out of here. */
+  function arrive({ state }: PopStateEvent) {
+    // It may also have led to another page.
+    if (location.hash !== address) return;
+    if (answered) onfinish(answered);
+    else if (state === 'pieces') showQuestion(false);
+    else if (state !== 'question') oncancel();
+    // The pieces may stand somewhere else by now, and leave nothing to ask.
+    else if (hasQuestion) showQuestion(true);
+    else history.back();
+  }
+
+  // Both show at once what comes next. A second click would lead one step too far.
+  function reopen() {
+    showQuestion(false);
+    history.back();
+  }
+
+  function cancel() {
+    oncancel();
+    history.back();
+  }
 </script>
 
-<svelte:window onpointermove={drag} onpointerup={release} onpointercancel={release} />
+<svelte:window
+  onpointermove={drag}
+  onpointerup={release}
+  onpointercancel={release}
+  onpopstate={arrive}
+/>
 
 <Layout>
   {#snippet board()}
@@ -143,7 +194,7 @@
         {/each}
       </div>
       <div class="tools">
-        <button onclick={() => showQuestion(false)}>{boardTexts.back}</button>
+        <button onclick={reopen}>{boardTexts.back}</button>
       </div>
     {:else}
       <div class="box">
@@ -181,7 +232,7 @@
         <button onclick={() => (draft = draft.clear())}>{t.clear}</button>
         <div class="end">
           <FlipButton bind:orientation />
-          <IconButton label={boardTexts.cancel} icon="M6 6l12 12M18 6L6 18" onclick={oncancel} />
+          <IconButton label={boardTexts.cancel} icon="M6 6l12 12M18 6L6 18" onclick={cancel} />
         </div>
       </div>
     {/if}

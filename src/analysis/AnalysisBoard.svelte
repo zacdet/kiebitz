@@ -140,12 +140,14 @@
     beginPage();
   }
 
+  /** Somebody has set up this position. The way back leads from there to the one that is here now. */
   function open(position: Chess) {
     const address = addressOf(position);
-    if (address !== location.hash) location.hash = address;
+    if (address !== `#analysis/${part}`) location.replace(address);
     else {
       study = begin();
       showSetUp(false);
+      history.back();
     }
   }
 </script>

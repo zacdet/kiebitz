@@ -71,6 +71,23 @@ async function dragWithFinger(page: Page, from: Point, to: Point) {
   await session.detach();
 }
 
+/**
+ * Goes back as the button of the browser does. That one passes over every place in the history that a
+ * page has made without a click, and `page.goBack` does not. Again, this has to ask Chromium. It only
+ * lets go of the button: pressing it would count as a click.
+ */
+async function pressBack(page: Page) {
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    button: 'back',
+    clickCount: 1,
+    x: 0,
+    y: 0,
+  });
+  await session.detach();
+}
+
 async function middleOf(page: Page, piece: string): Promise<Point> {
   const { x, y, width, height } = (await inBox(page, piece).boundingBox())!;
   return { x: x + width / 2, y: y + height / 2 };
@@ -144,6 +161,8 @@ test.describe('from an empty board to the best moves', () => {
       const pieces = ['White king g1', 'White rook a1', 'Black king e8', 'Black queen d5'];
       await bring(page, board, [...pieces, 'Black pawn d6'], dragWithFinger);
       await board.shows('4k3/8/3p4/3q4/8/8/8/R5K1');
+      // A piece that has only been tapped stays where it is.
+      await board.tap('g1');
       await dragWithFinger(page, await board.point('a1'), await board.point('f1'));
       // Whatever leaves the board is gone.
       await dragWithFinger(page, await board.point('d6'), await middleOf(page, 'Black king'));
@@ -245,6 +264,24 @@ test('putting pieces somewhere is no game of chess', async ({ page }) => {
   await board.shows('r2Pk3/8/8/3p4/8/8/8/6K1');
 });
 
+test('whoever takes hold of a piece on the board gets that one, whatever they have tapped before', async ({
+  page,
+}) => {
+  const { board } = await openSetUp(page);
+  await board.click('d1');
+  await board.drag('g1', 'f3');
+  await board.shows('rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R');
+  await board.click('d1');
+  await dragWithMouse(page, await board.point('a1'), await middleOf(page, 'White rook'));
+  await board.shows('rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/1NBQKB1R');
+  // A tap takes hold of a piece as well. It only goes to a square that is empty.
+  await board.click('d1');
+  await board.click('b8');
+  expect(await board.highlights('selected')).toEqual(['b8']);
+  await board.click('c6');
+  await board.shows('r1bqkbnr/pppppppp/2n5/8/8/5N2/PPPPPPPP/1NBQKB1R');
+});
+
 test('a tap does what one has chosen last, and nothing else', async ({ page }) => {
   const { board } = await openSetUp(page, few);
   const isChosen = async (...names: string[]) => {
@@ -321,6 +358,60 @@ test('begins with the position that is there, and whoever cancels gets everythin
   await expect(moves(page)).toHaveCount(2);
   await expect(moves(page).first()).toHaveAttribute('aria-current', 'true');
   await isAskedAbout(async () => (await told()).slice(before), [`${shown} b KQkq - 0 1`]);
+});
+
+test('the way back leads from the question to the pieces, and from there to the analysis board', async ({
+  page,
+  browserName,
+}) => {
+  const { board } = await openAnalysis(page);
+  await board.play('e2e4 e7e5');
+  const shown = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR';
+  const changed = 'rnbqkbnr/pppp1ppp/8/P3p3/4P3/8/1PPP1PPP/RNBQKBNR';
+  const goBack = () => (browserName === 'chromium' ? pressBack(page) : page.goBack());
+  const ask = async () => {
+    await done(page).click();
+    await expect(canCastle(page)).toHaveCount(4);
+  };
+  const change = async () => {
+    await setUp(page).click();
+    await board.drag('a2', 'a5');
+    await board.shows(changed);
+    await ask();
+  };
+  await change();
+  await goBack();
+  await expect(button(page, 'Clear board')).toBeVisible();
+  await board.shows(changed);
+  await page.goForward();
+  await expect(canCastle(page)).toHaveCount(4);
+  await goBack();
+  await goBack();
+  await expect(moves(page)).toHaveCount(2);
+  await board.shows(shown);
+
+  // There is no way forth to the question where nothing is left to ask.
+  await change();
+  await goBack();
+  await button(page, 'Clear board').click();
+  await page.goForward();
+  await board.shows(empty);
+  await goBack();
+  await expect(moves(page)).toHaveCount(2);
+
+  // Whoever cancels or finishes does not come by there again.
+  await change();
+  await button(page, 'Back').click();
+  await button(page, 'Cancel').click();
+  await change();
+  await done(page).click();
+  await expect(setUp(page)).toBeVisible();
+  await board.shows(changed);
+  await page.goBack();
+  await expect(setUp(page)).toBeVisible();
+  await board.shows(START);
+  await page.goBack();
+  await expect(page).toHaveURL(/#sources$/);
 });
 
 test('what the board plays by itself waits until somebody is back', async ({ page }) => {
@@ -420,15 +511,42 @@ test('whoever changes nothing gets the same position again', async ({ page }) =>
   await expect(setUp(page)).toBeVisible();
   await board.shows(few.split(' ')[0]!);
   await isAskedAbout(told, [few]);
+  // And there is one way back, not two.
+  await page.goBack();
+  await expect(page).toHaveURL(/#sources$/);
 });
 
 test('a double click goes only one step', async ({ page }) => {
-  await openSetUp(page);
+  const { board } = await openSetUp(page);
   await done(page).dblclick();
   await expect(status(page)).toHaveText('White to move. Which of these is true?');
   // In the same place, there is another button then.
   await button(page, 'Back').dblclick();
   await expect(button(page, 'Delete')).toHaveAttribute('aria-pressed', 'false');
+  // However fast the clicks come, one step back from the position is the one before.
+  const clickTwice = (button: HTMLElement) => {
+    button.click();
+    button.click();
+  };
+  const isOneStep = async () => {
+    await expect(setUp(page)).toBeVisible();
+    await expect(page).toHaveURL(/_w_-_-_0_1$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/_w_KQkq_-_0_1$/);
+  };
+  await done(page).click();
+  await done(page).evaluate(clickTwice);
+  await isOneStep();
+  // The same without the question
+  await setUp(page).click();
+  await board.drag('e1', 'e3');
+  await board.drag('e8', 'e6');
+  await done(page).evaluate(clickTwice);
+  await isOneStep();
+  await setUp(page).click();
+  await button(page, 'Cancel').dblclick();
+  await expect(setUp(page)).toBeVisible();
+  await expect(page).toHaveURL(/_w_KQkq_-_0_1$/);
 });
 
 test.describe('with the longer German words, in letters that need much room', () => {
