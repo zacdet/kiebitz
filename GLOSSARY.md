@@ -142,6 +142,14 @@ _Avoid_: Editor, sandbox
 The three moves of a position on the analysis board after which the side to move has the best winning chances, the best one first. If there are fewer moves, it is all of them.
 _Avoid_: Suggestion, candidates
 
+**Setting up** (Stellung aufbauen):
+Putting pieces anywhere on the analysis board and saying whose turn it is, until it is the position a player wants to know more about. None of that is a move.
+_Avoid_: Editor, custom position
+
+**Impossible position** (unmögliche Stellung):
+A position that can never come up in a game, for a reason the app can name, such as a missing king. The analysis board turns it down. One that is only unusual, such as with nine queens, is possible.
+_Avoid_: Illegal, invalid
+
 **Review** (Rückblick):
 What the app shows about a finished game: the curve, the accuracy, and every blunder with its reply. The outcome belongs to a round, the review to a game.
 _Avoid_: Analysis, outcome

@@ -35,8 +35,8 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `e2e/`: the checks in real browsers
 - `mac/`: the window around the app on a Mac
 - `scripts/`: what chooses the puzzles, asks the engine and puts the website together
-- `src/analysis/`: the analysis board: who is better, the best moves and the list of moves
-- `src/board/`: the board: moves, arrows and circles, stepping back and forth
+- `src/analysis/`: the analysis board: who is better, the best moves, the list of moves and setting up a position
+- `src/board/`: the board: moves, putting pieces anywhere, arrows and circles, stepping back and forth
 - `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish, except the rule that makes opponents weaker
 - `src/exercise/`: one puzzle or one demo on the board, and where the next puzzle comes from
 - `src/game/`: a game against an opponent: how it goes on, how it ends and what the opponent plays
@@ -227,6 +227,8 @@ Who is better goes by the winning chances, which the bar next to the board shows
 The engine looks at every position twice: at 100,000 positions for an answer at once, and then at three million for one that lasts, for all three moves together. What it was in the middle of when it stopped does not count, because one of the moves may not have had its turn yet. After that it rests until the next move. `src/analysis/cases.json` holds five positions with what it finds there, and what it finds after ten times as long. Its best move may be worse than the best one of the long search by 2 of 100 winning chances at most. In these five it is 0.2.
 
 It is the same engine as for [wrong moves](#what-a-wrong-move-costs), and there is only one. What somebody waits for comes first: a search in the background makes way for it and begins anew after that, so it still finds [the same](docs/adr/0008-the-engine-counts-positions-not-seconds.md). `src/engine/index.ts` has both kinds.
+
+You can also set up a position: put pieces onto the board, move them anywhere, take them away and say whose turn it is. While you do, it may be one that can never come up in a game. Then the app says why, in one sentence that stands there at once, and draws circles around what is wrong. `src/analysis/flaw.ts` finds out both. The engine never hears of such a position. Whether somebody can still castle, no board shows. So the app asks, but only where king and rook stand as at first, and unless you say so, nobody can. It does not ask about taking in passing. `SetUp.svelte` takes any pieces and a side to move, if one is known, and returns a position that the app has checked. That one opens like any other, at an address of its own. The pieces and that question have none, but each has a place in the history. So the browser leads back from the question to the pieces, and from there to the position that was there before.
 
 An address can bring a position along: `#analysis/` and then its FEN, with a `_` instead of every space. `src/analysis/address.ts` writes and reads it. With one that cannot come up in a game, the board begins like a game. The page only loads its code when somebody opens it.
 

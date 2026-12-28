@@ -23,7 +23,7 @@ A chess trainer that finds out where you stand, gives you the one round to do ne
 - **Your mistakes:** After a wrong move you see the best reply and what your move costs, and then you search on. Once you have found what was better, or had it shown, the app says why, if it is sure of it. What you have missed in a round comes again three days later.
 - **Just for fun:** Single puzzles, from easy to hard, and a board to try things out on.
 - **Games:** Play against the computer, with four opponents to choose from, and take back whatever you like.
-- **Analysis board:** Move for both sides and see who is better, what the best moves are and how it can go on.
+- **Analysis board:** Move for both sides, or set up any position, and see who is better, what the best moves are and how it can go on.
 - **Yours alone:** No account. Your progress stays on your device, and you can save it as a file.
 
 It speaks English and German and works without the internet. _Freibauer_ is German for passed pawn.

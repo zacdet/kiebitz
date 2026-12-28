@@ -1,0 +1,114 @@
+import { Chess } from 'chessops/chess';
+import { makeBoardFen, makeFen, parseFen } from 'chessops/fen';
+import { makeSquare } from 'chessops/util';
+import { describe, expect, test } from 'vitest';
+import { Draft } from './draft';
+
+const draftOf = (fen: string) => Draft.of(parseFen(fen).unwrap());
+
+/** The pieces on the board and who is to move. */
+const shown = ({ board, turn }: Draft) => `${makeBoardFen(board)} ${turn?.[0] ?? '?'}`;
+
+describe('pieces', () => {
+  const draft = draftOf('4k3/8/8/8/3pP3/8/8/R3K2R b');
+  const [a1, d4, e1, e3, e4, g1] = [0, 27, 4, 20, 28, 6];
+
+  test('one comes onto the board', () => {
+    const queen = { color: 'black', role: 'queen' } as const;
+    expect(shown(draft.put(queen, g1))).toBe('4k3/8/8/8/3pP3/8/8/R3K1qR b');
+  });
+
+  test('whatever stood there is gone', () => {
+    const queen = { color: 'black', role: 'queen' } as const;
+    expect(shown(draft.put(queen, a1))).toBe('4k3/8/8/8/3pP3/8/8/q3K2R b');
+    expect(shown(draft.move(e4, d4))).toBe('4k3/8/8/8/3P4/8/8/R3K2R b');
+  });
+
+  test('one goes to another square, and nothing else happens', () => {
+    // In a game, the first would be castling, and the second would take in passing.
+    expect(shown(draft.move(e1, g1))).toBe('4k3/8/8/8/3pP3/8/8/R5KR b');
+    expect(shown(draft.move(d4, e3))).toBe('4k3/8/8/8/4P3/4p3/8/R3K2R b');
+  });
+
+  test('where none stands, none can leave', () => {
+    expect(shown(draft.move(e3, a1))).toBe(shown(draft));
+    expect(shown(draft.remove(e3))).toBe(shown(draft));
+  });
+
+  test('one goes away', () => {
+    expect(shown(draft.remove(e4))).toBe('4k3/8/8/8/3p4/8/8/R3K2R b');
+  });
+
+  test('all of them go away, or stand as at the start of a game', () => {
+    expect(shown(draft.clear())).toBe('8/8/8/8/8/8/8/8 b');
+    expect(shown(Draft.start())).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w');
+  });
+
+  test('somebody says who is to move', () => {
+    expect(shown(draft.withTurn('white'))).toBe('4k3/8/8/8/3pP3/8/8/R3K2R w');
+    const { board } = draft;
+    expect(shown(Draft.of({ board }))).toBe('4k3/8/8/8/3pP3/8/8/R3K2R ?');
+  });
+
+  test('neither the draft nor what it began with ever changes', () => {
+    const game = Chess.default();
+    const first = Draft.of(game);
+    first.put({ color: 'white', role: 'king' }, e4);
+    first.move(e1, e4);
+    first.remove(e1);
+    expect(shown(first)).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w');
+    expect(makeBoardFen(game.board)).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
+  });
+});
+
+describe('castling', () => {
+  test.each([
+    ['r3k2r/8/8/8/8/8/8/R3K2R w', 'a1 h1 a8 h8'],
+    ['r3k3/8/8/8/8/8/8/4K2R w', 'h1 a8'],
+    // Neither with a king that has moved
+    ['r2k3r/8/8/8/8/8/8/R4K1R w', ''],
+    // nor with a rook that has, nor with one of the other side
+    ['1r2k1r1/8/8/8/8/7R/8/r3K2r w', ''],
+    ['4k3/8/8/8/8/8/8/8 w', ''],
+  ])('%s: with %s', (position, rooks) => {
+    expect([...draftOf(position).castlingRooks].map(makeSquare).join(' ')).toBe(rooks);
+  });
+});
+
+describe('the position that comes out of it', () => {
+  const draft = draftOf('r3k2r/8/8/8/8/8/8/R3K2R b');
+  const [e1, f1, h1, h2, a8] = [4, 5, 7, 15, 56];
+  const fen = (made: Draft) => makeFen(made.position()!.toSetup());
+
+  test('nobody can castle unless somebody says so', () => {
+    expect(fen(draft)).toBe('r3k2r/8/8/8/8/8/8/R3K2R b - - 0 1');
+    const said = draft.toggleCastling(h1).toggleCastling(a8);
+    expect(fen(said)).toBe('r3k2r/8/8/8/8/8/8/R3K2R b Kq - 0 1');
+    expect(fen(said.toggleCastling(h1))).toBe('r3k2r/8/8/8/8/8/8/R3K2R b q - 0 1');
+  });
+
+  test('that counts as long as king and rook stand where they began, whatever else changes', () => {
+    const said = draft.toggleCastling(h1);
+    const away = said.move(h1, h2).withTurn('white');
+    expect(fen(away)).toBe('r3k2r/8/8/8/8/8/7R/R3K3 w - - 0 1');
+    expect(fen(away.move(h2, h1))).toBe('r3k2r/8/8/8/8/8/8/R3K2R w K - 0 1');
+    // chessops itself would let the king castle from there as well.
+    expect(fen(said.move(e1, f1))).toBe('r3k2r/8/8/8/8/8/8/R4K1R b - - 0 1');
+  });
+
+  test('whoever starts over has not said anything about it', () => {
+    const again = [...draft.board].reduce(
+      (made, [square, piece]) => made.put(piece, square),
+      draft.toggleCastling(h1).clear(),
+    );
+    expect(fen(again)).toBe('r3k2r/8/8/8/8/8/8/R3K2R b - - 0 1');
+    expect(fen(Draft.start())).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1');
+  });
+
+  test('nothing comes out as long as something is wrong', () => {
+    expect(draft.clear().position()).toBeUndefined();
+    expect(Draft.of({ board: draft.board }).position()).toBeUndefined();
+    // chessops itself would not mind these nine pawns.
+    expect(draftOf('4k3/8/8/8/8/P7/PPPPPPPP/4K3 w').position()).toBeUndefined();
+  });
+});

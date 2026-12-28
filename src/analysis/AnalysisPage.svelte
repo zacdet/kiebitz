@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Color } from 'chessops/types';
   import Loaded from '../exercise/Loaded.svelte';
   import de from '../i18n/de/analysis';
   import en from '../i18n/en/analysis';
@@ -12,6 +13,9 @@
   let { part }: Props = $props();
 
   const t = $derived(texts({ de, en }));
+
+  /** Which side is at the bottom. It stays that way when somebody has set up another position. */
+  let orientation = $state<Color>('white');
 </script>
 
 <!-- What the board needs only comes when somebody opens the page. Its size is known before that, so
@@ -20,7 +24,7 @@
   <Loaded load={() => import('./AnalysisBoard.svelte')} failed={t.notLoaded} isCode>
     {#snippet children({ default: AnalysisBoard })}
       {#key part}
-        <AnalysisBoard {part} />
+        <AnalysisBoard {part} bind:orientation />
       {/key}
     {/snippet}
   </Loaded>

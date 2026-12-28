@@ -5,6 +5,7 @@
   import { untrack } from 'svelte';
   import Board from '../board/Board.svelte';
   import Controls from '../board/Controls.svelte';
+  import IconButton from '../board/IconButton.svelte';
   import { Line } from '../board/line';
   import type { Mark } from '../board/marks';
   import { engine } from '../engine';
@@ -12,25 +13,32 @@
   import deAftermath from '../i18n/de/aftermath';
   import de from '../i18n/de/analysis';
   import deBoard from '../i18n/de/board';
+  import deSetUp from '../i18n/de/setup';
   import deNames from '../i18n/de/why';
   import enAftermath from '../i18n/en/aftermath';
   import en from '../i18n/en/analysis';
   import enBoard from '../i18n/en/board';
+  import enSetUp from '../i18n/en/setup';
   import enNames from '../i18n/en/why';
   import { texts } from '../i18n/language.svelte';
-  import { positionAt } from './address';
+  import { beginPage } from '../page';
+  import { addressOf, positionAt } from './address';
   import { Analyst, MOVES, type Analysis } from './analyst';
+  import Layout from './Layout.svelte';
   import Notation from './Notation.svelte';
   import { spoken, writeDown } from './notation';
+  import SetUp from './SetUp.svelte';
   import { Study } from './study';
   import { asNumber, ending, whiteChances, whoIsBetter } from './wording';
 
   interface Props {
     /** The position to begin with, as in its address. It never changes. */
     part?: string;
+    /** The side at the bottom of the board. */
+    orientation: Color;
   }
 
-  let { part }: Props = $props();
+  let { part, orientation = $bindable() }: Props = $props();
 
   /** How long the board waits before the next move that it plays by itself, in milliseconds. */
   const PAUSE = 1200;
@@ -39,11 +47,14 @@
   const boardTexts = $derived(texts({ de: deBoard, en: enBoard }));
   const names = $derived(texts({ de: deNames, en: enNames }));
   const aftermathTexts = $derived(texts({ de: deAftermath, en: enAftermath }));
+  const setUpTexts = $derived(texts({ de: deSetUp, en: enSetUp }));
 
   const begin = () => Study.of(Line.from(positionAt(part)));
 
   let study = $state.raw(untrack(begin));
-  let orientation = $state<Color>('white');
+
+  /** Somebody sets up another position. Until then, nothing about this one changes. */
+  let isSettingUp = $state(false);
 
   /** The position that it is about, also while the board shows how it can go on. */
   const position = $derived(study.line.position);
@@ -56,7 +67,7 @@
 
   $effect(() => {
     const asked = position;
-    if (asked.isEnd()) return;
+    if (isSettingUp || asked.isEnd()) return;
     const goesOn = new AbortController();
     void analyst.analyse(asked, goesOn.signal, (known) => {
       latest = { ...known, position: asked };
@@ -121,105 +132,121 @@
     if (part) location.hash = '#analysis';
     else study = begin();
   }
+
+  /** Both take the place of each other, and nothing here has an address of its own. */
+  function showSetUp(isShown: boolean) {
+    study = study.pause();
+    isSettingUp = isShown;
+    beginPage();
+  }
+
+  /** Somebody has set up this position. The way back leads from there to the one that is here now. */
+  function open(position: Chess) {
+    const address = addressOf(position);
+    if (address !== location.hash) location.replace(address);
+    else {
+      study = begin();
+      showSetUp(false);
+      history.back();
+    }
+  }
 </script>
 
-<div class="layout">
-  <div class="board">
-    <!-- What plays by itself waits for whoever takes hold of a piece, or draws. -->
-    <Board
-      position={study.shown.position}
-      lastMove={study.shown.lastMove}
-      {orientation}
-      {marks}
-      onmove={(move) => (study = study.play(move))}
-      ontouch={() => (study = study.pause())}
-    />
-    <!-- The words say the same. -->
-    <div class={{ bar: true, turned: orientation === 'black' }} aria-hidden="true">
-      <div style:height="{white}%"></div>
-    </div>
-  </div>
-  <div class="rest">
-    <p role="status" aria-busy={!over && !analysis?.isFinal}>{words}</p>
-    <!-- When the game is over, there are none, and nothing takes their place. -->
-    <div class={{ none: over || hasFailed }}>
-      <h2 id="best">{position.turn === 'white' ? t.bestForWhite : t.bestForBlack}</h2>
-      <!-- There is always room for all of them. -->
-      <ol class="best" aria-labelledby="best">
-        {#each { length: MOVES }, i}
-          {const finding = $derived(analysis?.moves[i])}
-          <li>
-            {#if finding}
-              {const san = $derived(makeSan(position, finding.moves[0]!))}
-              <button
-                aria-label="{spoken(san, t, names)}: {whoIsBetter(finding.score, position.turn, t)}"
-                aria-pressed={finding === study.finding}
-                onclick={(event) => toggle(finding, event)}
-              >
-                <Notation {san} />
-                <span>{asNumber(finding.score, position.turn, t)}</span>
-              </button>
-            {/if}
-          </li>
-        {/each}
-      </ol>
-    </div>
-    <div class="moves" {@attach follow}>
-      {#if written.length}
-        <ol aria-label={t.moves}>
-          {#each written as { number, moves } (number)}
+{#if isSettingUp}
+  <SetUp
+    first={study.shown.position}
+    bind:orientation
+    onfinish={open}
+    oncancel={() => showSetUp(false)}
+  />
+{:else}
+  <Layout>
+    {#snippet board()}
+      <!-- What plays by itself waits for whoever takes hold of a piece, or draws. -->
+      <Board
+        position={study.shown.position}
+        lastMove={study.shown.lastMove}
+        {orientation}
+        {marks}
+        onmove={(move) => (study = study.play(move))}
+        ontouch={() => (study = study.pause())}
+      />
+      <!-- The words say the same. -->
+      <div class={{ bar: true, turned: orientation === 'black' }} aria-hidden="true">
+        <div style:height="{white}%"></div>
+      </div>
+    {/snippet}
+    {#snippet rest()}
+      <p role="status" aria-busy={!over && !analysis?.isFinal}>{words}</p>
+      <!-- When the game is over, there are none, and nothing takes their place. -->
+      <div class={{ none: over || hasFailed }}>
+        <h2 id="best">{position.turn === 'white' ? t.bestForWhite : t.bestForBlack}</h2>
+        <!-- There is always room for all of them. -->
+        <ol class="best" aria-labelledby="best">
+          {#each { length: MOVES }, i}
+            {const finding = $derived(analysis?.moves[i])}
             <li>
-              {number}
-              {#each moves as { ply, san } (ply)}
+              {#if finding}
+                {const san = $derived(makeSan(position, finding.moves[0]!))}
                 <button
-                  aria-label={spoken(san, t, names)}
-                  aria-current={ply === study.line.ply || undefined}
-                  onclick={() => (study = study.goTo(ply))}
+                  aria-label="{spoken(san, t, names)}: {whoIsBetter(
+                    finding.score,
+                    position.turn,
+                    t,
+                  )}"
+                  aria-pressed={finding === study.finding}
+                  onclick={(event) => toggle(finding, event)}
                 >
                   <Notation {san} />
+                  <span>{asNumber(finding.score, position.turn, t)}</span>
                 </button>
-              {/each}
+              {/if}
             </li>
           {/each}
         </ol>
-      {:else}
-        {t.noMoves}
-      {/if}
-    </div>
-    <Controls
-      bind:line={() => study.shown, (shown) => (study = study.browse(shown))}
-      bind:orientation
-    >
-      <button class="over" aria-label={t.startOver} title={t.startOver} onclick={startOver}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-.6 5" />
-        </svg>
-      </button>
-    </Controls>
-  </div>
-</div>
+      </div>
+      <div class="moves" {@attach follow}>
+        {#if written.length}
+          <ol aria-label={t.moves}>
+            {#each written as { number, moves } (number)}
+              <li>
+                {number}
+                {#each moves as { ply, san } (ply)}
+                  <button
+                    aria-label={spoken(san, t, names)}
+                    aria-current={ply === study.line.ply || undefined}
+                    onclick={() => (study = study.goTo(ply))}
+                  >
+                    <Notation {san} />
+                  </button>
+                {/each}
+              </li>
+            {/each}
+          </ol>
+        {:else}
+          {t.noMoves}
+        {/if}
+      </div>
+      <div class="buttons">
+        <Controls
+          bind:line={() => study.shown, (shown) => (study = study.browse(shown))}
+          bind:orientation
+        />
+        <!-- The last one is as far from the others as there is room, because it cannot be undone. -->
+        <div class="end">
+          <button onclick={() => showSetUp(true)}>{setUpTexts.setUp}</button>
+          <IconButton
+            label={t.startOver}
+            icon="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-.6 5"
+            onclick={startOver}
+          />
+        </div>
+      </div>
+    {/snippet}
+  </Layout>
+{/if}
 
 <style>
-  /* Where these parts go and how much room they get depends on the window. AnalysisPage.svelte sees
-     to that. */
-  .layout {
-    display: grid;
-    grid-template: var(--places);
-    min-height: var(--height);
-  }
-
-  /* No wider than what is in it, so that the bar stands next to the board. */
-  .board {
-    grid-area: board;
-    align-self: start;
-    position: relative;
-    box-sizing: border-box;
-    width: 100%;
-    max-width: calc(var(--board) + var(--bar));
-    padding-right: var(--bar);
-    margin: 0 auto;
-  }
-
   .bar {
     position: absolute;
     inset: 0 0 0 auto;
@@ -239,14 +266,6 @@
 
   .turned {
     flex-direction: column;
-  }
-
-  .rest {
-    grid-area: rest;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    margin: var(--apart);
   }
 
   p {
@@ -352,7 +371,8 @@
   /* Where a system replaces the colours, there are no such grounds. Its own colour for whatever is
      chosen may be hard to tell from the ground, but the two colours of its texts never are. */
   @media (forced-colors: active) {
-    .best button {
+    .best button,
+    .end button {
       border: 1px solid;
     }
 
@@ -368,8 +388,29 @@
     }
   }
 
-  /* Out of the way of the others, because it cannot be undone */
-  .over {
-    margin-left: auto;
+  /* With large letters, the last two have a row of their own. */
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.25rem;
+  }
+
+  .end {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
+    margin-right: -0.5rem;
+  }
+
+  /* No wider than its longest word, and no word goes on in the next line. */
+  .end button {
+    width: min-content;
+    hyphens: manual;
+    min-height: 2.75rem;
+    padding: 0 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    color: var(--ink);
+    background: var(--press);
   }
 </style>
