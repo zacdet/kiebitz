@@ -10,9 +10,9 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 
 - `pnpm check`: 7 seconds, on GitHub 12
 - `pnpm e2e`: on GitHub 9 minutes in Chromium and 12 in WebKit, side by side. Leave the whole run to GitHub. Before you push, run only the files that your change could break, such as `pnpm e2e demo --project=webkit`
-- `pnpm mac:check`: 10 minutes
+- `pnpm mac:check`: 12 minutes
 - `pnpm size`: 10 seconds
-- `pnpm test`: 30 seconds, on GitHub 90
+- `pnpm test`: 30 seconds, on GitHub two minutes
 
 ## Traps
 
@@ -31,7 +31,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Moving too early in a browser test:** The opponent takes 0.6 seconds for a move. Until then the board ignores yours, so wait for the position with `board.shows(…)`.
 - **Names in upper and lower case:** `./counter.svelte` stands for `counter.svelte.ts`. With a `Counter.svelte` next to it, a Mac takes that one and the build fails, while GitHub finds the right one. Give the component another name, such as `RoundCounter.svelte`.
 - **Preview left open:** There can be only one `vite preview` for each checkout. While yours is open, `pnpm e2e` and `pnpm size` stop with “Found another Vite preview process”. `pnpm dev` is not in their way.
-- **Real engine in browser tests:** On the analysis board it looks at three million positions, which takes about ten seconds on GitHub. Where it does not matter what it finds, take `replaceEngine` from `e2e/support/engine.ts`.
+- **Real engine in browser tests:** On the analysis board it looks at three million positions, which takes ten to fifteen seconds on GitHub. Where it does not matter what it finds, take `replaceEngine` from `e2e/support/engine.ts`.
 - **Scroll bar in WebKit:** When the start page becomes higher than the window, `e2e/appearance.spec.ts` reports a wrong brightness on GitHub. WebKit paints a grey dot there. The colours are right, the page is too high.
 - **Service worker in browser tests:** `page.route` never sees the requests that it answers. Where one is running, use `replacePacks` from `e2e/support/packs.ts` instead of `servePacks`.
 - **Tab key in browser tests:** In WebKit on a Mac, only `Alt+Tab` reaches the buttons. On GitHub it is `Tab`, as in Chromium. `e2e/search.spec.ts` shows how to choose.
