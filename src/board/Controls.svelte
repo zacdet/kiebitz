@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Color } from 'chessops/types';
   import { opposite } from 'chessops/util';
+  import type { Snippet } from 'svelte';
   import de from '../i18n/de/board';
   import en from '../i18n/en/board';
   import { texts } from '../i18n/language.svelte';
@@ -13,9 +14,11 @@
     onward?: Line;
     /** The side at the bottom of the board. */
     orientation: Color;
+    /** More buttons, to the right of these. */
+    children?: Snippet;
   }
 
-  let { line = $bindable(), onward, orientation = $bindable() }: Props = $props();
+  let { line = $bindable(), onward, orientation = $bindable(), children }: Props = $props();
 
   const t = $derived(texts({ de, en }));
 
@@ -34,4 +37,5 @@
       <path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4" />
     </svg>
   </button>
+  {@render children?.()}
 </StepButtons>

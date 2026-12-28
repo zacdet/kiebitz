@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => ({
   build: {
     // The licence texts of all packages in the app, for the page of sources
     license: { fileName: 'licenses.json' },
-    // No browser of today needs this help, and that page would not say whose code it is.
+    // No browser of today needs this help.
     modulePreload: { polyfill: false },
     rolldownOptions: {
       // The browser tests also need pages of their own, for what the app does not show.

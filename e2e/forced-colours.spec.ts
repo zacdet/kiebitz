@@ -1,6 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { playedAt } from '../src/home/played.test-support';
+import { ScreenBoard, type Point } from './support/board';
 import { contrast, contrastBetween } from './support/colours';
+import { replaceEngine } from './support/engine';
 import { progressAfter } from './support/profile';
 import { keep } from './support/progress';
 import { openPuzzle } from './support/puzzle';
@@ -75,6 +77,37 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(lines).toHaveCount(4);
       expect(await contrast(page, (await lines.first().boundingBox())!)).toBeGreaterThan(3);
     });
+
+    test('on the analysis board, one can tell which move is on it', async ({ page }) => {
+      await page.goto('./#sources');
+      const found = [
+        'score cp 35 nodes 1 pv e2e4 e7e5',
+        'score cp 20 nodes 1 pv d2d4 d7d5',
+        'score cp 20 nodes 1 pv g1f3 d7d5',
+      ];
+      await replaceEngine(page, found, found);
+      await page.goto('./#analysis');
+      const best = page.getByRole('list', { name: 'Best moves' }).getByRole('button');
+      await expect(best).toHaveCount(3);
+      await hasEdge(page, best.last());
+      await best.first().click();
+      const grounds = (buttons: Locator) =>
+        Promise.all([buttons.first(), buttons.last()].map((button) => leftOf(button)));
+      const [shown, other] = await grounds(best);
+      expect(await contrastBetween(page, shown!, other!)).toBeGreaterThan(3);
+      // The browser puts a ground of its own behind letters. They have to stand out from that, so
+      // what is around it must not count.
+      const { x, y, width, height } = (await best.first().getByText('+0.4').boundingBox())!;
+      const inside = { x: x + 3, y: y + 3, width: width - 6, height: height - 6 };
+      expect(await contrast(page, inside)).toBeGreaterThan(3);
+
+      await best.first().click();
+      await new ScreenBoard(page).play('e2e4 e7e5');
+      const moves = page.getByRole('list', { name: 'Moves', exact: true }).getByRole('button');
+      await expect(moves).toHaveCount(2);
+      const [before, current] = await grounds(moves);
+      expect(await contrastBetween(page, before!, current!)).toBeGreaterThan(3);
+    });
   });
 }
 
@@ -99,8 +132,14 @@ async function hasEdge(page: Page, element: Locator): Promise<void> {
   expect(await contrast(page, side)).toBeGreaterThan(3);
 }
 
+/** A spot inside of a button, before its text begins. */
+async function leftOf(button: Locator): Promise<Point> {
+  const { x, y, height } = (await button.boundingBox())!;
+  return { x: Math.ceil(x) + 1, y: Math.floor(y + height / 2) };
+}
+
 /** The spot in the middle of something small. */
-async function middle(element: Locator): Promise<{ x: number; y: number }> {
+async function middle(element: Locator): Promise<Point> {
   const { x, y, width, height } = (await element.boundingBox())!;
   return { x: x + width / 2 - 1, y: y + height / 2 - 1 };
 }

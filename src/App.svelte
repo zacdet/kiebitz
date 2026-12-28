@@ -20,8 +20,8 @@
 
   let address = $state(location.hash);
   /**
-   * After the first slash, there may be an exercise as in "#practice/zugzwang", or an area. All of it
-   * belongs together, even if there are more slashes in it.
+   * After the first slash, there may be an exercise as in "#practice/zugzwang", an area, or a
+   * position. All of it belongs together, even if there are more slashes in it.
    */
   const [name = '', part] = $derived(address.split(/\/(.*)/));
   /** What there is to see without any address, as soon as that is clear. */
@@ -128,7 +128,7 @@
 </div>
 
 <style>
-  /* As wide as the board, which leaves room for what stands above and below it. In a low window
+  /* As wide as the board, which leaves room for what stands around it. In a low window
      the page scrolls before the board becomes too small to use. The texts need more width than that
      when the letters are large. Then the board stands in the middle of the page. */
   .page {
@@ -137,7 +137,9 @@
     --puzzle: 11rem;
     --around: max(var(--puzzle), var(--measured, 0px));
     --board: max(320px, 100dvh - var(--around));
-    width: min(100% - 1rem, max(20rem, var(--board)), 48rem);
+    /* Only the analysis board has something there. */
+    --beside: 0px;
+    width: min(100% - 1rem, max(20rem, var(--board) + var(--beside)), 48rem + var(--beside));
     margin: auto;
     container-type: inline-size;
   }
@@ -147,7 +149,11 @@
   @supports (width: round(down, 1px, 1px)) {
     .page {
       --board: round(down, max(320px, 100dvh - var(--around)), 8px);
-      width: round(down, min(100% - 1rem, max(20rem, var(--board)), 48rem), 8px);
+      width: round(
+        down,
+        min(100% - 1rem, max(20rem, var(--board) + var(--beside)), 48rem + var(--beside)),
+        8px
+      );
     }
   }
 

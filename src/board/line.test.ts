@@ -90,6 +90,15 @@ test('the same move again keeps the rest of the line', () => {
   ).toBe(castled.position);
 });
 
+test('without its rest, a line ends with the position on the board', () => {
+  const line = lineOf('e2e4 e7e5 g1f3').at(1);
+  const cut = line.withoutRest();
+  expect(fen(cut)).toBe(afterE4);
+  expect(cut.last()).toBe(cut);
+  expect(fen(cut.back())).toBe(start);
+  expect(line.last().ply, 'the line itself stays as it is').toBe(3);
+});
+
 test('knows the move that led to the position on the board', () => {
   const line = lineOf('e2e4 e7e5');
   expect(line.lastMove).toEqual(move('e7e5'));

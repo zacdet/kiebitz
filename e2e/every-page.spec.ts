@@ -1,5 +1,6 @@
 import { globSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { replaceEngine } from './support/engine';
 import { playerAfter } from './support/profile';
 import { fillStorage, keep, lastingStorage } from './support/progress';
 import { answer, forTheTest, servePuzzles } from './support/round';
@@ -17,6 +18,9 @@ const pages = globSync('src/*/pages.ts').flatMap((file) => {
 
 /** All there is to see. Those files know neither the start page nor what may follow after a slash. */
 const everywhere = ['#start', ...pages, '#practice/mistakes', '#practice/noHint'];
+
+/** What the analysis board shows. The engine itself would take a long time to find them. */
+const bestMoves = ['e2e4', 'd2d4', 'g1f3'].map((move) => `score cp 35 nodes 1 pv ${move}`);
 
 interface Visitor {
   name: string;
@@ -63,6 +67,7 @@ for (const { name, prepare, visits, sees } of visitors) {
   for (const address of visits) {
     test(`everything on the page is in reach for ${name}: ${address}`, async ({ page }) => {
       await servePuzzles(page, forTheTest);
+      await replaceEngine(page, bestMoves);
       await prepare?.(page);
       // Whoever is there already stays. The warning would be gone if the page was loaded again.
       if (!page.url().endsWith(address)) await page.goto(`./${address}`);

@@ -35,6 +35,8 @@
     onmove: (move: NormalMove) => void;
     /** The player begins to draw. */
     ondraw?: () => void;
+    /** The player puts the mouse or a finger on the board, to move a piece, to draw, or just so. */
+    ontouch?: () => void;
   }
 
   let {
@@ -45,6 +47,7 @@
     marks = [],
     onmove,
     ondraw,
+    ontouch,
   }: Props = $props();
 
   let ground: Api;
@@ -92,6 +95,7 @@
     element.addEventListener('touchstart', forget, { capture: true, passive: true });
     // Chessground draws with the right button, and with shift.
     element.addEventListener('pointerdown', ({ button, shiftKey }) => {
+      ontouch?.();
       if (button === 2 || shiftKey) ondraw?.();
     });
     return () => {
