@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { Chess } from 'chessops/chess';
   import { parseBoardFen } from 'chessops/fen';
-  import { SquareSet } from 'chessops/squareSet';
   import type { Color } from 'chessops/types';
   import IconButton from '../board/IconButton.svelte';
   import deBoard from '../i18n/de/board';
@@ -91,12 +90,17 @@
 
   // This has a place in the history, like setting up a position, which then takes the same one.
   const address = location.hash;
-  if (history.state) history.replaceState('picture', '');
+  // The question about castling had one of its own, on top of that of the pieces.
+  if (history.state === 'question') history.back();
+  else if (history.state) history.replaceState('picture', '');
   else history.pushState('picture', '');
 
   /** The way through the history has led out of here, unless it has led to another page. */
   function arrive({ state }: PopStateEvent) {
-    if (location.hash === address && !state && found?.kind !== 'board') oncancel();
+    // With a board, SetUp.svelte takes care of that.
+    if (location.hash !== address || found?.kind === 'board') return;
+    if (state === 'pieces') history.replaceState('picture', '');
+    else if (!state) oncancel();
   }
 
   function cancel() {
@@ -109,10 +113,7 @@
 
 {#if result?.kind === 'read' && found?.kind === 'board'}
   <SetUp
-    first={{
-      board: parseBoardFen(found.fen).unwrap(),
-      doubts: found.unsure.reduce((all, square) => all.with(square), SquareSet.empty()),
-    }}
+    first={{ board: parseBoardFen(found.fen).unwrap() }}
     picture={{ ...found, excerpt: result.excerpt! }}
     bind:orientation={below}
     onfinish={finish}

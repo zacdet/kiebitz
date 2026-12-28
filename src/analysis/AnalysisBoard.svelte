@@ -156,9 +156,13 @@
     if (file) showSetUp(file);
   }
 
-  function paste(event: ClipboardEvent) {
-    const file = pictureIn(event.clipboardData);
+  /** Somebody pastes something or lets go of it here. Whatever is no file is not meant for the app. */
+  function take(event: Event, data: DataTransfer | null) {
+    const files = [...(data?.files ?? [])];
+    // If there is no picture among them, the app says so.
+    const file = files.find(({ type }) => type.startsWith('image/')) ?? files[0];
     if (!file) return;
+    // Otherwise the browser would show the file instead of the app.
     event.preventDefault();
     showSetUp(file);
   }
@@ -169,17 +173,6 @@
     event.preventDefault();
     event.dataTransfer.dropEffect = 'copy';
   }
-
-  function drop(event: DragEvent) {
-    const [file] = event.dataTransfer?.files ?? [];
-    if (!file) return;
-    // Otherwise the browser would show the file instead of the app.
-    event.preventDefault();
-    showSetUp(file);
-  }
-
-  const pictureIn = (data: DataTransfer | null) =>
-    [...(data?.files ?? [])].find(({ type }) => type.startsWith('image/'));
 
   /** Somebody has set up this position. The way back leads from there to the one that is here now. */
   function open(position: Chess) {
@@ -193,7 +186,11 @@
   }
 </script>
 
-<svelte:window onpaste={paste} ondragover={carry} ondrop={drop} />
+<svelte:window
+  onpaste={(event) => take(event, event.clipboardData)}
+  ondragover={carry}
+  ondrop={(event) => take(event, event.dataTransfer)}
+/>
 
 <input type="file" accept="image/*" hidden bind:this={input} onchange={choose} />
 

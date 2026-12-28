@@ -38,26 +38,28 @@
     canvas.getContext('2d')!.drawImage(points, 0, 0);
   }
 
+  let element: HTMLElement;
+
   /** The frame that somebody is drawing: from a corner to wherever the mouse or the finger is. */
   let drawn = $state.raw<Area>();
   let corner: { x: number; y: number; pointer: number } | undefined;
 
-  /** So many pixels something may move and still be a tap. */
-  const TAP = 5;
+  /** No board on the page is smaller than so many pixels. Up to there, it may still be a tap. */
+  const SMALLEST = 16;
 
   function begin({ isPrimary, button, clientX: x, clientY: y, pointerId }: PointerEvent) {
     if (onframe && isPrimary && button === 0) corner = { x, y, pointer: pointerId };
   }
 
-  function proceed(event: PointerEvent & { currentTarget: HTMLElement }) {
+  function proceed(event: PointerEvent) {
     if (!corner || event.pointerId !== corner.pointer) return;
     const [across, down] = [event.clientX - corner.x, event.clientY - corner.y];
-    if (!drawn && Math.hypot(across, down) < TAP) return;
-    // From now on, it hears of everything that this mouse or finger does.
-    event.currentTarget.setPointerCapture(event.pointerId);
     // A board is as wide as it is high.
     const side = Math.max(Math.abs(across), Math.abs(down));
-    const box = event.currentTarget.getBoundingClientRect();
+    if (!drawn && side < SMALLEST) return;
+    // From now on it is no tap, not even on the frame of a board.
+    element.setPointerCapture(event.pointerId);
+    const box = element.getBoundingClientRect();
     const scale = excerpt.area.width / box.width;
     drawn = {
       x: excerpt.area.x + (corner.x - box.left - (across < 0 ? side : 0)) * scale,
@@ -67,17 +69,18 @@
     };
   }
 
-  function end() {
+  /** Somebody lets go, if it is the same mouse or finger. With a cancelled one, nothing comes of it. */
+  function end({ type, pointerId }: PointerEvent) {
+    if (pointerId !== corner?.pointer) return;
     const frame = drawn;
-    forget();
-    if (frame) onframe?.(frame);
-  }
-
-  function forget() {
     corner = undefined;
     drawn = undefined;
+    if (frame && type === 'pointerup') onframe?.(frame);
   }
 </script>
+
+<!-- They may leave the picture before they let go. -->
+<svelte:window onpointermove={proceed} onpointerup={end} onpointercancel={end} />
 
 <!-- As large as there is room for it, but always whole -->
 <div class="room">
@@ -87,10 +90,8 @@
     role="group"
     aria-label={t.yours}
     style:--ratio={excerpt.area.width / excerpt.area.height}
+    bind:this={element}
     onpointerdown={begin}
-    onpointermove={proceed}
-    onpointerup={end}
-    onpointercancel={forget}
   >
     <canvas {@attach draw}></canvas>
     {#each boards as board, i (board)}

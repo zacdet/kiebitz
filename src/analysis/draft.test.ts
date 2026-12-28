@@ -1,6 +1,6 @@
 import { Chess } from 'chessops/chess';
 import { makeBoardFen, makeFen, parseFen } from 'chessops/fen';
-import { SquareSet } from 'chessops/squareSet';
+import type { Color } from 'chessops/types';
 import { makeSquare } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
 import { Draft } from './draft';
@@ -77,35 +77,60 @@ describe('castling', () => {
 });
 
 describe('read from a picture', () => {
-  const [d4, e4, h5, a8] = [27, 28, 39, 56];
+  const [a4, d4, e4, h5, a8] = [24, 27, 28, 39, 56];
   const { board } = draftOf('4k3/8/8/8/3pP3/8/8/R3K2R w');
   const queen = { color: 'black', role: 'queen' } as const;
-  const read = Draft.of({ board, doubts: SquareSet.fromSquare(d4).with(e4).with(h5) });
-  const open = ({ doubts }: Draft) => [...doubts].map(makeSquare).join(' ');
+  const nothing = { unsure: [], isViewSure: true, isUnusual: false };
+  const read = Draft.of({ board }, { ...nothing, unsure: [d4, e4, h5] });
+  const unsure = (draft: Draft) => [...draft.unsure].map(makeSquare).join(' ');
 
-  test('a square stays open until somebody confirms it or changes it', () => {
-    expect(open(read)).toBe('d4 e4 h5');
-    expect(open(read.confirm(h5))).toBe('d4 e4');
+  test('a square stays unsure until somebody confirms it or changes it', () => {
+    expect(unsure(read)).toBe('d4 e4 h5');
+    expect(unsure(read.confirm(h5))).toBe('d4 e4');
     expect(shown(read.confirm(h5))).toBe(shown(read));
-    expect(open(read.put(queen, h5))).toBe('d4 e4');
-    expect(open(read.remove(e4))).toBe('d4 h5');
+    expect(unsure(read.put(queen, h5))).toBe('d4 e4');
+    expect(unsure(read.remove(e4))).toBe('d4 h5');
     // Whatever stood on either of them, somebody has seen to it.
-    expect(open(read.move(e4, h5))).toBe('d4');
-    expect(open(read.put(queen, a8))).toBe('d4 e4 h5');
-    expect(open(read.withTurn('white').toggleCastling(a8))).toBe('d4 e4 h5');
-    expect(open(read.clear())).toBe('');
+    expect(unsure(read.move(e4, h5))).toBe('d4');
+    expect(unsure(read.put(queen, a8))).toBe('d4 e4 h5');
+    expect(unsure(read.withTurn('white').toggleCastling(a8))).toBe('d4 e4 h5');
   });
 
-  test('a position with an open square is not there yet', () => {
-    const last = read.withTurn('white').confirm(d4).confirm(e4);
-    expect(last.position()).toBeUndefined();
-    expect(last.confirm(h5).position()).toBeDefined();
+  test('the app asks about one thing after the other, as one reads them on the screen', () => {
+    /** What it asks about if somebody confirms all of it. */
+    const asked = (draft: Draft, bottom: Color) => {
+      const doubts = [];
+      for (let doubt; (doubt = draft.doubt(bottom)) !== undefined; draft = draft.confirm(doubt)) {
+        doubts.push(typeof doubt === 'number' ? makeSquare(doubt) : doubt);
+      }
+      return doubts.join(' ');
+    };
+    const open = { unsure: [d4, e4, h5], isViewSure: false, isUnusual: true };
+    expect(asked(Draft.of({ board }, open), 'white')).toBe('view h5 d4 e4 all');
+    expect(asked(Draft.of({ board }, open), 'black')).toBe('view e4 d4 h5 all');
+    expect(asked(Draft.of({ board }, nothing), 'white')).toBe('');
+    // Whatever somebody puts onto an empty board, or has set up without a picture, is what they mean.
+    expect(asked(Draft.of({ board }, open).clear(), 'white')).toBe('');
+    expect(asked(Draft.of({ board }), 'white')).toBe('');
+  });
+
+  test.each([
+    ['the view', { ...nothing, isViewSure: false }, 'view'],
+    ['a square', { ...nothing, unsure: [h5] }, h5],
+    ['the board as a whole', { ...nothing, isUnusual: true }, 'all'],
+  ] as const)('a position is not there yet while %s is open', (_, open, doubt) => {
+    const draft = Draft.of({ board, turn: 'white' }, { ...open, unsure: [...open.unsure] });
+    expect(draft.position()).toBeUndefined();
+    expect(draft.confirm(doubt).position()).toBeDefined();
   });
 
   test('seen from the other side, all of it is on the opposite square', () => {
-    const turned = read.withTurn('black').toggleCastling(a8).turnAround();
+    const doubtful = Draft.of({ board }, { ...nothing, unsure: [d4, e4, h5], isViewSure: false });
+    const turned = doubtful.withTurn('black').toggleCastling(a8).turnAround();
     expect(shown(turned)).toBe('R2K3R/8/8/3Pp3/8/8/8/3k4 b');
-    expect(open(turned)).toBe('a4 d5 e5');
+    expect(unsure(turned)).toBe('a4 d5 e5');
+    // Whoever turns it around has looked at that.
+    expect(turned.doubt('black')).toBe(a4);
     expect(turned.castling.isEmpty()).toBe(true);
     expect(shown(turned.turnAround())).toBe('4k3/8/8/8/3pP3/8/8/R3K2R b');
   });

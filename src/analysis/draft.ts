@@ -4,9 +4,18 @@ import { emptySetup } from 'chessops/setup';
 import { SquareSet } from 'chessops/squareSet';
 import { rotate180, transformBoard } from 'chessops/transform';
 import { COLORS, type Color, type Piece, type Square } from 'chessops/types';
+import type { Reading } from '../image';
 import { flawOf, onlyOneInCheck, type Flaw, type Setting } from './flaw';
 
 const atFirst = Board.default();
+
+/** What the recogniser leaves open. Somebody has to look at it before the position counts. */
+export type Open = Pick<Extract<Reading, { kind: 'board' }>, 'unsure' | 'isViewSure' | 'isUnusual'>;
+
+/** One of these things: who sits at the bottom, what stands on a square, or the board as a whole. */
+export type Doubt = 'view' | Square | 'all';
+
+const noDoubt = { unsure: SquareSet.empty(), isViewSure: true, isUnusual: false };
 
 /**
  * A position that somebody is setting up. It may be one that can never come up in a game. It never
@@ -19,12 +28,16 @@ export class Draft implements Setting {
     private readonly said: Color | undefined,
     /** The rooks with which a side can still castle. Nobody can unless somebody has said so. */
     readonly castling = SquareSet.empty(),
-    /** The squares that a picture has left open and nobody has looked at yet. */
-    readonly doubts = SquareSet.empty(),
+    /** What nobody has looked at yet */
+    private readonly open = noDoubt,
   ) {}
 
-  static of({ board, turn, doubts }: Setting & { doubts?: SquareSet }): Draft {
-    return new Draft(board.clone(), turn, SquareSet.empty(), doubts);
+  /** If it comes from a picture, the recogniser may have left something open. */
+  static of({ board, turn }: Setting, read?: Open): Draft {
+    if (!read) return new Draft(board.clone(), turn);
+    const { isViewSure, isUnusual } = read;
+    const unsure = read.unsure.reduce((all, square) => all.with(square), SquareSet.empty());
+    return new Draft(board.clone(), turn, SquareSet.empty(), { unsure, isViewSure, isUnusual });
   }
 
   /** As at the start of every game. */
@@ -61,16 +74,38 @@ export class Draft implements Setting {
     return new Draft(Board.empty(), this.said);
   }
 
-  /** Somebody says that a square is right as it is. */
-  confirm(square: Square): Draft {
-    return this.with({ doubts: this.doubts.without(square) });
+  /** The squares that nobody has confirmed or changed yet. */
+  get unsure(): SquareSet {
+    return this.open.unsure;
   }
 
-  /** Sees all of it from the other side: every piece goes to the opposite square. */
+  /**
+   * What somebody has to look at next. One square comes after the other, as one reads them on the
+   * screen, and the board as a whole comes last.
+   */
+  doubt(bottom: Color): Doubt | undefined {
+    if (!this.open.isViewSure) return 'view';
+    const fromUpperLeft = bottom === 'white' ? 56 : 7;
+    const [next] = [...this.unsure].map((square) => square ^ fromUpperLeft).sort((a, b) => a - b);
+    if (next !== undefined) return next ^ fromUpperLeft;
+    return this.open.isUnusual ? 'all' : undefined;
+  }
+
+  /** Somebody says that this is right as it is. */
+  confirm(doubt: Doubt): Draft {
+    const open = { ...this.open };
+    if (doubt === 'view') open.isViewSure = true;
+    else if (doubt === 'all') open.isUnusual = false;
+    else open.unsure = open.unsure.without(doubt);
+    return this.with({ open });
+  }
+
+  /** The other side sits at the bottom after all: every piece goes to the opposite square. */
   turnAround(): Draft {
     const board = transformBoard(this.board, rotate180);
+    const open = { ...this.open, unsure: rotate180(this.unsure), isViewSure: true };
     // The rooks stand somewhere else now, so nobody has said anything about them.
-    return new Draft(board, this.said, SquareSet.empty(), rotate180(this.doubts));
+    return new Draft(board, this.said, SquareSet.empty(), open);
   }
 
   withTurn(turn: Color): Draft {
@@ -82,11 +117,14 @@ export class Draft implements Setting {
     return this.with({ castling: this.castling.toggle(rook) });
   }
 
-  private with(
-    changes: Partial<Record<'castling' | 'doubts', SquareSet>> & { board?: Board; said?: Color },
-  ) {
-    const { board, said, castling, doubts } = { ...this, ...changes };
-    return new Draft(board, said, castling, doubts);
+  private with(changes: {
+    board?: Board;
+    said?: Color;
+    castling?: SquareSet;
+    open?: typeof noDoubt;
+  }) {
+    const { board, said, castling, open } = { ...this, ...changes };
+    return new Draft(board, said, castling, open);
   }
 
   /** Why it cannot come up in a game. */
@@ -109,7 +147,7 @@ export class Draft implements Setting {
 
   /** The position that comes out of it, unless something is wrong with it or still open. */
   position(): Chess | undefined {
-    if (this.flaw || this.doubts.nonEmpty()) return undefined;
+    if (this.flaw || this.doubt('white') !== undefined) return undefined;
     return Chess.fromSetup({
       ...emptySetup(),
       board: this.board,

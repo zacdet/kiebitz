@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { Chess } from 'chessops/chess';
-  import type { SquareSet } from 'chessops/squareSet';
   import { COLORS, type Color, type Piece, type Square } from 'chessops/types';
   import { opposite, squareFile, squareRank } from 'chessops/util';
   import { untrack } from 'svelte';
@@ -22,24 +21,20 @@
   import { texts } from '../i18n/language.svelte';
   import type { Area, Excerpt } from '../image';
   import { beginPage } from '../page';
-  import { Draft } from './draft';
+  import { Draft, type Open } from './draft';
   import type { Setting } from './flaw';
   import Layout from './Layout.svelte';
   import Picture from './Picture.svelte';
   import { canStillCastle, whatIsWrong, whatStandsThere } from './wording';
 
   interface Props {
+    /** What it begins with. That may be impossible, and it may leave open who is to move. */
+    first: Setting;
     /**
-     * What it begins with. That may be impossible, and it may leave open who is to move. If it comes
-     * from a picture, somebody has to look at the squares in `doubts` before it counts.
+     * The picture it comes from, and where the board is on it. It stays there to compare. Somebody
+     * has to look at everything that it leaves open.
      */
-    first: Setting & { doubts?: SquareSet };
-    /**
-     * The picture it comes from, and where the board is on it. It stays there to compare. The app may
-     * not be certain who sits at the bottom, or whether it knows such a board at all.
-     */
-    picture?:
-      { excerpt: Excerpt; board: Area; isViewSure: boolean; isUnusual: boolean } | undefined;
+    picture?: ({ excerpt: Excerpt; board: Area } & Open) | undefined;
     /** The side at the bottom of the board. */
     orientation: Color;
     /**
@@ -68,7 +63,7 @@
     })),
   }));
 
-  let draft = $state.raw(untrack(() => Draft.of(first)));
+  let draft = $state.raw(untrack(() => Draft.of(first, picture)));
   const flaw = $derived(draft.flaw);
   const position = $derived(draft.position());
 
@@ -78,48 +73,36 @@
   /** The position is there, and the app asks who can still castle. */
   let isAsking = $state(false);
 
-  /** Somebody has to say whether the right side sits at the bottom. */
-  let isViewOpen = $state(untrack(() => !!picture && !picture.isViewSure));
-  /** Somebody has to compare every square with the picture. */
-  let isAllOpen = $state(untrack(() => !!picture?.isUnusual));
-
-  /** Where a square is on the screen, from the upper left corner of the board on. */
-  const place = (square: Square) =>
-    orientation === 'white'
-      ? { column: squareFile(square), row: 7 - squareRank(square) }
-      : { column: 7 - squareFile(square), row: squareRank(square) };
-
-  /** What a picture leaves open, the app asks one after the other. This square is the next one. */
-  const doubt = $derived.by(() => {
-    if (isViewOpen) return undefined;
-    const inOrder = (square: Square) => 8 * place(square).row + place(square).column;
-    return [...draft.doubts].sort((a, b) => inOrder(a) - inOrder(b))[0];
-  });
-  const hasOpen = $derived(isViewOpen || doubt !== undefined || isAllOpen);
+  /** What the app asks about next, as long as the picture leaves something open. */
+  const doubt = $derived(draft.doubt(orientation));
+  /** The square, if it is about one. */
+  const doubted = $derived(typeof doubt === 'number' ? doubt : undefined);
 
   const toMove = $derived(draft.turn === 'white' ? boardTexts.whiteToMove : boardTexts.blackToMove);
   const words = $derived.by(() => {
     if (isAsking) return `${toMove}. ${t.whatIsTrue}`;
-    if (isViewOpen)
+    if (doubt === 'view')
       return orientation === 'white' ? pictureTexts.whiteBelow : pictureTexts.blackBelow;
+    if (doubt === 'all') return pictureTexts.unusual;
     if (doubt !== undefined) return whatStandsThere(draft.board.get(doubt), pictureTexts, names);
-    if (isAllOpen) return pictureTexts.unusual;
     if (flaw) return whatIsWrong(flaw, t, sides);
     return picture ? pictureTexts.compare : t.howTo;
   });
   const marks = $derived.by((): Mark[] => {
-    const circles = hasOpen ? (doubt === undefined ? [] : [doubt]) : [...(flaw?.squares ?? [])];
+    const wrong = doubt === undefined ? [...(flaw?.squares ?? [])] : [];
+    const circles = doubted === undefined ? wrong : [doubted];
     return [
       ...circles.map((square): Mark => ({ kind: 'circle', square })),
-      ...[...draft.doubts].map((square): Mark => ({ kind: 'unsure', square })),
+      ...[...draft.unsure].map((square): Mark => ({ kind: 'unsure', square })),
     ];
   });
 
   /** Where the same square is on the picture. */
   const look = $derived.by((): Area | undefined => {
-    if (!picture || doubt === undefined) return undefined;
+    if (!picture || doubted === undefined) return undefined;
     const { x, y, width, height } = picture.board;
-    const { column, row } = place(doubt);
+    const [file, rank] = [squareFile(doubted), squareRank(doubted)];
+    const [column, row] = orientation === 'white' ? [file, 7 - rank] : [7 - file, rank];
     const square = { width: width / 8, height: height / 8 };
     return { x: x + column * square.width, y: y + row * square.height, ...square };
   });
@@ -156,22 +139,14 @@
   function turnAround() {
     draft = draft.turnAround();
     orientation = opposite(orientation);
-    isViewOpen = false;
-  }
-
-  function clear() {
-    draft = draft.clear();
-    isViewOpen = isAllOpen = false;
   }
 
   /** Somebody says that it is right, whatever the app asks about, or that all of it is. */
   function agree({ detail }: MouseEvent) {
-    // The second click of a double click is not meant for the next question.
-    if (detail > 1) return;
-    if (isViewOpen) isViewOpen = false;
-    else if (doubt !== undefined) draft = draft.confirm(doubt);
-    else if (isAllOpen) isAllOpen = false;
-    else finish();
+    // The second click of a double click is not meant for the next question, a third one is.
+    if (detail === 2) return;
+    if (doubt === undefined) finish();
+    else draft = draft.confirm(doubt);
   }
 
   /** The question and the pieces take the place of each other. */
@@ -277,8 +252,8 @@
 {#snippet controls()}
   <div class="head">
     <p role="status">{words}</p>
-    <button class="primary" aria-disabled={!hasOpen && !!flaw} onclick={agree}>
-      {hasOpen ? pictureTexts.right : t.done}
+    <button class="primary" aria-disabled={doubt === undefined && !!flaw} onclick={agree}>
+      {doubt === undefined ? t.done : pictureTexts.right}
     </button>
   </div>
   {#if isAsking}
@@ -330,7 +305,7 @@
         {t.remove}
       </button>
       {#if !picture}<button onclick={() => (draft = Draft.start())}>{t.start}</button>{/if}
-      <button onclick={clear}>{t.clear}</button>
+      <button onclick={() => (draft = draft.clear())}>{t.clear}</button>
       <!-- Next to a picture, the board has to stay as it is there. -->
       {#if picture}<button onclick={turnAround}>{pictureTexts.turnAround}</button>{/if}
       <div class="end">
