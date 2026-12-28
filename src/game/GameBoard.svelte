@@ -32,8 +32,13 @@
 
   const colours = ['white', 'black', 'random'] as const;
 
+  /** How long a game waits for the storage at most, in milliseconds. */
+  const PATIENCE = 1000;
+
   const t = $derived(texts({ de, en }));
 
+  /** They are read long before the player begins, so usually the game does not wait for them. */
+  const results = progress.resultsKeptOrNot();
   let isThere = true;
 
   const game = $derived(scene?.game);
@@ -50,12 +55,14 @@
     playing?.start();
     return () => {
       isThere = isAsking = false;
-      playing?.end();
+      playing?.leave();
     };
   });
 
   async function begin() {
-    const { overall } = assess(await progress.resultsKeptOrNot());
+    // They only say how strong the player is. If the storage hangs, it is as if there were none.
+    const none = new Promise<[]>((done) => setTimeout(() => done([]), PATIENCE));
+    const { overall } = assess(await Promise.race([results, none]));
     // Another click may have begun it, or the player has left.
     if (playing || !isThere) return;
     playing = new Playing(beginGame(choice, newId(), overall.rating), engine, (latest) => {
@@ -113,7 +120,7 @@
         {/each}
       </div>
       <h2 id="colours">{t.colour}</h2>
-      <div class="choices" role="group" aria-labelledby="colours">
+      <div class="choices colours" role="group" aria-labelledby="colours">
         {#each colours as colour (colour)}
           <button
             aria-pressed={colour === choice.colour}
@@ -194,7 +201,14 @@
     gap: 0.25rem;
   }
 
+  /* With large letters, there may not be room for all of them side by side on a phone. */
+  .colours {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
   .choices button {
+    flex: 1;
     min-height: 2.75rem;
     color: var(--ink);
     background: var(--press);

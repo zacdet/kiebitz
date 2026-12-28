@@ -7,7 +7,7 @@ import { writeMove } from '../src/engine/uci';
 import cases from '../src/game/cases.json';
 import type { Case } from '../src/game/cases.test-support';
 import { begin, move, play } from '../src/game/game.test-support';
-import { opponents, reply } from '../src/game/opponents';
+import { moveOf, opponents, opponentWith } from '../src/game/opponents';
 import { withStockfish } from './stockfish';
 
 // The rules have tests of their own, next to them. Here is what only the real engine can show.
@@ -16,16 +16,16 @@ import { withStockfish } from './stockfish';
 const timeout = 30_000;
 
 test(
-  'with the same lot, an opponent makes the same move in the same position',
+  'with the same lot, an opponent plays the same after the same moves',
   { timeout },
   async () => {
-    const opening = play(begin('white'), 'e2e4 e7e5 g1f3').line;
+    const early = play(begin('white'), 'e2e4 e7e5 g1f3').line;
     const later = play(begin('white'), 'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1h1').line;
     const moves = await withStockfish([...opponents], async (opponent, engine) => {
       const all: string[] = [];
       // The engine looks at something else in between.
-      for (const line of [opening, later, opening, later]) {
-        all.push(makeUci((await reply(opponent, line, 'a', engine))!));
+      for (const line of [early, later, early, later]) {
+        all.push(makeUci((await moveOf(opponent, line, 'a', engine))!));
       }
       return all;
     });
@@ -50,7 +50,7 @@ test(
         const answers: string[] = [];
         for (const own of moves) {
           if (player === 'white') line = line.play(move(own));
-          const answer = (await reply(opponent, line, `game ${game}`, once))!;
+          const answer = (await moveOf(opponent, line, `game ${game}`, once))!;
           answers.push(makeUci(answer));
           line = line.play(answer);
           if (player === 'black') line = line.play(move(own));
@@ -76,7 +76,7 @@ test(
         const isPlayers = line.position.turn === one.player;
         const next = isPlayers
           ? move(own)
-          : (await reply(opponents[one.opponent - 1]!, line, one.lot, engine))!;
+          : (await moveOf(opponentWith(one.opponent), line, one.lot, engine))!;
         moves.push(writeMove(line.position, next));
         line = line.play(next);
       }

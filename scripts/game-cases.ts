@@ -3,20 +3,22 @@
  * change, because they make other moves then. The player is somebody who loses fast, and the script
  * looks for a lot with which that happens.
  */
-import { makeUci } from 'chessops/util';
 import type { ComparingEngine } from '../src/engine/engine';
 import { beginGame } from '../src/game/begin';
 import type { Case } from '../src/game/cases.test-support';
 import type { Game } from '../src/game/game';
-import { move } from '../src/game/game.test-support';
-import { opponents, reply } from '../src/game/opponents';
+import { allMoves, move } from '../src/game/game.test-support';
+import { moveOf, opponentWith } from '../src/game/opponents';
 import { lot } from '../src/session/lot';
 import { renew } from './cases';
 
 /** With these moves, the player allows a mate at once. */
 const worst = { white: ['f2f3', 'g2g4'], black: ['f7f6', 'g7g5'] };
 
-/** One game goes on after the opening, but not for long, because a browser test plays it as well. */
+/**
+ * One game goes on after the first eight half-moves, where opponents choose by another rule. It is not
+ * much longer than that, because a browser test plays it as well.
+ */
 const long = { from: 10, to: 16 };
 
 await renew<Case>('src/game/cases.json', async (one, engine) => {
@@ -44,21 +46,15 @@ async function playOut(
   while (!game.end && game.line.ply < long.to) {
     const { line, turn } = game;
     if (turn === 'opponent') {
-      game = game.play((await reply(opponents[opponent - 1]!, line, gameLot, engine))!, 0);
+      game = game.play((await moveOf(opponentWith(opponent), line, gameLot, engine))!, 0);
     } else if (isLong) {
-      const all = movesIn(game);
+      // Nobody gets a new queen that early.
+      const all = allMoves(line.position);
       game = game.play(move(all[Math.floor(lot(`${gameLot} ${line.ply}`) * all.length)]!), 0);
     } else if (plan.length > 0) game = game.play(move(plan.shift()!), 0);
     else break;
   }
   return game;
-}
-
-/** Everything that the side to move could do. Nobody gets a new queen that early. */
-function movesIn({ line }: Game): string[] {
-  return [...line.position.allDests()].flatMap(([from, squares]) =>
-    [...squares].map((to) => makeUci({ from, to })),
-  );
 }
 
 function movesOf({ entries }: Game): string {

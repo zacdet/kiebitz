@@ -37,7 +37,7 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `scripts/`: what chooses the puzzles, asks the engine and puts the website together
 - `src/analysis/`: the analysis board: who is better, the best moves and the list of moves
 - `src/board/`: the board: moves, arrows and circles, stepping back and forth
-- `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish
+- `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish, except the rule that makes opponents weaker
 - `src/exercise/`: one puzzle or one demo on the board, and where the next puzzle comes from
 - `src/game/`: a game against an opponent: how it goes on, how it ends and what the opponent plays
 - `src/home/`: the start page and what is next
@@ -232,11 +232,11 @@ An address can bring a position along: `#analysis/` and then its FEN, with a `_`
 
 ### Playing against the computer
 
-You choose an opponent and a colour, and then you play a whole game. While it goes on, the app says neither who is better nor what to play. You can take back your last move at any time, and with it the reply, even after the end. The game is there as long as the app is open, so you can look at another page meanwhile.
+You choose an opponent and a colour, and then you play a whole game. While it goes on, the app says neither who is better nor what to play. You can take back your last move at any time, even after the end, and with it whatever the opponent has played since. The game is there as long as the app is open, so you can look at another page meanwhile.
 
 A game is [a list of entries that never change](docs/adr/0009-games-are-kept-beside-the-results.md): its beginning, every move, what was taken back, and its end. `src/game/game.ts` works out everything else from them. An entry of a kind that it does not know changes nothing. It sees on the board when a game is over, without asking the engine: by checkmate, by stalemate, because there are too few pieces, when the same position is there for the third time, or after 50 moves without a capture or a pawn move.
 
-All opponents are the same engine, but the weaker ones look less far ahead and leave more to chance. Stockfish has a rule for that itself, but it draws by the clock, so nobody could check what an opponent does. That is why `src/game/opponents.ts` has the engine find the four best moves, and then draws one of them by the same rule, with a lot that belongs to the game. In the first eight half-moves it draws from all moves that are at most 0.3 pawns worse than the best one, or every game would begin the same way. The same opponent with the same lot always makes the same move in the same position. The engine gets to know all moves of the game, because the position alone does not tell that it was there before.
+All opponents are the same engine, but the weaker ones look less far ahead and leave more to chance. Stockfish has a rule for that itself, but it draws by the clock, so nobody could check what an opponent does. That is why `src/game/opponents.ts` has the engine find the four best moves, and then draws one of them by the same rule, with a lot that belongs to the game. In the first eight half-moves it draws from all moves that are at most 0.3 pawns worse than the best one, or every game would begin the same way. With the same lot, the same opponent always plays the same after the same moves. The engine gets to know all of them, because the position alone does not tell that it was there before.
 
 `src/game/playing.ts` lets the opponent move as soon as it is its turn, but never before you have had time to see your own move. `src/game/cases.json` holds nine games that opponents play with certain lots, and the checks in real browsers play all of them.
 

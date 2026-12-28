@@ -1,10 +1,10 @@
 import { makeUci } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
 import type { ComparingEngine, Finding, Score } from '../engine/engine';
-import { begin, move, play } from './game.test-support';
-import { choose, opponents, reply } from './opponents';
+import { begin, engineThat, move, play } from './game.test-support';
+import { choose, moveOf, opponents } from './opponents';
 
-const [first, second, third, strongest] = opponents;
+const [first, second, third] = opponents;
 
 /** What the engine finds, from the best move on down. */
 const found = (...all: [string, Score | number][]): Finding[] =>
@@ -43,7 +43,7 @@ describe('in the first eight half-moves', () => {
   });
 });
 
-describe('after the opening', () => {
+describe('later on', () => {
   const PLY = 8;
   const four = found(['e2e4', 50], ['d2d4', 40], ['g1f3', 10], ['a2a3', -40]);
 
@@ -70,23 +70,21 @@ describe('after the opening', () => {
     const drawn = numbers(0.1, 0.12, 0, 0);
     expect(makeUci(choose(first!, four, PLY, drawn)!)).toBe('d2d4');
     expect(makeUci(choose(third!, four, PLY, drawn)!)).toBe('e2e4');
-  });
-
-  test('the strongest always plays the best move', () => {
-    expect(makeUci(choose(strongest!, four, PLY, () => 0.999)!)).toBe('e2e4');
-    expect(makeUci(choose(strongest!, four, PLY, numbers(0, 0.999, 0.999, 0.999))!)).toBe('e2e4');
+    // So much luck does it: 55.69 to 55.52, and then 55.69 to 55.86
+    expect(makeUci(choose(third!, four, PLY, numbers(0.1, 0.13, 0, 0))!)).toBe('e2e4');
+    expect(makeUci(choose(third!, four, PLY, numbers(0.1, 0.136, 0, 0))!)).toBe('d2d4');
   });
 
   test('nobody gives a mate away for pawns', () => {
     const mate = found(['h5f7', { mate: 1 }], ['h5e5', 900], ['c4f7', 300], ['h5g5', -200]);
-    for (const opponent of [first!, second!, third!, strongest!]) {
+    for (const opponent of [first!, second!, third!]) {
       expect(makeUci(choose(opponent, mate, PLY, numbers(0, 0.999, 0.999, 0.999))!)).toBe('h5f7');
     }
   });
 
   test('nobody lets themselves be mated if there is another way', () => {
     const lost = found(['g8h8', -900], ['g8f8', { mate: -3 }], ['f7f6', { mate: -1 }]);
-    for (const opponent of [first!, second!, third!, strongest!]) {
+    for (const opponent of [first!, second!, third!]) {
       expect(makeUci(choose(opponent, lost, PLY, numbers(0, 0.999, 0.999))!)).toBe('g8h8');
     }
   });
@@ -96,23 +94,20 @@ describe('what the engine is asked', () => {
   /** An engine that always finds the same, and what somebody has asked it. */
   function listening(answer: Finding[]) {
     const asked: Parameters<ComparingEngine['bestMoves']>[] = [];
-    const engine: ComparingEngine = {
-      search: () => Promise.reject(new Error('Nobody needs a single move.')),
-      bestMoves: async (...question) => {
-        asked.push(question);
-        return answer;
-      },
-    };
+    const engine = engineThat(async (...question) => {
+      asked.push(question);
+      return answer;
+    });
     return { asked, engine };
   }
   const game = play(begin('white'), 'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4').line;
 
-  test('all moves in the opening, then a few, and with the whole game each time', async () => {
+  test('all moves at first, then a few, and with the whole game each time', async () => {
     const { asked, engine } = listening(found(['g8f6', 0]));
     const { signal } = new AbortController();
     const later = game.play(move('g8f6')).play(move('e1h1'));
     for (const line of [game, later]) {
-      for (const opponent of opponents) await reply(opponent, line, 'a', engine, signal);
+      for (const opponent of opponents) await moveOf(opponent, line, 'a', engine, signal);
     }
     expect(asked.map(([line, count, , , depth]) => ({ line, count, depth }))).toEqual([
       { line: game, count: Infinity, depth: 1 },
@@ -132,19 +127,16 @@ describe('what the engine is asked', () => {
 
   test('without an answer there is no move', async () => {
     const { engine } = listening([]);
-    expect(await reply(first!, game, 'a', engine)).toBeUndefined();
+    expect(await moveOf(first!, game, 'a', engine)).toBeUndefined();
   });
 });
 
-test('the lot of the game and the position decide, and nothing else', async () => {
+test('the lot of the game and the moves so far decide, and nothing else', async () => {
   const all = found(['e2e4', 0], ['d2d4', 0], ['g1f3', 0], ['c2c4', 0], ['b1c3', 0], ['e2e3', 0]);
-  const engine: ComparingEngine = {
-    search: () => Promise.reject(new Error('Nobody needs a single move.')),
-    bestMoves: async () => all,
-  };
+  const engine = engineThat(async () => all);
   const start = begin('black').line;
   const chosen = async (lot: string, line = start) =>
-    makeUci((await reply(first!, line, lot, engine))!);
+    makeUci((await moveOf(first!, line, lot, engine))!);
 
   const lots = Array.from({ length: 600 }, (_, i) => `game ${i}`);
   const moves = await Promise.all(lots.map((lot) => chosen(lot)));

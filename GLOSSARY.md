@@ -119,7 +119,7 @@ One of the eight strengths the computer plays at, from 1, which beginners can be
 _Avoid_: Level, stage, bot
 
 **Lot** (Los):
-What decides in a game about everything that is left to chance. With the same lot, an opponent always makes the same move in the same position.
+What decides in a game about everything that is left to chance. With the same lot, an opponent always plays the same after the same moves.
 _Avoid_: Seed, random number
 
 **Halt** (Halt):

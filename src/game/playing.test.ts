@@ -1,9 +1,9 @@
 import type { Color } from 'chessops/types';
 import { makeUci } from 'chessops/util';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { ComparingEngine, Finding } from '../engine/engine';
+import type { Finding } from '../engine/engine';
 import type { Entry } from './entry';
-import { begin, move } from './game.test-support';
+import { begin, engineThat, move } from './game.test-support';
 import { Playing } from './playing';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -11,8 +11,8 @@ afterEach(() => void vi.useRealTimers());
 
 const after = (time: number) => vi.advanceTimersByTimeAsync(time);
 
-/** What the opponent answers, by the moves before. */
-const replies: Record<string, string> = {
+/** What the opponent plays, by the moves before. */
+const answers: Record<string, string> = {
   '': 'd2d4',
   e2e4: 'e7e5',
   d2d4: 'd7d5',
@@ -20,26 +20,23 @@ const replies: Record<string, string> = {
   'd2d4 g8f6': 'c2c4',
 };
 
-/** Somebody at a game against an opponent who knows these replies, and needs so long for each. */
+/** Somebody at a game against an opponent who knows these answers, and needs so long for each. */
 function sitDown(player: Color, { needs = 0, works = true } = {}) {
   const state = { needs, works, searches: 0 };
-  const engine: ComparingEngine = {
-    search: () => Promise.reject(new Error('Nobody needs a single move.')),
-    bestMoves: (_line, _count, _nodes, signal) => {
-      state.searches++;
-      const { promise, resolve } = Promise.withResolvers<Finding[]>();
-      const reply = move(replies[moves().join(' ')]!);
-      const timer = setTimeout(
-        () => resolve(state.works ? [{ moves: [reply], score: { cp: 0 } }] : []),
-        state.needs,
-      );
-      signal!.addEventListener('abort', () => {
-        clearTimeout(timer);
-        resolve([]);
-      });
-      return promise;
-    },
-  };
+  const engine = engineThat((_line, _count, _nodes, signal) => {
+    state.searches++;
+    const { promise, resolve } = Promise.withResolvers<Finding[]>();
+    const answer = move(answers[moves().join(' ')]!);
+    const timer = setTimeout(
+      () => resolve(state.works ? [{ moves: [answer], score: { cp: 0 } }] : []),
+      state.needs,
+    );
+    signal!.addEventListener('abort', () => {
+      clearTimeout(timer);
+      resolve([]);
+    });
+    return promise;
+  });
   const seen: { moves: number; isStuck: boolean }[] = [];
   const playing = new Playing(begin(player), engine, ({ game, isStuck }) =>
     seen.push({ moves: game.line.ply, isStuck }),
@@ -62,6 +59,20 @@ test('the opponent never moves at once, but not much later either', async () => 
     { moves: 1, isStuck: false },
     { moves: 2, isStuck: false },
   ]);
+});
+
+test('it is the opponent that the player has chosen', () => {
+  const depths: unknown[] = [];
+  const engine = engineThat(async (_line, _count, _nodes, _signal, depth) => {
+    depths.push(depth);
+    return [];
+  });
+  for (const number of [1, 2, 3, 4]) {
+    const game = begin('black', { opponent: { number, version: 0 } });
+    new Playing(game, engine, () => {}).start();
+  }
+  // Each looks further ahead than the one before, and the last one as far as it gets.
+  expect(depths).toEqual([1, 4, 9, undefined]);
 });
 
 test('when it has to think for longer, it moves as soon as it knows how', async () => {
@@ -94,7 +105,7 @@ test('as long as it is the turn of the player, nothing happens at all', async ()
   expect(engine.searches).toBe(1);
 });
 
-test('a move that is taken back gets no reply, and later the same one as before', async () => {
+test('the opponent does not answer a move that is taken back, and later plays the same', async () => {
   const { engine, moves, playing } = sitDown('white', { needs: 3000 });
   playing.play(move('e2e4'));
   await after(1000);
@@ -110,14 +121,14 @@ test('a move that is taken back gets no reply, and later the same one as before'
   expect(engine.searches).toBe(2);
 });
 
-test('the reply is always one to the move that is there now', async () => {
+test('the opponent always answers the move that is there now', async () => {
   const { moves, playing, seen } = sitDown('white', { needs: 3000 });
   playing.play(move('e2e4'));
   await after(1000);
   playing.takeBack();
   playing.play(move('d2d4'));
   await after(2999);
-  expect(moves(), 'the reply to the first move would be possible here, too').toEqual(['d2d4']);
+  expect(moves(), 'the answer to the first move would be possible here, too').toEqual(['d2d4']);
   await after(1);
   expect(moves()).toEqual(['d2d4', 'd7d5']);
   expect(
@@ -126,7 +137,7 @@ test('the reply is always one to the move that is there now', async () => {
   ).toEqual([]);
 });
 
-test('whoever resigns gets no reply any more', async () => {
+test('after the player has resigned, the opponent does not move any more', async () => {
   const { moves, playing } = sitDown('white', { needs: 3000 });
   playing.play(move('e2e4'));
   await after(1000);
@@ -139,7 +150,7 @@ test('whoever resigns gets no reply any more', async () => {
 test('while nobody looks, the opponent waits', async () => {
   const { engine, moves, playing } = sitDown('white');
   playing.play(move('e2e4'));
-  playing.end();
+  playing.leave();
   await after(10_000);
   expect(moves()).toEqual(['e2e4']);
   playing.start();
@@ -160,7 +171,7 @@ test('if the engine does not work, it says so, and there is a way on', async () 
   await after(750);
   expect(seen.at(-1)).toEqual({ moves: 1, isStuck: true });
 
-  playing.end();
+  playing.leave();
   playing.start();
   expect(seen.at(-1), 'whoever comes back need not ask for it').toEqual({
     moves: 1,
@@ -184,7 +195,7 @@ test('every move says how long it took, without the time that the player was awa
   playing.play(move('e2e4'));
   await after(2000);
   await after(3000);
-  playing.end();
+  playing.leave();
   await after(60_000);
   playing.start();
   await after(4000);

@@ -1,6 +1,8 @@
+import type { Chess } from 'chessops/chess';
 import { INITIAL_FEN } from 'chessops/fen';
 import type { Color, NormalMove } from 'chessops/types';
-import { parseUci } from 'chessops/util';
+import { makeUci, parseUci } from 'chessops/util';
+import type { ComparingEngine } from '../engine/engine';
 import type { Beginning } from './entry';
 import { Game } from './game';
 
@@ -18,6 +20,18 @@ export const begin = (player: Color, more: Partial<Beginning> = {}): Game =>
     strength: 1500,
     ...more,
   });
+
+/** An engine that finds these best moves. An opponent never asks it for anything else. */
+export const engineThat = (bestMoves: ComparingEngine['bestMoves']): ComparingEngine => ({
+  search: () => Promise.reject(new Error('An opponent only asks for the best moves')),
+  bestMoves,
+});
+
+/** Every move that is possible, the way chess programs write it, but without a new piece. */
+export const allMoves = (position: Chess): string[] =>
+  [...position.allDests()].flatMap(([from, squares]) =>
+    [...squares].map((to) => makeUci({ from, to })),
+  );
 
 /** Both sides make their moves, like "e2e4 e7e5". Each of them takes a second. */
 export function play(game: Game, moves: string): Game {

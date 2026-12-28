@@ -16,13 +16,22 @@ export const opponents: readonly Opponent[] = [0, 3, 8, 20].map((skill) => ({ sk
 /** Goes up whenever any of the opponents plays differently than before. */
 export const OPPONENTS_VERSION = 0;
 
+/** The opponent with this number, from 1 on. */
+export const opponentWith = (number: number): Opponent => opponents[number - 1]!;
+
 const BEST = 20;
 
-/** So many half-moves belong to the opening, where an opponent varies more than later on. */
-const OPENING = 8;
+/** For so many half-moves from the start of a game, an opponent varies more than later on. */
+const VARIED = 8;
 
-/** In the opening, a move may be worse than the best one by so many hundredths of a pawn. */
+/** Up to then, a move may be worse than the best one by so many hundredths of a pawn. */
 const HARDLY_WORSE = 30;
+
+/**
+ * Later on, a move can gain at most so many of them by luck. Stockfish itself takes the value of a
+ * pawn in its own count. In the scores that it tells us, that is between 61 and 73.
+ */
+const MOST_LUCK = 70;
 
 /** At most so many positions for each move, which is a third of a second on a fast Mac. */
 const NODES = 250_000;
@@ -32,7 +41,7 @@ const NODES = 250_000;
  * same one. There is none if the game is over, if the search was called off, or if the engine does
  * not work.
  */
-export async function reply(
+export async function moveOf(
   opponent: Opponent,
   line: Line,
   gameLot: string,
@@ -41,8 +50,9 @@ export async function reply(
 ): Promise<NormalMove | undefined> {
   const { skill } = opponent;
   const isBest = skill === BEST;
-  const count = line.ply < OPENING ? Infinity : isBest ? 1 : 4;
-  // Stockfish as well goes by what it sees that many half-moves ahead.
+  // After the first moves, the best one leaves nothing to chance. The others draw from four moves
+  // and go by what they see so many half-moves ahead, as in Stockfish.
+  const count = line.ply < VARIED ? Infinity : isBest ? 1 : 4;
   const depth = isBest ? undefined : 1 + skill;
   const found = await engine.bestMoves(line, count, NODES, signal, depth);
   const position = makeFen(line.position.toSetup());
@@ -59,22 +69,21 @@ export function choose(
   ply: number,
   draw: (index: number) => number,
 ): NormalMove | undefined {
-  const scores = found.map(({ score }) => inPawns(score));
+  const scores = found.map(({ score }) => worth(score));
   const top = Math.max(...scores);
   // This is how Stockfish makes itself weaker, see `Skill::pick_best` in its `search.cpp`: every
   // move moves up most of the way to the best one, and then some more by chance.
   const weakness = (120 - 2 * skill) / 128;
-  const reach = Math.min(top - Math.min(...scores), 70);
+  const reach = Math.min(top - Math.min(...scores), MOST_LUCK);
   const luck = scores.map((score, index) => {
-    if (ply < OPENING) return top - score <= HARDLY_WORSE ? draw(index) : -Infinity;
-    if (skill === BEST) return score;
+    if (ply < VARIED) return top - score <= HARDLY_WORSE ? draw(index) : -Infinity;
     return score + weakness * (top - score + reach * draw(index));
   });
   return found[luck.indexOf(Math.max(...luck))]?.moves[0];
 }
 
 /** In hundredths of a pawn. Any mate is worth more than all pieces, and a quick one the most. */
-function inPawns(score: Score): number {
+function worth(score: Score): number {
   if ('cp' in score) return score.cp;
   return Math.sign(score.mate) * 100 * (1000 - Math.abs(score.mate));
 }

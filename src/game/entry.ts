@@ -20,7 +20,7 @@ export interface Beginning {
   engine: string;
   /** The position that the game begins with, as a FEN. */
   start: string;
-  /** With the same lot, an opponent always makes the same move in the same position. */
+  /** With the same lot, an opponent always plays the same after the same moves. */
   lot: string;
   /** Whether the game stops after a blunder. */
   halts: boolean;

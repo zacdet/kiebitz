@@ -1,7 +1,7 @@
 import type { NormalMove } from 'chessops/types';
 import type { ComparingEngine } from '../engine/engine';
 import type { Game } from './game';
-import { opponents, reply } from './opponents';
+import { moveOf, opponentWith } from './opponents';
 
 /** How long the opponent takes for a move at least, in milliseconds. */
 const PAUSE = 600;
@@ -34,14 +34,14 @@ export class Playing {
     return this.current;
   }
 
-  /** From now on the opponent moves by itself, until `end`. */
+  /** From now on the opponent moves by itself, until `leave`. */
   start(): void {
     this.since = performance.now();
     this.retry();
   }
 
   /** The player looks at something else, and the game waits for `start`. That time does not count. */
-  end(): void {
+  leave(): void {
     this.before = this.duration;
     this.thinking?.abort();
   }
@@ -85,9 +85,9 @@ export class Playing {
 
   private async think({ signal }: AbortController): Promise<void> {
     const { beginning, line } = this.current;
-    const opponent = opponents[beginning.opponent.number - 1]!;
+    const opponent = opponentWith(beginning.opponent.number);
     const [move] = await Promise.all([
-      reply(opponent, line, beginning.lot, this.engine, signal),
+      moveOf(opponent, line, beginning.lot, this.engine, signal),
       new Promise((done) => setTimeout(done, PAUSE)),
     ]);
     if (signal.aborted) return;

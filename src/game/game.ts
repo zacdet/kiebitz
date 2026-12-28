@@ -50,7 +50,7 @@ export class Game {
     return next.end ? next.with(next.end) : next;
   }
 
-  /** The player takes back their last move, and with it the reply. The game goes on from there. */
+  /** The player takes back their last move, and with it whatever the opponent has played since. */
   takeBack(): Game {
     return this.canTakeBack ? this.with({ kind: 'takenBack', ply: this.beforeLastMove }) : this;
   }

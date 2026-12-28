@@ -2,10 +2,9 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { makeBoardFen } from 'chessops/fen';
 import type { Color } from 'chessops/types';
-import { makeUci } from 'chessops/util';
 import { Line } from '../../src/board/line';
 import type { Case } from '../../src/game/cases.test-support';
-import { move } from '../../src/game/game.test-support';
+import { allMoves, move } from '../../src/game/game.test-support';
 import { ScreenBoard } from './board';
 import type { Player } from './own-puzzles';
 
@@ -31,6 +30,13 @@ export async function beginGame(page: Page, opponent: number, colour: Color) {
   await page.getByRole('button', { name: `Opponent ${opponent}` }).click();
   await page.getByRole('button', { name: colour === 'white' ? 'White' : 'Black' }).click();
   await page.getByRole('button', { name: 'Begin the game' }).click();
+  // Before that, the board does not take any moves.
+  await page.getByRole('button', { name: 'Resign' }).waitFor();
+  return sitDown(page, colour);
+}
+
+/** The board for whoever has these pieces, and how they play a whole game on it. */
+export function sitDown(page: Page, colour: Color) {
   const board = new ScreenBoard(page);
   board.bottom = colour;
   const player: Player = {
@@ -40,7 +46,7 @@ export async function beginGame(page: Page, opponent: number, colour: Color) {
   return { board, play: (moves: string) => playGame(player, colour, moves) };
 }
 
-/** Makes the moves of the player in this game, and waits for each reply of the opponent. */
+/** Makes the moves of the player in this game, and waits for those of the opponent. */
 export async function playGame(player: Player, colour: Color, moves: string): Promise<void> {
   let line = Line.fromStart();
   for (const uci of moves.split(' ')) {
@@ -62,10 +68,9 @@ export function findingsFor(moves: string, side: Color): string[][] {
     const { position } = line;
     line = line.play(move(uci));
     if (position.turn !== side) return [];
-    const all = [...position.allDests()].flatMap(([from, squares]) =>
-      [...squares].map((to) => makeUci({ from, to })),
-    );
-    const others = all.filter((one) => one !== uci).map((one) => `score cp -900 nodes 1 pv ${one}`);
-    return [[`score cp 0 nodes 1 pv ${uci}`, ...others]];
+    const others = allMoves(position).filter((one) => one !== uci);
+    return [
+      [`score cp 0 nodes 1 pv ${uci}`, ...others.map((one) => `score cp -900 nodes 1 pv ${one}`)],
+    ];
   });
 }

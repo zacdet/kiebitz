@@ -148,6 +148,8 @@ for (const { name, frame, withEngine: limits } of windows) {
     await app.click(`Opponent ${opponent}`);
     await app.click(player === 'white' ? 'White' : 'Black');
     await app.click('Begin the game');
+    // Before that, the board does not take any moves.
+    await app.shows('Resign');
     // Nobody has won yet, and it is the turn of the player.
     await playGame(app.playerOf(player), player, moves.split(' ').slice(0, -2).join(' '));
 
