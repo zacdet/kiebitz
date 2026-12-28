@@ -7,7 +7,13 @@ import type { Recorded } from '../progress/progress';
 import type { AttemptMade, Occasion } from '../progress/result';
 import { assess } from '../rating/rating';
 import allCases from '../why/cases.json';
-import { gameUpTo, readFinding, saidAbout, type Case } from '../why/cases.test-support';
+import {
+  gameUpTo,
+  readFinding,
+  saidAbout,
+  saidAtReply,
+  type Case,
+} from '../why/cases.test-support';
 import { Attempt } from './attempt';
 import { board, fork, move } from './attempt.test-support';
 import { areaByThemes } from './puzzle';
@@ -75,6 +81,9 @@ describe('what counts is settled with the first wrong move', () => {
     { kind: 'free' },
   ];
   const DAY = 24 * 60 * 60 * 1000;
+
+  /** The fixed puzzles that there were when the results below were written down. */
+  const cases = allCases.slice(0, 46) as Case[];
 
   /**
    * Somebody plays the fixed puzzles, and four days later once more. Some they solve, at the others
@@ -185,6 +194,27 @@ describe('the reason comes in time', () => {
     return player;
   }
 
+  test.each(
+    cases.flatMap((example) => (saidAtReply(example) ? [[example.puzzle.id, example]] : [])),
+  )(
+    'at %s, where what the move loses stands next to the reply for three seconds',
+    async (_, example: Case) => {
+      const player = await fail(example, SLOW);
+      const read: { reason: unknown; ply: number }[] = [];
+      while (player.attempt.phase === 'reply') {
+        const { line, why } = player.attempt;
+        read.push({ reason: why?.reason, ply: line.ply });
+        await after(100);
+      }
+      const reply = read.filter(({ ply }) => ply === gameUpTo(example).ply + 1);
+      const from = reply.findIndex(({ reason }) => reason);
+      expect(reply.slice(from).length, 'tenths of a second').toBe(30);
+      // Once it is there, it stays until the board goes back.
+      const stands = read.slice(read.indexOf(reply[from]!)).map(({ reason }) => reason);
+      expect(stands).toEqual(stands.map(() => saidAtReply(example)));
+    },
+  );
+
   test.each(cases.map((example) => [example.puzzle.id, example] as const))(
     'at %s, if somebody asks for the solution five seconds after the reply',
     async (_, example) => {
@@ -216,9 +246,10 @@ describe('the reason comes in time', () => {
         await after(100);
       }
       expect(player.attempt.line.ply, 'it does not go on by itself').toBe(start.ply);
-      expect(player.attempt.why!.reason).toEqual(saidAbout(example));
+      const said = saidAbout(example);
+      expect(player.attempt.why!.reason).toEqual(said);
       // Nothing else has stood there before.
-      expect(new Set(read)).toEqual(new Set([saidAbout(example)]));
+      expect(new Set(read)).toEqual(new Set(said ? [said] : []));
     },
   );
 });

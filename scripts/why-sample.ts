@@ -1,18 +1,27 @@
 /**
  * Draws wrong moves by chance and writes down what the app says about them:
  *
- *     pnpm why:sample --seed 21 [--count 100] [--from 0] [--out sample.jsonl]
+ *     pnpm why:sample --seed 21 [--count 100] [--from 0] [--out why-sample.jsonl]
+ *     pnpm why:sample --seed 21 --games 2026-10
  *
- * It draws equally from all exercises without strategy. Every other round it only draws from the
- * five best moves after the solution, because most of the others nobody would play. No puzzle is
- * drawn that is in scripts/why-used.txt, and those that it draws are added there: once somebody has
- * looked at a puzzle to make the reasons better, it no longer tells how good they are.
+ * At puzzles it draws equally from all exercises without strategy. Every other round it only draws
+ * from the five best moves after the solution, because most of the others nobody would play.
+ *
+ * With a month, it draws blunders from the games of that month in the open database of Lichess,
+ * equally from three groups of players: up to 1200, up to 1800 and above. It only downloads the
+ * start of the file, 64 MB.
+ *
+ * No puzzle and no game is drawn that is in scripts/why-used.txt, and those that it draws are added
+ * there: once somebody has looked at one to make the reasons better, it no longer tells how good
+ * they are.
  */
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { puzzles } from '../content/packs.test-support';
-import { addDrawn, draw, usedBefore, wrongMoveFor } from './draw';
-import { whatTheAppSays } from './sample';
+import type { Engine } from '../src/engine/engine';
+import { addDrawn, blunderOf, draw, drawBlunders, usedBefore, wrongMoveFor } from './draw';
+import { gamesOf, readGames, type Game } from './games';
+import { whatTheAppSays, whyItWasABlunder } from './sample';
 import { withStockfish } from './stockfish';
 
 const list = 'scripts/why-used.txt';
@@ -21,50 +30,78 @@ const { values } = parseArgs({
   args: process.argv.slice(3),
   options: {
     seed: { type: 'string' },
+    /** A month like "2026-10". Without it, the wrong moves are at puzzles. */
+    games: { type: 'string' },
     count: { type: 'string', default: '100' },
     /** Leaves out so many at the start, to go on with an earlier draw. */
     from: { type: 'string', default: '0' },
     out: { type: 'string', default: 'why-sample.jsonl' },
   },
 });
-const { seed, out } = values;
+const { seed, games: month, out } = values;
 if (!seed) throw new Error('It needs a seed: pnpm why:sample --seed 21');
+const count = Number(values.count);
+const used = usedBefore(readFileSync(list, 'utf8'), seed);
 
-const used = readFileSync(list, 'utf8');
-const draws = draw(puzzles, seed, Number(values.count), usedBefore(used, seed));
-writeFileSync(list, addDrawn(used, seed, draws));
-
-writeFileSync(out, '');
-const rows = await withStockfish(draws.slice(Number(values.from)), async (drawn, engine) => {
-  const { puzzle, exercise, ply, plausible } = drawn;
-  const said = await whatTheAppSays(puzzle, await wrongMoveFor(drawn, engine), engine);
-  const row = { id: puzzle.id, exercise: exercise.key, ply, plausible, ...said };
-  appendFileSync(out, `${JSON.stringify(row)}\n`);
-  return row;
-});
-// They were not done in the order in which they were drawn.
-writeFileSync(out, rows.map((row) => `${JSON.stringify(row)}\n`).join(''));
-
-const share = (of: typeof rows, all: typeof rows) =>
-  `${of.length}`.padStart(5) + `${Math.round((100 * of.length) / all.length)} %`.padStart(7);
-const withReason = rows.filter(({ kind }) => kind);
-console.log('With a reason'.padEnd(20), share(withReason, rows), ` of ${rows.length}`);
-for (const kind of new Set(withReason.map(({ kind }) => kind))) {
-  console.log(
-    `  ${kind}`.padEnd(20),
-    share(
-      rows.filter((row) => row.kind === kind),
-      rows,
-    ),
-  );
+if (month) {
+  const games: Game[] = [];
+  for await (const game of readGames(await gamesOf(month))) games.push(game);
+  const draws = drawBlunders(games, seed, count, used);
+  const ids = draws.map(({ game }) => game.id);
+  const rows = await writeDown(draws, ids, async (drawn, engine) => {
+    const { game, ply, strength } = drawn;
+    // At Lichess, this is the address of the position after the blunder.
+    const id = `${game.id}#${ply + 1}`;
+    return { id, strength, ...(await whyItWasABlunder(blunderOf(drawn), engine)) };
+  });
+  report(rows, ({ lost, missed }) => [lost, missed], 'strength');
+} else {
+  const draws = draw(puzzles, seed, count, used);
+  const ids = draws.map(({ puzzle }) => puzzle.id);
+  const rows = await writeDown(draws, ids, async (drawn, engine) => {
+    const { puzzle, exercise, ply, plausible } = drawn;
+    const said = await whatTheAppSays(puzzle, await wrongMoveFor(drawn, engine), engine);
+    return { id: puzzle.id, exercise: exercise.key, ply, plausible, ...said };
+  });
+  report(rows, ({ lost, kind }) => [lost, kind], 'exercise');
 }
-for (const key of new Set(rows.map(({ exercise }) => exercise))) {
-  const own = rows.filter(({ exercise }) => exercise === key);
-  console.log(
-    key.padEnd(20),
-    share(
-      own.filter(({ kind }) => kind),
-      own,
-    ),
-  );
+
+/** Asks the engine about everything that was drawn, and writes one line for each into the file. */
+async function writeDown<Drawn, Row>(
+  draws: Drawn[],
+  ids: string[],
+  rowFor: (drawn: Drawn, engine: Engine) => Promise<Row>,
+): Promise<Row[]> {
+  writeFileSync(list, addDrawn(readFileSync(list, 'utf8'), seed!, ids));
+  writeFileSync(out, '');
+  const rows = await withStockfish(draws.slice(Number(values.from)), async (drawn, engine) => {
+    const row = await rowFor(drawn, engine);
+    appendFileSync(out, `${JSON.stringify(row)}\n`);
+    return row;
+  });
+  // They were not done in the order in which they were drawn.
+  writeFileSync(out, rows.map((row) => `${JSON.stringify(row)}\n`).join(''));
+  return rows;
+}
+
+/** Says for how many there is a reason: for all, for each kind and for each group of them. */
+function report<Row>(rows: Row[], kindsOf: (row: Row) => (string | undefined)[], group: keyof Row) {
+  const say = (name: string, of: Row[], all = rows) =>
+    console.log(
+      name.padEnd(28),
+      `${of.length}`.padStart(5) + `${Math.round((100 * of.length) / all.length)} %`.padStart(7),
+      ` of ${all.length}`,
+    );
+  const withReason = rows.filter((row) => kindsOf(row).some(Boolean));
+  say('With a reason', withReason);
+  for (const kind of new Set(rows.flatMap(kindsOf).filter((kind) => kind !== undefined))) {
+    say(
+      `  ${kind}`,
+      rows.filter((row) => kindsOf(row).includes(kind)),
+    );
+  }
+  for (const key of new Set(rows.map((row) => row[group]))) {
+    const isIn = (row: Row) => row[group] === key;
+    say(`${String(group)} ${key}`, withReason.filter(isIn), rows.filter(isIn));
+  }
 }

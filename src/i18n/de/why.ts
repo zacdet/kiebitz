@@ -24,6 +24,9 @@ export default {
 
   unsure: 'Grund nicht sicher',
   opponentMates: 'Nach deinem Zug setzt der Gegner matt.',
+  mateThreatened: 'Das Matt drohte schon vorher.',
+  threatened: 'Das drohte schon vorher: Dein{1:|e} {1} fällt.',
+  newSquare: 'Dein{1:|e} {1} wird auf dem neuen Feld geschlagen.',
   mateAtOnce: 'Du konntest sofort mattsetzen.',
   mateIn: 'Du hattest Matt in {moves} Zügen.',
   notTakenBack: 'Du hast nicht zurückgeschlagen.',

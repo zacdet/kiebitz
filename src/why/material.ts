@@ -1,6 +1,7 @@
 import type { Chess } from 'chessops/chess';
 import { ROLES, type Color, type Role, type Square } from 'chessops/types';
 import { opposite } from 'chessops/util';
+import type { Line } from '../board/line';
 import { play } from './steps';
 
 /** What the pieces are worth, in pawns. A king never falls. */
@@ -33,6 +34,13 @@ export function balance({ board }: Chess, side: Color): number {
 export function kept(position: Chess, side: Color, square: Square): number {
   const lost = position.turn === side ? 0 : exchange(position, square);
   return balance(position, side) - lost;
+}
+
+/** What the player wins in a line from here to its end, in pawns. */
+export function won(line: Line): number {
+  const player = line.position.turn;
+  const { position, lastMove } = line.last();
+  return kept(position, player, lastMove!.to) - balance(line.position, player);
 }
 
 /**

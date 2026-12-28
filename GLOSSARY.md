@@ -89,7 +89,7 @@ What a player does after a wrong move, for as long as they like, until they find
 _Avoid_: Retry, second attempt
 
 **Reason** (Grund):
-What makes a move wrong or a solution work, named only when it can be proven on the board.
+What makes a move wrong or a solution work, named only when it can be proven on the board. A move is wrong because of what it loses, which the app says next to the reply, or because of what the player has missed, which would give the solution away.
 _Avoid_: Explanation, comment
 
 **Motif** (Motiv):
