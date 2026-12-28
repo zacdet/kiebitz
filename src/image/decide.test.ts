@@ -52,6 +52,11 @@ describe('what stands on a square', () => {
     expect(pieces[e8]).toBe('.');
     expect(unsure).toEqual([]);
   });
+
+  test('is no king if there is nothing else on the board', () => {
+    const nothing = Array.from({ length: 64 }, () => ({ '.': 0.95, k: 0.05 }));
+    expect(decide([look(nothing)])).toMatchObject({ pieces: '.'.repeat(64), unsure: [] });
+  });
 });
 
 const maybe = { '.': 0.7, P: 0.3 };

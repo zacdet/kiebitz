@@ -12,7 +12,7 @@ export interface Decision {
 
 /** Unless every look at a square finds the piece at least this likely, somebody has to look as well. */
 const CERTAIN = 0.85;
-/** If a king is missing, it stands where it is this likely at least. */
+/** If a king is missing, it stands where it is this likely at least. On an empty board, none is. */
 const LIKELY = 0.02;
 
 /**
@@ -49,6 +49,7 @@ export function decide(looks: Float32Array[], hidden: number[] = []): Decision {
       rule(56 + file, pawn);
     }
   }
+  const isEmpty = squares.every(({ own }) => CLASSES[best(own)] === '.');
   for (const king of [CLASSES.indexOf('K'), CLASSES.indexOf('k')]) {
     const likely = squares.map(({ own }) => own[king]!);
     const likeliest = likely.indexOf(Math.max(...likely));
@@ -56,7 +57,7 @@ export function decide(looks: Float32Array[], hidden: number[] = []): Decision {
       if (square !== likeliest && best(own) === king) rule(square, king);
     });
     const { own } = squares[likeliest]!;
-    if (best(own) !== king && own[king]! > LIKELY) {
+    if (best(own) !== king && own[king]! > LIKELY && !isEmpty) {
       own.fill(0);
       own[king] = 1;
       squares[likeliest]!.isChanged = true;
