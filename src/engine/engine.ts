@@ -30,7 +30,8 @@ export interface ComparingEngine extends Engine {
   /**
    * The same as `search` for so many moves, from the best on down. There are fewer if the position
    * does not have that many, so `Infinity` stands for all of them. There is none where `search`
-   * finds nothing.
+   * finds nothing, nor if the search was over before every move had its turn. For all moves of a
+   * position, up to 70 of them, 20,000 nodes were always enough.
    */
   bestMoves(
     position: Chess,
