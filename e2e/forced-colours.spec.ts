@@ -21,8 +21,9 @@ test('the board and the scales are pictures, so they stay as they are', async ({
   await staysAsItIs(page, page.locator('.rank'));
   await staysAsItIs(page, page.getByRole('img', { name: 'Start' }));
   const board = await openPuzzle(page, 'fork');
+  await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
   // The squares of the last move have a colour of their own.
-  await expect.poll(() => board.highlights('last-move')).toEqual(['a5', 'c6']);
+  expect(await board.highlights('last-move')).toEqual(['a5', 'c6']);
   await staysAsItIs(page, page.locator('cg-container'));
 });
 
