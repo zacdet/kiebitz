@@ -9,7 +9,9 @@ import type { Puzzle } from '../src/exercise/puzzle';
 import de from '../src/i18n/de/why';
 import type { Cost } from '../src/why/aftermath';
 import { askAbout } from '../src/why/ask';
-import type { Reason } from '../src/why/reason';
+import { askInGame } from '../src/why/game';
+import type { Lost } from '../src/why/lost';
+import { isMissed, type Missed, type NoReason, type Reason } from '../src/why/reason';
 import { sentence } from '../src/why/sentence';
 
 export interface Said {
@@ -22,18 +24,21 @@ export interface Said {
   /** What follows the wrong move on the board. */
   reply?: string;
   cost?: Cost;
-  /** Missing if no reason is certain. That the opponent gives mate only stands in the sentence. */
-  kind?: Reason['kind'];
-  says?: Reason['says'];
-  /** The sentence that stands at the better move, in German. */
-  reason: string;
+  /** What the wrong move loses, if that is certain, and the sentence next to the reply, in German. */
+  lost?: Lost['kind'];
+  loses?: string;
+  /** What the player has missed, if that is certain. */
+  kind?: Missed['kind'];
+  says?: Missed['says'];
+  /** The sentence about the wrong move that stands where the solution begins, in German. */
+  reason?: string;
   /** What is drawn on the board there: arrows like "e2g1" and circles like "g3". */
   marks: string[];
 }
 
 /** Plays a wrong move the way a player does, and lets the engine look for as long as it needs. */
 export async function whatTheAppSays(puzzle: Puzzle, wrong: Line, engine: Engine): Promise<Said> {
-  let attempt = Attempt.at(puzzle);
+  let attempt = Attempt.at(puzzle, undefined, 'search');
   for (let ply = 1; ply <= wrong.ply; ply++) {
     // The opponent's moves come by themselves.
     const isTheirs = attempt.phase === 'opponent';
@@ -46,14 +51,18 @@ export async function whatTheAppSays(puzzle: Puzzle, wrong: Line, engine: Engine
   }
   let reply: string | undefined;
   let cost: Cost | undefined;
-  while (attempt.phase !== 'solution') {
+  let next: Reason | NoReason | undefined;
+  while (attempt.phase !== 'player') {
     attempt = attempt.proceed();
     cost ??= attempt.cost;
-    if (attempt.line.ply === wrong.ply + 1) reply = makeUci(attempt.line.lastMove!);
+    if (attempt.line.ply !== wrong.ply + 1) continue;
+    reply = makeUci(attempt.line.lastMove!);
+    next = attempt.why?.reason;
   }
-  const { line, marks, why } = attempt;
-  const said = why?.reason ?? 'unsure';
-  const reason = typeof said === 'string' ? undefined : said;
+  const lost = typeof next === 'object' && !isMissed(next) ? next : undefined;
+  const { line, marks, why } = attempt.reveal();
+  const said = why?.reason;
+  const missed = isMissed(said) ? said : undefined;
   return {
     fen: makeFen(line.position.toSetup()),
     last: makeUci(line.lastMove!),
@@ -61,9 +70,49 @@ export async function whatTheAppSays(puzzle: Puzzle, wrong: Line, engine: Engine
     wrong: makeUci(wrong.lastMove!),
     reply,
     cost,
-    kind: reason?.kind,
-    says: reason?.says,
-    reason: sentence(said, de),
+    lost: lost?.kind,
+    loses: lost && sentence(lost, de),
+    kind: missed?.kind,
+    says: missed?.says,
+    reason: said && sentence(said, de),
     marks: written(marks),
+  };
+}
+
+/** What there is to say about a blunder in a game. */
+export interface SaidInGame {
+  /** The position before it, and the opponent's move that led to it. */
+  fen: string;
+  last?: string;
+  blunder: string;
+  /** What the engine would have played, and what it expects after the blunder. */
+  best: string;
+  reply: string;
+  /** What the blunder loses, if that is certain, and the sentence about it in German. */
+  lost?: Lost['kind'];
+  loses?: string;
+  /** What the player has missed, if that is certain, with the sentence and the marks. */
+  missed?: Missed['kind'];
+  misses?: string;
+  marks?: string[];
+}
+
+/** Asks the engine about a move in a game, and lets it look for as long as it needs. */
+export async function whyItWasABlunder(move: Line, engine: Engine): Promise<SaidInGame> {
+  const why = await askInGame(move, engine);
+  if (!why) throw new Error('The engine does not work');
+  const { look, lost, missed } = why;
+  const before = move.back();
+  return {
+    fen: makeFen(before.position.toSetup()),
+    last: before.lastMove && makeUci(before.lastMove),
+    blunder: makeUci(move.lastMove!),
+    best: look.before.moves.map(makeUci).join(' '),
+    reply: look.after?.moves.map(makeUci).join(' ') ?? '',
+    lost: lost?.kind,
+    loses: lost && sentence(lost, de),
+    missed: missed?.kind,
+    misses: missed && sentence(missed, de),
+    marks: missed && written(missed.marks),
   };
 }

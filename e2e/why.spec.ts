@@ -8,6 +8,7 @@ import enWhy from '../src/i18n/en/why';
 import type { Motif } from '../src/why/motifs';
 import type { Reason } from '../src/why/reason';
 import { sentence } from '../src/why/sentence';
+import { cases, openCase } from './support/cases';
 import { replaceEngine } from './support/engine';
 import { afterKnight, openPuzzle, reveal, stopAfterWrongMove } from './support/puzzle';
 import { wideLetters } from './support/window';
@@ -93,6 +94,39 @@ test('that the opponent gives mate stands next to the reply, but not next to the
   await expect(mate).toBeHidden();
   await board.watchUntil(() => pin.isVisible());
 });
+
+for (const [id, says] of [
+  ['YWNb6', 'That mate was already a threat.'],
+  ['y1WjB', 'That was already a threat: Your queen falls.'],
+  ['XbyX1', 'Your queen gets taken on its new square.'],
+] as const) {
+  test(`next to the reply it says: ${says}`, async ({ page }) => {
+    const example = cases.find(({ puzzle }) => puzzle.id === id)!;
+    const board = await openCase(page, example);
+    const sentence = page.locator('p[aria-live]');
+    await board.play(example.wrong);
+    await stopAfterWrongMove(page);
+    await expect(sentence).toHaveText(enAftermath.reply);
+
+    const better = example.puzzle.moves.split(' ')[example.ply]!.slice(0, 4);
+    const read: string[] = [];
+    const readOn = async () => read.push((await sentence.textContent())!.trim());
+    await board.watchUntil(async () => {
+      await readOn();
+      const [drawn] = await Promise.all([board.drawings(), page.clock.runFor(100)]);
+      expect(drawn, 'that would give the solution away').not.toContain(better);
+      return (await page.getByRole('status').textContent()) === 'Find a better move';
+    });
+    await readOn();
+    // Nothing else comes in between, and once it is there, it stays until the board goes back.
+    const order = read.filter((text, i) => text !== read[i - 1]);
+    if (order[1] === enExercise.checksReason) order.splice(1, 1);
+    expect(order).toEqual([enAftermath.reply, says, '']);
+    // Three seconds at the reply alone
+    const halfSeconds = read.filter((text) => text === says).length;
+    expect(halfSeconds).toBeGreaterThanOrEqual(6);
+  });
+}
 
 for (const viewport of [
   { width: 360, height: 640 },

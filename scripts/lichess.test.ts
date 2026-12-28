@@ -4,9 +4,9 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zstdCompressSync } from 'node:zlib';
-import { expect, onTestFinished, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import { readDatabase, type Row } from './lichess.ts';
-import { sourceFile } from './source-file.ts';
+import { sourceFile, startOfFile } from './source-file.ts';
 
 const header =
   'PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags,DailyDate';
@@ -47,6 +47,30 @@ test('does not take another version of a file for the one that is asked for', as
     const file = await sourceFile(new URL(version, url).href, folder);
     expect(await readFile(file, 'utf8')).toBe(version);
   }
+});
+
+describe('of a file that is far too large', () => {
+  /** It has 26 bytes, and it sends any part of them. */
+  const answer: RequestListener = ({ headers }, response) => {
+    const [, end] = /^bytes=0-(\d+)$/.exec(headers.range!)!;
+    response.writeHead(206).end('abcdefghijklmnopqrstuvwxyz'.slice(0, +end! + 1));
+  };
+
+  test('downloads only the start, and never takes that for the whole', async () => {
+    const url = await serve(answer);
+    const folder = await emptyFolder();
+    const file = await startOfFile(url, 5, folder);
+    expect(await readFile(file, 'utf8')).toBe('abcde');
+    expect(await readFile(await startOfFile(url, 7, folder), 'utf8')).toBe('abcdefg');
+    expect(await readdir(folder)).not.toContain('database.csv.zst');
+  });
+
+  test('stops if it would get all of it', async () => {
+    const url = await serve((_, response) => void response.end('everything'));
+    const folder = await emptyFolder();
+    await expect(startOfFile(url, 5, folder)).rejects.toThrow('200');
+    expect(await readdir(folder)).toEqual([]);
+  });
 });
 
 test('does not take a broken download for the database', async () => {

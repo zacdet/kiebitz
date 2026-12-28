@@ -5,6 +5,7 @@ import { parseSquare, parseUci } from 'chessops/util';
 import type { Mark } from '../board/marks';
 import type { Cost } from '../why/aftermath';
 import type { Answer } from '../why/ask';
+import type { Lost } from '../why/lost';
 import type { Attempt } from './attempt';
 
 export const move = (uci: string) => parseUci(uci) as NormalMove;
@@ -54,6 +55,13 @@ export const fork = {
   moves: ['a5c6', 'f4e2', 'g1h2', 'e2g3'],
   area: 'tactics' as const,
   themes: ['fork', 'short'],
+};
+/** What the knight falls for if it goes to the edge instead. */
+export const losesKnight: Lost = {
+  kind: 'newSquare',
+  says: 'newSquare',
+  pieces: ['knight'],
+  about: square('h5'),
 };
 /** What the board shows once the knight attacks both. */
 export const forked = [arrow('e2', 'g1'), arrow('e2', 'g3'), circle('g3')];
