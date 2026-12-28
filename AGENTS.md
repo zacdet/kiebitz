@@ -18,9 +18,12 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 
 - **Board in a grid:** The board centres itself with `margin: auto`. As a direct child of a grid or a flexbox it shrinks to nothing, and the console says “Expected length, "NaN"”. Put a `div` around it.
 - **Browsers side by side:** WebKit on a Mac copes with only a few windows at once, so `pnpm e2e` opens two. When two checkouts run it at the same time, tests still fail at their first click with “waiting for element to be visible, enabled and stable”, although nothing is wrong. So have one run at a time on every machine, and repeat such a failure alone before you look for a mistake.
+- **Chessground plays chess:** It does so even with `movable.free`. A king takes its rook along until `autoCastle` is off. A pawn that somebody puts diagonally onto an empty square takes the one next to it, and nothing turns that off. So `src/board/FreeBoard.svelte` sets the pieces again after every change.
+- **Chessground tells you later:** It reports what somebody has done with `setTimeout`, and on a busy machine that takes 50 milliseconds and more. Whoever sets the pieces only then takes away the next one, which somebody is already dragging.
 - **Clock in browser tests:** `page.clock.install()` lets the time run on. If a test is to show that something waits, stop the clock first with `page.clock.pauseAt(…)`.
 - **Clock that stands still in browser tests:** Pieces do not move either, so the board is “between squares” until you let the clock run for half a second.
 - **Commit during a run:** `e2e/offline.spec.ts` compares the build with the latest commit. If you commit while `pnpm e2e` is running, it fails.
+- **Finger in browser tests:** Playwright can only tap. Dragging with a finger works in Chromium alone, as `dragWithFinger` in `e2e/set-up.spec.ts` does it. And over a piece on the board, a finger causes no `click`.
 - **Fonts on GitHub:** Letters are about a tenth wider there than on a Mac, so a line that just fits here breaks there. `wideLetters` in `e2e/support/window.ts` shows that on a Mac as well.
 - **Forced colours:** The browser puts a ground of its own behind all letters then. Where you choose both colours yourself, the letters may disappear on it. `forced-color-adjust: none` keeps it away.
 - **Installed app:** On a Mac, somebody may be playing in the installed app right now. Leave it and [its progress](CONTRIBUTING.md#progress) alone, also for a test.

@@ -108,6 +108,25 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const [before, current] = await grounds(moves);
       expect(await contrastBetween(page, before!, current!)).toBeGreaterThan(3);
     });
+
+    test('while setting up a position, one can tell what is chosen', async ({ page }) => {
+      await page.goto('./#sources');
+      await replaceEngine(page);
+      await page.goto('./#analysis');
+      const button = (name: string) => page.getByRole('button', { name, exact: true });
+      await hasEdge(page, button('Set up position'));
+      await button('Set up position').click();
+      await hasEdge(page, button('Starting position'));
+      const pieces = page.getByRole('group', { name: 'Black' }).getByRole('button');
+      for (const [one, other] of [
+        [button('Delete'), button('Starting position')],
+        [pieces.first(), pieces.last()],
+      ] as const) {
+        await one.click();
+        const [chosen, idle] = await Promise.all([leftOf(one), leftOf(other)]);
+        expect(await contrastBetween(page, chosen, idle)).toBeGreaterThan(3);
+      }
+    });
   });
 }
 
