@@ -65,13 +65,13 @@
   });
 
   const over = $derived(ending(position));
-  const hasFailed = $derived(!!analysis?.isFinal && !analysis.moves.length);
 
   /**
-   * The words and the bar are about the move that the board plays through, or else about the best
-   * one. Until something is known about a position, what is known about the one before stays.
+   * The words and the bar are about this: the move that the board plays through, or the best one.
+   * Until something is known about a position, what is known about the one before stays.
    */
   const judged = $derived(study.finding ?? latest?.moves[0]);
+  const hasFailed = $derived(!!latest?.isFinal && !judged);
   const words = $derived.by(() => {
     if (!study.isReliable) return aftermathTexts.continuation;
     if (over) return over === 'tooFewPieces' ? t.tooFewPieces : boardTexts[over];

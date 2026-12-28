@@ -207,15 +207,15 @@ Then the solution goes on, and the app says [why it works](#why-a-solution-works
 
 ### Analysis board
 
-You move for both sides, and for every position the app says who is better and shows the three best moves. A click on one of them plays how it can go on. Only the first move of that is reliable, and from the second one on the app says so. `src/analysis/study.ts` says what the board shows and what a click, a key or a move of your own changes about it.
+You move for both sides, and for every position the app says who is better and shows the three best moves. A click on one of them plays how it can go on. Only the first move of that is reliable, and from the second one on the app says so. Until the board is back, the bar and the list stay with this move, whatever the engine finds in the meantime. `src/analysis/study.ts` says what the board shows and what a click, a key or a move of your own changes about it.
 
 Who is better goes by the winning chances, which the bar next to the board shows as well. They come from the score of the engine by [the formula of Lichess](https://lichess.org/page/accuracy). A pawn more counts for a lot in an even position and for little when one side is a queen up. From 55 of 100 on a side is slightly better, from 65 on it is better, and from 75 on it is winning. `src/analysis/wording.ts` has these limits, and `src/engine/chance.ts` the formula. The app sees for itself when the game is over: by checkmate, by stalemate or because there are too few pieces.
 
-The engine looks at every position twice: at 100,000 positions for an answer at once, and then at three million for one that lasts, for all three moves together. After that it rests until the next move. `src/analysis/cases.json` holds five positions with what it finds there, and what it finds after ten times as long. Its best move may be worse than the best one of the long search by 2 of 100 winning chances at most. In these five it is 0.2.
+The engine looks at every position twice: at 100,000 positions for an answer at once, and then at three million for one that lasts, for all three moves together. What it was in the middle of when it stopped does not count, because one of the moves may not have had its turn yet. After that it rests until the next move. `src/analysis/cases.json` holds five positions with what it finds there, and what it finds after ten times as long. Its best move may be worse than the best one of the long search by 2 of 100 winning chances at most. In these five it is 0.2.
 
 It is the same engine as for [wrong moves](#what-a-wrong-move-costs), and there is only one. What somebody waits for comes first: a search in the background makes way for it and begins anew after that, so it still finds [the same](docs/adr/0008-the-engine-counts-positions-not-seconds.md). `src/engine/index.ts` has both kinds.
 
-An address can bring a position along: `#analysis/` and then its FEN, with a `_` instead of every space. `src/analysis/address.ts` writes and reads it. The page only loads its code when somebody opens it.
+An address can bring a position along: `#analysis/` and then its FEN, with a `_` instead of every space. `src/analysis/address.ts` writes and reads it. With one that cannot come up in a game, the board begins like a game. The page only loads its code when somebody opens it.
 
 ### Progress
 
