@@ -6,7 +6,7 @@ import { skipDemo } from './support/demo';
 import { blockStorage, readIn } from './support/progress';
 import { reveal } from './support/puzzle';
 import { answer, currentPuzzle, isStrategy, play, servePuzzles } from './support/round';
-import { everythingFits, largeLettersFit, nothingOutside, wideLetters } from './support/window';
+import { everythingFits, largeLettersFit, nothingOutside } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -277,7 +277,6 @@ test.describe('in German', () => {
     await servePuzzles(page, { measured: 1, strategy: 0 });
     await page.goto('./#practice/noHint');
     await expect(page.getByRole('status')).toBeVisible();
-    await page.addStyleTag({ content: wideLetters });
     await fits();
     await skipDemo(page);
     await currentPuzzle(page);
@@ -292,9 +291,7 @@ test.describe('in German', () => {
   });
 });
 
-test('the list fits on a narrow screen, even with many results, long ago, in wide letters', async ({
-  page,
-}) => {
+test('the list fits on a narrow screen, even with many results, long ago', async ({ page }) => {
   const time = Date.now() - 340 * DAY;
   const many = exercises.flatMap(({ key }) => {
     const occasion = { kind: 'exercise', round: key, exercise: key } as const;
@@ -308,7 +305,6 @@ test('the list fits on a narrow screen, even with many results, long ago, in wid
   await expect(page.getByRole('status')).toHaveText(`New results: ${many.length}`);
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./#practice');
-  await page.addStyleTag({ content: wideLetters });
   await expect(page.getByText('100 solved, last tried 11 months ago')).toHaveCount(
     exercises.length,
   );

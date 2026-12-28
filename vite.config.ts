@@ -4,6 +4,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vitest/config';
 import { engineFile } from './scripts/engine-file.ts';
 import { serviceWorker } from './scripts/service-worker.ts';
+import { testFont } from './scripts/test-font.ts';
 
 /** What this is built from. Tests set another commit to get a second version of the app. */
 const version = {
@@ -14,7 +15,7 @@ const version = {
 export default defineConfig(({ mode }) => ({
   // Relative addresses, so that one build works at any path: on the website and inside the Mac app.
   base: './',
-  plugins: [svelte(), engineFile(), serviceWorker(version.commit)],
+  plugins: [svelte(), engineFile(), serviceWorker(version.commit), testFont()],
   define: { VERSION: JSON.stringify(version) },
   build: {
     // The licence texts of all packages in the app, for the page of sources

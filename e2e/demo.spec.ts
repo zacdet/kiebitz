@@ -9,10 +9,10 @@ import { engineFiles, replaceEngine } from './support/engine';
 import { readIn, save } from './support/progress';
 import { afterKnight, openAt, stopAfterWrongMove } from './support/puzzle';
 import { answer, servePuzzlesFor } from './support/round';
-import { largeLettersFit, nothingOutside, wideLetters } from './support/window';
+import { largeLettersFit, nothingOutside } from './support/window';
 
-test.describe('with wide letters', () => {
-  // WebKit takes much longer to draw a large board. German has the longer words.
+test.describe('in German', () => {
+  // It has the longer words. WebKit takes much longer to draw a large board.
   test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1, locale: 'de-DE' });
 
   for (const exercise of exercises) {
@@ -24,7 +24,6 @@ test.describe('with wide letters', () => {
       const texts = [...steps.map(({ text }) => text.de), question.de];
       await servePuzzlesFor(page, exercise);
       await page.goto(`./#practice/${key}`);
-      await page.addStyleTag({ content: wideLetters });
       const status = page.getByRole('status');
       await expect(status).toHaveText(texts[0]!);
       await page.clock.runFor('01:00');

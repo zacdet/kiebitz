@@ -5,7 +5,7 @@ import { blockEngine, later, replaceEngine, tellLater } from './support/engine';
 import { beginGame, findingsFor, games, sitDown, useLot } from './support/game';
 import { suggestsSomething } from './support/home';
 import { keepStorageBusy } from './support/progress';
-import { enlargeLetters, everythingFits, largeLettersFit, wideLetters } from './support/window';
+import { enlargeLetters, everythingFits, largeLettersFit } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -229,7 +229,7 @@ test('the second click of a double click does nothing else', async ({ page }) =>
   await expect(button(page, 'Black')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test.describe('in German, with wide letters', () => {
+test.describe('in German', () => {
   test.use({ locale: 'de-DE' });
 
   test('everything fits and stays in its place, from the choice to the end', async ({ page }) => {
@@ -237,7 +237,6 @@ test.describe('in German, with wide letters', () => {
     test.slow();
     await replaceEngine(page, ...findingsFor(foolsMate, 'black'));
     await page.goto('./#play');
-    await page.addStyleTag({ content: wideLetters });
     const all = page.locator('cg-board, .choices button');
     const [board] = await placesOf(page, all);
 
@@ -260,7 +259,6 @@ test.describe('in German, with wide letters', () => {
 
   test('with large letters, no colour is torn apart, and none sticks out', async ({ page }) => {
     await page.goto('./#play');
-    await page.addStyleTag({ content: wideLetters });
     const colours = page.getByRole('group', { name: 'Deine Farbe' });
     await expect(colours).toBeVisible();
     await enlargeLetters(page);
@@ -276,7 +274,6 @@ test.describe('in German, with wide letters', () => {
   test('everything fits when the engine does not start', async ({ page }) => {
     await blockEngine(page);
     await page.goto('./#play');
-    await page.addStyleTag({ content: wideLetters });
     await button(page, 'Schwarz').click();
     await button(page, 'Partie beginnen').click();
     await expect(button(page, 'Noch einmal versuchen')).toBeVisible();

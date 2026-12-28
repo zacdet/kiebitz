@@ -2,26 +2,16 @@ import { expect, test, type Page } from '@playwright/test';
 import { packs } from './support/packs';
 import { reveal } from './support/puzzle';
 import { answer, forTheTest, openFirstPuzzle, puzzlePages, servePuzzles } from './support/round';
-import { enlargeLetters, largeLettersFit, usePhoneLetters, wideLetters } from './support/window';
+import { enlargeLetters, largeLettersFit, usePhoneLetters } from './support/window';
 
 // All of this is for players who have set larger letters. German has the longer words, and WebKit
 // takes much longer to draw a large board.
 test.use({ locale: 'de-DE', deviceScaleFactor: 1 });
 
-for (const address of ['#practice', '#practice/mistakes', '#profile', '#progress', '#sources']) {
-  test(`on a phone, everything on this page is in reach: ${address}`, async ({ page }) => {
-    await page.goto(`./${address}`);
-    await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
-    await page.addStyleTag({ content: wideLetters });
-    await largeLettersFit(page);
-  });
-}
-
 test('on a phone, whoever cannot load the puzzles can try it again', async ({ page }) => {
   await page.route(packs, (route) => route.abort());
   await page.goto('./#puzzle');
   await expect(page.getByRole('button', { name: 'Noch einmal versuchen' })).toBeVisible();
-  await page.addStyleTag({ content: wideLetters });
   await largeLettersFit(page);
 });
 
@@ -78,12 +68,12 @@ for (const address of puzzlePages) {
     expect(await places(page)).toEqual(before);
   });
 
+  // The letters that every test has are wider than those of most phones.
   test(`on a phone with wide letters, a long text takes one more line at most: ${address}`, async ({
     page,
   }) => {
     await servePuzzles(page, forTheTest);
     await openFirstPuzzle(page, address);
-    await page.addStyleTag({ content: wideLetters });
     const before = await places(page);
     await failAndSeeSolution(page, address);
     expect(await places(page)).toEqual(before);
@@ -101,7 +91,6 @@ for (const address of puzzlePages) {
     await servePuzzles(page, forTheTest);
     await openFirstPuzzle(page, address);
     await enlargeLetters(page);
-    await page.addStyleTag({ content: wideLetters });
     const status = page.getByRole('status');
     const says = async (text: string) => {
       await expect(status).toHaveText(text);

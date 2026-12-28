@@ -1,6 +1,6 @@
-import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { openBoard } from './support/board';
+import { builtFrom } from './support/website';
 
 test('the start page leads to the sources, and their page leads back', async ({ page }) => {
   // So low that the link lies outside, and opening the sources starts from the lower end.
@@ -40,7 +40,7 @@ test('the start page leads to the sources, and their page leads back', async ({ 
 test('the page of sources leads to the code of the app, even if that came without its history', async ({
   page,
 }) => {
-  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const commit = builtFrom();
   const code = 'https://github.com/zacdet/freibauer';
   const app = page.getByRole('definition').last();
   await page.goto('./#sources');

@@ -9,7 +9,7 @@ import { named, open, pathOf, weights, withCopies } from '../src/image/screensho
 import { moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START, type Box } from './support/board';
 import { test as online } from './support/website';
-import { largeLettersFit, nothingOutside, wideLetters } from './support/window';
+import { largeLettersFit, nothingOutside } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -326,12 +326,11 @@ test('the way back leads from the picture to the analysis board as it was', asyn
   await expect(moves(page)).toHaveCount(1);
 });
 
-test.describe('with the longer German words, in letters that need much room', () => {
+test.describe('with the longer German words', () => {
   test.use({ locale: 'de-DE' });
 
   test('the board stays where it is, and there is room for the picture', async ({ page }) => {
     await openWith(page, start);
-    await page.addStyleTag({ content: wideLetters });
     const windows = [
       { width: 1280, height: 720 },
       { width: 1280, height: 600 },
