@@ -694,6 +694,23 @@ describe('the solution', () => {
     expect(says(back.proceed())).toBe('unsure');
   });
 
+  test('only holds up the next move as long as the reason of the last wrong one is open', () => {
+    const found = failed.hint().play(move('f4e2'));
+    expect(found.awaitsReason).toBe(true);
+    expect(found.pause).toBe('deciding');
+    expect(found.answer({ ...certain, isSure: undefined }).awaitsReason).toBe(true);
+    const back = found.browse(found.line.back());
+    expect(back.awaitsReason, 'wherever the player is looking').toBe(true);
+    for (const attempt of [
+      ...[found.answer(certain), found.answer(), found.proceed()],
+      rest(failed.answer(certain)).play(move('f4e2')),
+      ready(fork).play(move('f4e2')),
+      ...[failed, failed.hint(), failed.reveal(), failed.reveal().stop().proceed()],
+    ]) {
+      expect(attempt.awaitsReason).toBe(false);
+    }
+  });
+
   test('stays hidden until then', () => {
     const start = ready(fork);
     const inTheTest = Attempt.at(fork).proceed().play(move('f4h5'));

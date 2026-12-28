@@ -20,9 +20,9 @@
 <!-- The place is there from the start, and every button keeps its own. So nothing ever moves, and the
      second click of a double click never hits another one. -->
 <div class={{ none: !choices }}>
-  <button disabled={!choices?.ownMove} onclick={onownmove}>{t.ownMove}</button>
-  <button disabled={!choices?.hint} onclick={onhint}>{t.hint}</button>
-  <button disabled={!choices?.solution} onclick={onreveal}>{t.reveal}</button>
+  <button aria-disabled={!choices?.ownMove} onclick={onownmove}>{t.ownMove}</button>
+  <button aria-disabled={!choices?.hint} onclick={onhint}>{t.hint}</button>
+  <button aria-disabled={!choices?.solution} onclick={onreveal}>{t.reveal}</button>
 </div>
 
 <style>
@@ -38,6 +38,21 @@
   button {
     min-height: 2.75rem;
     padding: 0 0.5rem;
+  }
+
+  /* It looks like any other button that does nothing at the moment. But most of the time the player
+     has just pressed it, so it does not lose the focus. */
+  button[aria-disabled='true'],
+  button[aria-disabled='true']:hover {
+    color: color-mix(in srgb, var(--quiet) 35%, transparent);
+    background: none;
+    cursor: default;
+  }
+
+  @media (forced-colors: active) {
+    button[aria-disabled='true'] {
+      color: GrayText;
+    }
   }
 
   /* Where there is little room, every word has a line of its own. */

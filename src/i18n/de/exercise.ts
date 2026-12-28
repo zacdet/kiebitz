@@ -6,6 +6,7 @@ export default {
   solved: 'Gelöst',
   failed: 'Nicht gelöst',
   comes: 'Die Lösung kommt gleich',
+  checksReason: 'Grund wird noch geprüft',
   solution: 'Lösung',
   mate: 'Matt',
   newQueen: 'Der Bauer wird zur Dame',

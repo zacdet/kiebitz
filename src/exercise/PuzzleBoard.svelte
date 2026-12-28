@@ -81,6 +81,12 @@
     return solved ? t.solved : t.solution;
   });
 
+  /** What stands in the place of the reason as long as there is nothing to explain. */
+  const before = $derived.by(() => {
+    if (attempt.awaitsReason) return t.checksReason;
+    return attempt.shows ? aftermathTexts[attempt.shows] : about;
+  });
+
   /** Whether the player looks at the demo. The puzzle waits until that is over. */
   let showsDemo = $state(false);
 
@@ -127,11 +133,21 @@
         <p role="alert">{t.notKept}</p>
       {/if}
     </div>
+    {#if after === 'search'}
+      <div class="choices">
+        <ChoiceButtons
+          choices={attempt.choices}
+          onownmove={() => solving.replay()}
+          onhint={() => solving.hint()}
+          onreveal={() => solving.reveal()}
+        />
+      </div>
+    {/if}
     {#if attempt.solved !== undefined}
       <button class="primary" onclick={onnext}>{last ? t.outcome : t.next}</button>
     {/if}
     <div class="why">
-      <Why why={attempt.why} before={attempt.shows ? aftermathTexts[attempt.shows] : about} />
+      <Why why={attempt.why} {before} />
       {#if demo && attempt.solved === undefined}
         <button onclick={showDemo}>{t.demo}</button>
       {/if}
@@ -146,16 +162,6 @@
         />
       {/if}
     </div>
-    {#if after === 'search'}
-      <div class="choices">
-        <ChoiceButtons
-          choices={attempt.choices}
-          onownmove={() => solving.replay()}
-          onhint={() => solving.hint()}
-          onreveal={() => solving.reveal()}
-        />
-      </div>
-    {/if}
   </div>
 </div>
 
@@ -183,17 +189,9 @@
     min-height: 3rem;
   }
 
-  .choices {
-    order: 1;
-  }
-
-  .primary {
-    order: 2;
-  }
-
   /* Here the first row ends. */
   .rows::before {
-    order: 3;
+    order: 1;
     width: 100%;
     content: '';
   }
@@ -201,7 +199,7 @@
   .why {
     display: flex;
     flex: 1;
-    order: 4;
+    order: 2;
     justify-content: space-between;
     -webkit-user-select: text;
     user-select: text;
@@ -210,7 +208,7 @@
   /* With large letters, the arrows get as narrow as the page. */
   .steps {
     display: flex;
-    order: 6;
+    order: 4;
     justify-content: flex-end;
     min-width: 0;
     margin-left: auto;
@@ -253,7 +251,7 @@
     }
 
     .choices {
-      order: 5;
+      order: 3;
     }
   }
 
@@ -262,7 +260,7 @@
   @container (width < 25rem) {
     .choices {
       flex-basis: 100%;
-      order: 7;
+      order: 5;
     }
   }
 

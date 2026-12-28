@@ -6,6 +6,7 @@ export default {
   solved: 'Solved',
   failed: 'Not solved',
   comes: 'The solution is on its way',
+  checksReason: 'Checking the reason',
   solution: 'Solution',
   mate: 'Mate',
   newQueen: 'The pawn becomes a queen',

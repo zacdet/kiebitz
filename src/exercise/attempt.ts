@@ -254,6 +254,11 @@ export class Attempt {
     return this.state.game.ply > this.state.solution.ply;
   }
 
+  /** Whether the player has found the better move, and the next one waits for the reason. */
+  get awaitsReason(): boolean {
+    return this.hasJustFound && this.isUndecided;
+  }
+
   /** What the wrong move costs. That is said once the board has shown the reply. */
   get cost(): Cost | undefined {
     const shown = this.phase === 'back' || (this.phase === 'reply' && this.sinceWrongMove > 0);

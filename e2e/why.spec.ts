@@ -150,7 +150,7 @@ for (const { locale, exercise, aftermath, why } of [
       await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
       await board.drag('f4', 'h5');
       const { failed, solution, mate, newQueen, material, advantage, equality } = exercise;
-      const { findBetter, found, comes } = exercise;
+      const { findBetter, found, comes, checksReason } = exercise;
       const status = page.getByRole('status');
       await expect(status).toHaveText(failed);
       await expect(status).toHaveText(findBetter);
@@ -172,7 +172,7 @@ for (const { locale, exercise, aftermath, why } of [
 
       // The narrower the page, the less room is next to the arrows. Then it stands above them.
       const reason = page.locator('p[aria-live]');
-      const reasons = [...allReasons(why), reply, continuation];
+      const reasons = [...allReasons(why), reply, continuation, checksReason];
       // It is only as wide as its text, but the place that it is in has a width of its own.
       const room = async () => (await reason.locator('..').boundingBox())!.width;
       let width = 560;

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ScreenBoard } from './support/board';
+import { contrast } from './support/colours';
 import { skipDemo } from './support/demo';
 import { later, replaceEngine, tellLater } from './support/engine';
 import { countResults } from './support/progress';
@@ -141,6 +142,57 @@ test('whoever asks for the solution at once still reads the reason', async ({ pa
   }
   await expect(status).toHaveText('Solution: This wins material');
   await expect(page.getByText(reasonOfFork)).toBeVisible();
+});
+
+test('whoever finds the better move at once waits for the reason, and knows that', async ({
+  page,
+}) => {
+  const board = await openPuzzle(page, 'fork');
+  const [reply, start, secondLook] = afterKnight;
+  const told = await replaceEngine(page, reply!, start!, later(secondLook!));
+  const status = page.getByRole('status');
+  await board.shows(beforeKnight);
+  await board.drag('f4', 'h5');
+  await page.getByRole('button', { name: 'Hint' }).click();
+  await board.drag('f4', 'e2');
+  await expect(status).toHaveText('Found');
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  await expect.poll(told).toContain('go nodes 2000000');
+  await page.clock.runFor(2000);
+  await expect(page.getByText('Checking the reason')).toBeVisible();
+  await expect(status).toHaveText('Found');
+  await tellLater(page);
+  await expect(page.getByText(reasonOfFork)).toBeVisible();
+  await expect(page.getByText('Checking the reason')).toBeHidden();
+});
+
+test('with the keyboard, the buttons come in the order they stand in, and keep the focus', async ({
+  browserName,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const board = await openPuzzle(page, 'fork');
+  const button = (name: string) => page.getByRole('button', { name });
+  await board.shows(beforeKnight);
+  await board.drag('f4', 'h5');
+  await says(page, 'Find a better move');
+  await button('Your move').focus();
+  // On a Mac, WebKit only stops at buttons with this other key held down.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  for (const name of ['Hint', 'Show solution', 'Next puzzle', 'To the start']) {
+    await page.keyboard.press(tab);
+    await expect(button(name)).toBeFocused();
+  }
+  // Each of them turns pale once it has been pressed. While the clock stands still, it stays so.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  for (const name of ['Your move', 'Hint', 'Show solution']) {
+    await button(name).press('Enter');
+    await expect(button(name)).toBeDisabled();
+    await expect(button(name)).toBeFocused();
+    const { x, y } = (await button(name).boundingBox())!;
+    const ring = { x: x - 2, y: y + 20, width: 6, height: 6 };
+    expect.soft(await contrast(page, ring), name).toBeGreaterThan(3);
+  }
 });
 
 test('in a low window, nobody has to scroll to what they can ask for', async ({ page }) => {
