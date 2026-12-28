@@ -10,6 +10,7 @@ const kept = (game: string, entries: readonly Entry[], from = 0): RecordedEntry[
     ...entry,
     version: 1,
     id: `${game} ${i}`,
+    after: `${game} ${i - 1}`,
     game,
     time: from + i * 1000,
   }));

@@ -75,10 +75,22 @@ export interface End {
 }
 
 /** An entry the way it is kept. */
-export type KeptEntry = Entry & Envelope;
+export type KeptEntry = Linked & Envelope;
 
 /** The same from the moment it is recorded. The device only comes when it is written. */
-export type RecordedEntry = Entry & Omit<Envelope, 'device'>;
+export type RecordedEntry = Linked & Omit<Envelope, 'device'>;
+
+/** What an entry tells, and which one it comes after. The beginning comes after none. */
+type Linked = Beginning | (Exclude<Entry, Beginning> & Link);
+
+interface Link {
+  /**
+   * The `shortId` of the last entry of the game that the window knew by then. If two entries name
+   * the same one, they come from two places that did not know of each other. Neither the time nor
+   * the device can tell that.
+   */
+  after: string;
+}
 
 /** What every entry has, whatever it tells about the game. */
 export interface Envelope {
@@ -102,6 +114,12 @@ export interface Envelope {
 export const entryVersion = 1;
 
 /**
+ * So much of an id is enough to find an entry among the others of its game, as long as the ids
+ * differ from the start, like those from `newId`.
+ */
+export const shortId = (id: string): string => id.slice(0, 8);
+
+/**
  * What is wrong with something that should be the entry of a game. Nothing, if it is one, even if it
  * is of a kind that only another version of the app knows.
  */
@@ -111,8 +129,9 @@ export function flawOfEntry(value: unknown): Flaw | undefined {
   return flawOfVersion(value.version, entryVersion) ?? (isComplete(value) ? undefined : 'broken');
 }
 
-function isComplete({ game, device, time, kind, ...fields }: Fields): boolean {
+function isComplete({ game, device, time, after, kind, ...fields }: Fields): boolean {
   if (!isText(game) || !isText(device) || !isTime(time) || !isText(kind)) return false;
+  if (kind !== 'beginning' && !isText(after)) return false;
   return !Object.hasOwn(says, kind) || says[kind as Entry['kind']](fields);
 }
 

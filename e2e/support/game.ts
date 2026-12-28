@@ -4,7 +4,7 @@ import { makeBoardFen } from 'chessops/fen';
 import type { Color } from 'chessops/types';
 import { Line } from '../../src/board/line';
 import type { Case } from '../../src/game/cases.test-support';
-import type { Entry, KeptEntry } from '../../src/game/entry';
+import { shortId, type Entry, type KeptEntry } from '../../src/game/entry';
 import { allMoves, begin, move } from '../../src/game/game.test-support';
 import { newId } from '../../src/progress/id';
 import { ScreenBoard } from './board';
@@ -105,13 +105,15 @@ export function longGames(count: number): KeptEntry[] {
   return Array.from({ length: count }, (_, i) => {
     const id = newId();
     const began = Date.parse('2026-01-01T12:00:00Z') + i * 3_600_000;
+    const ids = entries.map(newId);
     return entries.map((entry, j) => ({
       ...entry,
+      ...(j > 0 && { after: shortId(ids[j - 1]!) }),
       version: 1 as const,
-      id: newId(),
+      id: ids[j]!,
       game: id,
       device,
       time: began + j * 3000,
-    }));
+    })) as KeptEntry[];
   }).flat();
 }

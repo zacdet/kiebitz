@@ -1,4 +1,4 @@
-import type { Entry, Envelope, KeptEntry } from '../game/entry';
+import type { Entry, Envelope, KeptEntry, RecordedEntry } from '../game/entry';
 import type { Dialogs } from './dialogs';
 import type { Flaw } from './flaw';
 import { Progress } from './progress';
@@ -41,6 +41,7 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
       equal({ ...entry, ...envelope }, entry);
       equal(i === 0 || entry.time > entries[i - 1]!.time, true);
     }
+    equal(predecessors(entries), [undefined, 0, 1, 2, 3, 4, 5, 6, 7]);
   },
 
   'whoever asks while something is being recorded gets it as well': async (open) => {
@@ -172,6 +173,47 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
       equal(await here.games.entriesOf(id), await there.games.entriesOf(id));
     }
     equal(await here.readIn(), { results: 0, games: 0 });
+  },
+
+  'a game tells whether two devices took turns or went on without each other': async (open) => {
+    const game = played('g1');
+    const playOn = async (name: string, inTurn: boolean) => {
+      const drawer = new Drawer();
+      const here = start(open(`here, ${name}`), drawer);
+      const there = start(open(`there, ${name}`), drawer);
+      await here.games.record('one', game.slice(0, 3), 1000);
+      await here.save();
+      await there.readIn();
+      await there.games.entriesOf('one');
+      await there.games.record('one', game.slice(3, 5), 2000);
+      await there.save();
+      if (inTurn) await here.readIn();
+      await here.games.entriesOf('one');
+      await here.games.record('one', game.slice(6, 8), 3000);
+      await here.readIn();
+      return here.games.entriesOf('one');
+    };
+    const [inTurn, apart] = [await playOn('in turn', true), await playOn('apart', false)];
+    equal(predecessors(inTurn), [undefined, 0, 1, 2, 3, 4, 5]);
+    equal(predecessors(apart), [undefined, 0, 1, 2, 3, 2, 5]);
+    // Nothing else gives it away.
+    const others = (entries: RecordedEntry[]) => entries.map((entry) => [entry.time, told(entry)]);
+    equal(others(inTurn), others(apart));
+  },
+
+  'it tells the same about two windows, even if the clock is slow': async (open) => {
+    const game = played('g1');
+    const playOn = async (name: string, inTurn: boolean) => {
+      const [one, other] = [start(open(name)), start(open(name))];
+      await one.games.record('one', game.slice(0, 3), 1000);
+      await other.games.entriesOf('one');
+      await one.games.record('one', game.slice(3, 4), 10);
+      if (inTurn) await other.games.entriesOf('one');
+      await other.games.record('one', game.slice(6, 7), 10);
+      return one.games.entriesOf('one');
+    };
+    equal(predecessors(await playOn('in turn', true)), [undefined, 0, 1, 2, 3]);
+    equal(predecessors(await playOn('apart', false)), [undefined, 0, 1, 2, 2]);
   },
 
   'all games can be listed, the latest first, with how each of them has ended': async (open) => {
@@ -427,17 +469,17 @@ export const firstFileWithGames = `{"app":"freibauer","version":2,"results":[
 {"version":1,"id":"b1","device":"d1","time":1798443000000,"kind":"free","puzzle":{"id":"00sHx","rating":1760,"deviation":80,"area":"tactics"},"solved":false,"duration":8123,"wrongMove":{"ply":0,"move":"e2e4"}}
 ],"entries":[
 {"version":1,"id":"e1","game":"g1","device":"d1","time":1798443600000,"kind":"beginning","player":"white","opponent":{"number":3,"version":0},"engine":"19.0.2","start":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","lot":"01010101","halts":false,"strength":1500},
-{"version":1,"id":"e2","game":"g1","device":"d1","time":1798443604000,"kind":"move","move":"f2f3","duration":4000},
-{"version":1,"id":"e3","game":"g1","device":"d1","time":1798443604600,"kind":"move","move":"e7e5","duration":600},
-{"version":1,"id":"e4","game":"g1","device":"d1","time":1798443606700,"kind":"move","move":"a2a4","duration":2100},
-{"version":1,"id":"e5","game":"g1","device":"d1","time":1798443607300,"kind":"move","move":"d7d5","duration":600},
-{"version":1,"id":"e6","game":"g1","device":"d1","time":1798443609000,"kind":"takenBack","ply":2},
-{"version":1,"id":"e7","game":"g1","device":"d1","time":1798443614200,"kind":"move","move":"g2g4","duration":5200},
-{"version":1,"id":"e8","game":"g1","device":"d1","time":1798443614800,"kind":"move","move":"d8h4","duration":600},
-{"version":1,"id":"e9","game":"g1","device":"d1","time":1798443614801,"kind":"end","by":"checkmate","winner":"black"},
+{"version":1,"id":"e2","game":"g1","device":"d1","time":1798443604000,"after":"e1","kind":"move","move":"f2f3","duration":4000},
+{"version":1,"id":"e3","game":"g1","device":"d1","time":1798443604600,"after":"e2","kind":"move","move":"e7e5","duration":600},
+{"version":1,"id":"e4","game":"g1","device":"d1","time":1798443606700,"after":"e3","kind":"move","move":"a2a4","duration":2100},
+{"version":1,"id":"e5","game":"g1","device":"d1","time":1798443607300,"after":"e4","kind":"move","move":"d7d5","duration":600},
+{"version":1,"id":"e6","game":"g1","device":"d1","time":1798443609000,"after":"e5","kind":"takenBack","ply":2},
+{"version":1,"id":"e7","game":"g1","device":"d1","time":1798443614200,"after":"e6","kind":"move","move":"g2g4","duration":5200},
+{"version":1,"id":"e8","game":"g1","device":"d1","time":1798443614800,"after":"e7","kind":"move","move":"d8h4","duration":600},
+{"version":1,"id":"e9","game":"g1","device":"d1","time":1798443614801,"after":"e8","kind":"end","by":"checkmate","winner":"black"},
 {"version":1,"id":"f1","game":"g2","device":"d2","time":1798444800000,"kind":"beginning","player":"black","opponent":{"number":1,"version":0},"engine":"19.0.2","start":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","lot":"02020202","halts":false,"strength":1210},
-{"version":1,"id":"f2","game":"g2","device":"d2","time":1798444800600,"kind":"move","move":"e2e4","duration":600},
-{"version":1,"id":"f3","game":"g2","device":"d2","time":1798444890000,"kind":"end","by":"abandoned"}
+{"version":1,"id":"f2","game":"g2","device":"d2","time":1798444800600,"after":"f1","kind":"move","move":"e2e4","duration":600},
+{"version":1,"id":"f3","game":"g2","device":"d2","time":1798444890000,"after":"f2","kind":"end","by":"abandoned"}
 ]}`;
 
 function* newerFiles(): Generator<string> {
@@ -517,6 +559,9 @@ function* brokenFiles(): Generator<string> {
     { ...move, game: 7 },
     { ...move, time: 9e15 },
     ...[-1, 1.5].map((ply) => ({ ...takenBack, ply })),
+    { ...move, after: 1 },
+    // Every kind has to say what it comes after, also one that only another version knows.
+    { ...move, kind: 'evaluation', after: undefined },
     ...[null, 'nobody'].map((winner) => ({ ...end, winner })),
     // Not even a newer version could do anything with it.
     { ...move, version: 2, id: undefined },
@@ -567,15 +612,31 @@ const attempt = (puzzle: string, solved = true): NewResult => ({
 });
 
 /** What has happened in a game of the example above, step by step. */
-const played = (game: string): Entry[] =>
+export const played = (game: string): Entry[] =>
   JSON.parse(firstFileWithGames)
     .entries.filter((entry: KeptEntry) => entry.game === game)
     .map(told);
 
 /** What an entry tells about the game, without all that is only there to keep it. */
-function told({ version, id, game, device, time, ...entry }: Entry & Partial<Envelope>): Entry {
+function told({
+  version,
+  id,
+  game,
+  device,
+  time,
+  after,
+  ...entry
+}: Entry & Partial<Envelope & { after: string }>): Entry {
   return entry as Entry;
 }
+
+/** Which entry each one of a game comes after, by its place among them. The beginning has none. */
+const predecessors = (entries: readonly RecordedEntry[]): (number | undefined)[] =>
+  entries.map((entry) =>
+    entry.kind === 'beginning'
+      ? undefined
+      : entries.findIndex(({ id }) => id.slice(0, 8) === entry.after),
+  );
 
 const names = (results: Result[]) => results.map(({ puzzle }) => puzzle.id);
 

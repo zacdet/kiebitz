@@ -1,6 +1,7 @@
 import {
   entryVersion,
   flawOfEntry,
+  shortId,
   type Entry,
   type KeptEntry,
   type RecordedEntry,
@@ -19,8 +20,8 @@ export class Games {
    * least until the app starts again.
    */
   private readonly recorded: RecordedEntry[] = [];
-  /** When the last entry of a game was recorded, for all games that were read or played here. */
-  private readonly latest = new Map<string, number>();
+  /** The last entry of every game that was read or played here. */
+  private readonly latest = new Map<string, RecordedEntry>();
   private hasFailed = false;
 
   constructor(private readonly storage: ProgressStorage) {
@@ -42,24 +43,25 @@ export class Games {
 
   /**
    * Keeps what has happened in a game, in this order. Whoever goes on with a game from before has
-   * asked for its entries first. So these are later than all of them, whatever the clock says.
+   * asked for its entries first. So these come after the last one of them, whatever the clock says.
    *
    * Nobody has to wait for it. If it cannot be written, `notKept` says so, and it is tried again
    * with the next one or when somebody asks for a game.
    */
   async record(game: string, entries: readonly Entry[], now = Date.now()): Promise<void> {
-    const recorded = entries.map((entry, i) => {
-      const time = Math.max(now, (this.latest.get(game) ?? -Infinity) + 1) + i;
-      return { ...entry, version: entryVersion, id: newId(), game, time } as const;
-    });
-    for (const entry of recorded) {
+    const recorded: RecordedEntry[] = [];
+    let last = this.latest.get(game);
+    for (const entry of entries) {
+      const time = last ? Math.max(now, last.time + 1) : now;
+      const link = last && { after: shortId(last.id) };
+      last = { ...entry, ...link, version: entryVersion, id: newId(), game, time } as RecordedEntry;
       // It would lie there for good, but never count.
-      if (flawOfEntry({ ...entry, device: 'any' })) {
-        throw new Error(`This is not an entry: ${JSON.stringify(entry)}`);
+      if (flawOfEntry({ ...last, device: 'any' })) {
+        throw new Error(`This is not an entry: ${JSON.stringify(last)}`);
       }
+      recorded.push(last);
     }
-    const last = recorded.at(-1);
-    if (last) this.latest.set(game, last.time);
+    this.goOnAfter(last);
     this.recorded.push(...recorded);
     await this.writer.write(...recorded);
   }
@@ -67,8 +69,7 @@ export class Games {
   /** Everything that has happened in a game, as far as this version can read it. */
   async entriesOf(game: string): Promise<RecordedEntry[]> {
     const entries = (await this.read({ field: 'game', values: [game] })).sort(inOrder);
-    const last = entries.at(-1);
-    if (last) this.latest.set(game, last.time);
+    this.goOnAfter(entries.at(-1));
     return entries;
   }
 
@@ -113,6 +114,12 @@ export class Games {
   /** Waits for everything that is being written. What could not be written gets another chance. */
   async catchUp(): Promise<void> {
     await this.writer.write();
+  }
+
+  /** What happens next in this game comes after this entry, unless a later one is known already. */
+  private goOnAfter(last: RecordedEntry | undefined): void {
+    const known = last && this.latest.get(last.game);
+    if (last && (!known || inOrder(known, last) < 0)) this.latest.set(last.game, last);
   }
 
   /** This never fails: if nothing can be read, there still is what was recorded here. */

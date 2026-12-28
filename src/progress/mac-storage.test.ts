@@ -6,7 +6,7 @@ import { MacStorage } from './mac-storage';
 import { Progress } from './progress';
 import type { NewResult } from './result';
 import type { Kept } from './storage';
-import { byId, checks, everything, firstFile, firstFileWithGames } from './storage.checks';
+import { byId, checks, everything, firstFile, firstFileWithGames, played } from './storage.checks';
 
 // In the window of the Mac app, `pnpm mac:check` runs them.
 for (const [name, check] of Object.entries(checks)) {
@@ -100,7 +100,7 @@ test('what goes on in a game that is there already is added in one line', async 
 });
 
 test('nothing is missing in the middle of a game, wherever a crash happens', async () => {
-  const steps = entriesOf('g1').map(({ version, id, game, device, time, ...entry }) => entry);
+  const steps = played('g1');
   const mac = new Mac();
   const storage = mac.storage();
   const games = new Games(storage);

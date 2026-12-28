@@ -3,14 +3,12 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { Entry, KeptEntry } from '../game/entry';
 import { BrowserStorage } from './browser-storage';
 import { Progress } from './progress';
-import { everything, firstFileWithGames, text } from './storage.checks';
+import { everything, firstFileWithGames, played, text } from './storage.checks';
 
 afterEach(() => void vi.restoreAllMocks());
 
 /** The first game in the example, step by step. */
-const game: Entry[] = JSON.parse(firstFileWithGames)
-  .entries.filter((entry: KeptEntry) => entry.game === 'g1')
-  .map(({ version, id, game, device, time, ...entry }: KeptEntry) => entry);
+const game = played('g1');
 
 const full = new Error('The disk is full');
 
@@ -50,6 +48,22 @@ test('whatever was played here is still there when nothing can be read any more'
   vi.restoreAllMocks();
   await progress.games.list();
   expect(progress.games.notRead).toBe(false);
+});
+
+test('what comes next is after all that was known before, even if nothing can be read now', async () => {
+  const storage = new BrowserStorage('silent for a moment');
+  const [one, other] = [new Progress(storage, noDialogs), new Progress(storage, noDialogs)];
+  await one.games.record('one', game.slice(0, 2), 1000);
+  await other.games.entriesOf('one');
+  await other.games.record('one', game.slice(2, 3), 2000);
+  const known = await one.games.entriesOf('one');
+  vi.spyOn(storage.games, 'read').mockRejectedValue(new Error('The storage is blocked'));
+  expect(await one.games.entriesOf('one')).toHaveLength(2);
+  // And the clock was put back.
+  await one.games.record('one', game.slice(3, 4), 10);
+  vi.restoreAllMocks();
+  const next = (await one.games.entriesOf('one')).at(-1);
+  expect(next).toMatchObject({ ...game[3], time: 2001, after: known[2]!.id.slice(0, 8) });
 });
 
 test('nobody who plays has to wait for the results, and the other way round', async () => {
@@ -179,6 +193,8 @@ test('a step that could not be read later is refused', async () => {
   const { games } = new Progress(storage, noDialogs);
   const move = { kind: 'move', move: 'f2f3', duration: NaN } as Entry;
   await expect(games.record('one', [game[0]!, move])).rejects.toThrow('not an entry');
+  // Nobody has asked for this game, so nobody knows what this comes after.
+  await expect(games.record('one', [game[1]!])).rejects.toThrow('not an entry');
   expect(await everything(storage.games)).toEqual([]);
 });
 
