@@ -348,20 +348,27 @@ test('the browser opens what the app does not know, and what is clear there is w
   page,
 }) => {
   const { board } = await openWith(page, start);
-  await hand(page, 'paste', withClearPoints(open(named('first/light-1'))));
+  // On this one, the light squares are white.
+  const shot = named('first/light-6');
+  await hand(page, 'paste', withClearPoints(open(shot)));
   await isRead(page);
-  await board.shows(named('first/light-1').fen!);
+  await board.shows(shot.fen!);
   // Next to it, one sees that board, with a frame around it.
-  const seen = await openPicture(await fileOf(picture(page).locator('img')));
-  const reading = readPicture(seen!, weights);
+  const seen = (await openPicture(await fileOf(picture(page).locator('img'))))!;
+  const reading = readPicture(seen, weights);
   if (reading.kind !== 'board') throw new Error('There is no board on it');
-  expect(reading.fen).toBe(named('first/light-1').fen);
+  expect(reading.fen).toBe(shot.fen);
+  const { x, y, width } = reading.board;
+  // The middle of the first square, where no piece stands
+  const at = 3 * Math.round(x + width / 16);
+  const middle = seen.lines(Math.round(y + width / 16), 1).slice(at, at + 3);
+  expect([...middle]).toEqual([255, 255, 255]);
   const whole = (await picture(page).boundingBox())!;
   const frame = (await picture(page).locator('.frame').boundingBox())!;
-  const scale = whole.width / seen!.width;
-  expect(Math.abs(frame.x - whole.x - reading.board.x * scale)).toBeLessThan(3);
-  expect(Math.abs(frame.y - whole.y - reading.board.y * scale)).toBeLessThan(3);
-  expect(Math.abs(frame.width - reading.board.width * scale)).toBeLessThan(3);
+  const scale = whole.width / seen.width;
+  expect(Math.abs(frame.x - whole.x - x * scale)).toBeLessThan(3);
+  expect(Math.abs(frame.y - whole.y - y * scale)).toBeLessThan(3);
+  expect(Math.abs(frame.width - width * scale)).toBeLessThan(3);
 });
 
 /** The file of a picture that is in its address. */
