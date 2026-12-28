@@ -130,7 +130,8 @@ export default { plugins: [svelte], test };
 import './größe';
 import './Größe.svelte';
 
-test('somebody goes on writing', () => writeFileSync('größe.ts', '// A new idea'));
+const text = '// A new idea\\nexport const isNew = true;';
+test('somebody goes on writing', () => writeFileSync('größe.ts', text));
 `,
   );
   expect(await proof(folder)).toEqual({
