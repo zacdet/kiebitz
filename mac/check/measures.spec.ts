@@ -156,9 +156,15 @@ for (const { name, frame, withEngine: limits } of windows) {
     await engineRests(app);
     await app.paste(file);
     await app.shows(setUp.clear);
-    while (await app.evaluate((name) => document.body.innerText.includes(name), picture.right)) {
-      await app.click(picture.right);
-    }
+    // Whatever the app is not sure about, it is right. A real click would only count a moment later.
+    const agree = () =>
+      app.evaluate((name) => {
+        const buttons = [...document.querySelectorAll('button')];
+        const button = buttons.find(({ textContent }) => textContent.trim() === name);
+        button?.click();
+        return !!button;
+      }, picture.right);
+    while (await agree());
     await app.click('White to move');
     await app.click(setUp.done);
     await engineRests(app);
