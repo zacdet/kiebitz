@@ -2,6 +2,7 @@
  * Reads PNG files, line by line. Nearly every screenshot is one. A browser unpacks all of it at
  * once, and WebKit even keeps several copies for a moment: 450 MB for one of a very large screen.
  */
+import { free } from './picture';
 
 /** Every PNG file begins with these bytes. */
 const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -154,15 +155,6 @@ async function* unpacked(bytes: AsyncGenerator<Uint8Array<ArrayBuffer>>) {
     yield value;
     free(value);
   }
-}
-
-/**
- * Whatever has been read or unpacked is of no use any more after that. All of it together is larger
- * than the picture, and WebKit would keep most of it for a while.
- */
-function free({ buffer }: Uint8Array<ArrayBuffer>) {
-  // Firefox only knows that from version 122 on.
-  buffer.transfer?.(0);
 }
 
 /**

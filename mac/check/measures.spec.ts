@@ -160,6 +160,8 @@ for (const { name, frame, withEngine: limits } of windows) {
     await app.paste(file);
     await app.shows(setUp.clear);
     const seconds = (performance.now() - begin) / 1000;
+    // Nobody looks at the position for less than that before they answer.
+    await wait(2_000);
     // Whatever the app is not sure about, it is right. A real click would only count a moment later.
     const agree = () =>
       app.evaluate((name) => {

@@ -2,8 +2,7 @@ import { parseSquare } from 'chessops/util';
 import { describe, expect, test, vi } from 'vitest';
 import { lettersOf } from './letters';
 import { sample, type Area, type Picture } from './picture';
-import { readPicture } from './read';
-import { named, open, weights, withCopies } from './screenshots.test-support';
+import { named, open, readPicture, withCopies } from './screenshots.test-support';
 
 /** Where the board on a picture is, but as inexact as somebody draws a frame by hand. */
 function drawnAround(name: string): Area {
@@ -19,18 +18,18 @@ describe('a frame that somebody has drawn', () => {
   test('is only about where the board is', () => {
     const shot = named('first/dark-7');
     const picture = open(shot);
-    const reading = readPicture(picture, weights, drawnAround('first/dark-7'));
+    const reading = readPicture(picture, drawnAround('first/dark-7'));
     expect(reading).toMatchObject({ kind: 'board', fen: shot.fen, below: 'black' });
   });
 
   test('says which one of two boards it is', () => {
     const picture = open(named('first/two-1'));
-    const several = readPicture(picture, weights);
+    const several = readPicture(picture);
     if (several.kind !== 'several') throw new Error('There are two');
     expect(several.boards).toHaveLength(2);
     for (const board of several.boards) {
       const [x, y] = [expect.closeTo(board.x, 0), expect.closeTo(board.y, 0)];
-      const reading = readPicture(picture, weights, board);
+      const reading = readPicture(picture, board);
       expect(reading).toMatchObject({ kind: 'board', board: { x, y } });
     }
   });
@@ -56,8 +55,8 @@ describe('a frame that somebody has drawn', () => {
         if (pale) data.fill(pale, (y * picture.width + x) * 4, (y * picture.width + x) * 4 + 3);
       }
     }
-    expect(readPicture(picture, weights).kind).toBe('none');
-    const reading = readPicture(picture, weights, drawnAround('first/light-6'));
+    expect(readPicture(picture).kind).toBe('none');
+    const reading = readPicture(picture, drawnAround('first/light-6'));
     expect(reading).toMatchObject({ kind: 'board', fen: shot.fen });
   });
 });
@@ -70,7 +69,7 @@ describe('the whole board is in doubt', () => {
     ['if several pieces might be others', { a7: 'g7', b6: 'g7', e5: 'g7' }, 0.5, true],
   ])('%s', (_, squares, strength, isUnusual) => {
     const picture = withCopies(named('first/light-1'), squares, strength);
-    expect(readPicture(picture, weights)).toMatchObject({ kind: 'board', isUnusual });
+    expect(readPicture(picture)).toMatchObject({ kind: 'board', isUnusual });
   });
 });
 
@@ -87,7 +86,7 @@ test('squares with something else on them are no board', () => {
       picture.data.fill(0, at, at + 3);
     }
   }
-  expect(readPicture(picture, weights)).toEqual({ kind: 'none' });
+  expect(readPicture(picture)).toEqual({ kind: 'none' });
 });
 
 test('on a pattern of squares, the app does not choose one of many boards', () => {
@@ -101,7 +100,7 @@ test('on a pattern of squares, the app does not choose one of many boards', () =
   const lines = (from: number, count: number) =>
     data.subarray(3 * size * from, 3 * size * (from + count));
   const picture = { width: size, height: size, depth: 3, lines };
-  expect(readPicture(picture, weights).kind).toBe('several');
+  expect(readPicture(picture).kind).toBe('several');
 });
 
 test('a picture may be as long as a whole page', () => {
@@ -113,7 +112,7 @@ test('a picture may be as long as a whole page', () => {
     points.set(data.subarray(from * width * 4, (from + count) * width * 4));
     return points;
   };
-  const reading = readPicture({ width, height: 12 * width, depth: 4, lines }, weights);
+  const reading = readPicture({ width, height: 12 * width, depth: 4, lines });
   expect(reading).toMatchObject({ kind: 'board', fen: shot.fen });
 });
 
@@ -130,7 +129,7 @@ test('what a window hides on the board is not simply empty', () => {
       (y * picture.width + at(6.3, left)) * 4,
     );
   }
-  const reading = readPicture(picture, weights);
+  const reading = readPicture(picture);
   const hidden = ['c5', 'd5', 'e5', 'f5', 'c4', 'd4', 'e4', 'f4'].map((name) => parseSquare(name)!);
   expect(reading).toMatchObject({ kind: 'board', isUnusual: true });
   expect(reading).toMatchObject({ unsure: expect.arrayContaining(hidden) });
@@ -173,7 +172,7 @@ describe('a square that is not on the picture', () => {
     ['bottom', 1.3, 1],
     ['left', 2, 2],
   ])('%s: without %s squares of a board, it asks about %s lines', (side, missing, lost) => {
-    const reading = readPicture(without(side, missing), weights);
+    const reading = readPicture(without(side, missing));
     if (reading.kind !== 'board') throw new Error('There is a board');
     const places = Array.from({ length: 64 }, (_, place) => place);
     const gone = places.filter((place) => away[side]!(place) < lost);

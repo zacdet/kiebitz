@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { readPng, type WholePicture } from '../../scripts/png';
 import { lettersOf } from './letters';
 import { readWeights } from './net';
-import { readPicture, type Reading } from './read';
+import type { Area, Picture } from './picture';
+import { findBoard, readBoard, type Reading } from './read';
 
 /** What there is to see on one of the pictures. */
 export interface Screenshot {
@@ -65,6 +66,12 @@ const file = readFileSync('src/image/recogniser.bin');
 
 export const weights = readWeights(new Uint8Array(file).buffer);
 
+/** Does the same as the two workers of the app do one after the other. */
+export function readPicture(picture: Picture, frame?: Area): Reading {
+  const found = findBoard(picture, frame);
+  return found.kind === 'one' ? readBoard(found, weights) : found;
+}
+
 /**
  * How well a picture has been read. Where something is wrong, it may still be noticed: every wrong
  * square asks, the app says that all of the board looks strange, that it is not sure who sits at the
@@ -90,7 +97,7 @@ export function judgeHalf(
 ): Record<ReturnType<typeof judge>, Screenshot[]> {
   const judged = { right: [], noticed: [], missed: [] } as ReturnType<typeof judgeHalf>;
   for (const shot of screenshots.filter(({ file }) => file.startsWith(half))) {
-    judged[judge(shot, readPicture(open(shot), weights))].push(shot);
+    judged[judge(shot, readPicture(open(shot)))].push(shot);
   }
   return judged;
 }

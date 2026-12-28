@@ -4,14 +4,30 @@ import { boardIn, findBoards } from './find-board';
 import { hiddenSquares } from './hidden';
 import { asFen } from './letters';
 import { CLASSES, classify, TILE, type Weights } from './net';
-import { sample, type Area, type Picture } from './picture';
+import { fromPoints, sample, type Area, type Picture } from './picture';
 import { viewOf } from './view';
+
+/** What there is on a picture. */
+export type Found =
+  | { kind: 'none' }
+  /** The app does not choose one of them by itself. */
+  | { kind: 'several'; boards: Area[] }
+  | CloseUp;
+
+/** A board, and all that one needs to read it. The picture itself is not among that. */
+export interface CloseUp {
+  kind: 'one';
+  /** Where it is on the picture. */
+  board: Area;
+  /** Its points, with a margin around it that is as wide as a square, because of the signs there. */
+  points: Float32Array<ArrayBuffer>;
+  /** The places of the squares that one cannot see. */
+  hidden: number[];
+}
 
 /** What the app has read from a picture. */
 export type Reading =
-  | { kind: 'none' }
-  /** It does not choose one of them by itself. */
-  | { kind: 'several'; boards: Area[] }
+  | Exclude<Found, CloseUp>
   | {
       kind: 'board';
       /** Where it is on the picture. */
@@ -26,15 +42,6 @@ export type Reading =
       below: Color;
       isViewSure: boolean;
     };
-
-/** Reads the position on a picture. If somebody has drawn a frame around the board, it is there. */
-export function readPicture(picture: Picture, weights: Weights, frame?: Area): Reading {
-  if (frame) return readBoard(picture, boardIn(picture, frame), weights);
-  const boards = findBoards(picture);
-  if (boards.length > 1) return { kind: 'several', boards };
-  const [board] = boards;
-  return board ? readBoard(picture, board, weights) : { kind: 'none' };
-}
 
 /** So many points a square gets, before the net takes half as many. */
 const FINE = 2 * TILE;
@@ -51,8 +58,16 @@ const LOOKS = [
 /** If more squares than that are not certain, something else is on them, such as numbers. */
 const HALF = 32;
 
-function readBoard(picture: Picture, board: Area, weights: Weights): Reading {
-  // Signs may stand outside the board, so there is a margin around it that is as wide as a square.
+/** Finds the board on a picture. If somebody has drawn a frame around it, it is there. */
+export function findBoard(picture: Picture, frame?: Area): Found {
+  if (frame) return closeUp(picture, boardIn(picture, frame));
+  const boards = findBoards(picture);
+  if (boards.length > 1) return { kind: 'several', boards };
+  const [board] = boards;
+  return board ? closeUp(picture, board) : { kind: 'none' };
+}
+
+function closeUp(picture: Picture, board: Area): CloseUp {
   const [across, down] = [board.width / 8, board.height / 8];
   const wide = {
     x: board.x - across,
@@ -61,6 +76,12 @@ function readBoard(picture: Picture, board: Area, weights: Weights): Reading {
     height: 10 * down,
   };
   const near = sample(picture, wide, 10 * FINE, 10 * FINE);
+  return { kind: 'one', board, points: near.data, hidden: hiddenSquares(picture, board, near) };
+}
+
+/** Reads the position on a board. */
+export function readBoard({ board, points, hidden }: CloseUp, weights: Weights): Reading {
+  const near = fromPoints(points, 10 * FINE);
   const looks: Float32Array[] = [];
   for (const { x, y, size } of LOOKS) {
     const side = size * FINE;
@@ -69,7 +90,7 @@ function readBoard(picture: Picture, board: Area, weights: Weights): Reading {
     looks.push(shares);
     if (looks.length === 1 && isClear(shares)) break;
   }
-  const { pieces, unsure, isUnusual } = decide(looks, hiddenSquares(picture, board, near));
+  const { pieces, unsure, isUnusual } = decide(looks, hidden);
   // Where not a single piece stands, or hardly anything is certain, it is just a pattern.
   if (/^\.*$/.test(pieces) || unsure.length > HALF) return { kind: 'none' };
   const { below, isSure: isViewSure } = viewOf(near, pieces, weights);

@@ -5,8 +5,13 @@ import { makeSquare, parseSquare } from 'chessops/util';
 import { part, readPng, SIGNATURE, writePng, type WholePicture } from '../scripts/png';
 import { asFen, lettersOf } from '../src/image/letters';
 import { openPicture } from '../src/image/open';
-import { readPicture } from '../src/image/read';
-import { named, open, pathOf, weights, withCopies } from '../src/image/screenshots.test-support';
+import {
+  named,
+  open,
+  pathOf,
+  readPicture,
+  withCopies,
+} from '../src/image/screenshots.test-support';
 import { moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START, type Box } from './support/board';
 import { test as online } from './support/website';
@@ -129,7 +134,7 @@ for (const names of twenty) {
     for (const name of names.map((name) => `first/${name}`)) {
       await ways.pasted(page, pathOf(named(name)));
       // Meanwhile, the browser does the same.
-      const reading = readPicture(open(named(name)), weights);
+      const reading = readPicture(open(named(name)));
       await isRead(page);
       if (reading.kind !== 'board') {
         const said = reading.kind === 'none' ? /^No board found/ : /^Several boards found/;
@@ -152,7 +157,7 @@ test('whatever a picture leaves open, somebody has to say', async ({ page }) => 
   // The test reads the picture as well.
   test.slow();
   const file = unclear();
-  const reading = readPicture(readPng(file), weights);
+  const reading = readPicture(readPng(file));
   if (reading.kind !== 'board') throw new Error('There is a board');
   expect(reading.unsure.map(makeSquare)).toEqual(['a7', 'b6', 'e5']);
 
@@ -230,9 +235,9 @@ test('without a board, or with two of them, the app asks where to look', async (
   // The test reads the picture as well.
   test.slow();
   const file = open(named('first/two-1'));
-  const several = readPicture(file, weights);
+  const several = readPicture(file);
   if (several.kind !== 'several') throw new Error('There are two');
-  const [first, second] = several.boards.map((area) => readPicture(file, weights, area));
+  const [first, second] = several.boards.map((area) => readPicture(file, area));
   if (first?.kind !== 'board' || second?.kind !== 'board') throw new Error('Both can be read');
 
   const { board } = await openWith(page, start);
@@ -355,7 +360,7 @@ test('the browser opens what the app does not know, and what is clear there is w
   await board.shows(shot.fen!);
   // Next to it, one sees that board, with a frame around it.
   const seen = (await openPicture(await fileOf(picture(page).locator('img'))))!;
-  const reading = readPicture(seen, weights);
+  const reading = readPicture(seen);
   if (reading.kind !== 'board') throw new Error('There is no board on it');
   expect(reading.fen).toBe(shot.fen);
   const { x, y, width } = reading.board;

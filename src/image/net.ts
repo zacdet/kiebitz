@@ -41,7 +41,9 @@ export function readWeights(file: ArrayBuffer): Weights {
       }
       const whole = new Int8Array(file, from, count);
       const row = count / factors.length;
-      const data = Float32Array.from(whole, (value, i) => value * factors[Math.floor(i / row)]!);
+      const data = new Float32Array(count);
+      // With Float32Array.from, WebKit would need 20 MB more for a moment.
+      for (let i = 0; i < count; i++) data[i] = whole[i]! * factors[Math.floor(i / row)]!;
       return [name, { shape, data }];
     }),
   );

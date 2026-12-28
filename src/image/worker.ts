@@ -1,45 +1,49 @@
 /**
- * Opens a picture and reads it, apart from the page, which goes on meanwhile. Whatever memory that
- * takes is gone with this worker.
+ * Opens a picture and finds the board on it, or reads such a board, apart from the page, which goes
+ * on meanwhile. Whatever memory that takes is gone with this worker.
  */
-import type { Answer, Excerpt, Request } from './answer';
+import type { Answer, Excerpt, Find, Read, Request, Unread } from './answer';
 import { readWeights } from './net';
 import { openPicture } from './open';
-import { sample, type Area, type Picture } from './picture';
-import { readPicture } from './read';
+import { sampleRows, type Area, type Picture } from './picture';
+import { findBoard, readBoard } from './read';
 
 declare const self: DedicatedWorkerGlobalScope;
 
-self.addEventListener('message', ({ data }) => void work(data));
+self.addEventListener('message', ({ data }: MessageEvent<Request>) => {
+  const work = data.kind === 'find' ? find(data) : read(data);
+  work.catch(() => tell({ kind: 'notLoaded' }));
+});
+
+const tell = (answer: Answer | Unread, ...moved: Transferable[]) => self.postMessage(answer, moved);
 
 /** The page shows a picture no larger than that, in points of the screen. */
 const LARGEST = 800;
 
-async function work({ file, frame, weights }: Request) {
-  try {
-    const picture = await openPicture(file);
-    if (!picture) return tell({ kind: 'noPicture' });
-    const { width, height } = picture;
-    tell({ kind: 'opened', excerpt: await cutOut(picture, { x: 0, y: 0, width, height }) });
-    const learned = readWeights(await (await fetch(weights)).arrayBuffer());
-    const reading = readPicture(picture, learned, frame);
-    if (reading.kind !== 'board') return tell({ kind: 'read', reading });
-    const { board } = reading;
-    // As much around the board as one has to see to find it again on the picture
-    const margin = board.width / 16;
-    const around = {
-      x: board.x - margin,
-      y: board.y - margin,
-      width: board.width + 2 * margin,
-      height: board.height + 2 * margin,
-    };
-    tell({ kind: 'read', reading, excerpt: await cutOut(picture, around) });
-  } catch {
-    tell({ kind: 'notLoaded' });
-  }
+async function find({ file, frame }: Find): Promise<void> {
+  const picture = await openPicture(file);
+  if (!picture) return tell({ kind: 'noPicture' });
+  const { width, height } = picture;
+  tell({ kind: 'opened', excerpt: await cutOut(picture, { x: 0, y: 0, width, height }) });
+  const found = findBoard(picture, frame);
+  if (found.kind !== 'one') return tell({ kind: 'read', reading: found });
+  const { board, points } = found;
+  // As much around the board as one has to see to find it again on the picture
+  const margin = board.width / 16;
+  const around = {
+    x: board.x - margin,
+    y: board.y - margin,
+    width: board.width + 2 * margin,
+    height: board.height + 2 * margin,
+  };
+  const excerpt = await cutOut(picture, around);
+  tell({ kind: 'unread', board: found, excerpt }, points.buffer);
 }
 
-const tell = (answer: Answer) => self.postMessage(answer);
+async function read({ board, weights }: Read): Promise<void> {
+  const learned = readWeights(await (await fetch(weights)).arrayBuffer());
+  tell({ kind: 'read', reading: readBoard(board, learned) });
+}
 
 /** A part of the picture, made smaller if it is larger than a page can show. */
 async function cutOut(picture: Picture, wanted: Area): Promise<Excerpt> {
@@ -52,13 +56,15 @@ async function cutOut(picture: Picture, wanted: Area): Promise<Excerpt> {
     Math.max(1, Math.round(area.width * scale)),
     Math.max(1, Math.round(area.height * scale)),
   );
-  const { data } = sample(picture, area, points.width, points.height);
-  for (let from = 0, to = 0; from < data.length; from += 3, to += 4) {
-    points.data[to] = data[from]!;
-    points.data[to + 1] = data[from + 1]!;
-    points.data[to + 2] = data[from + 2]!;
-    points.data[to + 3] = 255;
-  }
+  let to = 0;
+  sampleRows(picture, area, points.width, points.height, (row) => {
+    for (let from = 0; from < row.length;) {
+      points.data[to++] = row[from++]!;
+      points.data[to++] = row[from++]!;
+      points.data[to++] = row[from++]!;
+      points.data[to++] = 255;
+    }
+  });
   const canvas = new OffscreenCanvas(points.width, points.height);
   canvas.getContext('2d')!.putImageData(points, 0, 0);
   const address = new FileReaderSync().readAsDataURL(await canvas.convertToBlob());

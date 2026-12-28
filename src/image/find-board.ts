@@ -3,7 +3,7 @@
  * light and two dark corners lie opposite each other, in turn from one crossing to the next. Pieces
  * hardly ever cover them, and next to nothing else in a picture looks like that.
  */
-import { sample, type Area, type Picture } from './picture';
+import { free, sampleRows, type Area, type Picture } from './picture';
 
 /** The picture is made at most this large before the search, so that it always takes about as long. */
 const LARGEST = 1000;
@@ -30,7 +30,7 @@ const IN_FRAME: Demands = { contrast: 1.5, crossings: 0.25 };
 interface Gray {
   width: number;
   height: number;
-  data: Float32Array;
+  data: Float32Array<ArrayBuffer>;
 }
 
 /**
@@ -51,10 +51,12 @@ export function findBoards(picture: Picture): Area[] {
   const rows = Math.round(height * scale);
   let candidates: Candidate[] = [];
   let gray = brightness(picture, whole, columns, rows);
-  for (let size = 1; Math.min(gray.width, gray.height) >= 7 * SMALLEST_SQUARE; size *= 2) {
+  while (Math.min(gray.width, gray.height) >= 7 * SMALLEST_SQUARE) {
     // On a picture full of squares, there are too many of them for a single call.
     candidates = [...candidates, ...boardsAt(gray, whole, ANYWHERE)];
-    gray = halved(gray);
+    const larger = gray;
+    gray = halved(larger);
+    free(larger.data);
   }
   return clearest(candidates).map((candidate) => refined(picture, candidate));
 }
@@ -131,6 +133,7 @@ function boardsAt(gray: Gray, part: Area, demands: Demands): Candidate[] {
       }
     }
   }
+  free(lines);
   return found;
 }
 
@@ -184,16 +187,19 @@ function crossings({ data, width, height }: Gray, contrast: number) {
       signs.push(Math.min(1, difference / contrast - 1) * (light > dark ? 1 : -1));
     }
   }
+  free(sums);
   return { places, signs, width: wide, height: height + 2 * OUTSIDE };
 }
 
 function brightness(picture: Picture, area: Area, columns: number, rows: number): Gray {
-  const { width, height, data } = sample(picture, area, columns, rows);
-  const bright = new Float32Array(width * height);
-  for (let i = 0; i < bright.length; i++) {
-    bright[i] = 0.299 * data[i * 3]! + 0.587 * data[i * 3 + 1]! + 0.114 * data[i * 3 + 2]!;
-  }
-  return { width, height, data: bright };
+  const data = new Float32Array(columns * rows);
+  sampleRows(picture, area, columns, rows, (points, row) => {
+    for (let i = 0; i < columns; i++) {
+      data[row * columns + i] =
+        0.299 * points[i * 3]! + 0.587 * points[i * 3 + 1]! + 0.114 * points[i * 3 + 2]!;
+    }
+  });
+  return { width: columns, height: rows, data };
 }
 
 function halved({ data, width, height }: Gray): Gray {

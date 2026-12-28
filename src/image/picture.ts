@@ -21,31 +21,57 @@ export interface Area {
 /** A part of a picture in another size, with all its points at once. */
 export interface Sample extends Picture {
   /** Red, green and blue of every point. */
-  data: Float32Array;
+  data: Float32Array<ArrayBuffer>;
+}
+
+/** The picture that has these points in so many columns: red, green and blue of each. */
+export function fromPoints(data: Float32Array<ArrayBuffer>, columns: number): Sample {
+  const lines = (from: number, count: number) =>
+    data.subarray(from * columns * 3, (from + count) * columns * 3);
+  return { width: columns, height: data.length / columns / 3, depth: 3, lines, data };
+}
+
+/**
+ * Frees a long list that nobody needs any more. WebKit would keep it for a while, and all of them
+ * together are several times as large as what a picture needs at once.
+ */
+export function free({ buffer }: { buffer: ArrayBuffer }) {
+  // Firefox only knows that from version 122 on.
+  buffer.transfer?.(0);
 }
 
 /** So many lines are read at once. */
 const BLOCK = 64;
 
+/** Takes a part of a picture in so many columns and rows, as `sampleRows` does. */
+export function sample(picture: Picture, area: Area, columns: number, rows: number): Sample {
+  const data = new Float32Array(columns * rows * 3);
+  sampleRows(picture, area, columns, rows, (points, row) => data.set(points, row * points.length));
+  return fromPoints(data, columns);
+}
+
 /**
- * Takes a part of a picture in so many columns and rows. Each new point is the average of all that
- * it covers. Browsers have ways of their own to make a picture smaller, so none of them is asked:
- * the same picture has to be the same everywhere. Outside, it goes on as it is at its edge.
+ * Takes a part of a picture in so many columns and rows, and hands over one row after the other, in
+ * the same list. Each new point is the average of all that it covers. Browsers have ways of their
+ * own to make a picture smaller, so none of them is asked: the same picture has to be the same
+ * everywhere. Outside, it goes on as it is at its edge.
  */
-export function sample(
+export function sampleRows(
   picture: Picture,
   { x, y, width, height }: Area,
   columns: number,
   rows: number,
-): Sample {
+  take: (points: Float32Array, row: number) => void,
+): void {
   const across = shares(x, width, columns, picture.width);
   const down = shares(y, height, rows, picture.height);
-  const data = new Float32Array(columns * rows * 3);
+  const points = new Float32Array(columns * 3);
   const line = new Float32Array(columns * 3);
   let block: { from: number; end: number; points: Points } | undefined;
   // Two rows may share a line of the picture. It is then the last one of the first row.
   let ready = -1;
   for (let row = 0; row < rows; row++) {
+    points.fill(0);
     for (let i = down.starts[row]!; i < down.starts[row + 1]!; i++) {
       const wanted = down.points[i]!;
       if (wanted !== ready) {
@@ -58,13 +84,10 @@ export function sample(
         ready = wanted;
       }
       const share = down.shares[i]!;
-      const to = row * columns * 3;
-      for (let k = 0; k < line.length; k++) data[to + k]! += share * line[k]!;
+      for (let k = 0; k < line.length; k++) points[k]! += share * line[k]!;
     }
+    take(points, row);
   }
-  const lines = (from: number, count: number) =>
-    data.subarray(from * columns * 3, (from + count) * columns * 3);
-  return { width: columns, height: rows, depth: 3, lines, data };
 }
 
 function average(points: Points, start: number, depth: number, across: Shares, line: Float32Array) {

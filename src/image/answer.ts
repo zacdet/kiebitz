@@ -1,11 +1,21 @@
 import type { Area } from './picture';
-import type { Reading } from './read';
+import type { CloseUp, Reading } from './read';
 
-/** What the page asks the worker for. */
-export interface Request {
+/** What a worker is asked for. It does one of these, and then it ends. */
+export type Request = Find | Read;
+
+/** To open a file and find the board on it. */
+export interface Find {
+  kind: 'find';
   file: Blob;
   /** Where the board is, if somebody has drawn a frame around it. */
   frame: Area | undefined;
+}
+
+/** To read the position on that board. */
+export interface Read {
+  kind: 'read';
+  board: CloseUp;
   /** The address of what the recogniser has learned. */
   weights: string;
 }
@@ -27,3 +37,10 @@ export type Answer =
   | { kind: 'noPicture' }
   /** The recogniser could not be loaded. */
   | { kind: 'notLoaded' };
+
+/** There is a board, and another worker has to read it before the page gets to know anything. */
+export interface Unread {
+  kind: 'unread';
+  board: CloseUp;
+  excerpt: Excerpt;
+}
