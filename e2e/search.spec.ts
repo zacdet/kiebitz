@@ -55,9 +55,8 @@ test('on strategy the board goes back at once, and nobody asks the engine', asyn
   await skipDemo(page);
   const told = await replaceEngine(page);
   const id = await answer(page, () => false);
-  const status = page.getByRole('status');
-  await expect(status).toHaveText('Not solved');
   await stopAfterWrongMove(page);
+  const status = page.getByRole('status');
   await expect(status).toHaveText('Find a better move');
 
   await page.clock.runFor('00:10');
@@ -93,9 +92,12 @@ test('the player looks at the own move again, takes a hint and finds the better 
   await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/5PK1/3R1R2');
   await says(page, 'Find a better move');
 
-  // It comes back as often as they like. The second click of a double click does nothing.
+  // It comes back as often as they like. The second click of a double click does nothing. While the
+  // clock stands still, the move stays on the board.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
   await button('Your move').dblclick();
   await expect(button('Your move')).toBeDisabled();
+  await page.clock.resume();
   await says(page, 'This costs material');
   await expect(button('Your move')).toBeEnabled();
   await button('Hint').click();

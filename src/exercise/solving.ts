@@ -9,7 +9,7 @@ import type { Attempt } from './attempt';
 const pauses: Partial<Record<Attempt['pause'], number>> = {
   opponent: 600,
   complete: 1000,
-  over: 1000,
+  wrong: 1000,
   // For the reply, on top of the second before. And then for what the move costs.
   waiting: PATIENCE - 1000,
   reply: 1200,
@@ -20,14 +20,14 @@ const pauses: Partial<Record<Attempt['pause'], number>> = {
   reading: 3000,
 };
 
-/** What there is to keep about an attempt, apart from the puzzle. */
-export type Made = Omit<AttemptMade, 'puzzle'>;
-
 interface Listeners {
   /** Something has changed: the player has done something, the board has gone on, or both. */
   onchange: (attempt: Attempt) => void;
-  /** It is clear whether the puzzle is solved. That comes only once, whatever happens later. */
-  onresult: (made: Made) => void;
+  /**
+   * It is clear whether the puzzle is solved. That comes only once, whatever happens later, with all
+   * there is to keep about the attempt, apart from the puzzle.
+   */
+  onresult: (made: Omit<AttemptMade, 'puzzle'>) => void;
 }
 
 /**

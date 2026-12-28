@@ -4,14 +4,14 @@ import { NODES, type Engine, type Finding } from '../engine/engine';
 import { mistakes } from '../practice/mistakes';
 import { standing } from '../practice/standing';
 import type { Recorded } from '../progress/progress';
-import type { Occasion } from '../progress/result';
+import type { AttemptMade, Occasion } from '../progress/result';
 import { assess } from '../rating/rating';
 import allCases from '../why/cases.json';
 import { gameUpTo, readFinding, saidAbout, type Case } from '../why/cases.test-support';
 import { Attempt } from './attempt';
 import { board, fork, move } from './attempt.test-support';
 import { areaByThemes } from './puzzle';
-import { Solving, type Made } from './solving';
+import { Solving } from './solving';
 
 const cases = allCases as Case[];
 
@@ -37,13 +37,9 @@ const engineFor = ({ after, start, deeper, ...example }: Case, speed: number): E
   };
 };
 
-function begin(
-  puzzle: Parameters<typeof Attempt.at>[0],
-  engine = silent,
-  mode: Parameters<typeof Attempt.at>[2] = 'search',
-) {
-  const made: Made[] = [];
-  const player = new Solving(Attempt.at(puzzle, undefined, mode), engine, {
+function begin(puzzle: Parameters<typeof Attempt.at>[0], engine = silent) {
+  const made: Omit<AttemptMade, 'puzzle'>[] = [];
+  const player = new Solving(Attempt.at(puzzle, undefined, 'search'), engine, {
     onchange: () => {},
     onresult: (result) => made.push(result),
   });

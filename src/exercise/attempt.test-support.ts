@@ -9,7 +9,7 @@ import type { Attempt } from './attempt';
 
 export const move = (uci: string) => parseUci(uci) as NormalMove;
 
-const square = (name: SquareName) => parseSquare(name);
+export const square = (name: SquareName) => parseSquare(name);
 export const arrow = (from: SquareName, to: SquareName): Mark => ({
   kind: 'arrow',
   from: square(from),
@@ -25,6 +25,7 @@ export const right = (name: SquareName): Mark => ({ kind: 'right', square: squar
 export const wrong = (name: SquareName): Mark => ({ kind: 'wrong', square: square(name) });
 
 export const board = (attempt: Attempt) => makeBoardFen(attempt.line.position.board);
+export const shown = (attempt: Attempt) => ({ board: board(attempt), marks: attempt.marks });
 
 /** What happens without the player, up to the point where it is up to them. */
 export function watch(attempt: Attempt): Attempt[] {
@@ -54,6 +55,8 @@ export const fork = {
   area: 'tactics' as const,
   themes: ['fork', 'short'],
 };
+/** What the board shows once the knight attacks both. */
+export const forked = [arrow('e2', 'g1'), arrow('e2', 'g3'), circle('g3')];
 
 /** Both rooks can give mate on the last rank. The solution names only one of them. */
 export const twoMates = {
@@ -66,7 +69,7 @@ export const twoMates = {
 /** https://lichess.org/training/W2kmg: the king leaves his rook without cover. */
 export const hangs = {
   fen: '1R6/2pr4/5p2/R1k2r2/1p6/7P/6P1/6K1 b - - 1 44',
-  moves: ['c5d6', 'a5f5'],
+  moves: ['c5d6', 'a5f5', 'd7d8', 'b8d8'],
   area: 'tactics' as const,
   themes: ['hangingPiece'],
 };

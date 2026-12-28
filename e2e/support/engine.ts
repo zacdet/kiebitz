@@ -6,8 +6,8 @@ export const engineFiles = /\/stockfish-[^/]*\.(js|wasm)(#|$)/;
 /** The engine does not start. For the player, everything is as if there were none. */
 export const blockEngine = (page: Page) => page.route(engineFiles, (route) => route.abort());
 
-/** The engine finds this as well, but only when `tellLater` says so. */
-export const later = (finding: string) => `later ${finding}`;
+/** Something that the engine finds as well, but only when `tellLater` says so. */
+export const later = (finding: string) => ({ later: finding });
 export const tellLater = (page: Page) =>
   page.evaluate(() => new BroadcastChannel('later').postMessage(''));
 
@@ -16,7 +16,10 @@ export const tellLater = (page: Page) =>
  * search finds the first of these, and so on. After that a search goes on until it is stopped.
  * Returns what the app tells it from then on.
  */
-export async function replaceEngine(page: Page, ...findings: string[]) {
+export async function replaceEngine(
+  page: Page,
+  ...findings: (string | ReturnType<typeof later>)[]
+) {
   const body = `
     const findings = ${JSON.stringify(findings)};
     const told = new BroadcastChannel('told');
@@ -29,7 +32,7 @@ export async function replaceEngine(page: Page, ...findings: string[]) {
     onmessage = ({ data }) => {
       told.postMessage(data);
       const finding = data.startsWith('go') && findings.shift();
-      if (finding && finding.startsWith('later ')) later.onmessage = () => tell(finding.slice(6));
+      if (finding?.later) later.onmessage = () => tell(finding.later);
       else if (finding || data === 'stop') tell(finding);
     };
   `;

@@ -11,7 +11,7 @@
   import { beginPage } from '../page';
   import type { AttemptMade } from '../progress/result';
   import Why from '../why/Why.svelte';
-  import { Attempt, type AfterMistake } from './attempt';
+  import { Attempt, type AfterWrongMove } from './attempt';
   import ChoiceButtons from './ChoiceButtons.svelte';
   import type { Demo } from './demo';
   import DemoBoard from './DemoBoard.svelte';
@@ -22,7 +22,7 @@
     /** It never changes: another puzzle needs another board. */
     puzzle: Puzzle;
     /** What comes after a wrong move. */
-    after: AfterMistake;
+    after: AfterWrongMove;
     /** What it is about, if the player may know that beforehand. */
     about?: string;
     /** An example of that. The player can ask for it until there is a result. */
@@ -257,7 +257,8 @@
     }
   }
 
-  /* On a phone these get a row of their own at the bottom, where nobody misses them until then. */
+  /* On a phone these get a row of their own. It is the last one, so that there is no gap between the
+     others as long as the player has not made a wrong move. */
   @container (width < 25rem) {
     .choices {
       flex-basis: 100%;

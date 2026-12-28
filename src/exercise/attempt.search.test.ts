@@ -6,10 +6,12 @@ import {
   circle,
   follows,
   fork,
+  forked,
   hangs,
   move,
   rest,
   right,
+  shown,
   theirs,
   twoMates,
   watch,
@@ -27,7 +29,7 @@ const beforeFork = '4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1';
 const knightAtEdge = '4r3/2p3k1/p1Nppqpp/1p5n/2P1p3/PP4QP/5PP1/3R1RK1';
 const afterReply = '4r3/2p3k1/p1Nppqpp/1p5n/2P1p1Q1/PP5P/5PP1/3R1RK1';
 
-test('after the reply to a wrong move the board goes back, and the player tries again', () => {
+test('after the reply to a wrong move the board goes back, and the player searches on', () => {
   const failed = ready(fork).play(move('f4h5'));
   expect(failed.marks).toEqual([wrong('h5')]);
   expect(failed.solved).toBe(false);
@@ -48,12 +50,10 @@ const searching = () => {
   return rest(failed.answer(follows(failed, 'g3g4', 'worse', true)));
 };
 
-const shown = (attempt: Attempt) => ({ board: board(attempt), marks: attempt.marks });
 const says = (attempt: Attempt) => {
   const { reason } = attempt.why ?? {};
   return typeof reason === 'string' ? reason : reason?.says;
 };
-const forked = [arrow('e2', 'g1'), arrow('e2', 'g3'), circle('g3')];
 
 test('the way forward shows the own move and the reply again, never the solution', () => {
   const start = searching();
@@ -353,7 +353,7 @@ test('nothing the player can do gives the solution away, except for asking or fi
       const look = looks(attempt);
       if (seen.has(look)) continue;
       seen.add(look);
-      expect(['player', 'over', 'waiting', 'reply'], way).toContain(attempt.phase);
+      expect(['player', 'wrong', 'waiting', 'reply'], way).toContain(attempt.phase);
       expect(['opponentMates', undefined], way).toContain(says(attempt));
       expect(attempt.motif ?? attempt.why?.gain ?? attempt.why?.theme, way).toBeUndefined();
       expect(attempt.marks, way).not.toContainEqual(arrow('f4', 'e2'));
@@ -373,20 +373,20 @@ test('nothing the player can do gives the solution away, except for asking or fi
 
 describe('a hint', () => {
   test('marks the piece that has to move, until it has', () => {
-    const helped = searching().hint();
-    expect(shown(helped)).toEqual({ board: beforeFork, marks: [circle('f4')] });
-    expect(helped.canMove).toBe(true);
-    expect(helped.choices!.hint, 'it is there already').toBe(false);
+    const hinted = searching().hint();
+    expect(shown(hinted)).toEqual({ board: beforeFork, marks: [circle('f4')] });
+    expect(hinted.canMove).toBe(true);
+    expect(hinted.choices!.hint, 'it is there already').toBe(false);
 
-    const back = helped.browse(helped.line.back());
+    const back = hinted.browse(hinted.line.back());
     expect(back.marks).toEqual([]);
     expect(back.choices!.hint, 'it leads back').toBe(true);
-    expect(shown(back.hint())).toEqual(shown(helped));
+    expect(shown(back.hint())).toEqual(shown(hinted));
 
-    const again = rest(helped.play(move('f4d3')).answer());
-    expect(shown(again)).toEqual(shown(helped));
+    const again = rest(hinted.play(move('f4d3')).answer());
+    expect(shown(again)).toEqual(shown(hinted));
 
-    const next = helped.play(move('f4e2')).proceed();
+    const next = hinted.play(move('f4e2')).proceed();
     expect(next.marks, 'the next move has none yet').toEqual([]);
     expect(next.hint().marks).toEqual([circle('e2')]);
   });
@@ -396,10 +396,10 @@ describe('a hint', () => {
     const answered = failed.answer(follows(failed, 'g3g4', 'worse', true));
     for (const attempt of [failed, failed.proceed(), answered.proceed(), answered.stop()]) {
       expect(attempt.choices!.hint).toBe(true);
-      const helped = attempt.hint();
-      expect(shown(helped)).toEqual({ board: beforeFork, marks: [circle('f4')] });
-      expect(helped.canMove).toBe(true);
-      expect(helped.play(move('f4e2')).proceed().canMove, 'it goes on by itself').toBe(true);
+      const hinted = attempt.hint();
+      expect(shown(hinted)).toEqual({ board: beforeFork, marks: [circle('f4')] });
+      expect(hinted.canMove).toBe(true);
+      expect(hinted.play(move('f4e2')).proceed().canMove, 'it goes on by itself').toBe(true);
     }
   });
 
@@ -518,7 +518,8 @@ describe('the solution', () => {
   });
 
   test('waits after the last move as well, if it is still open why the other one was wrong', () => {
-    const failed = ready(hangs).play(move('a5a4'));
+    // Only one move, and it takes the rook.
+    const failed = ready({ ...hangs, moves: hangs.moves.slice(0, 2) }).play(move('a5a4'));
     const certain = follows(failed, 'c7c5', 'worse', true);
     const last = failed.proceed().proceed().play(move('a5f5'));
     expect(last.phase).toBe('complete');
