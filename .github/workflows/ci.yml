@@ -37,6 +37,22 @@ jobs:
           name: test-results-size
           path: test-results
 
+  # The experiment in content/calibration/. Without the database and the network, which are not on
+  # GitHub, it needs only two of its packages, and three of its tests are left out.
+  calibration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: content/calibration
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - run: pip install $(grep -E '^(chess|numpy)==' requirements.txt)
+      - run: python -m unittest
+
   # This takes the longest, above all where the engine looks at 46 wrong moves. So the browsers are
   # tested side by side.
   e2e:
