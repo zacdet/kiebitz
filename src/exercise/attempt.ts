@@ -1,11 +1,12 @@
-import { castlingSide, Chess } from 'chessops/chess';
+import { Chess } from 'chessops/chess';
 import { parseFen } from 'chessops/fen';
-import type { Color, NormalMove, Square } from 'chessops/types';
-import { kingCastlesTo, makeUci, moveEquals, opposite, parseUci } from 'chessops/util';
+import type { Color, NormalMove } from 'chessops/types';
+import { makeUci, moveEquals, opposite, parseUci } from 'chessops/util';
 import { Line } from '../board/line';
 import type { Mark } from '../board/marks';
+import { nextMove, path } from '../board/path';
 import type { WrongMove } from '../progress/result';
-import type { Cost } from '../why/aftermath';
+import { withoutSolution, type Cost } from '../why/aftermath';
 import type { Answer, Question } from '../why/ask';
 import { named } from '../why/kinds';
 import type { Lost } from '../why/lost';
@@ -515,21 +516,14 @@ export class Attempt {
   }
 
   /**
-   * What the engine has said, as far as the player may see it. How it goes on may lead to what they
-   * have yet to find: a move from the solution, or a mate that was already there. The board stops
-   * before that. In the test nobody searches on. There a reason only stands at the solution, where
-   * what the move loses may matter less than what the player has missed. So it is left out.
+   * What the engine has said, as far as the player may see it. In the test nobody searches on. There
+   * a reason only stands at the solution, where what the move loses may matter less than what the
+   * player has missed. So it is left out.
    */
   private forPlayer(answer: Answer): Answer {
     if (this.state.after === 'solution') return { ...answer, lost: undefined };
     const { line, better } = this.state.lastWrong!;
-    const toFind = better.rest.filter((_, i) => i % 2 === 0);
-    const isToFind = (move: NormalMove) =>
-      toFind.some((other) => moveEquals(other, move)) || better.play(move).position.isCheckmate();
-    const { rest } = answer.line.at(line.ply);
-    // Every other move is the opponent's, beginning with the reply.
-    const end = rest.findIndex((move, i) => i % 2 === 1 && isToFind(move));
-    return end < 0 ? answer : { ...answer, line: line.followedBy(rest.slice(0, end)) };
+    return { ...answer, line: withoutSolution(answer.line.at(line.ply), better) };
   }
 
   /** What happens next without the player. Nothing changes if it is up to them. */
@@ -681,10 +675,7 @@ export class Attempt {
   }
 
   private nextMove(): Mark[] {
-    const next = this.line.forward();
-    if (next === this.line) return [];
-    const theirs = this.line.position.turn !== this.player;
-    return [{ kind: 'arrow', ...path(next), ...(theirs && { theirs }) }];
+    return nextMove(this.line, this.player);
   }
 
   private with(changes: Partial<State>): Attempt {
@@ -708,11 +699,3 @@ export class Attempt {
 /** What the wrong move loses, if the engine has made up its mind by now. */
 const certainLoss = (answer?: Answer): Lost | undefined =>
   answer?.lost === 'open' ? undefined : answer?.lost;
-
-/** From where to where the last move went. Castling is stored as the king going onto the rook. */
-function path(line: Line): { from: Square; to: Square } {
-  const { position } = line.back();
-  const { from, to } = line.lastMove!;
-  const side = castlingSide(position, line.lastMove!);
-  return { from, to: side ? kingCastlesTo(position.turn, side) : to };
-}

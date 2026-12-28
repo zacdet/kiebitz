@@ -17,6 +17,12 @@ test('the beginning names everything that has to be known about a game', () => {
   });
 });
 
+test('it stops after a blunder only if the player wants that', () => {
+  const choice = { opponent: 3, colour: 'black' } as const;
+  expect(beginGame({ ...choice, halts: true }, 'a1b2', 1500).beginning.halts).toBe(true);
+  expect(beginGame({ ...choice, halts: false }, 'a1b2', 1500).beginning.halts).toBe(false);
+});
+
 test('White and Black are drawn equally often, and the same lot always gives the same', () => {
   const drawn = (lot: string) =>
     beginGame({ opponent: 1, colour: 'random' }, lot, 1500).beginning.player;

@@ -1,3 +1,5 @@
+import type { NormalMove } from 'chessops/types';
+import { moveEquals } from 'chessops/util';
 import type { Line } from '../board/line';
 import { chance } from '../engine/chance';
 import type { Finding } from '../engine/engine';
@@ -11,7 +13,7 @@ export type Cost = 'mate' | 'material' | 'missed' | 'worse';
 export interface Aftermath {
   /** The game up to the wrong move. After it come the best reply and how it may go on. */
   line: Line;
-  /** What the wrong move costs. Open if only the start of the puzzle can tell. */
+  /** What the wrong move costs. Open if only an earlier position can tell. */
   cost?: Cost;
 }
 
@@ -37,8 +39,15 @@ const QUIET = 4;
 const WORSE = 5;
 
 /**
+ * How long the board shows each step of it before it goes on by itself, in milliseconds: the wrong
+ * move, the reply and what may follow it, the solution, and something new to read next to them.
+ */
+export const pauses = { wrong: 1000, reply: 1200, solution: 1200, reading: 3000 };
+
+/**
  * What follows a wrong move. For that it takes what the engine has found in the position after it,
- * and for some moves also what it has found at the start of the puzzle.
+ * and for some moves also what it has found where the line begins: at the start of the puzzle, or in
+ * a game before the last move of the opponent.
  */
 export function aftermath(wrong: Line, finding: Finding, start?: Finding): Aftermath {
   const { score, moves } = finding;
@@ -66,6 +75,20 @@ export function continuation(line: Line, finding: Finding): Line {
   const all = line.followedBy(finding.moves);
   if (endsInMate(all, finding)) return all;
   return line.followedBy(finding.moves.slice(0, lengthToShow(all, CERTAIN)));
+}
+
+/**
+ * How it goes on after a wrong move may lead to what the player has yet to find: one of their moves
+ * in the solution, or a mate that was already there. The line then ends before that.
+ */
+export function withoutSolution(line: Line, solution: Line): Line {
+  const toFind = solution.rest.filter((_, i) => i % 2 === 0);
+  const isToFind = (move: NormalMove) =>
+    toFind.some((other) => moveEquals(other, move)) || solution.play(move).position.isCheckmate();
+  const { rest } = line;
+  // Every other move is the opponent's, beginning with the reply.
+  const end = rest.findIndex((move, i) => i % 2 === 1 && isToFind(move));
+  return end < 0 ? line : line.withoutRest().followedBy(rest.slice(0, end));
 }
 
 /** Whether the engine has found a mate for either side, near enough to play it to its end. */

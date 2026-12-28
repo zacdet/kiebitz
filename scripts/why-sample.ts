@@ -19,7 +19,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { puzzles } from '../content/packs.test-support';
 import type { Engine } from '../src/engine/engine';
-import { addDrawn, blunderOf, draw, drawBlunders, usedBefore, wrongMoveFor } from './draw';
+import { addDrawn, lineOf, draw, drawBlunders, usedBefore, wrongMoveFor } from './draw';
 import { gamesOf, readGames, type Game } from './games';
 import { whatTheAppSays, whyItWasABlunder } from './sample';
 import { withStockfish } from './stockfish';
@@ -52,7 +52,7 @@ if (month) {
     const { game, ply, strength } = drawn;
     // At Lichess, this is the address of the position after the blunder.
     const id = `${game.id}#${ply + 1}`;
-    return { id, strength, ...(await whyItWasABlunder(blunderOf(drawn), engine)) };
+    return { id, strength, ...(await whyItWasABlunder(lineOf(drawn), engine)) };
   });
   report(rows, ({ lost, missed }) => [lost, missed], 'strength');
 } else {

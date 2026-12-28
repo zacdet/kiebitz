@@ -23,10 +23,10 @@ export interface Draw {
   seed: string;
 }
 
-/** Where somebody has blundered in a game. */
-export interface DrawnBlunder {
+/** A move that somebody has made in a game. */
+export interface DrawnMove {
   game: Game;
-  /** How many moves come before the blunder. */
+  /** How many moves come before it. */
   ply: number;
   /** How strong the player is: one of `STRENGTHS`. */
   strength: number;
@@ -80,23 +80,45 @@ export function draw(
  * Takes a blunder from each group of players in turn, one from a game at most, and never from a game
  * that was used before. From the same games, the same seed always draws the same.
  */
-export function drawBlunders(
+export const drawBlunders = (
   games: Game[],
   seed: string,
   count: number,
   used: ReadonlySet<string> = new Set(),
-): DrawnBlunder[] {
-  const taken = new Set(used);
-  const piles = STRENGTHS.map((strength) =>
-    games
-      .flatMap((game) => {
-        const own = blundersIn(game).filter((ply) => strengthAt(game, ply) === strength);
-        if (!own.length) return [];
-        const ply = own[Math.floor(lot(seed, 'blunder', game.id) * own.length)]!;
-        return [{ game, ply, strength, place: lot(seed, `${strength}`, game.id) }];
-      })
-      .sort((a, b) => a.place - b.place),
+): DrawnMove[] =>
+  takeInTurn(count, used, (strength) =>
+    games.flatMap((game) => {
+      const own = blundersIn(game).filter((ply) => strengthAt(game, ply) === strength);
+      if (!own.length) return [];
+      const ply = own[Math.floor(lot(seed, 'blunder', game.id) * own.length)]!;
+      return [{ game, ply, strength, place: lot(seed, `${strength}`, game.id) }];
+    }),
   );
+
+/** The same for any move, good or bad. All moves of all games have the same chance. */
+export const drawMoves = (
+  games: Game[],
+  seed: string,
+  count: number,
+  used: ReadonlySet<string> = new Set(),
+): DrawnMove[] =>
+  takeInTurn(count, used, (strength) =>
+    games.flatMap((game) =>
+      game.moves.flatMap((_, ply) => {
+        if (strengthAt(game, ply) !== strength) return [];
+        return [{ game, ply, strength, place: lot(seed, 'move', game.id, `${ply}`) }];
+      }),
+    ),
+  );
+
+/** Every group has its moves in the order of their places, and takes the first from a new game. */
+function takeInTurn(
+  count: number,
+  used: ReadonlySet<string>,
+  movesOf: (strength: number) => (DrawnMove & { place: number })[],
+): DrawnMove[] {
+  const taken = new Set(used);
+  const piles = STRENGTHS.map((strength) => movesOf(strength).sort((a, b) => a.place - b.place));
   return Array.from({ length: count }, (_, i) => {
     const drawn = piles[i % piles.length]!.find(({ game }) => !taken.has(game.id));
     if (!drawn) throw new Error('There are not enough games');
@@ -106,11 +128,11 @@ export function drawBlunders(
 }
 
 /** How strong the player is who moves after so many moves. */
-const strengthAt = ({ elo }: Game, ply: number): number =>
+export const strengthAt = ({ elo }: Game, ply: number): number =>
   STRENGTHS.findLast((from) => elo[ply % 2 ? 'black' : 'white'] >= from)!;
 
-/** The game up to a blunder. */
-export const blunderOf = ({ game, ply }: DrawnBlunder): Line =>
+/** The game up to that move. */
+export const lineOf = ({ game, ply }: DrawnMove): Line =>
   game.moves
     .slice(0, ply + 1)
     .reduce(

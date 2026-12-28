@@ -232,9 +232,15 @@ extension App: WKScriptMessageHandlerWithReply {
       return try await dataFolder.read(
         try value("file", of: request), from: try value("from", of: request),
         count: request["count"] as? Int)
+    case "find":
+      return try await dataFolder.lines(
+        of: try value("file", of: request), with: try value("texts", of: request))
     case "append":
       try await dataFolder.append(
         try value("text", of: request), to: try value("file", of: request))
+      return nil
+    case "rest":
+      try await Task.sleep(for: .milliseconds(try value("milliseconds", of: request) as Int))
       return nil
     case "open":
       if let url = URL(string: try value("address", of: request)) { openInBrowser(url) }

@@ -6,7 +6,6 @@ export default {
   white: 'White',
   black: 'Black',
   random: 'Random',
-  begin: 'Begin the game',
 
   // A game from before. {n} is the number of the opponent.
   waits: 'Your game against opponent {n} is not over yet',

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import type { KeptEntry } from '../game/entry';
+import { toFile } from './file';
 import { Games } from './games';
 import { shellBehind, type Request } from './mac-shell';
 import { MacStorage } from './mac-storage';
@@ -39,18 +40,19 @@ test('however many games there are, they never come or go in one piece', async (
   expect(file.length).toBeGreaterThan(1_000_000);
   expect(await mac.storage().games.read({ field: 'game', values: ['g1 999'] })).toHaveLength(9);
   expect(mac.longest).toBeLessThanOrEqual(64 * 1024);
+  // Nor do they go one by one, because the page waits for the disk every time.
+  expect(mac.timesAdded).toBeLessThan(file.length / (32 * 1024));
   // Each line is about one game, so nobody has to take in all of them to find one.
   const lines = file.split('\n').filter((line) => line !== '');
   expect(lines).toHaveLength(1000);
 });
 
-test('whoever makes a list of games that were read in can pass over their moves', async () => {
+test('whoever makes a list of games does not get to read their moves', async () => {
   const mac = new Mac();
-  await new Games(mac.storage()).add(copiesOf('g1', 25));
-  const lines = mac.files.get('games.jsonl')!.split('\n');
-  const forTheList = lines.filter((line) => line.includes('"kind":"beginning"'));
-  expect(forTheList).toHaveLength(25);
-  expect(forTheList.join()).not.toContain('"kind":"move"');
+  await new Games(mac.storage()).add([copiesOf('g1', 25)]);
+  expect(await new Games(mac.storage()).list()).toHaveLength(25);
+  expect(mac.handedOut).toContain('"kind":"beginning"');
+  expect(mac.handedOut).not.toContain('"kind":"move"');
 });
 
 test('however many games there are, they go into a file piece by piece', async () => {
@@ -64,36 +66,71 @@ test('however many games there are, they go into a file piece by piece', async (
     for await (const piece of content) pieces.push(piece);
   };
   await new Progress(mac.storage(), { ...mac.dialogs, save }).save();
+  expect(mac.timesRested).toBe(Math.floor(mac.files.get('games.jsonl')!.length / 2 ** 20));
+  expect(mac.timesRested).toBeGreaterThan(0);
   expect(Math.max(...pieces.map(({ length }) => length))).toBeLessThan(70 * 1024);
   expect(JSON.parse(pieces.join('')).entries.toSorted(byId)).toEqual(all.toSorted(byId));
 });
 
-test('a crash while games are read in cuts none of them in two, wherever it happens', async () => {
-  const all = [...entriesOf('g2'), ...entriesOf('g1')].toSorted((a, b) => a.time - b.time);
+// It would take a page for one that hangs, and quit although some of the file is still missing.
+test('while a large file is read in, the Mac app never has to wait long for a request', async () => {
   const mac = new Mac();
-  await new Games(mac.storage()).add(all);
-  const file = mac.files.get('games.jsonl')!;
-  const seen = new Set<string>();
-  for (let end = 0; end < file.length; end++) {
-    mac.files.set('games.jsonl', file.slice(0, end));
-    const list = await new Games(mac.storage()).list();
-    for (const { id } of list) {
-      expect(await new Games(mac.storage()).entriesOf(id)).toEqual(entriesOf(id));
-    }
-    seen.add(list.map(({ id }) => id).join());
-    // Whoever reads the same file in again gets all of them.
-    await new Games(mac.storage()).add(all);
-    expect((await everything(mac.storage().games)).toSorted(byId)).toEqual(all.toSorted(byId));
-  }
-  expect(seen).toEqual(new Set(['', 'g1', 'g2,g1']));
+  const all = copiesOf('g1', 3000);
+  const file = new Blob([toFile([], all)]);
+  expect(file.size).toBeGreaterThan(3 * 2 ** 20);
+  let silence = 0;
+  let longest = 0;
+  const slice = file.slice.bind(file);
+  file.slice = (from, to) => {
+    const piece = slice(from, to);
+    longest = Math.max(longest, (silence += piece.size));
+    return piece;
+  };
+  mac.onrequest = () => (silence = 0);
+  const progress = new Progress(
+    mac.storage(),
+    { ...mac.dialogs, choose: async () => file },
+    mac.rest,
+  );
+  expect(await progress.readIn()).toEqual({ results: 0, games: 3000 });
+  expect(longest).toBeLessThanOrEqual(1.25 * 2 ** 20);
 });
+
+test.each([
+  ['in one lot', (all: KeptEntry[]) => [all]],
+  ['one by one, with the beginning at the end', (all) => all.toReversed().map((one) => [one])],
+])(
+  'a crash while games come in cuts none of them in two, wherever it happens: %s',
+  async (_, by) => {
+    const all = [...entriesOf('g2'), ...entriesOf('g1')].toSorted((a, b) => a.time - b.time);
+    const mac = new Mac();
+    await new Games(mac.storage()).add(by(all));
+    const file = mac.files.get('games.jsonl')!;
+    const seen = new Set<string>();
+    for (let end = 0; end < file.length; end++) {
+      mac.files.set('games.jsonl', file.slice(0, end));
+      const list = await new Games(mac.storage()).list();
+      for (const { id } of list) {
+        expect(await new Games(mac.storage()).entriesOf(id)).toEqual(entriesOf(id));
+      }
+      seen.add(list.map(({ id }) => id).join());
+      // Whoever reads the same file in again gets all of them.
+      expect(await new Games(mac.storage()).add(by(all))).toBe(2 - list.length);
+      expect((await everything(mac.storage().games)).toSorted(byId)).toEqual(all.toSorted(byId));
+    }
+    // The games come one after the other, whichever is first.
+    expect([...seen].map((games) => games.length)).toEqual([0, 2, 5]);
+    expect(seen.has('g2,g1')).toBe(true);
+  },
+);
 
 test('what goes on in a game that is there already is added in one line', async () => {
   const [beginning, ...others] = entriesOf('g1');
   const mac = new Mac();
-  await new Games(mac.storage()).add([beginning!]);
+  await new Games(mac.storage()).add([[beginning!]]);
   const before = mac.files.get('games.jsonl')!;
-  await new Games(mac.storage()).add(others);
+  // In the file, they may be in several lines.
+  await new Games(mac.storage()).add(others.map((one) => [one]));
   // A move without what was taken back before it could count for something else.
   const added = mac.files.get('games.jsonl')!.slice(before.length);
   expect(added).toBe(`\n${JSON.stringify(others)}\n`);
@@ -197,14 +234,14 @@ test('entries of a newer version stay in the file and do not get in the way', as
   // It is the same with games.
   const game = entriesOf('g1');
   mac.files.set('games.jsonl', newer);
-  await new Games(mac.storage()).add(game);
+  await new Games(mac.storage()).add([game]);
   expect((await everything(mac.storage().games)).toSorted(byId)).toEqual(game.toSorted(byId));
   expect(mac.files.get('games.jsonl')).toContain(newer);
 });
 
 test('whoever reads in nothing new leaves both files as they are', async () => {
   const mac = new Mac();
-  const choose = async () => firstFileWithGames;
+  const choose = async () => new Blob([firstFileWithGames]);
   const progress = new Progress(mac.storage(), { ...mac.dialogs, choose });
   expect(await progress.readIn()).toEqual({ results: 1, games: 2 });
   const before = new Map(mac.files);
@@ -335,6 +372,12 @@ class Mac {
 
   /** How many characters have come or gone at once, at most. */
   longest = 0;
+  /** How often something was added to a file. */
+  timesAdded = 0;
+  /** How often the page took a rest. */
+  timesRested = 0;
+  onrequest = () => {};
+  readonly rest = shellBehind((request) => this.answer(request)).rest;
 
   /** What the page of a window uses. Every window has one of its own. */
   storage(name?: string, piece?: number): MacStorage {
@@ -346,18 +389,26 @@ class Mac {
   }
 
   private async answer(request: Request): Promise<unknown> {
-    if (request.do !== 'read' && request.do !== 'append') throw new Error('There is no dialog');
+    this.onrequest();
+    if (request.do === 'save') throw new Error('There is no dialog');
+    if (request.do === 'rest') return void this.timesRested++;
     if (this.isSlow) await new Promise((resolve) => setTimeout(resolve));
     const content = this.files.get(request.file) ?? '';
-    if (request.do === 'read') {
-      const { from, count = Infinity } = request;
-      if (from > content.length) return undefined;
-      const answer = content.slice(from, from + count);
+    const handOut = (answer: string) => {
       this.handedOut += answer;
       this.longest = Math.max(this.longest, answer.length);
       return answer;
+    };
+    if (request.do === 'find') {
+      const isWanted = (line: string) => request.texts.some((text) => line.includes(text));
+      return handOut(content.split('\n').filter(isWanted).join('\n'));
+    }
+    if (request.do === 'read') {
+      const { from, count = Infinity } = request;
+      return from > content.length ? undefined : handOut(content.slice(from, from + count));
     }
     this.longest = Math.max(this.longest, request.text.length);
+    this.timesAdded++;
     // One byte for every character
     if (/[^\n\x20-\x7e]/.test(request.text)) throw new Error('This is not plain text');
     this.files.set(request.file, content + request.text.slice(0, this.room));

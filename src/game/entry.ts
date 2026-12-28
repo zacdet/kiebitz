@@ -2,6 +2,7 @@ import { Chess } from 'chessops/chess';
 import { INITIAL_FEN, parseFen } from 'chessops/fen';
 import { isNormal, type Color } from 'chessops/types';
 import { parseUci } from 'chessops/util';
+import type { Score } from '../engine/engine';
 import {
   flawOfVersion,
   isCount,
@@ -12,12 +13,18 @@ import {
   type Fields,
   type Flaw,
 } from '../progress/flaw';
+import type { Cost } from '../why/aftermath';
+import type { Lost } from '../why/lost';
+import type { Missed } from '../why/reason';
 
 /**
  * One step in what is kept of a game. It never changes once it is there, and whatever else there is
  * to know about the game comes from its entries.
  */
-export type Entry = Beginning | Move | TakenBack | End;
+export type Entry = Beginning | Move | TakenBack | End | Note;
+
+/** What does not change anything on the board. So a version that does not know it can pass over it. */
+export type Note = Evaluation | Halt | Hint | Solution;
 
 /** Everything that has to be known about a game from the start on. */
 export interface Beginning {
@@ -72,6 +79,53 @@ export interface End {
     | 'abandoned';
   /** The side that has won. There is none if it is a draw, or if the game was abandoned. */
   winner?: Color;
+}
+
+/**
+ * What the engine has found in some positions of the game, such as before and after a move of the
+ * player. Which moves were blunders comes from that. It may be recorded long after the move.
+ */
+export interface Evaluation {
+  kind: 'evaluation';
+  /** How many positions the engine has looked at for each of them. */
+  nodes: number;
+  found: Evaluated[];
+}
+
+/** How good a position is for the side to move, as the engine says it. */
+export type Evaluated = Score & {
+  /** As a FEN */
+  position: string;
+  /** The best move and how it may go on, like "e2e4 e7e5". */
+  moves: string;
+};
+
+/**
+ * The game has stopped after a blunder of the player. If they play something else, that move is
+ * taken back after this entry. If they stay with it, it goes on.
+ */
+export interface Halt {
+  kind: 'halt';
+  /** The blunder. It is the last move so far, unless the game has gone on in another window. */
+  move: string;
+  /** What it costs. If the game was over, it is the win. */
+  cost: Cost | 'draw';
+  /**
+   * Why it was wrong, as far as that was certain before the player went on: what it loses, and what
+   * they have missed.
+   */
+  lost?: Lost;
+  missed?: Missed;
+}
+
+/** The player has asked at a halt which piece has to move. */
+export interface Hint {
+  kind: 'hint';
+}
+
+/** The player has asked at a halt for the best move. */
+export interface Solution {
+  kind: 'solution';
 }
 
 /** An entry the way it is kept. */
@@ -129,7 +183,8 @@ export function flawOfEntry(value: unknown): Flaw | undefined {
   return flawOfVersion(value.version, entryVersion) ?? (isComplete(value) ? undefined : 'broken');
 }
 
-function isComplete({ game, device, time, after, kind, ...fields }: Fields): boolean {
+function isComplete(fields: Fields): boolean {
+  const { game, device, time, after, kind } = fields;
   if (!isText(game) || !isText(device) || !isTime(time) || !isText(kind)) return false;
   if (kind !== 'beginning' && !isText(after)) return false;
   return !Object.hasOwn(says, kind) || says[kind as Entry['kind']](fields);
@@ -153,7 +208,27 @@ const says: Record<Entry['kind'], (fields: Fields) => boolean> = {
   takenBack: ({ ply }) => isCount(ply),
   // Another version of the app may know more ways to end a game.
   end: ({ by, winner }) => isText(by) && (winner === undefined || isColour(winner)),
+  evaluation: ({ nodes, found }) =>
+    isCount(nodes) && Array.isArray(found) && found.every(isEvaluated),
+  // Another version may know more that a move can cost, and more reasons.
+  halt: ({ move, cost, lost, missed }) =>
+    isMove(move) && isText(cost) && [lost, missed].every((why) => !why || isRecord(why)),
+  hint: () => true,
+  solution: () => true,
 };
+
+const isEvaluated = (value: unknown): boolean =>
+  isRecord(value) &&
+  isText(value.position) &&
+  (isNumber(value.cp) || isNumber(value.mate)) &&
+  isText(value.moves) &&
+  someMoves.test(value.moves);
+
+/**
+ * Like "e2e4 e7e5". There are more moves in the evaluations than in all games. To take them apart
+ * when the app reads in many games would take a lot of memory.
+ */
+const someMoves = /^[a-h][1-8][a-h][1-8][nbrq]?( [a-h][1-8][a-h][1-8][nbrq]?)*$/;
 
 const isColour = (value: unknown): value is Color => value === 'white' || value === 'black';
 

@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** Sets letters that are about as wide as on most phones. Those that every test has are wider. */
 export async function usePhoneLetters(page: Page): Promise<void> {
@@ -175,4 +175,26 @@ export async function pressBack(page: Page, browser: string): Promise<void> {
     y: 0,
   });
   await session.detach();
+}
+
+/**
+ * Checks that all of the page fits, also with larger letters. Returns where each of these things is
+ * in a wide window and on a phone.
+ */
+export async function placesOf(page: Page, things: Locator) {
+  await everythingFits(page);
+  await largeLettersFit(page);
+  const places: unknown[][] = [];
+  for (const viewport of [
+    { width: 1280, height: 720 },
+    { width: 360, height: 640 },
+  ]) {
+    await page.setViewportSize(viewport);
+    // A large board becomes smaller in the first frame.
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    for (const [i, thing] of (await things.all()).entries()) {
+      (places[i] ??= []).push(await thing.boundingBox());
+    }
+  }
+  return places;
 }

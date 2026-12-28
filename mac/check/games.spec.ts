@@ -38,7 +38,7 @@ test('the app crashes in the middle of a game, and the player goes on with it', 
 
   const later = await mac.openStartPage();
   await later.click('Play');
-  await later.shows('Begin the game');
+  await later.shows('Play normally');
   await later.click('Your games');
   await expect.poll(() => later.evaluate(list)).toEqual([expect.stringContaining('Lost')]);
   console.log(`    ${(await later.evaluate(list))[0]}`);
@@ -72,7 +72,7 @@ test('a file moves games from the Mac app to the browser and back, and twice mak
   await click(page, 'Yes, resign');
   await click(page, 'Another game');
   await click(page, 'Black');
-  await click(page, 'Begin the game');
+  await click(page, 'Play normally');
   await expect(page.getByRole('status')).toHaveText('It is your turn');
   await page.goto(`${website}#progress`);
   const fromBrowser = join(mac.home, 'from the browser.json');
@@ -92,7 +92,7 @@ async function playFirstHalf(app: App): Promise<void> {
   await app.click('Play');
   await app.click(`Opponent ${opponent}`);
   await app.evaluate(drawWithNextClick, byteOf(lot));
-  await app.click('Begin the game');
+  await app.click('Play normally');
   // Before that, the board does not take any moves.
   await app.shows('Resign');
   await playGame(app.playerOf('white'), 'white', firstHalf.join(' '));

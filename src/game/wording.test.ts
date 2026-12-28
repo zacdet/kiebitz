@@ -31,6 +31,13 @@ test.each([
   expect(describeGame(game, de)).toBe(words);
 });
 
+test('as long as a draw may still lead to a halt, it does not say how the game has ended', () => {
+  const start = '7k/8/5KQ1/8/8/8/8/8 w - - 0 1';
+  const game = play(begin('white', { opponent, start, halts: true }), 'g6f7');
+  expect(describeGame(game, de)).toBe('Gegner 3 überlegt');
+  expect(describeGame(game.finish(), de)).toBe('Remis: Patt');
+});
+
 test('if only another version of the app knows how a game has ended, it says no more than that', () => {
   const end = { kind: 'end', by: 'time', winner: 'black' } as unknown as End;
   expect(describeGame(Game.of([...begin('white').entries, end]), de)).toBe('Partie zu Ende');

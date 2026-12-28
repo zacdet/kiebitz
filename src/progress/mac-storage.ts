@@ -2,6 +2,7 @@ import type { KeptEntry } from '../game/entry';
 import { isRecord } from './flaw';
 import { newId } from './id';
 import type { Shell } from './mac-shell';
+import { Rests } from './rests';
 import type { Result } from './result';
 import {
   isAmong,
@@ -29,7 +30,7 @@ export class MacStorage implements ProgressStorage {
   constructor(
     private readonly shell: Shell,
     name?: string,
-    piece = 64 * 1024,
+    piece = 16 * 1024,
   ) {
     const prefix = name ? `${name}.` : '';
     this.file = `${prefix}progress.jsonl`;
@@ -80,7 +81,8 @@ export class MacStorage implements ProgressStorage {
 /**
  * Every line of its file is an array of entries that belong to the same game. There may be many
  * megabytes of them, and the Mac app needs four times as much memory as it hands over at once. So
- * they come and go piece by piece, and the page keeps only what somebody has asked for.
+ * the page only gets the lines that somebody has asked for, or all of them piece by piece. Small
+ * pieces with rests in between give WebKit time to clear away what the page has made of them.
  */
 class MacGames implements GameStorage {
   constructor(
@@ -92,17 +94,12 @@ class MacGames implements GameStorage {
   async read(which: Which): Promise<Kept[]> {
     // One of these is in every line with such an entry.
     const signs = which.values.map((value) => `"${which.field}":${plainText(value)}`);
+    const lines = await this.shell.find(this.file, signs);
     const found = new Map<string, Kept>();
-    for await (const some of this.inLinesWith(signs)) {
-      for (const entry of some) {
-        if (isAmong(entry, which) && !found.has(entry.id)) found.set(entry.id, entry);
-      }
+    for (const entry of lines.split('\n').flatMap(keptIn)) {
+      if (isAmong(entry, which) && !found.has(entry.id)) found.set(entry.id, entry);
     }
     return [...found.values()];
-  }
-
-  all(): AsyncGenerator<Kept[]> {
-    return this.inLinesWith(['"id":']);
   }
 
   async ids(): Promise<Ids> {
@@ -111,30 +108,35 @@ class MacGames implements GameStorage {
     return ids;
   }
 
-  /** Goes through the whole file and hands out what is in the lines with one of these signs. */
-  private async *inLinesWith(signs: readonly string[]): AsyncGenerator<Kept[]> {
+  async *all(): AsyncGenerator<Kept[]> {
+    const rests = new Rests(this.shell.rest);
     let from = 0;
-    let rest = '';
+    let begun = '';
     for (;;) {
       const piece = await this.shell.read(this.file, from, this.piece);
       // The pieces are not put together, because that would copy the whole file once more.
       const lines = (piece ?? '').split('\n');
-      lines[0] = rest + lines[0]!;
+      lines[0] = begun + lines[0]!;
       // This one may go on in the next piece.
-      if (piece) rest = lines.pop()!;
-      // Often, most lines are of no interest. It takes much more time and memory to parse them all.
-      yield lines.filter((line) => signs.some((sign) => line.includes(sign))).flatMap(keptIn);
+      if (piece) begun = lines.pop()!;
+      // Every other line is empty. To find out that so many are not JSON takes time and memory.
+      yield lines.filter(Boolean).flatMap(keptIn);
       if (!piece) return;
       from += piece.length;
+      await rests.after(piece.length);
     }
   }
 
-  /** Of every game, this adds all entries or none, because they share a line. */
+  /**
+   * Of every game, this adds all entries or none, because they share a line. As it has to wait for
+   * the disk every time, it adds more at once than it reads.
+   */
   async add(entries: readonly KeptEntry[]): Promise<void> {
+    const most = 4 * this.piece;
     let text = '';
     for (const together of Map.groupBy(entries, ({ game }) => game).values()) {
       const line = lineWith(together);
-      if (text && text.length + line.length > this.piece) {
+      if (text && text.length + line.length > most) {
         await this.shell.append(this.file, text);
         text = '';
       }

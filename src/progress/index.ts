@@ -8,7 +8,7 @@ import { Progress } from './progress';
 /** The progress of whoever uses the app, kept where this form of the app keeps it. */
 export const progress = isWebsite
   ? new Progress(new BrowserStorage(), { choose, save: download })
-  : new Progress(new MacStorage(macApp), { choose, save: macApp.save });
+  : new Progress(new MacStorage(macApp), { choose, save: macApp.save }, macApp.rest);
 
 if (!isWebsite) {
   window.beforeQuit = async () => {

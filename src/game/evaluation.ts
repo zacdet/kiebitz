@@ -1,0 +1,100 @@
+import { makeFen } from 'chessops/fen';
+import type { NormalMove } from 'chessops/types';
+import { parseUci } from 'chessops/util';
+import { examine, GLANCE, type Examined, type Known, type Question } from '../blunder/examine';
+import type { Line } from '../board/line';
+import { NODES, type Finding } from '../engine/engine';
+import { writeMove } from '../engine/uci';
+import type { Look } from '../why/game';
+import type { Entry, Evaluated, Evaluation } from './entry';
+import type { Game } from './game';
+
+/** What the engine has found while a game goes on, and what it still has to look at. */
+export class Evaluating {
+  /** What is not among the entries of the game, because no move is clear from it so far. */
+  private readonly loose = new Map<string, Finding>();
+
+  /**
+   * What the engine can look at while nobody waits for it: the position in which the player is to
+   * move, and then every move that is still open.
+   */
+  next(game: Game): Question | undefined {
+    const known = this.knownIn(game);
+    const { beginning, line, own, turn } = game;
+    // If the move is a blunder, the game stops sooner when the long look at this one is there, too.
+    const ahead = turn !== 'player' ? [] : beginning.halts ? [GLANCE, NODES] : [GLANCE];
+    const nodes = ahead.find((nodes) => !known(line, nodes));
+    if (nodes) return { ask: line, nodes };
+    for (const move of own) {
+      const examined = examine(move.line, beginning.strength, known);
+      if ('ask' in examined) return examined;
+    }
+    return undefined;
+  }
+
+  /** How good the last move of the player was, or what the engine has to look at to tell. */
+  examine(game: Game): Examined | Question {
+    return examine(game.own.at(-1)!.line, game.beginning.strength, this.knownIn(game));
+  }
+
+  /** What the engine has found belongs to the game from now on. */
+  learn({ ask, nodes }: Question, finding: Finding, game: Game): Game {
+    this.loose.set(keyOf(ask, nodes), finding);
+    return this.record(game);
+  }
+
+  /** The game with an evaluation for every move that is clear by now. */
+  record(game: Game): Game {
+    const known = this.knownIn(game);
+    const { strength } = game.beginning;
+    let recorded = knownIn(game.entries);
+    return game.own.reduce((game, { line }) => {
+      const examined = examine(line, strength, known);
+      if ('ask' in examined || !('ask' in examine(line, strength, recorded))) return game;
+      const next = game.note(evaluationOf(line, examined.look, examined.nodes));
+      // The same move may come once more.
+      recorded = knownIn(next.entries);
+      return next;
+    }, game);
+  }
+
+  knownIn({ entries }: Game): Known {
+    const recorded = knownIn(entries);
+    return (line, nodes) => this.loose.get(keyOf(line, nodes)) ?? recorded(line, nodes);
+  }
+}
+
+/** What the engine has found before and after a move, looking at so many positions each time. */
+export function evaluationOf(move: Line, { before, after }: Look, nodes: number): Evaluation {
+  const found = [written(move.back(), before)];
+  if (after) found.push(written(move, after));
+  return { kind: 'evaluation', nodes, found };
+}
+
+function written(line: Line, { score, moves }: Finding): Evaluated {
+  let at = line.withoutRest().followedBy(moves);
+  const words: string[] = [];
+  for (let next = at.forward(); next !== at; next = at.forward()) {
+    words.push(writeMove(at.position, next.lastMove!));
+    at = next;
+  }
+  return { position: fenOf(line), ...score, moves: words.join(' ') };
+}
+
+/** What these entries say about any position that the engine has looked at. */
+export function knownIn(entries: readonly Entry[]): Known {
+  const known = new Map<string, Finding>();
+  for (const entry of entries) {
+    if (entry.kind !== 'evaluation') continue;
+    for (const { position, moves, ...score } of entry.found) {
+      known.set(`${entry.nodes} ${position}`, { score, moves: moves.split(' ').map(read) });
+    }
+  }
+  return (line, nodes) => known.get(keyOf(line, nodes));
+}
+
+const keyOf = (line: Line, nodes: number): string => `${nodes} ${fenOf(line)}`;
+
+const read = (uci: string) => parseUci(uci) as NormalMove;
+
+const fenOf = ({ position }: Line): string => makeFen(position.toSetup());

@@ -1,4 +1,5 @@
 import type { Dialogs } from './dialogs';
+import type { Rest } from './rests';
 import { Turns } from './turns';
 
 /** What the Mac app does for the page in its window. */
@@ -10,10 +11,20 @@ export interface Shell extends Pick<Dialogs, 'save'> {
    */
   read(file: string, from: number, count?: number): Promise<string | undefined>;
   /**
+   * All lines of such a file with at least one of these texts in them, one after the other. Whoever
+   * looks for a little in a large file does not have to take in the rest of it.
+   */
+  find(file: string, texts: readonly string[]): Promise<string>;
+  /**
    * Adds plain text to the end of a file and waits until it is on the disk. If something goes
    * wrong, a part of it may be there.
    */
   append(file: string, text: string): Promise<void>;
+  /**
+   * How the page rests in the Mac app. To go through a large file, it may need nothing else from
+   * the app for many seconds. Like this, the app still knows that the page does not hang.
+   */
+  rest: Rest;
 }
 
 /**
@@ -23,7 +34,9 @@ export interface Shell extends Pick<Dialogs, 'save'> {
  */
 export type Request =
   | { do: 'read'; file: string; from: number; count?: number }
+  | { do: 'find'; file: string; texts: readonly string[] }
   | { do: 'append'; file: string; text: string }
+  | { do: 'rest'; milliseconds: number }
   | { do: 'save'; name: string };
 
 declare global {
@@ -59,7 +72,9 @@ export function shellBehind(ask: (request: Request) => Promise<unknown>): Shell 
   return {
     read: async (file, from, count) =>
       (await inTime(ask({ do: 'read', file, from, count }))) as string | undefined,
+    find: async (file, texts) => (await inTime(ask({ do: 'find', file, texts }))) as string,
     append: async (file, text) => void (await inTime(ask({ do: 'append', file, text }))),
+    rest: async (milliseconds) => void (await inTime(ask({ do: 'rest', milliseconds }))),
     // Otherwise the pieces of the next file would come in between.
     save: (name, content) =>
       saves.inTurn(async () => {

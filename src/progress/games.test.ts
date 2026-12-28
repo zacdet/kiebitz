@@ -1,9 +1,9 @@
 import 'fake-indexeddb/auto';
 import { afterEach, expect, test, vi } from 'vitest';
-import type { Entry, KeptEntry } from '../game/entry';
+import type { Entry } from '../game/entry';
 import { BrowserStorage } from './browser-storage';
 import { Progress } from './progress';
-import { everything, firstFileWithGames, played, text } from './storage.checks';
+import { copiesOf, everything, firstFileWithGames, played, text } from './storage.checks';
 
 afterEach(() => void vi.restoreAllMocks());
 
@@ -106,7 +106,7 @@ test('what could not be kept is in the file all the same, and only once', async 
   let file = '';
   const dialogs = {
     save: async (_: string, content: AsyncIterable<string>) => void (file = await text(content)),
-    choose: async () => file,
+    choose: async () => new Blob([file]),
   };
   const progress = new Progress(storage, dialogs);
   await progress.record(solved, 1);
@@ -155,25 +155,18 @@ test('what is written while a file is being saved is in there as well', async ()
 
 test('whoever plays while a large file is read in does not wait for all of it', async () => {
   const { entries } = JSON.parse(firstFileWithGames);
-  const many: KeptEntry[] = Array.from({ length: 100 }, (_, i) =>
-    entries.map((entry: KeptEntry) => ({
-      ...entry,
-      id: `${entry.id} ${i}`,
-      game: `${entry.game} ${i}`,
-    })),
-  ).flat();
+  const many = copiesOf(entries, 100);
   const storage = new BrowserStorage('large file');
   const { games } = new Progress(storage, noDialogs);
   let isDone = false;
-  const reading = games.add(many).finally(() => (isDone = true));
+  const reading = games.add([many]).finally(() => (isDone = true));
   await games.record('one', game, 1);
   expect(await games.entriesOf('one')).toHaveLength(game.length);
   expect(isDone).toBe(false);
-  // Of every game that is there by now, all of it is.
-  const kept = Map.groupBy((await everything(storage.games)) as KeptEntry[], ({ game }) => game);
-  expect(kept.size).toBeGreaterThan(1);
-  for (const [id, entries] of kept) {
-    expect(entries).toHaveLength(id.startsWith('g2') ? 3 : game.length);
+  expect((await everything(storage.games)).length).toBeGreaterThan(game.length);
+  // Of every game that counts by now, all of it is there.
+  for (const { id } of await games.list()) {
+    expect(await games.entriesOf(id)).toHaveLength(id.startsWith('g2') ? 3 : game.length);
   }
   expect(await reading).toBe(200);
   expect(await games.list()).toHaveLength(201);
@@ -181,7 +174,8 @@ test('whoever plays while a large file is read in does not wait for all of it', 
 
 test('to catch up, a file that is being read in has to be there as well', async () => {
   const storage = new BrowserStorage('catching up with a file');
-  const progress = new Progress(storage, { ...noDialogs, choose: async () => firstFileWithGames });
+  const file = new Blob([firstFileWithGames]);
+  const progress = new Progress(storage, { ...noDialogs, choose: async () => file });
   await new Promise<void>((begin) => void progress.readIn(begin));
   await progress.catchUp();
   expect(await everything(storage.games)).toHaveLength(

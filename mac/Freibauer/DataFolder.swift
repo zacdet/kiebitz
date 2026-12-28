@@ -12,16 +12,31 @@ actor DataFolder {
   /// What is in a file, from a position on: all of it, or at most so many bytes. A file that is not
   /// there is empty. Nothing, if the file does not reach that far.
   func read(_ name: String, from position: UInt64, count: Int?) throws -> String? {
-    let descriptor = open(try path(name), O_RDONLY)
-    if descriptor < 0 && errno == ENOENT { return position == 0 ? "" : nil }
-    // Any other error is one. Without it, the player would see that nothing is solved.
-    guard descriptor >= 0 else { throw lastError() }
-    let file = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+    guard let file = try existing(name) else { return position == 0 ? "" : nil }
     guard try file.seekToEnd() >= position else { return nil }
     try file.seek(toOffset: position)
     let bytes = if let count { try file.read(upToCount: count) } else { try file.readToEnd() }
     // One character for every byte, whatever it is. So the page can count in characters.
     return String(data: bytes ?? Data(), encoding: .isoLatin1)
+  }
+
+  /// All lines of a file with at least one of these texts in them.
+  func lines(of name: String, with texts: [String]) throws -> String? {
+    guard let file = try existing(name) else { return "" }
+    var found = Data()
+    // The beginning of a line that goes on in the next piece
+    var rest = Data()
+    // Without the pool, the whole file would stay in memory until the end.
+    while let piece = try autoreleasepool(invoking: { try file.read(upToCount: 1 << 16) }) {
+      let end = piece.lastIndex(of: newLine).map { $0 + 1 } ?? piece.startIndex
+      if end > piece.startIndex {
+        found.append((rest + piece[..<end]).lines(with: texts))
+        rest = Data()
+      }
+      rest.append(piece[end...])
+    }
+    found.append(rest.lines(with: texts))
+    return String(data: found, encoding: .isoLatin1)
   }
 
   /// Adds text to the end of a file. What is in there already stays as it is, whatever happens.
@@ -39,6 +54,15 @@ actor DataFolder {
     guard fcntl(file, F_FULLFSYNC) == 0 || fsync(file) == 0 else { throw lastError() }
   }
 
+  /// Nothing, if there is no such file.
+  private func existing(_ name: String) throws -> FileHandle? {
+    let descriptor = open(try path(name), O_RDONLY)
+    if descriptor < 0 && errno == ENOENT { return nil }
+    // Any other error is one. Without it, the player would see that nothing is solved.
+    guard descriptor >= 0 else { throw lastError() }
+    return FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+  }
+
   private func path(_ name: String) throws -> String {
     // The page names files in this folder and nothing else.
     guard !name.contains("/") else { throw POSIXError(.EINVAL) }
@@ -47,5 +71,28 @@ actor DataFolder {
 
   private func lastError() -> POSIXError {
     POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+  }
+}
+
+private let newLine = UInt8(ascii: "\n")
+
+extension Data {
+  /// Those of its lines in which at least one of these texts is.
+  fileprivate func lines(with texts: [String]) -> Data {
+    let texts = texts.map { Array($0.utf8) }
+    var found = Data()
+    withUnsafeBytes { bytes in
+      guard var start = bytes.baseAddress else { return }
+      let end = start + bytes.count
+      while start < end {
+        let next = memchr(start, Int32(newLine), end - start).map { UnsafeRawPointer($0) } ?? end
+        if texts.contains(where: { memmem(start, next - start, $0, $0.count) != nil }) {
+          found.append(contentsOf: UnsafeRawBufferPointer(start: start, count: next - start))
+          found.append(newLine)
+        }
+        start = next + 1
+      }
+    }
+    return found
   }
 }

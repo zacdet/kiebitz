@@ -6,6 +6,6 @@ export interface Dialogs {
    * the file has a place: from then on, the app waits for it before it quits.
    */
   save(name: string, content: AsyncIterable<string>): Promise<void>;
-  /** What is in the file the player picks. Nothing if they pick none. */
-  choose(): Promise<string | undefined>;
+  /** The file the player picks. Nothing if they pick none. */
+  choose(): Promise<Blob | undefined>;
 }

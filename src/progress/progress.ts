@@ -4,6 +4,7 @@ import type { Flaw } from './flaw';
 import { Games } from './games';
 import { newId } from './id';
 import { inOrder } from './order';
+import type { Rest } from './rests';
 import { flawOf, isResult, resultVersion, type NewResult, type Result } from './result';
 import type { Kept, ProgressStorage } from './storage';
 import { Turns } from './turns';
@@ -28,6 +29,7 @@ export class Progress {
   constructor(
     private readonly storage: ProgressStorage,
     private readonly dialogs: Dialogs,
+    private readonly rest?: Rest,
   ) {
     this.games = new Games(storage);
     this.writer = new Writer(
@@ -117,15 +119,17 @@ export class Progress {
     onbegin?: () => void,
   ): Promise<{ results: number; games: number } | { failed: Flaw } | undefined> {
     // This has to come first. Browsers only open the dialog right after a click.
-    const content = await this.dialogs.choose();
-    if (content === undefined) return undefined;
+    const file = await this.dialogs.choose();
+    if (!file) return undefined;
     onbegin?.();
-    const file = fromFile(content);
-    if ('failed' in file) return file;
-    return this.files.inTurn(async () => ({
-      results: await this.add(file.results),
-      games: await this.games.add(file.entries),
-    }));
+    return this.files.inTurn(async () => {
+      const content = await fromFile(file, this.rest);
+      if ('failed' in content) return content;
+      return {
+        results: await this.add(content.results),
+        games: await this.games.add(content.entries),
+      };
+    });
   }
 
   /**

@@ -1,9 +1,10 @@
 import type { Color } from 'chessops/types';
 import { makeUci } from 'chessops/util';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { Finding } from '../engine/engine';
+import type { Line } from '../board/line';
+import type { ComparingEngine, Finding } from '../engine/engine';
 import type { Entry } from './entry';
-import { begin, engineThat, move } from './game.test-support';
+import { allMoves, begin, engineThat, move } from './game.test-support';
 import { Playing } from './playing';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -17,11 +18,16 @@ const answers: Record<string, string> = {
   e2e4: 'e7e5',
   d2d4: 'd7d5',
   'e2e4 e7e5 g1f3': 'b8c6',
+  'e2e4 e7e5 g1f3 b8c6 f1b5': 'a7a6',
   'd2d4 g8f6': 'c2c4',
 };
 
 /** Somebody at a game against an opponent who knows these answers, and needs so long for each. */
-function sitDown(player: Color, { needs = 0, works = true } = {}) {
+function sitDown(
+  player: Color,
+  { needs = 0, works = true } = {},
+  inBackground?: ComparingEngine['bestMoves'],
+) {
   const state = { needs, works, searches: 0 };
   const engine = engineThat((_line, _count, _nodes, signal) => {
     state.searches++;
@@ -36,7 +42,7 @@ function sitDown(player: Color, { needs = 0, works = true } = {}) {
       resolve([]);
     });
     return promise;
-  });
+  }, inBackground);
   const seen: { moves: number; isStuck: boolean }[] = [];
   const playing = new Playing(begin(player), engine, ({ game, isStuck }) =>
     seen.push({ moves: game.line.ply, isStuck }),
@@ -95,14 +101,23 @@ test('with Black, the player waits for the first move', async () => {
   expect(moves()).toEqual(['d2d4', 'g8f6', 'c2c4']);
 });
 
-test('as long as it is the turn of the player, nothing happens at all', async () => {
-  const { engine, playing } = sitDown('white');
-  expect(vi.getTimerCount()).toBe(0);
+test('while it is the turn of the player, the engine looks at every position once and rests', async () => {
+  const looks: number[] = [];
+  const { engine, playing } = sitDown('white', {}, async (asked) => {
+    const { ply, position } = asked as Line;
+    looks.push(ply);
+    // It finds that both sides stand equally well.
+    return [{ moves: [move(allMoves(position)[0]!)], score: { cp: 0 } }];
+  });
+  await after(0);
+  expect(looks).toEqual([0]);
   playing.play(move('e2e4'));
   await after(750);
+  expect(looks).toEqual([0, 1, 2]);
   expect(vi.getTimerCount()).toBe(0);
   await after(3_600_000);
-  expect(engine.searches).toBe(1);
+  expect(looks).toHaveLength(3);
+  expect(engine.searches, 'and the opponent has moved once').toBe(1);
 });
 
 test('the opponent does not answer a move that is taken back, and later plays the same', async () => {
@@ -200,8 +215,10 @@ test('every move says how long it took, without the time that the player was awa
   playing.start();
   await after(4000);
   playing.play(move('g1f3'));
+  await after(2000 + 1000);
+  playing.play(move('f1b5'));
   const durations = playing.game.entries
     .filter((entry): entry is Extract<Entry, { kind: 'move' }> => entry.kind === 'move')
     .map(({ duration }) => duration);
-  expect(durations).toEqual([5000, 2000, 7000]);
+  expect(durations).toEqual([5000, 2000, 7000, 2000, 1000]);
 });

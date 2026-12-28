@@ -171,7 +171,10 @@ test('a result counts once, even if it was written and only the answer was lost'
 
 test('whoever asks while a file is being read in gets its results as well', async () => {
   const storage = new BrowserStorage('reading in');
-  const progress = new Progress(storage, { ...noDialogs, choose: async () => firstFile });
+  const progress = new Progress(storage, {
+    ...noDialogs,
+    choose: async () => new Blob([firstFile]),
+  });
   const answers: Promise<Result[]>[] = [];
   // First it looks up what is there already, then it adds the rest.
   vi.spyOn(storage, 'read').mockImplementationOnce(() => {
@@ -197,7 +200,10 @@ test('nobody has to wait while the player is still choosing a file', async () =>
 
 test('if the results from a file cannot be written, later ones still are', async () => {
   const storage = new BrowserStorage('full for a file');
-  const progress = new Progress(storage, { ...noDialogs, choose: async () => firstFile });
+  const progress = new Progress(storage, {
+    ...noDialogs,
+    choose: async () => new Blob([firstFile]),
+  });
   vi.spyOn(storage, 'add').mockRejectedValueOnce(new Error('The disk is full'));
   await expect(progress.readIn()).rejects.toThrow('The disk is full');
   await progress.record(solved, 1);
@@ -224,7 +230,7 @@ test('if only a little is new, the rest is not read again', async () => {
 test('if a lot is new, everything is read at once', async () => {
   const progress = new Progress(new BrowserStorage('a lot'), {
     ...noDialogs,
-    choose: async () => firstFile,
+    choose: async () => new Blob([firstFile]),
   });
   await progress.record(solved, 1);
   expect(await progress.results()).toHaveLength(1);
@@ -250,7 +256,10 @@ test('a storage may ignore what is known already', async () => {
 
 test('what the storage has lost can be read in again', async () => {
   const storage = new BrowserStorage('lost');
-  const progress = new Progress(storage, { ...noDialogs, choose: async () => firstFile });
+  const progress = new Progress(storage, {
+    ...noDialogs,
+    choose: async () => new Blob([firstFile]),
+  });
   await progress.readIn();
   const { results } = JSON.parse(firstFile);
   expect(await progress.results()).toEqual(results);

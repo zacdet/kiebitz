@@ -1,4 +1,5 @@
 import type { Entry, Envelope, KeptEntry, RecordedEntry } from '../game/entry';
+import { Game } from '../game/game';
 import type { Dialogs } from './dialogs';
 import type { Flaw } from './flaw';
 import { Progress } from './progress';
@@ -313,13 +314,7 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
   'whoever saves while files are being read in gets all of them as well': async (open) => {
     const { entries, ...file } = JSON.parse(firstFileWithGames);
     // So many that they do not come in all at once
-    const many = Array.from({ length: 30 }, (_, i) =>
-      entries.map((entry: KeptEntry) => ({
-        ...entry,
-        id: `${entry.id} of ${i}`,
-        game: `${entry.game} of ${i}`,
-      })),
-    ).flat();
+    const many = copiesOf(entries, 30);
     const { results } = JSON.parse(firstFile);
     const drawer = new Drawer();
     const here = start(open('here'), drawer);
@@ -331,6 +326,93 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     const saved = JSON.parse(drawer.file ?? '');
     equal(saved.entries.toSorted(byId), many.toSorted(byId));
     equal(saved.results.toSorted(byId), [...file.results, ...results].toSorted(byId));
+  },
+
+  'if the room runs out, each game of a file is there as a whole or not at all': async (open) => {
+    const { entries }: { entries: KeptEntry[] } = JSON.parse(firstFileWithGames);
+    const all = [...entries, ...copiesOf(entries, 6)];
+    // The first game has begun here already. So the file goes on with it.
+    const begun = all.slice(0, 3);
+    // Some of the games go on in the next part of the file.
+    const parts = Array.from({ length: Math.ceil(all.length / 20) }, (_, i) =>
+      all.slice(20 * i, 20 * (i + 1)),
+    );
+    for (let room = 0, fits = false; !fits; room++) {
+      const device = `room for ${room}`;
+      await open(device).games.add(begun);
+      const full = start(withRoomFor(room, open(device)));
+      fits = await full.games.add(parts).then(
+        () => true,
+        () => false,
+      );
+      const here = start(open(device));
+      const listed = new Set((await here.games.list()).map(({ id }) => id));
+      const missing: string[] = [];
+      for (const [id, game] of Map.groupBy(all, ({ game }) => game)) {
+        const kept = await here.games.entriesOf(id);
+        if (kept.length < game.length) missing.push(id);
+        if (listed.has(id)) equal(kept, id === 'g1' && missing.includes(id) ? begun : game);
+      }
+      // Whoever does not hear that something went wrong has all of them.
+      if (fits) equal(missing, []);
+      // Now there is room again.
+      equal(await here.games.add(parts), missing.length);
+      equal((await everything(open(device).games)).toSorted(byId), all.toSorted(byId));
+    }
+  },
+
+  'what is left of a game without its beginning does not count, but it is saved': async (open) => {
+    const { entries, ...file } = JSON.parse(firstFileWithGames);
+    // This is what stays if a file was not read in to its end.
+    const left = entries.filter(({ kind }: KeptEntry) => kind === 'move');
+    await open('here').games.add(left);
+    const drawer = new Drawer();
+    const [here, there] = [start(open('here'), drawer), start(open('there'), drawer)];
+    equal(await here.games.list(), []);
+    await here.save();
+    equal(JSON.parse(drawer.file ?? '').entries.toSorted(byId), left.toSorted(byId));
+    equal(await there.readIn(), { results: 0, games: 0 });
+    equal(await there.games.list(), []);
+
+    // The rest may still come, and in any order.
+    drawer.file = firstFileWithGames;
+    equal(await there.readIn(), { results: file.results.length, games: 2 });
+    equal((await everything(open('there').games)).toSorted(byId), entries.toSorted(byId));
+  },
+
+  'if an older file follows one that broke off, a game is as it was at some time': async (open) => {
+    for (let room = 0; room < newerFile.length; room++) {
+      const device = `room for ${room}`;
+      await breakOff(newerFile, room, open(device));
+      const here = start(open(device));
+      // Somebody may have saved it several times.
+      for (const length of [1, 3, 5, 7]) {
+        await here.games.add([wholeGame.slice(0, length)]);
+        const kept = await here.games.entriesOf('g1');
+        equal(kept, wholeGame.slice(0, Math.max(kept.length, length)));
+        // The list does not look at the board, but it says the same about the end.
+        const [listed] = await here.games.list();
+        equal([listed?.end?.by], [Game.of(kept).end?.by]);
+      }
+      await here.games.add(newerFile);
+      equal(await here.games.entriesOf('g1'), wholeGame);
+    }
+  },
+
+  'whoever goes on with such a game goes on from what is on the board': async (open) => {
+    await breakOff(newerFile, newerFile.length - 1, open('here'));
+    const before = start(open('here'));
+    await before.games.add([wholeGame.slice(0, 3)]);
+    const kept = await before.games.entriesOf('g1');
+    equal(kept.length < wholeGame.length, true);
+    const next = played('g1').slice(6, 8);
+    for (const now of [wholeGame.at(-1)!.time + 1000, 10]) {
+      const known = await before.games.entriesOf('g1');
+      await before.games.record('g1', next, now);
+      const after = await start(open('here')).games.entriesOf('g1');
+      equal(after.map(told), [...known.map(told), ...next]);
+      equal(predecessors(after).slice(-2), [known.length - 1, known.length]);
+    }
   },
 
   'two windows can read the same file in at once': async (open) => {
@@ -394,6 +476,29 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     equal(await there.games.entriesOf('g1'), game);
   },
 
+  'a halt that only a newer version understands can be read in and saved, letter by letter': async (
+    open,
+  ) => {
+    const { entries, ...file } = JSON.parse(firstFileWithGames);
+    const [, halt] = JSON.parse(firstHalt);
+    const reason = {
+      kind: 'fork',
+      says: 'forks',
+      pieces: ['knight', 'queen', 'rook'],
+      marks: [{ kind: 'line', squares: [42, 59] }],
+    };
+    const newer = [{ lost: reason }, { missed: reason }, { cost: 'tempo' }];
+    const halts = newer.map((changes, i) => ({ ...halt, ...changes, id: `h${i}`, after: 'e9' }));
+    const drawer = new Drawer(JSON.stringify({ ...file, entries: [...entries, ...halts] }));
+    const here = start(open('here'), drawer);
+    // One damaged entry, and it would refuse the whole file.
+    equal(await here.readIn(), { results: 1, games: 2 });
+    equal((await here.games.entriesOf('g1')).slice(-3), halts);
+    await here.save();
+    const isMissing = (halt: object) => !drawer.file?.includes(JSON.stringify(halt));
+    equal(halts.filter(isMissing), []);
+  },
+
   'what this version cannot read does not count, and is only saved if a newer one can': async (
     open,
   ) => {
@@ -414,7 +519,8 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
   ) => {
     const { entries, ...file } = JSON.parse(firstFileWithGames);
     const move = entries[1];
-    const unknown = { ...move, id: 'h1', kind: 'evaluation', score: { cp: 35 } };
+    // The one that it comes after is there, although only a newer version can read that one.
+    const unknown = { ...move, id: 'h1', after: 'h3', kind: 'offer', of: 'draw' };
     const newer = [
       { version: 2, id: 'h2' },
       { ...move, id: 'h3', version: 2, move: ['f2f3', 'e7e5'] },
@@ -482,6 +588,17 @@ export const firstFileWithGames = `{"app":"freibauer","version":2,"results":[
 {"version":1,"id":"f3","game":"g2","device":"d2","time":1798444890000,"after":"f2","kind":"end","by":"abandoned"}
 ]}`;
 
+/**
+ * What the first version that stops after blunders adds to a game: how good a move was, why the game
+ * has stopped, and what the player has asked for. This is never to be changed either.
+ */
+export const firstHalt = `[
+{"version":1,"id":"k1","game":"g1","device":"d1","time":1798443616000,"after":"e9","kind":"evaluation","nodes":100000,"found":[{"position":"7k/8/5K2/8/8/8/8/6Q1 w - - 1 2","mate":1,"moves":"g1g7"},{"position":"r1bqkbnr/pppp1ppp/2n5/4p1N1/4P3/8/PPPP1PPP/RNBQKB1R b KQkq - 3 3","cp":420,"moves":"d8g5 d2d4 g5g6"}]},
+{"version":1,"id":"k2","game":"g1","device":"d1","time":1798443617000,"after":"k1","kind":"halt","move":"f3g5","cost":"material","lost":{"kind":"newSquare","says":"newSquare","pieces":["knight"],"about":38},"missed":{"kind":"mate","says":"mateAtOnce","pieces":[],"marks":[{"kind":"circle","square":42}]}},
+{"version":1,"id":"k3","game":"g1","device":"d1","time":1798443618000,"after":"k2","kind":"hint"},
+{"version":1,"id":"k4","game":"g1","device":"d1","time":1798443619000,"after":"k3","kind":"solution"}
+]`;
+
 function* newerFiles(): Generator<string> {
   const newer = { version: 2, id: 'a6' };
   for (const file of [firstFile, firstFileWithGames].map((file) => JSON.parse(file))) {
@@ -541,11 +658,13 @@ function* brokenFiles(): Generator<string> {
   const entry = (id: string) => both.entries.find((entry: KeptEntry) => entry.id === id);
   const [beginning, move, takenBack, end] = ['e1', 'e2', 'e6', 'e9'].map(entry);
   const { winner, ...draw } = end;
+  const [evaluation, { lost, missed, ...halt }] = JSON.parse(firstHalt);
+  const [withMate, withPawns] = evaluation.found;
   const damagedEntries = [
     null,
     [],
     'e1',
-    ...[beginning, move, takenBack, draw].flatMap(without),
+    ...[beginning, move, takenBack, draw, evaluation, halt].flatMap(without),
     ...without(beginning.opponent).map((opponent) => ({ ...beginning, opponent })),
     ...[0, 1.5].map((number) => ({ ...beginning, opponent: { ...beginning.opponent, number } })),
     { ...beginning, player: 'both' },
@@ -561,8 +680,18 @@ function* brokenFiles(): Generator<string> {
     ...[-1, 1.5].map((ply) => ({ ...takenBack, ply })),
     { ...move, after: 1 },
     // Every kind has to say what it comes after, also one that only another version knows.
-    { ...move, kind: 'evaluation', after: undefined },
+    { ...move, kind: 'offer', after: undefined },
     ...[null, 'nobody'].map((winner) => ({ ...end, winner })),
+    // One damaged position is enough, too.
+    ...[...without(withMate), ...without(withPawns), null, 'k1'].map((one) => ({
+      ...evaluation,
+      found: [...evaluation.found, one],
+    })),
+    { ...evaluation, nodes: 0.5 },
+    { ...evaluation, found: [{ ...withPawns, moves: 'd8g5 somewhere' }] },
+    { ...halt, move: 'Ng5' },
+    { ...halt, lost: 'newSquare' },
+    { ...halt, missed: true },
     // Not even a newer version could do anything with it.
     { ...move, version: 2, id: undefined },
   ];
@@ -579,8 +708,8 @@ class Drawer implements Dialogs {
     this.file = await text(content);
   }
 
-  async choose(): Promise<string | undefined> {
-    return this.file;
+  async choose(): Promise<Blob | undefined> {
+    return this.file === undefined ? undefined : new Blob([this.file]);
   }
 }
 
@@ -599,6 +728,50 @@ export async function everything(games: Pick<GameStorage, 'all'>): Promise<Kept[
   const all: Kept[] = [];
   for await (const some of games.all()) all.push(...some);
   return all;
+}
+
+/** As many copies of these games. */
+export const copiesOf = (entries: readonly KeptEntry[], count: number): KeptEntry[] =>
+  Array.from({ length: count }, (_, i) =>
+    entries.map((entry) => ({
+      ...entry,
+      id: `${entry.id} of ${i}`,
+      game: `${entry.game} of ${i}`,
+      ...('after' in entry && { after: `${entry.after} of ${i}`.slice(0, 8) }),
+    })),
+  ).flat();
+
+/** The first game of the example, the way it is kept. */
+const wholeGame: readonly KeptEntry[] = JSON.parse(firstFileWithGames).entries.filter(
+  ({ game }: KeptEntry) => game === 'g1',
+);
+
+/**
+ * The same game in a file that comes in one entry at a time. A browser hands them out in the order
+ * of their ids, and those come by chance.
+ */
+const newerFile = [6, 3, 1, 7, 4, 2, 0, 5, 8].map((i) => [wholeGame[i]!]);
+
+/** Somebody reads in this file, but there is only so much room, and the app does not get to its end. */
+async function breakOff(file: KeptEntry[][], room: number, storage: ProgressStorage) {
+  const added = await start(withRoomFor(room, storage))
+    .games.add(file)
+    .catch(() => 'broken off');
+  equal(added, 'broken off');
+}
+
+/** The same storage, but somebody can add games only so many times. Then it is full. */
+function withRoomFor(times: number, storage: ProgressStorage): ProgressStorage {
+  const { games } = storage;
+  const add = games.add.bind(games);
+  games.add = async (entries) => {
+    if (times-- > 0) return add(entries);
+    // One of the games may still get in. The last one, because its end may only come next time.
+    const last = [...Map.groupBy(entries, ({ game }) => game).values()].at(-1);
+    await add(last ?? []);
+    throw new Error('The storage is full');
+  };
+  return storage;
 }
 
 /** Starts the app on a device. */

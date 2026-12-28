@@ -6,10 +6,13 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { deflateSync } from 'node:zlib';
 import { INITIAL_FEN } from 'chessops/fen';
 import type { Answer, Search } from '../../e2e/pages/engine';
-import { byteOf, drawWithNextClick, games, longGames, playGame } from '../../e2e/support/game';
+import { foolsMate, games, longGames, playGame } from '../../e2e/support/game';
 import { part, SIGNATURE, type WholePicture } from '../../scripts/png';
+import type { Case } from '../../src/game/cases.test-support';
 import { opponents } from '../../src/game/opponents';
 import { knownMovesOf, type KnownMove } from '../../src/game/test-games.test-support';
+import aftermath from '../../src/i18n/en/aftermath';
+import halt from '../../src/i18n/en/halt';
 import picture from '../../src/i18n/en/picture';
 import texts from '../../src/i18n/en/placement';
 import practice from '../../src/i18n/en/practice';
@@ -22,7 +25,7 @@ import { expect, test, type App, type Mac } from './app';
 /**
  * How many megabytes the app may take, together with all that WebKit starts for it: at rest, which
  * is a few seconds after there was something new to see, and at any moment. The first wrong move
- * starts the chess engine, and so do the analysis board and the first move of an opponent.
+ * starts the chess engine, and so do the analysis board and every game.
  */
 const windows = [
   {
@@ -191,34 +194,46 @@ for (const { name, frame, withEngine: limits } of windows) {
 }
 
 for (const { name, frame, withEngine: limits } of windows) {
-  test(`in a window ${name}, a game needs little, too, even after 500 others`, async ({ mac }) => {
+  // The engine has nothing to do in other games that it does not do in this one as well.
+  const needsLittle = 'a game that stops at blunders needs little, too, even after 500 others';
+  test(`in a window ${name}, ${needsLittle}`, async ({ mac }) => {
     // Most of it is waiting and a long game.
     test.setTimeout(300_000);
     await fillWithGames(mac, 500);
     const app = await mac.start();
     // A click right before that would get lost.
     if (frame) await app.move(frame);
+    const play = async (known: Case, moves = known.moves) => {
+      const player = await app.beginGame(known);
+      const sees = async (position: string) => {
+        const look = async () => {
+          // This player stays with every blunder.
+          if (await app.has(halt.stay)) await app.click(halt.stay);
+          return app.pieces(known.player);
+        };
+        await expect.poll(look, { intervals: [50] }).toBe(position);
+      };
+      await playGame({ ...player, sees }, known.player, moves);
+    };
     // The strongest opponent keeps the engine busy for the longest time.
-    const { lot, moves, opponent, player } = games.find(
-      (game) => game.opponent === opponents.length && game.least,
-    )!;
-    await app.click('Freibauer');
-    await app.click('Play');
-    await app.click(`Opponent ${opponent}`);
-    await app.click(player === 'white' ? 'White' : 'Black');
-    await app.evaluate(drawWithNextClick, byteOf(lot));
-    await app.click('Begin the game');
-    // Before that, the board does not take any moves.
-    await app.shows('Resign');
-    // Nobody has won yet, and it is the turn of the player.
-    await playGame(app.playerOf(player), player, moves.split(' ').slice(0, -2).join(' '));
+    const strongest = games.filter(({ opponent }) => opponent === opponents.length);
+    await play(strongest.find(({ least }) => least)!);
+    await app.click('Another game');
+    // At the end of this one, the player lets the opponent give mate.
+    const short = strongest.find(({ moves }) => moves === foolsMate)!;
+    await play(short, foolsMate.slice(0, foolsMate.lastIndexOf(' ')));
+    await app.shows(aftermath.mate);
+    await app.shows(halt.search);
+    // Until that is clear, the engine still has something to do.
+    await expect.poll(() => app.has(halt.open)).toBe(false);
 
-    console.log(`    In a game, in a window ${name}:`);
+    console.log(`    In a game that has stopped at a blunder, in a window ${name}:`);
     const needs = await needsSoFar(app);
-    // Then the player looks at the others.
+    // Then the player looks at the others, once this game is over.
+    await app.click(halt.stay);
     await app.click('Your games');
     const count = () => app.evaluate(() => document.querySelectorAll('li').length);
-    await expect.poll(count).toBe(501);
+    await expect.poll(count).toBe(502);
     await app.click('Opponent 1');
     await app.shows('You have resigned');
     console.log('    After a look at all games and at one of them:');
@@ -316,7 +331,7 @@ function onLargeScreen({ width, height, data }: WholePicture): Buffer {
 async function fillWithGames(mac: Mac, count: number, atMost = Infinity): Promise<void> {
   const app = await mac.start();
   const file = join(mac.home, 'games.json');
-  writeFileSync(file, toFile([], longGames(count)));
+  writeFileSync(file, toFile([], longGames(count, { areEvaluated: true })));
   await app.toProgress();
   await app.pickNext(file);
   await app.click('Read in a file');

@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import type { KeptEntry } from '../../src/game/entry';
 import texts from '../../src/i18n/en/progress';
 import { toFile } from '../../src/progress/file';
 import type { Request } from '../../src/progress/mac-shell';
@@ -15,7 +16,7 @@ import { byId, checks } from '../../src/progress/storage.checks';
 import { longGames } from '../../e2e/support/game';
 import { solveOwnPuzzle } from '../../e2e/support/own-puzzles';
 import { readIn, save } from '../../e2e/support/progress';
-import { expect, test, type Mac } from './app';
+import { expect, test, type App, type Mac } from './app';
 
 test('what was solved is still there after a restart', async ({ mac }) => {
   const before = await mac.start();
@@ -69,6 +70,33 @@ test('the app hands out as much of a file as the page asks for', async ({ mac })
     return [...pieces, await read(4)];
   });
   expect(pieces).toEqual(['0123', '4567', '89', '', null, '456789']);
+});
+
+test('the app finds a line with one of these texts, however long it is', async ({ mac }) => {
+  // The app takes so many bytes of the file at a time.
+  const piece = 64 * 1024;
+  const lines = [
+    '.'.repeat(piece - 3),
+    'red, and this piece ends inside the word',
+    'green',
+    `${'.'.repeat(3 * piece)} blue, after several pieces`,
+    'yellow',
+    'red, and no line break comes after it',
+  ];
+  mkdirSync(mac.dataFolder, { recursive: true });
+  writeFileSync(join(mac.dataFolder, 'colours'), lines.join('\n'));
+  const app = await mac.start();
+  const found = await app.evaluate(async () => {
+    const { freibauer } = window.webkit.messageHandlers;
+    const find = (file: string, ...texts: string[]) =>
+      freibauer.postMessage({ do: 'find', file, texts });
+    return [
+      await find('colours', 'red', 'blue'),
+      await find('colours', 'black'),
+      await find('nowhere', 'red'),
+    ];
+  });
+  expect(found).toEqual([`${[lines[1], lines[3], lines[5]].join('\n')}\n`, '', '']);
 });
 
 test('a file moves progress from the browser to the Mac app and back', async ({
@@ -238,20 +266,21 @@ test('whoever quits while a file is being saved still gets all of it', async ({ 
 });
 
 test('whoever quits while a file is being read in still gets all of it', async ({ mac }) => {
-  const file = join(mac.home, 'progress.json');
-  const entries = longGames(20);
-  writeFileSync(file, toFile([], entries));
-  const app = await mac.start();
-  await app.toProgress();
   // It takes ten of these to write them all. The app does not wait that long for a page that hangs.
-  await app.evaluate(slowDown, 'games.jsonl', 500);
-  await app.pickNext(file);
-  await app.click('Read in a file');
-  await app.shows(texts.reading);
-  await app.quit();
-  const lines = readFileSync(join(mac.dataFolder, 'games.jsonl'), 'utf8').split('\n');
-  const kept = lines.filter(Boolean).flatMap((line) => JSON.parse(line));
-  expect(kept.toSorted(byId)).toEqual(entries.toSorted(byId));
+  const slowly = (app: App) => app.evaluate(slowDown, 'games.jsonl', 500);
+  await readInAndQuit(mac, longGames(20), slowly);
+});
+
+test('the same goes for a very large file', async ({ mac }) => {
+  // To go through a hundred megabytes takes the page longer than the app waits for one that hangs.
+  // This file is smaller, but every timer of the page takes a second instead.
+  const slowly = (app: App) =>
+    app.evaluate(() => {
+      const { setTimeout } = window;
+      const later = (goOn: () => void, time = 0) => setTimeout(goOn, Math.max(time, 1000));
+      Object.assign(window, { setTimeout: later });
+    });
+  await readInAndQuit(mac, longGames(150, { areEvaluated: true }), slowly);
 });
 
 for (const end of ['quit', 'close'] as const) {
@@ -279,6 +308,26 @@ for (const way of ['quit', '⌘Q', 'close'] as const) {
     await app.quit(way);
     expect(Date.now() - asked).toBeLessThan(5_000);
   });
+}
+
+/** Quits while the app reads in a file with these entries. All of them have to be there then. */
+async function readInAndQuit(
+  mac: Mac,
+  entries: KeptEntry[],
+  slowDown: (app: App) => Promise<void>,
+): Promise<void> {
+  const file = join(mac.home, 'progress.json');
+  writeFileSync(file, toFile([], entries));
+  const app = await mac.start();
+  await app.toProgress();
+  await slowDown(app);
+  await app.pickNext(file);
+  await app.click('Read in a file');
+  await app.shows(texts.reading);
+  await app.quit();
+  const lines = readFileSync(join(mac.dataFolder, 'games.jsonl'), 'utf8').split('\n');
+  const kept = lines.filter(Boolean).flatMap((line) => JSON.parse(line));
+  expect(kept.toSorted(byId)).toEqual(entries.toSorted(byId));
 }
 
 /** Puts so many games there that the app gets them in several pieces. Says how many entries. */

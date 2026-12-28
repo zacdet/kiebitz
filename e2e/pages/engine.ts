@@ -1,5 +1,7 @@
 // A page for tests only. It hands the engine of the app to them.
 import { INITIAL_FEN } from 'chessops/fen';
+import { lineOf, type Case } from '../../src/blunder/cases.test-support';
+import { examineWith } from '../../src/blunder/examine';
 import { engine } from '../../src/engine';
 import { writeMove } from '../../src/engine/uci';
 import { moveOf, opponentWith } from '../../src/game/opponents';
@@ -17,6 +19,13 @@ async function search(fen: string, nodes: number) {
 const bestMoves = async (fen: string, count: number, nodes: number) =>
   (await engine.bestMoves(position(fen), count, nodes)).map(writeFinding);
 
+/** What the app finds out about a move, and the look that has decided it. */
+async function examine(one: Case) {
+  const { checked, look, nodes } = (await examineWith(engine, lineOf(one), one.strength))!;
+  const [before, after] = [look.before, look.after].map((found) => found && writeFinding(found));
+  return { isBlunder: checked.isBlunder, look: { nodes, before, ...(after && { after }) } };
+}
+
 /** What an opponent plays after these moves, and how many milliseconds it thinks about that. */
 async function answer({ opponent, lot, before }: KnownMove) {
   const line = play(INITIAL_FEN, before);
@@ -27,6 +36,7 @@ async function answer({ opponent, lot, before }: KnownMove) {
 
 export type Search = typeof search;
 export type BestMoves = typeof bestMoves;
+export type Examine = typeof examine;
 export type Answer = typeof answer;
 
-Object.assign(window, { search, bestMoves, answer });
+Object.assign(window, { search, bestMoves, examine, answer });
