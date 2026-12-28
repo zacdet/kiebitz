@@ -10,7 +10,7 @@ const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
 const STEPS: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
 /** So much of a file is read at a time. With a photo behind the board, it may have 30 MB. */
-const PIECE = 2 ** 16;
+const PIECE = 2 ** 18;
 
 /** So much of that is unpacked at a time. All of one colour, it becomes a thousand times as much. */
 const PACKED = 2 ** 12;
@@ -89,6 +89,7 @@ interface Part {
 /** Reads a file from the beginning to the end. */
 class Pieces {
   private piece = new Uint8Array();
+  private before = new Uint8Array();
   private end = 0;
 
   constructor(private readonly file: Blob) {}
@@ -96,6 +97,9 @@ class Pieces {
   /** The next bytes, at least one and at most so many. */
   async some(most: number): Promise<Uint8Array<ArrayBuffer>> {
     if (!this.piece.length) {
+      // The end of this one may still wait to be unpacked, but nothing of the one before does.
+      free(this.before);
+      this.before = this.piece;
       const next = this.file.slice(this.end, this.end + PIECE);
       this.piece = new Uint8Array(await next.arrayBuffer());
       this.end += PIECE;
@@ -148,10 +152,17 @@ async function* unpacked(bytes: AsyncGenerator<Uint8Array<ArrayBuffer>>) {
     const { done, value } = await reader.read();
     if (done) return;
     yield value;
-    // Together, they are as large as the picture, and WebKit would keep most of them for a while.
-    // Firefox only knows that from version 122 on.
-    value.buffer.transfer?.(0);
+    free(value);
   }
+}
+
+/**
+ * Whatever has been read or unpacked is of no use any more after that. All of it together is larger
+ * than the picture, and WebKit would keep most of it for a while.
+ */
+function free({ buffer }: Uint8Array<ArrayBuffer>) {
+  // Firefox only knows that from version 122 on.
+  buffer.transfer?.(0);
 }
 
 /**

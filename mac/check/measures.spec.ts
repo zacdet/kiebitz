@@ -224,8 +224,9 @@ test('the engine does not fall asleep behind another window', async ({ mac }) =>
 });
 
 /**
- * The file of a screenshot with the same picture on one of the largest screens there are. Its upper
- * quarter is as uneven as a photo, so nothing makes that much smaller: the file has 8 MB.
+ * The file of a screenshot with the same picture on one of the largest screens there are. Its first
+ * lines are as uneven as a photo, so nothing makes them much smaller, and the file has 3 MB. None
+ * of 58 real screenshots had more at this size.
  */
 function onLargeScreen({ width, height, data }: WholePicture): Buffer {
   const large = { width: 5120, height: 2880 };
@@ -236,7 +237,7 @@ function onLargeScreen({ width, height, data }: WholePicture): Buffer {
   const lines = Buffer.alloc(large.height * size, 255);
   for (let y = 0; y < large.height; y++) {
     lines[y * size] = 0;
-    const uneven = y < large.height / 4 ? 12 : 0;
+    const uneven = y < 270 ? 12 : 0;
     for (let x = 0; x < large.width; x++) {
       const [column, row] = [Math.floor(x / scale), Math.floor(y / scale)];
       if (column >= width || row >= height) continue;

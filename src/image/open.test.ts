@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { writePng } from '../../scripts/png';
+import { randomNumbers } from '../rating/simulated-player';
 import { openPicture } from './open';
 import { named, open, pathOf } from './screenshots.test-support';
 
@@ -16,23 +17,34 @@ test('a screenshot has the same points as with another program', async () => {
 });
 
 test('of a large file, there is never more than a small part at once', async () => {
+  // As uneven as this, nothing makes it any smaller.
+  const random = randomNumbers(1);
+  const size = { width: 1500, height: 1000 };
+  const data = new Uint8ClampedArray(4 * size.width * size.height).fill(255);
+  for (let i = 0; i < data.length; i += 4) data.fill(256 * random(), i, i + 3);
+  const parts: ArrayBuffer[] = [];
   let most = 0;
   /** Whoever wants to have a part of it says so. */
   class Watched extends Blob {
     override slice(from?: number, to?: number): Blob {
       return new Watched([super.slice(from, to)]);
     }
-    override arrayBuffer(): Promise<ArrayBuffer> {
-      most = Math.max(most, this.size);
-      return super.arrayBuffer();
+    override async arrayBuffer(): Promise<ArrayBuffer> {
+      const part = await super.arrayBuffer();
+      parts.push(part);
+      // Whoever does not need a part any more can free it. It has no bytes then.
+      const sum = parts.reduce((sum, { byteLength }) => sum + byteLength, 0);
+      most = Math.max(most, sum);
+      return part;
     }
   }
-  const shot = named('first/black-3');
-  const file = new Watched([readFileSync(pathOf(shot))]);
-  expect(file.size).toBeGreaterThan(100_000);
-  expect(await openPicture(file)).toMatchObject({ width: open(shot).width });
+  const file = new Watched([writePng({ ...size, data })]);
+  expect(file.size).toBeGreaterThan(1_500_000);
+  const picture = (await openPicture(file))!;
+  const points = Buffer.from(data.filter((_, i) => i % 4 < 3));
+  expect(points.equals(Buffer.from(picture.lines(0, size.height)))).toBe(true);
   expect(most).toBeGreaterThan(0);
-  expect(most).toBeLessThan(70_000);
+  expect(most).toBeLessThan(600_000);
 });
 
 test('with more points than a large screen has, several of them become one', async () => {
