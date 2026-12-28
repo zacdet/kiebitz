@@ -36,6 +36,8 @@ function start() {
 const threat = 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3';
 const mated = '1k5r/p1NR3p/2Q1pq2/b1P5/2r5/4PKP1/P4PP1/7R w - - 3 30';
 const mateInOne = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
+const caroKann = 'rn1qkbnr/pp2ppp1/2p3bp/8/3P3P/6N1/PPP2PP1/R1BQKBNR w KQkq - 0 7';
+const rooks = '8/5pk1/6p1/7p/3R3P/6P1/r4P2/6K1 w - - 0 40';
 
 const threatLine =
   'info depth 6 seldepth 9 multipv 1 score cp 46 nodes 745 nps 106428 hashfull 0 time 7 pv d8e7 b1c3';
@@ -49,9 +51,9 @@ const read = (finding: Finding | undefined) =>
   finding && { ...finding, moves: finding.moves.map(makeUci).join(' ') };
 
 /** What a search for several moves finds if the program says these lines. */
-async function bestMoves(fen: string, count: number, lines: string[]) {
+async function bestMoves(fen: string, count: number, lines: string[], nodes = 3000) {
   const { engine, programs } = start();
-  const search = engine.bestMoves(position(fen), count, 3000);
+  const search = engine.bestMoves(position(fen), count, nodes);
   await settled();
   for (const line of lines) programs[0]!.say(line);
   return (await search).map(read);
@@ -73,6 +75,23 @@ test('a search finds what the last complete line says', async () => {
   expect(read(await search)).toEqual({
     score: { cp: 28 },
     moves: 'd8e7 d2d3 g8f6 h5d1 c6a5 b1c3 c7c6 g1f3 a5c4 d3c4 d7d6 e1g1',
+  });
+});
+
+test('for a single move, it also counts how far the program has got when it stops', async () => {
+  const { engine, programs } = start();
+  const search = engine.search(position(rooks), 10_000);
+  await settled();
+  for (const line of [
+    'info depth 11 seldepth 12 multipv 1 score cp 2 nodes 5603 nps 329588 hashfull 0 time 17 pv d4d1 g7h8 g1h1 a2a8 d1f1 a8a7',
+    'info depth 12 seldepth 12 multipv 1 score cp 1 nodes 10000 nps 204081 hashfull 3 time 49 pv d4d1 g7h8 g1h1 a2a8 d1c1 a8d8',
+    'bestmove d4d1 ponder g7h8',
+  ]) {
+    programs[0]!.say(line);
+  }
+  expect(read(await search)).toEqual({
+    score: { cp: 1 },
+    moves: 'd4d1 g7h8 g1h1 a2a8 d1c1 a8d8',
   });
 });
 
@@ -232,7 +251,44 @@ describe('a search for several moves', () => {
     ]);
   });
 
-  test('names mate before pawns, and does not mix two rounds', async () => {
+  test('leaves out the round that it was in the middle of, even if no line shows that', async () => {
+    // It has just begun to look for the second move. In this round, g1f3 has not had its turn yet.
+    const lines = [
+      'info depth 5 seldepth 8 multipv 1 score cp 59 nodes 6656 nps 1331200 hashfull 1 time 5 pv h4h5 g6h7 f1d3 h7d3 d1d3',
+      'info depth 5 seldepth 8 multipv 2 score cp 52 nodes 6656 nps 1331200 hashfull 1 time 5 pv g1f3 e7e6 h4h5 g6h7 f1d3 h7d3 d1d3',
+      'info depth 5 seldepth 8 multipv 3 score cp 32 nodes 6656 nps 1331200 hashfull 1 time 5 pv g1e2 g8f6 e2f4 g6h7 f1c4',
+      'info depth 6 seldepth 8 multipv 1 score cp 37 nodes 10009 nps 1251125 hashfull 1 time 8 pv h4h5 g6h7 f1d3 h7d3 d1d3 e7e6',
+      'info depth 6 seldepth 10 multipv 2 score cp 28 nodes 10009 nps 1251125 hashfull 1 time 8 pv g1h3',
+      'info depth 6 seldepth 10 multipv 3 score cp 27 nodes 10009 nps 1251125 hashfull 1 time 8 pv g1e2',
+      'bestmove h4h5 ponder g6h7',
+    ];
+    expect(await bestMoves(caroKann, 3, lines, 10_000)).toEqual([
+      { score: { cp: 59 }, moves: 'h4h5 g6h7 f1d3 h7d3 d1d3' },
+      { score: { cp: 52 }, moves: 'g1f3 e7e6 h4h5 g6h7 f1d3 h7d3 d1d3' },
+      { score: { cp: 32 }, moves: 'g1e2 g8f6 e2f4 g6h7 f1c4' },
+    ]);
+  });
+
+  test('does not mix two rounds, even if it speaks in the middle of one', async () => {
+    // It does so once it has seen ten million positions. The last line is from the round before.
+    const lines = [
+      'info depth 30 seldepth 2 multipv 1 score mate 1 nodes 9398511 nps 540890 hashfull 999 time 17376 pv h5f7',
+      'info depth 30 seldepth 39 multipv 2 score cp -236 nodes 9398511 nps 540890 hashfull 999 time 17376 pv h5d1 f6e4 d2d3',
+      'info depth 30 seldepth 40 multipv 3 score cp -244 nodes 9398511 nps 540890 hashfull 999 time 17376 pv h5g5 h7h6 g5e3',
+      'info depth 31 seldepth 2 multipv 1 score mate 1 nodes 10503810 nps 537967 hashfull 1000 time 19525 pv h5f7',
+      'info depth 31 seldepth 36 multipv 2 score cp -241 nodes 10503810 nps 537967 hashfull 1000 time 19525 pv h5d1 f6e4 d2d3',
+      'info depth 30 seldepth 40 multipv 3 score cp -244 nodes 10503810 nps 537967 hashfull 1000 time 19525 pv h5g5 h7h6 g5e3',
+      'bestmove h5f7',
+    ];
+    const found = await bestMoves(mateInOne, 3, lines, 11_000_000);
+    expect(found.map((finding) => finding?.score)).toEqual([
+      { mate: 1 },
+      { cp: -236 },
+      { cp: -244 },
+    ]);
+  });
+
+  test('names mate before pawns', async () => {
     // The last line repeats the round before: the program did not get that far.
     const found = await bestMoves(mateInOne, 3, [
       'info depth 8 seldepth 2 multipv 1 score mate 1 nodes 2746 nps 249636 hashfull 1 time 11 pv h5f7',
@@ -337,6 +393,29 @@ describe('a search in the background', () => {
     );
     program!.say('bestmove g7g6');
     expect(read(await patient)).toEqual({ score: { cp: 51 }, moves: 'g7g6' });
+  });
+
+  test('begins anew as often as it has to', async () => {
+    const { engine, programs } = start();
+    const patient = engine.inBackground.search(position(threat), 1000);
+    for (const fen of [mated, mateInOne]) {
+      await settled();
+      programs[0]!.say(threatLine);
+      const urgent = engine.search(position(fen), 1000);
+      programs[0]!.say('bestmove d8e7 ponder b1c3');
+      await settled();
+      programs[0]!.say('bestmove (none)');
+      await urgent;
+    }
+    await settled();
+    programs[0]!.say(
+      'info depth 7 seldepth 9 multipv 1 score cp 51 nodes 998 nps 199600 hashfull 0 time 5 pv g7g6',
+    );
+    programs[0]!.say('bestmove g7g6');
+    expect(read(await patient)).toEqual({ score: { cp: 51 }, moves: 'g7g6' });
+    expect(programs[0]!.told.filter((command) => command.startsWith('position'))).toEqual(
+      [threat, mated, threat, mateInOne, threat].map((fen) => `position fen ${fen}`),
+    );
   });
 
   test('waits until nobody waits any more, and then goes on in the order in which it was asked', async () => {

@@ -93,15 +93,20 @@ export class Stockfish implements SharedEngine {
     signal?.addEventListener('abort', stop);
     const wanted = Math.min(count, numberOfMoves(position));
     const findings = await new Promise<Finding[]>((done) => {
-      // It goes one half-move deeper with every round, and has a line for every move then. What it
-      // was in the middle of when it stopped is no good for comparing the moves.
+      // It goes one half-move deeper with every round, and has a line for every move then.
       const rounds: Judgement[][] = [];
+      // When it has seen enough positions, it says once more how far it has got. With one move, that
+      // is good enough: every round begins with the best one so far. With several, some of them may
+      // not have had their turn in this round, and nothing else shows that.
+      const isOver = ([first]: Judgement[]) => wanted === 1 || first!.nodes < nodes;
       this.hear = (line) => {
         const judgement = read(line);
         if (judgement?.place === 1) rounds.push([]);
         if (judgement) rounds.at(-1)!.push(judgement);
         if (line.startsWith('bestmove')) {
-          done(rounds.findLast((round) => round.length === wanted && isSettled(round)) ?? []);
+          const isGood = (round: Judgement[]) =>
+            round.length === wanted && isOver(round) && isSettled(round);
+          done(rounds.findLast(isGood) ?? []);
         }
       };
       this.giveUp = () => done([]);
@@ -146,19 +151,22 @@ interface Judgement extends Finding {
   depth: number;
   /** 1 is the best move. */
   place: number;
+  /** How many positions it has seen by then. */
+  nodes: number;
   /** The score is only halfway there: it may be better or worse than that. */
   isBound: boolean;
 }
 
 function read(line: string): Judgement | undefined {
-  const [, depth, place, unit, value, bound, moves] =
+  const [, depth, place, unit, value, bound, nodes, moves] =
     line.match(
-      /^info depth (\d+) .*multipv (\d+) score (cp|mate) (-?\d+) (\w+bound )?nodes .* pv (.+)$/,
+      /^info depth (\d+) .*multipv (\d+) score (cp|mate) (-?\d+) (\w+bound )?nodes (\d+) .*pv (.+)$/,
     ) ?? [];
   if (!moves) return undefined;
   return {
     depth: Number(depth),
     place: Number(place),
+    nodes: Number(nodes),
     isBound: !!bound,
     score: unit === 'mate' ? { mate: Number(value) } : { cp: Number(value) },
     moves: moves.split(' ').map((uci) => parseUci(uci) as NormalMove),
