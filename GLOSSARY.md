@@ -111,8 +111,12 @@ _Avoid_: Help, solution
 ### Playing
 
 **Game** (Partie):
-The moves from a starting position to an end, either against an opponent or read in from a file.
+The moves from a starting position to an end, either against an opponent or read in from a file. There is one at most that goes on.
 _Avoid_: Match, session
+
+**Abandoned** (abgebrochen):
+How a game ends when the player wants another one instead. Nobody has won or lost it, and it stays among their games.
+_Avoid_: Aborted, cancelled
 
 **Opponent** (Gegner):
 One of the eight strengths the computer plays at, from 1, which beginners can beat, to 8.

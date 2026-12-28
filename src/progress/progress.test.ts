@@ -228,7 +228,7 @@ test('if a lot is new, everything is read at once', async () => {
   });
   await progress.record(solved, 1);
   expect(await progress.results()).toHaveLength(1);
-  expect(await progress.readIn()).toEqual({ added: 5 });
+  expect(await progress.readIn()).toEqual({ results: 5, games: 0 });
 
   const read = vi.spyOn(IDBObjectStore.prototype, 'getAll');
   const get = vi.spyOn(IDBObjectStore.prototype, 'get');
@@ -255,7 +255,7 @@ test('what the storage has lost can be read in again', async () => {
   const { results } = JSON.parse(firstFile);
   expect(await progress.results()).toEqual(results);
   await new Promise((resolve) => (indexedDB.deleteDatabase('lost').onsuccess = resolve));
-  expect(await progress.readIn()).toEqual({ added: results.length });
+  expect(await progress.readIn()).toEqual({ results: results.length, games: 0 });
   expect(await storage.read()).toHaveLength(results.length);
 });
 

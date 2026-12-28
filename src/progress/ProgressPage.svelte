@@ -4,19 +4,22 @@
   import { texts } from '../i18n/language.svelte';
   import { isWebsite } from '../platform';
   import { progress } from '.';
+  import type { Flaw } from './flaw';
   import { remindInAWeek } from './reminder';
-  import type { Flaw } from './result';
   import Solved from './Solved.svelte';
 
   const t = $derived(texts({ de, en }));
 
   let numbers: Solved | undefined;
-  let feedback = $state.raw<{ added: number } | { failed: Flaw | 'error' }>();
+  let feedback = $state.raw<{ results: number; games: number } | { failed: Flaw | 'error' }>();
 
   const message = $derived.by(() => {
     if (!feedback) return '';
     if ('failed' in feedback) return t[feedback.failed];
-    return feedback.added ? `${t.added}: ${feedback.added}` : t.nothingNew;
+    const lines: string[] = [];
+    if (feedback.results) lines.push(`${t.added}: ${feedback.results}`);
+    if (feedback.games) lines.push(`${t.addedGames}: ${feedback.games}`);
+    return lines.join('\n') || t.nothingNew;
   });
 
   async function save() {
@@ -45,6 +48,10 @@
 <p role="status">{message}</p>
 
 <style>
+  [role='status'] {
+    white-space: pre-line;
+  }
+
   button {
     height: 2.75rem;
     padding: 0 1rem;

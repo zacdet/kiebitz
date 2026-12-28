@@ -1,0 +1,325 @@
+import { expect, test, type Page } from '@playwright/test';
+import de from '../src/i18n/de/game';
+import { playedAt } from '../src/home/played.test-support';
+import { toFile } from '../src/progress/file';
+import { ScreenBoard, START } from './support/board';
+import { replaceEngine } from './support/engine';
+import {
+  afterTwo,
+  beginGame,
+  findingsFor,
+  foolsMate,
+  longGames,
+  mated,
+  sitDown,
+} from './support/game';
+import { blockStorage, fillStorage, forget, readIn, save } from './support/progress';
+import { everythingFits, largeLettersFit, wideLetters } from './support/window';
+
+// Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
+test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
+
+const status = (page: Page) => page.getByRole('status');
+const button = (page: Page, name: string) => page.getByRole('button', { name });
+/** The games on their page, the latest first. */
+const games = (page: Page) => page.getByRole('listitem');
+
+/** What the opponent finds in the game that White loses as fast as possible. */
+const [reply, mate] = findingsFor(foolsMate, 'black');
+
+test('in the middle of a game the app starts again, and the player goes on to the end', async ({
+  page,
+}) => {
+  await replaceEngine(page, reply);
+  const { board, play } = await beginGame(page, 2, 'white');
+  await play('f2f3 e7e5');
+  await replaceEngine(page, mate);
+  await page.reload();
+  await board.shows(afterTwo);
+  await expect(status(page)).toHaveText('Your game against opponent 2 is not over yet');
+  await button(page, 'Go on with the game').click();
+  await expect(status(page)).toHaveText('It is your turn');
+  await board.play('g2g4');
+  await expect(status(page)).toHaveText('Checkmate, opponent 2 has won');
+
+  await page.getByRole('link', { name: 'Your games' }).click();
+  await expect(games(page)).toHaveCount(1);
+  const year = `${new Date().getFullYear()}`;
+  for (const part of ['Opponent 2', 'Lost', 'White', year]) {
+    await expect(games(page)).toContainText(part);
+  }
+  await games(page).getByRole('link').click();
+  await board.shows(START);
+  await expect(status(page)).toHaveText('Checkmate, opponent 2 has won');
+  await button(page, 'Forward').click();
+  await button(page, 'Forward').click();
+  await board.shows(afterTwo);
+  await button(page, 'To the end').click();
+  await board.shows(mated);
+  await expect(button(page, 'Forward')).toBeDisabled();
+  // It is only there to look at.
+  await board.play('a2a3');
+  await board.shows(mated);
+  await page.getByRole('link', { name: 'Analyse' }).click();
+  await board.shows(mated);
+
+  // A game that is over does not wait for anybody.
+  await page.goto('./#play');
+  await expect(button(page, 'Begin the game')).toBeVisible();
+});
+
+test('whoever wants another game is asked first, and the one before stays in the list', async ({
+  page,
+}) => {
+  await replaceEngine(page, reply);
+  const { board, play } = await beginGame(page, 3, 'white');
+  await play('f2f3 e7e5');
+  await page.reload();
+  const ask = async () => {
+    await button(page, 'New game').click();
+    await expect(status(page)).toHaveText(
+      'Do you want to abandon this game and begin another one?',
+    );
+  };
+  await ask();
+  await button(page, 'No, keep it').click();
+  await expect(button(page, 'Go on with the game')).toBeVisible();
+  await ask();
+  await button(page, 'Yes, abandon it').click();
+  await board.shows(START);
+  await button(page, 'Black').click();
+  await replaceEngine(page, ...findingsFor(foolsMate, 'white'));
+  await button(page, 'Begin the game').click();
+  await sitDown(page, 'black').play(foolsMate);
+  await expect(status(page)).toHaveText('Checkmate, you have won');
+
+  await page.reload();
+  // None of them waits.
+  await expect(button(page, 'Begin the game')).toBeVisible();
+  await page.getByRole('link', { name: 'Your games' }).click();
+  await expect(games(page)).toHaveCount(2);
+  await expect(games(page).first()).toContainText('Won');
+  await expect(games(page).last()).toContainText('Abandoned');
+  await games(page).last().getByRole('link').click();
+  await expect(status(page)).toHaveText('The game was abandoned');
+  await button(page, 'To the end').click();
+  await board.shows(afterTwo);
+  const up = page.getByRole('banner').getByRole('link');
+  await up.click();
+  await expect(games(page)).toHaveCount(2);
+  await up.click();
+  await expect(button(page, 'Begin the game')).toBeVisible();
+});
+
+test('whoever comes back to a window finds what has happened to the game in the other one', async ({
+  context,
+  page,
+}) => {
+  await replaceEngine(page, reply);
+  const { board, play } = await beginGame(page, 1, 'white');
+  await play('f2f3 e7e5');
+
+  const other = await context.newPage();
+  await replaceEngine(other, mate);
+  await other.goto('./#play');
+  await button(other, 'Go on with the game').click();
+  await new ScreenBoard(other).play('g2g4');
+  await expect(status(other)).toHaveText('Checkmate, opponent 1 has won');
+
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await board.shows(mated);
+  await expect(status(page)).toHaveText('Checkmate, opponent 1 has won');
+  await page.getByRole('link', { name: 'Your games' }).click();
+  await expect(games(page)).toHaveCount(1);
+
+  // The list looks for more as well.
+  await button(other, 'Another game').click();
+  await button(other, 'Begin the game').click();
+  await expect(button(other, 'Resign')).toBeVisible();
+  await expect(async () => {
+    await page.evaluate(() => dispatchEvent(new Event('focus')));
+    await expect(games(page)).toHaveCount(2, { timeout: 100 });
+  }).toPass();
+  await expect(games(page).first()).toContainText('Not over yet');
+});
+
+test('while there is no room for a game, the player knows, and nothing is missing later', async ({
+  page,
+}) => {
+  await page.goto('./#play');
+  await replaceEngine(page, reply, mate);
+  const storage = await page.evaluateHandle(fillStorage);
+  await button(page, 'Begin the game').click();
+  const warning = page.getByRole('alert');
+  await expect(warning).toHaveText('Not saved');
+  const { play } = sitDown(page, 'white');
+  await play('f2f3 e7e5');
+  await page.getByRole('link', { name: 'Your games' }).click();
+  await expect(warning).toHaveText('Not saved');
+  await expect(games(page)).toContainText('Not over yet');
+  await page.goto('./#start');
+  await expect(warning).toHaveText('Not saved');
+
+  await page.goto('./#play');
+  await storage.evaluate(({ makeRoom }) => makeRoom());
+  await new ScreenBoard(page).play('g2g4');
+  await expect(warning).toBeHidden();
+  await page.reload();
+  await page.getByRole('link', { name: 'Your games' }).click();
+  await expect(games(page)).toHaveCount(1);
+  await games(page).getByRole('link').click();
+  await button(page, 'To the end').click();
+  await new ScreenBoard(page).shows(mated);
+});
+
+test('where nothing can be kept, the player can still play', async ({ page }) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  await page.addInitScript(blockStorage);
+  await replaceEngine(page, reply, mate);
+  const { play } = await beginGame(page, 1, 'white');
+  await play(foolsMate);
+  await expect(status(page)).toHaveText('Checkmate, opponent 1 has won');
+  await expect(page.getByRole('alert')).toHaveText('Not saved');
+  await page.getByRole('link', { name: 'Your games' }).click();
+  await expect(games(page)).toContainText('Lost');
+  expect(errors).toEqual([]);
+});
+
+test('a file brings the games to another browser, and twice makes no difference', async ({
+  page,
+}) => {
+  await replaceEngine(page, reply, mate);
+  const { board, play } = await beginGame(page, 4, 'white');
+  await play(foolsMate);
+  await expect(status(page)).toHaveText('Checkmate, opponent 4 has won');
+  await page.goto('./#games');
+  await expect(games(page)).toHaveCount(1);
+  const before = await games(page).allInnerTexts();
+
+  await page.goto('./#progress');
+  const { content } = await save(page);
+  expect(JSON.parse(content)).toMatchObject({ version: 2, results: [] });
+  await forget(page);
+  await page.goto('./#games');
+  await page.reload();
+  await expect(page.getByText('You have not played a game yet')).toBeVisible();
+
+  await page.goto('./#progress');
+  await readIn(page, content);
+  await expect(status(page)).toHaveText('New or continued games: 1');
+  await readIn(page, content);
+  await expect(status(page)).toHaveText('Nothing new in this file');
+  const round = playedAt(Date.now(), { kind: 'mixed', round: 'mixed' }, { tactics: [1, 1] });
+  const more = longGames(2);
+  await readIn(page, toFile(round, more));
+  await expect(status(page)).toHaveText('New results: 1 New or continued games: 2');
+  await page.goto('./#games');
+  await expect(games(page)).toHaveCount(3);
+  expect((await games(page).allInnerTexts())[0]).toEqual(before[0]);
+  await games(page).first().getByRole('link').click();
+  await button(page, 'To the end').click();
+  await board.shows(mated);
+});
+
+test('an address without a game says so, and leads back to the others', async ({ page }) => {
+  await page.goto('./#games/nobody');
+  await expect(page.getByText('This game is not here')).toBeVisible();
+  await page.getByRole('link', { name: 'Your games' }).click();
+  await expect(page.getByText('You have not played a game yet')).toBeVisible();
+});
+
+test('500 games hardly delay the start page', async ({ page }) => {
+  // It is loaded many times, and it takes a while until all of them are there.
+  test.slow();
+  await page.addInitScript(() => {
+    // When there is something to see, in milliseconds since the page was asked for
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('#why')) return;
+      observer.disconnect();
+      requestAnimationFrame(() => Object.assign(window, { seen: performance.now() }));
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
+  const seen = async () => {
+    const times: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      await page.goto('./#start');
+      await page.reload();
+      await page.waitForFunction(() => 'seen' in window);
+      times.push(await page.evaluate(() => (window as unknown as { seen: number }).seen));
+    }
+    return times.toSorted((a, b) => a - b)[2]!;
+  };
+  const without = await seen();
+  await page.goto('./#progress');
+  const file = toFile([], longGames(500));
+  await readIn(page, file);
+  await expect(status(page)).toHaveText('New or continued games: 500', { timeout: 30_000 });
+  const withThem = await seen();
+  await page.goto('./#games');
+  const list = page.getByRole('listitem');
+  await expect(list).toHaveCount(500);
+  const [before, after, megabytes] = [without, withThem, file.length / 1e6];
+  console.log(
+    `    Start page after ${before.toFixed(0)} ms, with 500 games after ${after.toFixed(0)} ms. ` +
+      `They take ${megabytes.toFixed(2)} MB in a file.`,
+  );
+  expect(after - before).toBeLessThan(300);
+});
+
+test.describe('in German, with wide letters', () => {
+  test.use({ locale: 'de-DE' });
+
+  test('everything fits while a game waits, and the buttons stay in their places', async ({
+    page,
+  }) => {
+    // It looks at every step in many windows.
+    test.slow();
+    await page.goto('./#progress');
+    // The last entry of a game says that the player has resigned.
+    await readIn(page, toFile([], longGames(1).slice(0, -1)));
+    await page.goto('./#play');
+    await page.addStyleTag({ content: wideLetters });
+    await expect(status(page)).toHaveText('Deine Partie gegen Gegner 1 ist noch nicht zu Ende');
+    const places = async () => {
+      await everythingFits(page);
+      await largeLettersFit(page);
+      await page.setViewportSize({ width: 360, height: 640 });
+      const things = await page.locator('cg-board, .choices > *').all();
+      return Promise.all(things.map((thing) => thing.boundingBox()));
+    };
+    const waiting = await places();
+    await button(page, 'Neue Partie').click();
+    await expect(button(page, 'Ja, abbrechen')).toBeVisible();
+    expect(await places()).toEqual(waiting);
+    await button(page, 'Nein, behalten').click();
+    await button(page, 'Partie fortsetzen').click();
+    await expect(button(page, 'Aufgeben')).toBeVisible();
+    expect(await places()).toEqual(waiting);
+    // From now on, nothing can be kept.
+    await page.evaluate(fillStorage);
+    await button(page, 'Aufgeben').click();
+    await button(page, 'Ja, aufgeben').click();
+    await expect(page.getByRole('alert')).toHaveText('Nicht gespeichert');
+    // None of the texts there is longer.
+    await status(page).evaluate((one, text) => (one.textContent = text), de.fiftyMoves);
+    expect(await places()).toEqual(waiting);
+  });
+
+  test('everything fits on the pages of the games', async ({ page }) => {
+    test.slow();
+    await page.goto('./#progress');
+    await readIn(page, toFile([], longGames(3)));
+    await page.goto('./#games');
+    await expect(games(page)).toHaveCount(3);
+    await page.addStyleTag({ content: wideLetters });
+    await largeLettersFit(page);
+    await games(page).first().getByRole('link').click();
+    await expect(status(page)).toHaveText('Du hast aufgegeben');
+    // None of the texts there is longer.
+    await status(page).evaluate((one, text) => (one.textContent = text), de.fiftyMoves);
+    await everythingFits(page);
+    await largeLettersFit(page);
+  });
+});

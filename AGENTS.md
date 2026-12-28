@@ -26,10 +26,12 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Commit during a run:** `e2e/offline.spec.ts` compares the build with the latest commit. If you commit while `pnpm e2e` is running, it fails.
 - **Editing tests during a run:** After every failure, Playwright reads the test files again. If you change one while `pnpm e2e` is running, it reports an error that belongs to no test.
 - **Finger in browser tests:** Playwright can only tap. Dragging with a finger works in Chromium alone, as `dragWithFinger` in `e2e/set-up.spec.ts` does it. And over a piece on the board, a finger causes no `click`.
+- **Files of the shell during the Mac check:** It builds the app first. If you change something in `mac/Freibauer/` meanwhile, it stops with “was modified during the build”.
 - **Fonts on GitHub:** Letters are about a tenth wider there than on a Mac, so a line that just fits here breaks there. `wideLetters` in `e2e/support/window.ts` shows that on a Mac as well.
 - **Forced colours:** The browser puts a ground of its own behind all letters then. Where you choose both colours yourself, the letters may disappear on it. `forced-color-adjust: none` keeps it away.
 - **Installed app:** On a Mac, somebody may be playing in the installed app right now. Leave it and [its progress](CONTRIBUTING.md#progress) alone, also for a test.
 - **Linked `node_modules`:** Never link them to those of another checkout. pnpm would then change the original, and Playwright calls pnpm too. `pnpm install --frozen-lockfile --prefer-offline` takes a second.
+- **Lot of a game in tests:** The ids of its entries are drawn the same way. If every draw gives the same, all of them have the same id, and only the first one is kept, without any error. `drawWithNextClick` in `e2e/support/game.ts` fixes nothing but the lot.
 - **Many moves in one browser test:** On GitHub, WebKit takes up to 0.7 seconds for a move on a large board, and a test has 15 in all. From about 15 moves on, use a small screen, as `e2e/demo.spec.ts` does.
 - **Mouse in a low window:** Playwright scrolls to a button before it clicks, and then everything seems to have moved. Where a test compares places, use `dispatchEvent('click')`.
 - **Mouse on a button:** After a click the mouse stays there, so a browser test only sees the colours that a button has under the mouse. On a phone there are none of those. Take it away first with `page.mouse.move(0, 0)`.

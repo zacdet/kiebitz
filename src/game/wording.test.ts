@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest';
 import de from '../i18n/de/game';
 import { begin, play } from './game.test-support';
-import { describeGame } from './wording';
+import { Game } from './game';
+import type { End } from './entry';
+import { describeGame, outcomeOf } from './wording';
 
 const opponent = { number: 3, version: 0 };
 const mateByBlack = 'f2f3 e7e5 g2g4 d8h4';
@@ -14,6 +16,7 @@ test.each([
   [play(begin('white', { opponent }), mateByBlack), 'Schachmatt, Gegner 3 hat gewonnen'],
   [begin('white').resign(), 'Du hast aufgegeben'],
   [begin('black').resign(), 'Du hast aufgegeben'],
+  [Game.of([...begin('white').entries, { kind: 'end', by: 'abandoned' }]), 'Partie abgebrochen'],
   [play(begin('white', { start: '7k/8/5KQ1/8/8/8/8/8 w - - 0 1' }), 'g6f7'), 'Remis: Patt'],
   [
     play(begin('white', { start: '8/8/4k3/8/8/4Kp2/8/8 w - - 0 1' }), 'e3f3'),
@@ -26,4 +29,21 @@ test.each([
   ],
 ])('it says whose turn it is, or how the game has ended: %#', (game, words) => {
   expect(describeGame(game, de)).toBe(words);
+});
+
+test('if only another version of the app knows how a game has ended, it says no more than that', () => {
+  const end = { kind: 'end', by: 'time', winner: 'black' } as unknown as End;
+  expect(describeGame(Game.of([...begin('white').entries, end]), de)).toBe('Partie zu Ende');
+});
+
+test.each([
+  [begin('white'), 'Noch nicht zu Ende'],
+  [play(begin('black'), mateByBlack), 'Gewonnen'],
+  [play(begin('white'), mateByBlack), 'Verloren'],
+  [begin('white').resign(), 'Verloren'],
+  [play(begin('white'), thirdTime), 'Remis'],
+  [Game.of([...begin('white').entries, { kind: 'end', by: 'abandoned' }]), 'Abgebrochen'],
+])('in a list, it says what has come of the game for the player: %#', (game, words) => {
+  const { beginning, end } = game;
+  expect(outcomeOf({ id: 'any', time: 0, beginning, end }, de)).toBe(words);
 });

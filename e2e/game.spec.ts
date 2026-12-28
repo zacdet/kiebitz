@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import de from '../src/i18n/de/game';
 import { ScreenBoard, START } from './support/board';
 import { blockEngine, later, replaceEngine, tellLater } from './support/engine';
-import { beginGame, findingsFor, games, sitDown, useLot } from './support/game';
+import { afterTwo, beginGame, findingsFor, foolsMate, games, sitDown } from './support/game';
 import { suggestsSomething } from './support/home';
 import { keepStorageBusy } from './support/progress';
 import { enlargeLetters, everythingFits, largeLettersFit, wideLetters } from './support/window';
@@ -12,10 +12,6 @@ test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 
 const status = (page: Page) => page.getByRole('status');
 const button = (page: Page, name: string) => page.getByRole('button', { name });
-
-/** With this game, White loses as fast as possible. */
-const foolsMate = 'f2f3 e7e5 g2g4 d8h4';
-const afterTwo = 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR';
 
 for (const { opponent, player, lot, moves } of games) {
   const count = moves.split(' ').length;
@@ -28,8 +24,7 @@ for (const { opponent, player, lot, moves } of games) {
       test.slow();
       test.skip(browserName === 'webkit', '`pnpm mac:check` plays it there');
     }
-    await useLot(page, lot);
-    const { play } = await beginGame(page, opponent, player);
+    const { play } = await beginGame(page, opponent, player, lot);
     await play(moves);
     await expect(status(page)).toHaveText(`Checkmate, opponent ${opponent} has won`);
     await expect(button(page, 'Another game')).toBeVisible();
@@ -55,8 +50,7 @@ test('a move can be taken back even after the end, and then the opponent plays t
   page,
 }) => {
   const { lot, moves, opponent } = games.find(({ player }) => player === 'white')!;
-  await useLot(page, lot);
-  const { board, play } = await beginGame(page, opponent, 'white');
+  const { board, play } = await beginGame(page, opponent, 'white', lot);
   const takeBack = button(page, 'Take back');
   await expect(takeBack).toBeDisabled();
   await play(moves);
@@ -238,7 +232,7 @@ test.describe('in German, with wide letters', () => {
     await replaceEngine(page, ...findingsFor(foolsMate, 'black'));
     await page.goto('./#play');
     await page.addStyleTag({ content: wideLetters });
-    const all = page.locator('cg-board, .choices button');
+    const all = page.locator('cg-board, .choices > *');
     const [board] = await placesOf(page, all);
 
     await button(page, 'Partie beginnen').click();

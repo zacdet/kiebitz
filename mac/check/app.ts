@@ -6,6 +6,7 @@ import { createInterface } from 'node:readline';
 import { setTimeout as wait } from 'node:timers/promises';
 import { test as base, expect } from '@playwright/test';
 import type { Color } from 'chessops/types';
+import { preview } from 'vite';
 import { middleOf, piecesOnBoard, type Box } from '../../e2e/support/board';
 import {
   ownPuzzles,
@@ -27,8 +28,11 @@ export const shipped = join(folder, 'Freibauer.app');
 /** The same app, but out of sight and remote-controlled. See main.swift. */
 export const checked = join(folder, 'Checked.app');
 
-/** Every test gets a Mac on which nobody has used the app so far. */
-export const test = base.extend<{ mac: Mac }>({
+/**
+ * Every test gets a Mac on which nobody has used the app so far, and the address of the website if
+ * it asks for it.
+ */
+export const test = base.extend<{ mac: Mac; website: string }>({
   mac: async ({}, use, testInfo) => {
     const mac = await Mac.setUp();
     await use(mac);
@@ -41,6 +45,15 @@ export const test = base.extend<{ mac: Mac }>({
     // without anybody noticing.
     expect(mac.requests, 'requests to the outside').toEqual([]);
     expect(mac.errors, 'errors in the page').toEqual([]);
+  },
+  website: async ({}, use) => {
+    // The files of the app are those of the website.
+    const server = await preview({
+      build: { outDir: join(shipped, 'Contents/Resources/web') },
+      preview: { host: '127.0.0.1', port: 0 },
+    });
+    await use(server.resolvedUrls!.local[0]!);
+    await server.close();
   },
 });
 

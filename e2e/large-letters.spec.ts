@@ -8,7 +8,14 @@ import { enlargeLetters, largeLettersFit, usePhoneLetters, wideLetters } from '.
 // takes much longer to draw a large board.
 test.use({ locale: 'de-DE', deviceScaleFactor: 1 });
 
-for (const address of ['#practice', '#practice/mistakes', '#profile', '#progress', '#sources']) {
+for (const address of [
+  '#practice',
+  '#practice/mistakes',
+  '#profile',
+  '#progress',
+  '#games',
+  '#sources',
+]) {
   test(`on a phone, everything on this page is in reach: ${address}`, async ({ page }) => {
     await page.goto(`./${address}`);
     await expect(page.getByRole('heading', { level: 2 })).toBeVisible();

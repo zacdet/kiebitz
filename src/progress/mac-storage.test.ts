@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest';
+import type { KeptEntry } from '../game/entry';
 import { shellBehind, type Request } from './mac-shell';
 import { MacStorage } from './mac-storage';
 import { Progress } from './progress';
 import type { NewResult } from './result';
-import type { Entry } from './storage';
-import { checks, firstFile } from './storage.checks';
+import type { Kept } from './storage';
+import { checks, firstFile, firstFileWithGames } from './storage.checks';
 
 // In the window of the Mac app, `pnpm mac:check` runs them.
 for (const [name, check] of Object.entries(checks)) {
@@ -14,8 +15,49 @@ for (const [name, check] of Object.entries(checks)) {
   });
 }
 
+// The games are read piece by piece. A line rarely ends where a piece does, or it is longer.
+for (const piece of [1, 7, 100]) {
+  test(`the storage for the Mac app does the same with pieces of ${piece}`, async () => {
+    for (const [name, check] of Object.entries(checks)) {
+      const mac = new Mac();
+      await check((device) => mac.storage(device, piece)).catch((error) => {
+        throw new Error(name, { cause: error });
+      });
+    }
+  });
+}
+
 test('there is something to check', () => {
   expect(Object.keys(checks)).not.toEqual([]);
+});
+
+test('however many games there are, they never come or go in one piece', async () => {
+  const mac = new Mac();
+  await mac.storage().games.add(copiesOf('g1', 1000));
+  const file = mac.files.get('games.jsonl')!;
+  expect(file.length).toBeGreaterThan(1_000_000);
+  expect(await mac.storage().games.read({ game: 'g1 999' })).toHaveLength(9);
+  expect(mac.longest).toBeLessThanOrEqual(64 * 1024);
+  // Each line is about one game, so nobody has to take in all of them to find one.
+  const lines = file.split('\n').filter((line) => line !== '');
+  expect(lines).toHaveLength(1000);
+});
+
+test('a crash while games are read in cuts none of them in two, wherever it happens', async () => {
+  const [first, second, next] = [entriesOf('g1'), entriesOf('g2'), copiesOf('g2', 1)];
+  const mac = new Mac();
+  await mac.storage().games.add([...second, ...first].toSorted((a, b) => a.time - b.time));
+  const file = mac.files.get('games.jsonl')!;
+  const kept: number[] = [];
+  for (let end = 0; end < file.length; end++) {
+    mac.files.set('games.jsonl', file.slice(0, end));
+    const entries = await mac.storage().games.read();
+    expect([[], first, [...first, ...second]]).toContainEqual(entries);
+    kept.push(entries.length);
+    await mac.storage().games.add(next);
+    expect(await mac.storage().games.read()).toEqual([...entries, ...next]);
+  }
+  expect(new Set(kept)).toEqual(new Set([0, first.length, first.length + second.length]));
 });
 
 test('a crash while something is written harms nothing else, wherever it happens', async () => {
@@ -146,7 +188,7 @@ for (const [size, count] of [
     expect(await storage.read()).toEqual(before);
     await other.device();
     for (const result of after) await other.add([result]);
-    mac.files.set('progress.jsonl', mac.files.get('other.jsonl')!);
+    mac.files.set('progress.jsonl', mac.files.get('other.progress.jsonl')!);
 
     expect(await storage.read(ids(...before))).toEqual(after);
     expect(await storage.device()).not.toBe(device);
@@ -167,7 +209,17 @@ test('if somebody deletes the file while the app is open, a new one begins', asy
   expect(await storage.read()).toEqual([second]);
 });
 
-const ids = (...results: Entry[]) => new Set(results.map(({ id }) => id));
+const ids = (...results: Kept[]) => new Set(results.map(({ id }) => id));
+
+/** The entries of a game in the example. */
+const entriesOf = (game: string): KeptEntry[] =>
+  JSON.parse(firstFileWithGames).entries.filter((entry: KeptEntry) => entry.game === game);
+
+/** So many games that are all the same as this one. */
+const copiesOf = (game: string, count: number): KeptEntry[] =>
+  Array.from({ length: count }, (_, i) =>
+    entriesOf(game).map((entry) => ({ ...entry, id: `${entry.id} ${i}`, game: `${game} ${i}` })),
+  ).flat();
 
 const solved: NewResult = {
   kind: 'free',
@@ -187,11 +239,15 @@ class Mac {
   isSlow = false;
   readonly dialogs = { save: async () => {}, choose: async () => undefined };
 
+  /** How many characters have come or gone at once, at most. */
+  longest = 0;
+
   /** What the page of a window uses. Every window has one of its own. */
-  storage(name?: string): MacStorage {
+  storage(name?: string, piece?: number): MacStorage {
     return new MacStorage(
       shellBehind((request) => this.answer(request)),
       name,
+      piece,
     );
   }
 
@@ -200,10 +256,14 @@ class Mac {
     if (this.isSlow) await new Promise((resolve) => setTimeout(resolve));
     const content = this.files.get(request.file) ?? '';
     if (request.do === 'read') {
-      if (request.from > content.length) return undefined;
-      this.handedOut += content.slice(request.from);
-      return content.slice(request.from);
+      const { from, count = Infinity } = request;
+      if (from > content.length) return undefined;
+      const answer = content.slice(from, from + count);
+      this.handedOut += answer;
+      this.longest = Math.max(this.longest, answer.length);
+      return answer;
     }
+    this.longest = Math.max(this.longest, request.text.length);
     // One byte for every character
     if (/[^\n\x20-\x7e]/.test(request.text)) throw new Error('This is not plain text');
     this.files.set(request.file, content + request.text.slice(0, this.room));

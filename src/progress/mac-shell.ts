@@ -3,10 +3,11 @@ import type { Dialogs } from './dialogs';
 /** What the Mac app does for the page in its window. */
 export interface Shell extends Dialogs {
   /**
-   * What is in a file of the data folder, from a position on. Every character is one byte. A file
-   * that is not there is empty. Nothing, if the file does not reach that far.
+   * What is in a file of the data folder, from a position on: all of it, or at most so many
+   * characters. Every character is one byte. A file that is not there is empty. Nothing, if the
+   * file does not reach that far.
    */
-  read(file: string, from: number): Promise<string | undefined>;
+  read(file: string, from: number, count?: number): Promise<string | undefined>;
   /**
    * Adds plain text to the end of a file and waits until it is on the disk. If something goes
    * wrong, a part of it may be there.
@@ -19,7 +20,7 @@ export interface Shell extends Dialogs {
  * links to websites: the app has to notice them itself and open them in the browser.
  */
 export type Request =
-  | { do: 'read'; file: string; from: number }
+  | { do: 'read'; file: string; from: number; count?: number }
   | { do: 'append'; file: string; text: string }
   | { do: 'save'; name: string; content: string }
   | { do: 'choose' };
@@ -47,8 +48,8 @@ const PATIENCE = 10_000;
 /** The Mac app behind the function that takes requests to it. */
 export function shellBehind(ask: (request: Request) => Promise<unknown>): Shell {
   return {
-    read: async (file, from) =>
-      (await inTime(ask({ do: 'read', file, from }))) as string | undefined,
+    read: async (file, from, count) =>
+      (await inTime(ask({ do: 'read', file, from, count }))) as string | undefined,
     append: async (file, text) => void (await inTime(ask({ do: 'append', file, text }))),
     // Only the player knows how long a dialog takes.
     save: async (name, content) => void (await ask({ do: 'save', name, content })),

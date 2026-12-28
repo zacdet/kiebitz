@@ -1,8 +1,10 @@
+import type { Entry, Envelope, KeptEntry } from '../game/entry';
 import type { Dialogs } from './dialogs';
+import type { Flaw } from './flaw';
 import { Progress } from './progress';
-import type { Flaw, NewResult, Result } from './result';
+import type { NewResult, Result } from './result';
 import { countSolved } from './solved';
-import type { ProgressStorage } from './storage';
+import type { Kept, ProgressStorage } from './storage';
 
 /** Opens the storage of a device, empty at first. The same name leads to the same place again. */
 type Open = (device: string) => ProgressStorage;
@@ -22,6 +24,25 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     equal(await start(open('here')).results(), results);
   },
 
+  'every step of a game is still there after a restart, in the order in which it came': async (
+    open,
+  ) => {
+    const game = played('g1');
+    const before = start(open('here'));
+    await before.games.record('one', game.slice(0, 1), 1000);
+    await before.games.record('one', game.slice(1, 4), 2000);
+    // The clock was put back.
+    await before.games.record('one', game.slice(4), 500);
+    const entries = await start(open('here')).games.entriesOf('one');
+    equal(entries.map(told), game);
+    equal(await before.games.entriesOf('one'), entries);
+    const envelope = { version: 1, game: 'one', device: await open('here').device() };
+    for (const [i, entry] of entries.entries()) {
+      equal({ ...entry, ...envelope }, entry);
+      equal(i === 0 || entry.time > entries[i - 1]!.time, true);
+    }
+  },
+
   'whoever asks while a result is being recorded gets it as well': async (open) => {
     const drawer = new Drawer();
     const here = start(open('here'), drawer);
@@ -39,6 +60,21 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     const puzzles = ['a', 'b', 'c', 'd', 'e', 'f'];
     await Promise.all(puzzles.map((name, i) => windows[i % 2 ? 0 : 1].record(attempt(name), i)));
     for (const window of windows) equal(names(await window.results()), puzzles);
+  },
+
+  'two windows keep what happens in the games of both of them at once': async (open) => {
+    const [one, other] = [start(open('here')), start(open('here'))];
+    const games = { one: played('g1'), other: played('g2') };
+    await Promise.all([
+      one.games.record('one', games.one.slice(0, 2), 1),
+      other.games.record('other', games.other, 1),
+      one.games.record('one', games.one.slice(2), 1),
+    ]);
+    for (const window of [one, other]) {
+      for (const [id, game] of Object.entries(games)) {
+        equal((await window.games.entriesOf(id)).map(told), game);
+      }
+    }
   },
 
   'what somebody knows already can be left out, but never anything else': async (open) => {
@@ -79,7 +115,7 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     await here.record(attempt('one', true), 1);
     await here.record(attempt('two', false), 2);
     await here.save();
-    equal(await there.readIn(), { added: 2 });
+    equal(await there.readIn(), { results: 2, games: 0 });
     equal(await there.results(), await here.results());
   },
 
@@ -88,12 +124,70 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     const [here, there] = [start(open('here'), drawer), start(open('there'), drawer)];
     await here.record(attempt('one'), 1);
     await here.save();
-    equal(await there.readIn(), { added: 1 });
+    equal(await there.readIn(), { results: 1, games: 0 });
     const results = await there.results();
-    equal(await there.readIn(), { added: 0 });
+    equal(await there.readIn(), { results: 0, games: 0 });
     equal(await there.results(), results);
-    equal(await here.readIn(), { added: 0 });
+    equal(await here.readIn(), { results: 0, games: 0 });
     equal(await here.results(), results);
+  },
+
+  'games are saved and read in together with the results, and twice changes nothing': async (
+    open,
+  ) => {
+    const drawer = new Drawer(firstFileWithGames);
+    const here = start(open('here'), drawer);
+    equal(await here.readIn(), { results: 1, games: 2 });
+    equal(await here.readIn(), { results: 0, games: 0 });
+    const file = JSON.parse(firstFileWithGames);
+    for (const game of ['g1', 'g2']) {
+      const entries = file.entries.filter((entry: KeptEntry) => entry.game === game);
+      equal(await here.games.entriesOf(game), entries);
+    }
+    await here.save();
+    const saved = JSON.parse(drawer.file ?? '');
+    equal({ ...saved, entries: saved.entries.toSorted(byId) }, file);
+  },
+
+  'a game goes on somewhere else and comes back': async (open) => {
+    const drawer = new Drawer();
+    const [here, there] = [start(open('here'), drawer), start(open('there'), drawer)];
+    const game = played('g1');
+    await here.games.record('one', game.slice(0, 3), 1000);
+    await here.save();
+    equal(await there.readIn(), { results: 0, games: 1 });
+
+    // The clock is slow there.
+    await there.games.entriesOf('one');
+    await there.games.record('one', game.slice(3), 10);
+    await there.games.record('other', played('g2'), 2000);
+    await there.save();
+    equal(await here.readIn(), { results: 0, games: 2 });
+    equal((await here.games.entriesOf('one')).map(told), game);
+    for (const id of ['one', 'other']) {
+      equal(await here.games.entriesOf(id), await there.games.entriesOf(id));
+    }
+    equal(await here.readIn(), { results: 0, games: 0 });
+  },
+
+  'all games can be listed, the latest first, with how each of them has ended': async (open) => {
+    const here = start(open('here'), new Drawer(firstFileWithGames));
+    equal(await here.games.list(), []);
+    await here.readIn();
+    await here.games.record('new', played('g1').slice(0, 2), 1798450000000);
+    const list = await start(open('here')).games.list();
+    equal(
+      list.map(({ id, time, end }) => [id, time, end?.by, end?.winner]),
+      [
+        ['new', 1798450000000, undefined, undefined],
+        ['g2', 1798444800000, 'abandoned', undefined],
+        ['g1', 1798443600000, 'checkmate', 'black'],
+      ],
+    );
+    equal(
+      list.map(({ beginning }) => told(beginning)),
+      [played('g1')[0], played('g2')[0], played('g1')[0]],
+    );
   },
 
   'without a file nothing happens': async (open) => {
@@ -116,8 +210,8 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     await here.save();
     await there.save();
     [ours.file, theirs.file] = [theirs.file, ours.file];
-    equal(await here.readIn(), { added: 2 });
-    equal(await there.readIn(), { added: 1 });
+    equal(await here.readIn(), { results: 2, games: 0 });
+    equal(await there.readIn(), { results: 1, games: 0 });
     equal(await here.results(), await there.results());
     equal(countSolved(await here.results(), new Date(3)), { today: 3, total: 3 });
   },
@@ -130,7 +224,7 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     const here = start(open('here'), drawer);
     await here.readIn();
     drawer.file = JSON.stringify({ ...file, results: [changed, ...others] });
-    equal(await here.readIn(), { added: 0 });
+    equal(await here.readIn(), { results: 0, games: 0 });
     equal(await here.results(), file.results);
   },
 
@@ -141,11 +235,24 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     equal(await start(open('here')).results(), [first, second]);
   },
 
+  'an entry of a game never changes either, and twice in a file it counts once': async (open) => {
+    const file = JSON.parse(firstFileWithGames);
+    const entries = file.entries.filter((entry: KeptEntry) => entry.game === 'g1');
+    const drawer = new Drawer(JSON.stringify({ ...file, entries: [...entries, ...entries] }));
+    const here = start(open('here'), drawer);
+    equal(await here.readIn(), { results: 1, games: 1 });
+    const changed = entries.map((entry: KeptEntry) => ({ ...entry, time: entry.time + 1 }));
+    drawer.file = JSON.stringify({ ...file, entries: changed });
+    equal(await here.readIn(), { results: 0, games: 0 });
+    await open('here').games.add(changed);
+    equal(await start(open('here')).games.entriesOf('g1'), entries);
+  },
+
   'a result that is in a file twice counts once': async (open) => {
     const file = JSON.parse(firstFile);
     const twice = { ...file, results: [...file.results, ...file.results] };
     const here = start(open('here'), new Drawer(JSON.stringify(twice)));
-    equal(await here.readIn(), { added: file.results.length });
+    equal(await here.readIn(), { results: file.results.length, games: 0 });
     equal(await here.results(), file.results);
   },
 
@@ -179,7 +286,7 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
   'a file from the first version can still be read in': async (open) => {
     const { results } = JSON.parse(firstFile);
     const here = start(open('here'), new Drawer(firstFile));
-    equal(await here.readIn(), { added: results.length });
+    equal(await here.readIn(), { results: results.length, games: 0 });
     equal(await here.results(), results);
   },
 
@@ -210,17 +317,44 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     const saved = JSON.parse(drawer.file ?? '').results;
     equal(saved.toSorted(byId), [first, newer]);
   },
+
+  'what this version cannot read in a game is passed over, but stays and is saved': async (
+    open,
+  ) => {
+    const { entries, ...file } = JSON.parse(firstFileWithGames);
+    const move = entries[1];
+    const unknown = { ...move, id: 'h1', kind: 'evaluation', score: { cp: 35 } };
+    const newer = [
+      { version: 2, id: 'h2' },
+      { ...move, id: 'h3', version: 2, move: ['f2f3', 'e7e5'] },
+    ];
+    const drawer = new Drawer(
+      JSON.stringify({ ...file, entries: [...newer, unknown, ...entries] }),
+    );
+    const here = start(open('here'), drawer);
+    // Nobody can say how much there is in what only a newer version can read.
+    equal(await here.readIn(), { results: 1, games: 2 });
+    await open('here').games.add([{ ...move, id: 'h4', move: 'somewhere' }]);
+    const ids = (await here.games.entriesOf('g1')).map(({ id }) => id);
+    equal(ids, ['e1', 'e2', 'h1', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9']);
+    await here.save();
+    const saved = JSON.parse(drawer.file ?? '').entries;
+    equal(saved.toSorted(byId), [...entries, unknown, ...newer].toSorted(byId));
+  },
 };
 
 async function cannotBeReadIn(open: Open, files: Iterable<string>, failed: Flaw): Promise<void> {
   const drawer = new Drawer();
   const here = start(open('here'), drawer);
   await here.record(attempt('one'), 1);
-  const results = await here.results();
+  await here.games.record('one', played('g1'), 1);
+  await here.save();
+  const saved = drawer.file;
   for (const file of files) {
     drawer.file = file;
     equal([file, await here.readIn()], [file, { failed }]);
-    equal(await here.results(), results);
+    await here.save();
+    equal(drawer.file, saved);
   }
 }
 
@@ -236,11 +370,34 @@ export const firstFile = `{"app":"freibauer","version":1,"results":[
 {"version":1,"id":"a5","device":"d2","time":1798283040000,"kind":"free","puzzle":{"id":"03xPd","rating":1290,"deviation":82,"area":"opening"},"solved":true,"duration":6400}
 ]}`;
 
+/**
+ * The same for the first version that keeps games: one that was played to the end, with a move taken
+ * back in between, and one that was abandoned. This is never to be changed either.
+ */
+export const firstFileWithGames = `{"app":"freibauer","version":2,"results":[
+{"version":1,"id":"b1","device":"d1","time":1798443000000,"kind":"free","puzzle":{"id":"00sHx","rating":1760,"deviation":80,"area":"tactics"},"solved":false,"duration":8123,"wrongMove":{"ply":0,"move":"e2e4"}}
+],"entries":[
+{"version":1,"id":"e1","game":"g1","device":"d1","time":1798443600000,"kind":"beginning","player":"white","opponent":{"number":3,"version":0},"engine":"19.0.2","start":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","lot":"01010101","halts":false,"strength":1500},
+{"version":1,"id":"e2","game":"g1","device":"d1","time":1798443604000,"kind":"move","move":"f2f3","duration":4000},
+{"version":1,"id":"e3","game":"g1","device":"d1","time":1798443604600,"kind":"move","move":"e7e5","duration":600},
+{"version":1,"id":"e4","game":"g1","device":"d1","time":1798443606700,"kind":"move","move":"a2a4","duration":2100},
+{"version":1,"id":"e5","game":"g1","device":"d1","time":1798443607300,"kind":"move","move":"d7d5","duration":600},
+{"version":1,"id":"e6","game":"g1","device":"d1","time":1798443609000,"kind":"takenBack","ply":2},
+{"version":1,"id":"e7","game":"g1","device":"d1","time":1798443614200,"kind":"move","move":"g2g4","duration":5200},
+{"version":1,"id":"e8","game":"g1","device":"d1","time":1798443614800,"kind":"move","move":"d8h4","duration":600},
+{"version":1,"id":"e9","game":"g1","device":"d1","time":1798443614801,"kind":"end","by":"checkmate","winner":"black"},
+{"version":1,"id":"f1","game":"g2","device":"d2","time":1798444800000,"kind":"beginning","player":"black","opponent":{"number":1,"version":0},"engine":"19.0.2","start":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","lot":"02020202","halts":false,"strength":1210},
+{"version":1,"id":"f2","game":"g2","device":"d2","time":1798444800600,"kind":"move","move":"e2e4","duration":600},
+{"version":1,"id":"f3","game":"g2","device":"d2","time":1798444890000,"kind":"end","by":"abandoned"}
+]}`;
+
 function* newerFiles(): Generator<string> {
-  const file = JSON.parse(firstFile);
-  yield JSON.stringify({ ...file, version: 2 });
-  yield JSON.stringify({ app: 'freibauer', version: 2, progress: 'in another form' });
-  yield JSON.stringify({ ...file, results: [...file.results, { version: 2, id: 'a6' }] });
+  const newer = { version: 2, id: 'a6' };
+  for (const file of [firstFile, firstFileWithGames].map((file) => JSON.parse(file))) {
+    yield JSON.stringify({ ...file, version: 3 });
+    yield JSON.stringify({ ...file, results: [...file.results, newer] });
+  }
+  yield JSON.stringify({ app: 'freibauer', version: 3, progress: 'in another form' });
 }
 
 function* brokenFiles(): Generator<string> {
@@ -282,6 +439,42 @@ function* brokenFiles(): Generator<string> {
   for (const result of damaged) {
     yield JSON.stringify({ ...file, results: [...file.results, result] });
   }
+
+  // So is one damaged entry of a game.
+  const both = JSON.parse(firstFileWithGames);
+  yield firstFileWithGames.slice(0, -10);
+  for (const no of [undefined, null, {}, 'e1']) {
+    yield JSON.stringify({ ...both, results: no });
+    yield JSON.stringify({ ...both, entries: no });
+  }
+  const entry = (id: string) => both.entries.find((entry: KeptEntry) => entry.id === id);
+  const [beginning, move, takenBack, end] = ['e1', 'e2', 'e6', 'e9'].map(entry);
+  const { winner, ...draw } = end;
+  const damagedEntries = [
+    null,
+    [],
+    'e1',
+    ...[beginning, move, takenBack, draw].flatMap(without),
+    ...without(beginning.opponent).map((opponent) => ({ ...beginning, opponent })),
+    ...[0, 1.5].map((number) => ({ ...beginning, opponent: { ...beginning.opponent, number } })),
+    { ...beginning, player: 'both' },
+    // The second one has no kings.
+    ...['somewhere', '8/8/8/8/8/8/8/8 w - - 0 1'].map((start) => ({ ...beginning, start })),
+    { ...beginning, strength: '1500' },
+    // The second one would put a new piece on the board, which chess does not know.
+    ...['f2f9', 'P@f3', 'Nf3'].map((uci) => ({ ...move, move: uci })),
+    { ...move, duration: -1 },
+    { ...move, id: '' },
+    { ...move, game: 7 },
+    { ...move, time: 9e15 },
+    ...[-1, 1.5].map((ply) => ({ ...takenBack, ply })),
+    ...[null, 'nobody'].map((winner) => ({ ...end, winner })),
+    // Not even a newer version could do anything with it.
+    { ...move, version: 2, id: undefined },
+  ];
+  for (const entry of damagedEntries) {
+    yield JSON.stringify({ ...both, entries: [...both.entries, entry] });
+  }
 }
 
 /** Stands in for the dialogs. The player puts a file into it and later picks the same one. */
@@ -307,7 +500,18 @@ const attempt = (puzzle: string, solved = true): NewResult => ({
   duration: 4000,
 });
 
-const byId = (a: Result, b: Result) => (a.id < b.id ? -1 : 1);
+/** What has happened in a game of the example below, step by step. */
+const played = (game: string): Entry[] =>
+  JSON.parse(firstFileWithGames)
+    .entries.filter((entry: KeptEntry) => entry.game === game)
+    .map(told);
+
+/** What an entry tells about the game, without all that is only there to keep it. */
+function told({ version, id, game, device, time, ...entry }: Entry & Partial<Envelope>): Entry {
+  return entry as Entry;
+}
+
+const byId = (a: Kept, b: Kept) => (a.id < b.id ? -1 : 1);
 
 const names = (results: Result[]) => results.map(({ puzzle }) => puzzle.id);
 

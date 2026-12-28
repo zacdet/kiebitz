@@ -1,11 +1,10 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { preview } from 'vite';
 import type { Request } from '../../src/progress/mac-shell';
 import { checks } from '../../src/progress/storage.checks';
 import { solveOwnPuzzle } from '../../e2e/support/own-puzzles';
 import { readIn, save } from '../../e2e/support/progress';
-import { expect, shipped, test } from './app';
+import { expect, test } from './app';
 
 test('what was solved is still there after a restart', async ({ mac }) => {
   const before = await mac.start();
@@ -46,13 +45,27 @@ test('the file does what every storage has to do', async ({ mac }) => {
   console.log(`    ${names.length} checks passed`);
 });
 
-test('a file moves progress from the browser to the Mac app and back', async ({ mac, page }) => {
-  // The files of the app are those of the website.
-  const website = await preview({
-    build: { outDir: join(shipped, 'Contents/Resources/web') },
-    preview: { host: '127.0.0.1', port: 0 },
+test('the app hands out as much of a file as the page asks for', async ({ mac }) => {
+  const app = await mac.start();
+  const pieces = await app.evaluate(async () => {
+    const { freibauer } = window.webkit.messageHandlers;
+    const file = 'digits';
+    await freibauer.postMessage({ do: 'append', file, text: '0123456789' });
+    const read = (from: number, count?: number) =>
+      freibauer.postMessage({ do: 'read', file, from, count });
+    const pieces = [];
+    for (const from of [0, 4, 8, 10, 11]) pieces.push(await read(from, 4));
+    return [...pieces, await read(4)];
   });
-  await page.goto(`${website.resolvedUrls!.local[0]!}#start`);
+  expect(pieces).toEqual(['0123', '4567', '89', '', null, '456789']);
+});
+
+test('a file moves progress from the browser to the Mac app and back', async ({
+  mac,
+  page,
+  website,
+}) => {
+  await page.goto(`${website}#start`);
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await solveOwnPuzzle(page);
   await page.getByRole('button', { name: 'Next puzzle' }).click();
@@ -66,7 +79,7 @@ test('a file moves progress from the browser to the Mac app and back', async ({ 
   const app = await mac.start();
   await app.toProfile();
   await app.click('In total: 0');
-  await app.shows('Your progress is kept in a file on this Mac.');
+  await app.shows('Your results and games are kept in files on this Mac.');
   await app.pickNext(file);
   await app.click('Read in a file');
   await app.shows('New results: 2');
@@ -91,7 +104,6 @@ test('a file moves progress from the browser to the Mac app and back', async ({ 
   await readIn(page, readFileSync(back, 'utf8'));
   await expect(page.getByRole('status')).toHaveText('New results: 1');
   await expect(page.getByText('In total: 3')).toBeVisible();
-  await website.close();
 });
 
 test('whoever closes a dialog again changes nothing', async ({ mac }) => {

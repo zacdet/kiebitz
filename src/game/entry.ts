@@ -1,4 +1,17 @@
-import type { Color } from 'chessops/types';
+import { Chess } from 'chessops/chess';
+import { parseFen } from 'chessops/fen';
+import { isNormal, type Color } from 'chessops/types';
+import { parseUci } from 'chessops/util';
+import {
+  flawOfVersion,
+  isCount,
+  isNumber,
+  isRecord,
+  isText,
+  isTime,
+  type Fields,
+  type Flaw,
+} from '../progress/flaw';
 
 /**
  * One step in what is kept of a game. It never changes once it is there, and whatever else there is
@@ -48,7 +61,81 @@ export interface TakenBack {
 /** If moves are taken back after it, the game goes on. */
 export interface End {
   kind: 'end';
-  by: 'checkmate' | 'stalemate' | 'tooFewPieces' | 'repetition' | 'fiftyMoves' | 'resignation';
-  /** The side that has won. There is none if it is a draw. */
+  by:
+    | 'checkmate'
+    | 'stalemate'
+    | 'tooFewPieces'
+    | 'repetition'
+    | 'fiftyMoves'
+    | 'resignation'
+    /** The player has begun another game instead. */
+    | 'abandoned';
+  /** The side that has won. There is none if it is a draw, or if the game was abandoned. */
   winner?: Color;
+}
+
+/** An entry the way it is kept. */
+export type KeptEntry = Entry & Envelope;
+
+/** What every entry has, whatever it tells about the game. */
+export interface Envelope {
+  version: typeof entryVersion;
+  id: string;
+  /** The id of the game that it belongs to. */
+  game: string;
+  /** The id of the browser, or of the app on a Mac, where it was recorded. */
+  device: string;
+  /**
+   * When it was recorded, in milliseconds since 1970. This is what puts the entries of a game into
+   * their order, so each of them is later than the one before, even if the clock says otherwise.
+   */
+  time: number;
+}
+
+/**
+ * The version of entries. It only goes up when older versions of the app would get something wrong.
+ * A new kind is no reason for that, because they pass over it.
+ */
+export const entryVersion = 1;
+
+/**
+ * What is wrong with something that should be the entry of a game. Nothing, if it is one, even if it
+ * is of a kind that only another version of the app knows.
+ */
+export function flawOfEntry(value: unknown): Flaw | undefined {
+  // Without an id, nobody could keep it, not even for a newer version.
+  if (!isRecord(value) || !isText(value.id)) return 'broken';
+  return flawOfVersion(value.version, entryVersion) ?? (isComplete(value) ? undefined : 'broken');
+}
+
+function isComplete({ game, device, time, kind, ...fields }: Fields): boolean {
+  if (!isText(game) || !isText(device) || !isTime(time) || !isText(kind)) return false;
+  return !Object.hasOwn(says, kind) || says[kind as Entry['kind']](fields);
+}
+
+/** Whether an entry of this kind says everything that it has to. */
+const says: Record<Entry['kind'], (fields: Fields) => boolean> = {
+  beginning: ({ player, opponent, engine, start, lot, halts, strength }) =>
+    isColour(player) &&
+    isRecord(opponent) &&
+    isCount(opponent.number) &&
+    opponent.number > 0 &&
+    isCount(opponent.version) &&
+    isText(engine) &&
+    isText(start) &&
+    parseFen(start).chain((setup) => Chess.fromSetup(setup)).isOk &&
+    isText(lot) &&
+    typeof halts === 'boolean' &&
+    isNumber(strength),
+  move: ({ move, duration }) => isMove(move) && isNumber(duration) && duration >= 0,
+  takenBack: ({ ply }) => isCount(ply),
+  // Another version of the app may know more ways to end a game.
+  end: ({ by, winner }) => isText(by) && (winner === undefined || isColour(winner)),
+};
+
+const isColour = (value: unknown): value is Color => value === 'white' || value === 'black';
+
+function isMove(value: unknown): boolean {
+  const move = isText(value) ? parseUci(value) : undefined;
+  return !!move && isNormal(move);
 }

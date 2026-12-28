@@ -39,7 +39,7 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `src/board/`: the board: moves, putting pieces anywhere, arrows and circles, stepping back and forth
 - `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish, except the rule that makes opponents weaker
 - `src/exercise/`: one puzzle or one demo on the board, and where the next puzzle comes from
-- `src/game/`: a game against an opponent: how it goes on, how it ends and what the opponent plays
+- `src/game/`: a game against an opponent: how it goes on, how it ends and what the opponent plays. Also the list of all games
 - `src/home/`: the start page and what is next
 - `src/i18n/`: the texts, in every language. Those of a demo stand next to its moves
 - `src/offline/`: how the website works without the internet
@@ -234,9 +234,9 @@ An address can bring a position along: `#analysis/` and then its FEN, with a `_`
 
 ### Playing against the computer
 
-You choose an opponent and a colour, and then you play a whole game. While it goes on, the app says neither who is better nor what to play. You can take back your last move at any time, even after the end, and with it whatever the opponent has played since. The game is there as long as the app is open, so you can look at another page meanwhile.
+You choose an opponent and a colour, and then you play a whole game. While it goes on, the app says neither who is better nor what to play. You can take back your last move at any time, even after the end, and with it whatever the opponent has played since. Every move is kept at once. So you can look at another page meanwhile, or quit the app and go on another day. There is one game at a time: whoever wants a new one after a restart has to abandon the old one first. “Your games” lists all of them, also those that were abandoned, and there you can step through each of them again.
 
-A game is [a list of entries that never change](docs/adr/0009-games-are-kept-beside-the-results.md): its beginning, every move, what was taken back, and its end. `src/game/game.ts` works out everything else from them. An entry of a kind that it does not know changes nothing. It sees on the board when a game is over, without asking the engine: by checkmate, by stalemate, because there are too few pieces, when the same position is there for the third time, or after 50 moves without a capture or a pawn move.
+A game is [a list of entries that never change](docs/adr/0009-games-are-kept-beside-the-results.md): its beginning, every move, what was taken back, and its end. `src/game/game.ts` works out everything else from them. An entry of a kind that it does not know changes nothing. `src/game/table.ts` has every entry kept as soon as it is there, finds the game that was not over yet when the app starts, and follows what happens to it in another window. The list does without the moves: `src/game/summary.ts` says who has played and how it has ended. `game.ts` sees on the board when a game is over, without asking the engine: by checkmate, by stalemate, because there are too few pieces, when the same position is there for the third time, or after 50 moves without a capture or a pawn move.
 
 All opponents are the same engine, but the weaker ones look less far ahead and leave more to chance. Stockfish has a rule for that itself, but it draws by the clock, so nobody could check what an opponent does. That is why `src/game/opponents.ts` has the engine find the four best moves, and then draws one of them by the same rule, with a lot that belongs to the game. In the first eight half-moves it draws from all moves that are at most 0.3 pawns worse than the best one, or every game would begin the same way. With the same lot, the same opponent always plays the same after the same moves. The engine gets to know all of them, because the position alone does not tell that it was there before.
 
@@ -244,9 +244,13 @@ All opponents are the same engine, but the weaker ones look less far ahead and l
 
 ### Progress
 
-What you solve stays on your device: on the website in the browser, in a database called `freibauer`, and in the Mac app in `~/Library/Application Support/Freibauer/progress.jsonl`, [a file that only grows](docs/adr/0006-on-the-mac-progress-is-a-file-that-only-grows.md). The two do not see each other. If you want to put another file in that place, such as an older copy, quit the app first. The page behind the numbers on the profile saves progress as a file and reads such files in, also those from another device. Every result counts once, however often you read it in.
+What you solve and play stays on your device: on the website in the browser, in two databases called `freibauer` and `freibauer.games`, and in the Mac app in `~/Library/Application Support/Freibauer/`, in `progress.jsonl` and `games.jsonl`, two [files that only grow](docs/adr/0006-on-the-mac-progress-is-a-file-that-only-grows.md). The browser and the app do not see each other. If you want to put another file in that place, such as an older copy, quit the app first. The page behind the numbers on the profile saves progress as one file and reads such files in, also those from another device. Every result and every entry of a game counts once, however often you read it in.
 
 `src/progress/index.ts` says where progress is kept. Any other place has to pass the checks in `src/progress/storage.checks.ts` as well.
+
+Results, entries of games and the files that players save each have a version of their own. `src/progress/file.ts` says which file has which. Files with progress lie on devices that nobody can reach any more, so every version that was ever there can still be read. A new kind of entry needs no new version, because older versions of the app keep what they do not know and pass over it.
+
+[A game takes up much more room than a result.](docs/adr/0009-games-are-kept-beside-the-results.md) So no page may read all games as a whole. `src/progress/games.ts` gives a page the entries of one game, or those of a few kinds from all of them.
 
 ## Puzzles
 
@@ -268,7 +272,7 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 
 `pnpm mac:install ~/Desktop` puts the app into another folder than “Applications”. It is built with Swift 6 from Apple's Command Line Tools, for the kind of processor your Mac has: an app from a Mac with Apple silicon does not run on one with Intel.
 
-Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the file with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
+Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the files with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
 
 It is meant to stay small: at most 150 MB of memory at rest and 250 MB while somebody plays, and 100 MB more once the chess engine has started, which happens with the first wrong move, on the analysis board or when an opponent moves. `mac/check/measures.spec.ts` has the exact limits, also for a larger window.
 

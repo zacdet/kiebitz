@@ -9,9 +9,9 @@ actor DataFolder {
     self.folder = folder
   }
 
-  /// What is in a file, from a position on. A file that is not there is empty. Nothing, if the file
-  /// does not reach that far.
-  func read(_ name: String, from position: UInt64) throws -> String? {
+  /// What is in a file, from a position on: all of it, or at most so many bytes. A file that is not
+  /// there is empty. Nothing, if the file does not reach that far.
+  func read(_ name: String, from position: UInt64, count: Int?) throws -> String? {
     let descriptor = open(try path(name), O_RDONLY)
     if descriptor < 0 && errno == ENOENT { return position == 0 ? "" : nil }
     // Any other error is one. Without it, the player would see that nothing is solved.
@@ -19,8 +19,9 @@ actor DataFolder {
     let file = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
     guard try file.seekToEnd() >= position else { return nil }
     try file.seek(toOffset: position)
+    let bytes = if let count { try file.read(upToCount: count) } else { try file.readToEnd() }
     // One character for every byte, whatever it is. So the page can count in characters.
-    return String(data: try file.readToEnd() ?? Data(), encoding: .isoLatin1)
+    return String(data: bytes ?? Data(), encoding: .isoLatin1)
   }
 
   /// Adds text to the end of a file. What is in there already stays as it is, whatever happens.

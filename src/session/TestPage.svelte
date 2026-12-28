@@ -85,7 +85,7 @@
       <a href="#mixed">{t.skip}</a>
     </div>
     <!-- Whoever opens the app for the first time sees this page and not the start page. -->
-    {#if isWebsite && isNew}<Reminder hasProgress={false} />{/if}
+    {#if isWebsite && isNew}<Reminder hasResults={false} />{/if}
   {/if}
 {/await}
 

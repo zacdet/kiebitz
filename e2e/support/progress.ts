@@ -24,6 +24,22 @@ export async function keep(page: Page, results: Result[]): Promise<void> {
   await expect(page.getByRole('status')).toHaveText(`New results: ${results.length}`);
 }
 
+/** What happens when the player has the browser forget this website. */
+export async function forget(page: Page): Promise<void> {
+  await page.evaluate(async (names) => {
+    for (const name of names) {
+      await new Promise((resolve, reject) => {
+        const request = indexedDB.deleteDatabase(name);
+        request.onsuccess = resolve;
+        request.onerror = request.onblocked = reject;
+      });
+    }
+  }, databases);
+}
+
+/** The databases in which a browser keeps progress. */
+export const databases = ['freibauer', 'freibauer.games'];
+
 /** Opens the dialog for reading a file in. What it returns picks a file with this content. */
 export async function openDialog(page: Page): Promise<(content: string) => Promise<void>> {
   const dialog = page.waitForEvent('filechooser');

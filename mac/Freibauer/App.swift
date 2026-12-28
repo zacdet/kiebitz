@@ -89,13 +89,13 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     return .terminateLater
   }
 
-  /// Whether the player wants to quit although some results could not be written.
+  /// Whether the player wants to quit although some of their progress could not be written.
   private func quitsAnyway() async -> Bool {
     let question = NSAlert()
     question.messageText = text("Not everything is saved", "Nicht alles ist gespeichert")
     question.informativeText = text(
-      "If you quit now, your last results are lost. Your Mac may be out of space.",
-      "Wenn du jetzt beendest, gehen deine letzten Ergebnisse verloren. "
+      "If you quit now, your latest progress is lost. Your Mac may be out of space.",
+      "Wenn du jetzt beendest, geht dein letzter Fortschritt verloren. "
         + "Vielleicht hat dein Mac keinen Platz mehr.")
     // Escape is the way back. AppKit only knows that of a button called “Cancel”.
     question.addButton(withTitle: text("Cancel", "Abbrechen")).keyEquivalent = "\u{1b}"
@@ -168,7 +168,8 @@ extension App: WKScriptMessageHandlerWithReply {
     switch request["do"] as? String {
     case "read":
       return try await dataFolder.read(
-        try value("file", of: request), from: try value("from", of: request))
+        try value("file", of: request), from: try value("from", of: request),
+        count: request["count"] as? Int)
     case "append":
       try await dataFolder.append(
         try value("text", of: request), to: try value("file", of: request))
