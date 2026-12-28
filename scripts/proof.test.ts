@@ -3,15 +3,18 @@ import { once } from 'node:events';
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, expect, it, vi } from 'vitest';
+import { beforeAll, expect, it, vi } from 'vitest';
 
 // Most of the time, these tests wait for others, so they may as well do so side by side.
 const test = it.concurrent;
 vi.setConfig({ testTimeout: 120_000 });
 
 const command = join(import.meta.dirname, 'proof.ts');
-const root = await mkdtemp(join(tmpdir(), 'freibauer-'));
-afterAll(() => rm(root, { recursive: true }));
+let root: string;
+beforeAll(async () => {
+  root = await mkdtemp(join(tmpdir(), 'freibauer-'));
+  return () => rm(root, { recursive: true });
+});
 
 /** A small program, of which the tests notice only a part. */
 const program = {
