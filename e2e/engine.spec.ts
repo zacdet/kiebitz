@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { makeFen } from 'chessops/fen';
 import { NODES } from '../src/engine/engine';
 import { gameUpTo } from '../src/why/cases.test-support';
-import type { Search } from './pages/engine';
+import type { BestMoves, Search } from './pages/engine';
 import { cases } from './support/cases';
 
 const search = (page: Page, fen: string, nodes: number) =>
@@ -10,6 +10,12 @@ const search = (page: Page, fen: string, nodes: number) =>
     fen,
     nodes,
   ] as const);
+
+const bestThree = (page: Page, fen: string, nodes: number) =>
+  page.evaluate(
+    ([fen, nodes]) => (window as unknown as { bestMoves: BestMoves }).bestMoves(fen, 3, nodes),
+    [fen, nodes] as const,
+  );
 
 test('the same position gets the same reply every time, and the same as on any computer', async ({
   page,
@@ -21,8 +27,8 @@ test('the same position gets the same reply every time, and the same as on any c
   for (let run = 0; run < 10; run++) {
     // Half of them on a page that starts the engine anew
     if (run % 5 === 0) await page.goto('./e2e/pages/engine.html');
-    // What it finds there must not matter.
-    await search(page, between, 20_000);
+    // What it finds there must not matter, and neither that it looks for several moves.
+    expect(await bestThree(page, between, 20_000)).toHaveLength(3);
     expect(await search(page, fen, NODES), `run ${run + 1}`).toEqual(one.after);
   }
 });

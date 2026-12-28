@@ -25,6 +25,21 @@ export interface Engine {
   search(position: Chess, nodes: number, signal?: AbortSignal): Promise<Finding | undefined>;
 }
 
+/** Finds several of the best moves at once. */
+export interface ComparingEngine extends Engine {
+  /**
+   * The same as `search` for so many moves, from the best on down. There are fewer if the position
+   * does not have that many, so `Infinity` stands for all of them. There is none where `search`
+   * finds nothing.
+   */
+  bestMoves(
+    position: Chess,
+    count: number,
+    nodes: number,
+    signal?: AbortSignal,
+  ): Promise<Finding[]>;
+}
+
 /**
  * How many positions a search looks at if nobody waits longer than a moment for it. A number and
  * not a time, so that slow and fast devices find the same.

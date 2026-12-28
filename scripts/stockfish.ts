@@ -1,6 +1,5 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import type { Engine } from '../src/engine/engine';
 import { Stockfish } from '../src/engine/stockfish';
 import { file } from './engine-file';
 
@@ -13,7 +12,7 @@ const ENGINES = 2;
  */
 export async function withStockfish<Item, Result>(
   items: Item[],
-  run: (item: Item, engine: Engine) => Promise<Result>,
+  run: (item: Item, engine: Stockfish) => Promise<Result>,
 ): Promise<Result[]> {
   const results: Result[] = [];
   const waiting = [...items.entries()];
@@ -31,7 +30,7 @@ export async function withStockfish<Item, Result>(
 }
 
 /** An engine outside the browser. If it breaks down, the next search starts it anew. */
-function start(): { engine: Engine; close: () => void } {
+function start(): { engine: Stockfish; close: () => void } {
   let close = () => {};
   const engine = new Stockfish((onoutput, onfailure) => {
     const program = spawn(process.execPath, [file], { stdio: ['pipe', 'pipe', 'ignore'] });
