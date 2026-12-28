@@ -1,12 +1,15 @@
-/** Draws wrong moves by chance. */
+/** Draws wrong moves by chance, and blunders from games. */
 import { createHash } from 'node:crypto';
+import { parseSan } from 'chessops/san';
+import type { NormalMove } from 'chessops/types';
 import { moveEquals } from 'chessops/util';
-import type { Line } from '../src/board/line';
+import { Line } from '../src/board/line';
 import type { Engine, Score } from '../src/engine/engine';
 import type { Puzzle } from '../src/exercise/puzzle';
 import { belongsTo, exercises, type Exercise } from '../src/practice/exercises';
 import { play } from '../src/why/play.test-support';
 import { choices } from '../src/why/steps';
+import { blundersIn, type Game } from './games';
 
 /** Where somebody goes wrong. Which move they play is only decided with the engine. */
 export interface Draw {
@@ -19,6 +22,18 @@ export interface Draw {
   plausible: boolean;
   seed: string;
 }
+
+/** Where somebody has blundered in a game. */
+export interface DrawnBlunder {
+  game: Game;
+  /** How many moves come before the blunder. */
+  ply: number;
+  /** How strong the player is: one of `STRENGTHS`. */
+  strength: number;
+}
+
+/** The ratings at which each group of players begins. */
+export const STRENGTHS = [0, 1200, 1800] as const;
 
 /** What a pawn may become. */
 const promotions = ['queen', 'rook', 'bishop', 'knight'] as const;
@@ -62,9 +77,51 @@ export function draw(
 }
 
 /**
- * The puzzles that must not be drawn any more, from a list with one in each line. Behind it stands
- * the seed that has drawn it, if any. For that seed they do not count, so that it always draws the
- * same.
+ * Takes a blunder from each group of players in turn, one from a game at most, and never from a game
+ * that was used before. From the same games, the same seed always draws the same.
+ */
+export function drawBlunders(
+  games: Game[],
+  seed: string,
+  count: number,
+  used: ReadonlySet<string> = new Set(),
+): DrawnBlunder[] {
+  const taken = new Set(used);
+  const piles = STRENGTHS.map((strength) =>
+    games
+      .flatMap((game) => {
+        const own = blundersIn(game).filter((ply) => strengthAt(game, ply) === strength);
+        if (!own.length) return [];
+        const ply = own[Math.floor(lot(seed, 'blunder', game.id) * own.length)]!;
+        return [{ game, ply, strength, place: lot(seed, `${strength}`, game.id) }];
+      })
+      .sort((a, b) => a.place - b.place),
+  );
+  return Array.from({ length: count }, (_, i) => {
+    const drawn = piles[i % piles.length]!.find(({ game }) => !taken.has(game.id));
+    if (!drawn) throw new Error('There are not enough games');
+    taken.add(drawn.game.id);
+    return drawn;
+  });
+}
+
+/** How strong the player is who moves after so many moves. */
+const strengthAt = ({ ratings }: Game, ply: number): number =>
+  STRENGTHS.findLast((from) => ratings[ply % 2 ? 'black' : 'white'] >= from)!;
+
+/** The game up to a blunder. */
+export const blunderOf = ({ game, ply }: DrawnBlunder): Line =>
+  game.moves
+    .slice(0, ply + 1)
+    .reduce(
+      (line, { san }) => line.play(parseSan(line.position, san) as NormalMove),
+      Line.fromStart(),
+    );
+
+/**
+ * The puzzles and games that must not be drawn any more, from a list with one in each line. Behind
+ * it stands the seed that has drawn it, if any. For that seed they do not count, so that it always
+ * draws the same.
  */
 export function usedBefore(list: string, seed: string): Set<string> {
   const lines = list.split('\n').filter((line) => line && !line.startsWith('#'));
@@ -72,10 +129,10 @@ export function usedBefore(list: string, seed: string): Set<string> {
   return new Set(entries.filter(([, drawnBy]) => drawnBy !== seed).map(([id]) => id!));
 }
 
-/** The list with what a seed has drawn. */
-export function addDrawn(list: string, seed: string, draws: Draw[]): string {
+/** The list with the puzzles or games that a seed has drawn. */
+export function addDrawn(list: string, seed: string, ids: string[]): string {
   const known = new Set(list.split('\n'));
-  const lines = draws.map(({ puzzle }) => `${puzzle.id} ${seed}`);
+  const lines = ids.map((id) => `${id} ${seed}`);
   return (
     list +
     lines

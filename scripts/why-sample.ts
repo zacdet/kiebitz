@@ -32,7 +32,14 @@ if (!seed) throw new Error('It needs a seed: pnpm why:sample --seed 21');
 
 const used = readFileSync(list, 'utf8');
 const draws = draw(puzzles, seed, Number(values.count), usedBefore(used, seed));
-writeFileSync(list, addDrawn(used, seed, draws));
+writeFileSync(
+  list,
+  addDrawn(
+    used,
+    seed,
+    draws.map(({ puzzle }) => puzzle.id),
+  ),
+);
 
 writeFileSync(out, '');
 const rows = await withStockfish(draws.slice(Number(values.from)), async (drawn, engine) => {
