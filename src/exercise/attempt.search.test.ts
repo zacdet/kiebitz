@@ -687,7 +687,9 @@ describe('the solution', () => {
     // Whoever goes back before that does not miss it either.
     const back = last.browse(last.line.back());
     expect(back.phase).toBe('solution');
-    expect(says(back)).toBeUndefined();
+    expect(back.why, 'no motif either, because the reason would take its place').toEqual({
+      gain: 'material',
+    });
     expect(says(back.answer(certain))).toBe('wasUncovered');
     expect(says(back.proceed())).toBe('unsure');
   });
