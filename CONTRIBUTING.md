@@ -22,7 +22,7 @@ A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --pro
 
 GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pull request that changes `mac/`, `src/progress/` or the chess engine. It takes about ten minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
 
-A new rule needs a check that fails without it. Break the rule once on purpose and see for yourself.
+A new rule needs a check that fails without it. Break the rule once on purpose and see for yourself. Where `pnpm test` covers the code, `pnpm proof` does that for you: it puts small faults into the files that you have changed, one at a time, and shows those that no test notices. Some of these are harmless, all others need a test. Your files stay as they are. [`scripts/proof.ts`](scripts/proof.ts) says how to name other files or faults of your own.
 
 If a page in the pictures of the README looks different now, `pnpm images` takes all of them again, with progress that is made up.
 
@@ -34,7 +34,7 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `docs/adr/`: decisions, and why they were made
 - `e2e/`: the checks in real browsers
 - `mac/`: the window around the app on a Mac
-- `scripts/`: what chooses the puzzles, asks the engine and puts the website together
+- `scripts/`: what chooses the puzzles, asks the engine, puts the website together and tests the tests
 - `src/board/`: the board: moves, arrows and circles, stepping back and forth
 - `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish
 - `src/exercise/`: one puzzle or one demo on the board, and where the next puzzle comes from

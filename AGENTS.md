@@ -11,6 +11,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - `pnpm check`: 7 seconds, on GitHub 12
 - `pnpm e2e`: on GitHub 9 minutes in Chromium and 12 in WebKit, side by side. Leave the whole run to GitHub. Before you push, run only the files that your change could break, such as `pnpm e2e demo --project=webkit`
 - `pnpm mac:check`: 10 minutes
+- `pnpm proof`: 1 or 2 minutes for a few files. After 5 minutes it stops and says what is missing
 - `pnpm size`: 10 seconds
 - `pnpm test`: 30 seconds, on GitHub 90
 
