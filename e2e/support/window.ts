@@ -71,8 +71,9 @@ export async function enlargeLetters(page: Page, times = 2): Promise<() => Promi
 }
 
 /**
- * What sticks out of the window, and what lies on something else. The browser does not count what
- * sticks out on the left: nobody gets there, not even by scrolling. The board is one picture.
+ * What sticks out of the window, what lies on something else, and which button is out of reach. The
+ * browser does not count what sticks out on the left: nobody gets there, not even by scrolling. The
+ * board is one picture.
  */
 function misplaced(): string[] {
   const { scrollWidth, clientWidth } = document.documentElement;
@@ -109,11 +110,22 @@ function misplaced(): string[] {
       if (share) found.push(`${one.name} and ${other.name} lie on each other`);
     }
   }
+
+  // This comes last, because it scrolls.
+  const before = scrollY;
+  for (const { node, name, boxes } of things) {
+    if (!(node instanceof Element) || boxes.length === 0) continue;
+    node.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const { left, top, width, height } = node.getClientRects()[0]!;
+    const there = document.elementFromPoint(left + width / 2, top + height / 2);
+    if (!node.contains(there)) found.push(`${name} is out of reach`);
+  }
+  scrollTo({ top: before, behavior: 'instant' });
   return found;
 }
 
-/** Checks that nobody has to scroll in all kinds of low and narrow windows. */
-export async function everythingFits(page: Page): Promise<void> {
+/** Checks something in all kinds of low and narrow windows. */
+async function inEveryWindow(page: Page, check: () => Promise<void>): Promise<void> {
   for (const [width, height] of [
     [1280, 720],
     [1280, 660],
@@ -122,8 +134,23 @@ export async function everythingFits(page: Page): Promise<void> {
     [360, 640],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await expect(() => nothingOutside(page), `${width} x ${height} pixels`).toPass({
-      timeout: 2_000,
-    });
+    await expect(check, `${width} x ${height} pixels`).toPass({ timeout: 2_000 });
   }
+}
+
+/** Checks that nobody has to scroll in any of these windows. */
+export const everythingFits = (page: Page): Promise<void> =>
+  inEveryWindow(page, () => nothingOutside(page));
+
+/**
+ * Checks whatever page this is, in any of these windows and with large letters: every button is in
+ * reach, and nothing sticks out or lies on anything else. Only without a board may it be so long that
+ * one has to scroll.
+ */
+export async function pageFits(page: Page): Promise<void> {
+  await inEveryWindow(page, async () => {
+    if ((await page.locator('cg-board').count()) > 0) await nothingOutside(page);
+    expect(await page.evaluate(misplaced)).toEqual([]);
+  });
+  await largeLettersFit(page);
 }
