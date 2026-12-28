@@ -179,6 +179,11 @@ export class Attempt {
     return this.phase;
   }
 
+  /** Whether it waits for the engine, which has said nothing at all so far. */
+  get isWithoutAnswer(): boolean {
+    return ['waiting', 'deciding'].includes(this.pause) && !this.state.mistake!.answer;
+  }
+
   /**
    * What the board shows after a wrong move: the reply, or how it can go on after that. The arrow
    * is about the move that comes next.
