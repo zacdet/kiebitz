@@ -1,3 +1,12 @@
+import type { Component } from 'svelte';
+
+/**
+ * Pages by the first part of their addresses. Every folder with a page has such a list in
+ * `pages.ts`, and the app takes all of them from there. A page gets whatever comes after a slash, as
+ * in "#practice/zugzwang", if it has a property `part`.
+ */
+export type Pages = Record<`#${string}`, Component>;
+
 /** Whether a click has begun on the page that is there now. */
 let isBegun = false;
 

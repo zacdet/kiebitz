@@ -1,0 +1,31 @@
+# For AI agents
+
+Start with [CONTRIBUTING.md](CONTRIBUTING.md): the checks, the folders and how everything works. [GLOSSARY.md](GLOSSARY.md) has the words that the code and the tickets use, and [docs/adr/](docs/adr/) the decisions behind it all. In here is only what none of them tells.
+
+If you run into a trap that is not in here yet, add it in the same pull request. Every entry is one line, and they are in alphabetical order, so that two branches rarely add theirs at the same place.
+
+## How long the checks take
+
+These are the times on a fast Mac and on GitHub, in December 2026.
+
+- `pnpm check`: 7 seconds, on GitHub 12
+- `pnpm e2e`: on GitHub 9 minutes in Chromium and 12 in WebKit, side by side. Leave the whole run to GitHub. Before you push, run only the files that your change could break, such as `pnpm e2e demo --project=webkit`
+- `pnpm mac:check`: 10 minutes, on a Mac that has nothing else to do
+- `pnpm size`: 10 seconds
+- `pnpm test`: 30 seconds, on GitHub 90
+
+## Traps
+
+- **Browsers side by side:** WebKit on a Mac copes with only a few windows at once. When two checkouts run `pnpm e2e` at the same time, tests fail at their first click with “waiting for element to be visible, enabled and stable”, although nothing is wrong. So have one run at a time on every machine, and repeat such a failure alone before you look for a mistake.
+- **Clock in browser tests:** `page.clock.install()` lets the time run on. If a test is to show that something waits, stop the clock first with `page.clock.pauseAt(…)`.
+- **Commit during a run:** `e2e/offline.spec.ts` compares the build with the latest commit. If you commit while `pnpm e2e` is running, it fails.
+- **Fonts on GitHub:** Letters are about a tenth wider there than on a Mac, so a line that just fits here breaks there. `wideLetters` in `e2e/support/window.ts` shows that on a Mac as well.
+- **Installed app:** On a Mac, somebody may be playing in the installed app right now. Their progress is in `~/Library/Application Support/Freibauer/`. Leave both alone: `pnpm mac:check` brings its own.
+- **Linked `node_modules`:** Never link them to those of another checkout. pnpm would then change the original, and Playwright calls pnpm too. `pnpm install --frozen-lockfile --prefer-offline` takes a second.
+- **Many moves in one browser test:** On GitHub, WebKit takes up to 0.7 seconds for a move on a large board, and a test has 15 in all. From about 15 moves on, use a small screen, as `e2e/demo.spec.ts` does.
+- **Moving too early in a browser test:** The opponent takes 0.6 seconds for a move. Until then the board ignores yours, so wait for the position with `board.shows(…)`.
+- **Names in upper and lower case:** Two files whose names only differ in that, such as `counter.svelte` and `Counter.svelte`, work on GitHub but not on a Mac.
+- **Preview left open:** There can be only one `vite preview` for each checkout. While yours is open, `pnpm e2e` and `pnpm size` stop with “Found another Vite preview process”. `pnpm dev` is not in their way.
+- **Scroll bar in WebKit:** When the start page becomes higher than the window, `e2e/appearance.spec.ts` reports a wrong brightness on GitHub. WebKit paints a grey dot there. The colours are right, the page is too high.
+- **Service worker in browser tests:** `page.route` never sees the requests that it answers. Where one is running, use `replacePacks` from `e2e/support/packs.ts` instead of `servePacks`.
+- **Waiting for something that goes away:** “Solved” is there for a second, the position after a move for 0.6 seconds. On a busy machine a test misses both. Wait for something that stays.

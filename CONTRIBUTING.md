@@ -10,15 +10,15 @@ Install and start the app as in the [README](README.md#start). `BROWSER=none pnp
 
 ## Checks
 
-| Command          | What it checks                                                                                                                                                   |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check`     | types and style (`pnpm format` corrects the style)                                                                                                               |
-| `pnpm test`      | what is next, rounds, exercises, demos, rating, profile and progress, why solutions work, why moves are wrong and what they cost, all puzzles, sources and texts |
-| `pnpm e2e`       | the whole app in Chromium and WebKit                                                                                                                             |
-| `pnpm size`      | the app starts with at most 150 kB of JavaScript, packed with gzip                                                                                               |
-| `pnpm mac:check` | the Mac app: progress, crashes, the chess engine, connections to the outside, memory (only on a Mac)                                                             |
+<!-- In alphabetical order, so that two branches rarely add a line at the same place. -->
 
-A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --project=chromium`. GitHub runs all but the last one for every pull request.
+- `pnpm check`: types and style (`pnpm format` corrects the style)
+- `pnpm e2e`: the whole app in Chromium and WebKit
+- `pnpm mac:check`: the Mac app: progress, crashes, the chess engine, connections to the outside, memory (only on a Mac)
+- `pnpm size`: the app starts with at most 150 kB of JavaScript, packed with gzip
+- `pnpm test`: all rules of the app, all puzzles, the sources and the texts
+
+A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --project=chromium`. GitHub runs all of them for every pull request, except those that need a Mac. [AGENTS.md](AGENTS.md) says how long each of them takes and what has gone wrong with them before. It is for AI tools, but the traps are the same for everybody.
 
 GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pull request that changes `mac/`, `src/progress/` or the chess engine. It takes about ten minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
 
@@ -28,26 +28,26 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 
 ## What is where
 
-| Folder          | What is in it                                                             |
-| --------------- | ------------------------------------------------------------------------- |
-| `content/`      | the puzzles and the demos                                                 |
-| `src/board/`    | the board: moves, arrows and circles, stepping back and forth             |
-| `src/exercise/` | one puzzle or one demo on the board, and where the next puzzle comes from |
-| `src/session/`  | rounds: the placement test, mixed rounds and what they have in common     |
-| `src/practice/` | the exercises and “Your mistakes”                                         |
-| `src/home/`     | the start page and what is next                                           |
-| `src/rating/`   | the rating and its range                                                  |
-| `src/profile/`  | the profile                                                               |
-| `src/why/`      | why a solution works, why a move was wrong and what it costs              |
-| `src/engine/`   | the chess engine. Nothing else in the app knows that it is Stockfish      |
-| `src/progress/` | what is kept, and saving it as a file                                     |
-| `src/offline/`  | how the website works without the internet                                |
-| `src/sources/`  | the page that names everything the app is made of                         |
-| `src/i18n/`     | the texts, in every language. Those of a demo stand next to its moves     |
-| `mac/`          | the window around the app on a Mac                                        |
-| `e2e/`          | the checks in real browsers                                               |
-| `scripts/`      | what chooses the puzzles, asks the engine and puts the website together   |
-| `docs/adr/`     | decisions, and why they were made                                         |
+<!-- In alphabetical order, so that two branches rarely add a line at the same place. -->
+
+- `content/`: the puzzles and the demos
+- `docs/adr/`: decisions, and why they were made
+- `e2e/`: the checks in real browsers
+- `mac/`: the window around the app on a Mac
+- `scripts/`: what chooses the puzzles, asks the engine and puts the website together
+- `src/board/`: the board: moves, arrows and circles, stepping back and forth
+- `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish
+- `src/exercise/`: one puzzle or one demo on the board, and where the next puzzle comes from
+- `src/home/`: the start page and what is next
+- `src/i18n/`: the texts, in every language. Those of a demo stand next to its moves
+- `src/offline/`: how the website works without the internet
+- `src/practice/`: the exercises and “Your mistakes”
+- `src/profile/`: the profile
+- `src/progress/`: what is kept, and saving it as a file
+- `src/rating/`: the rating and its range
+- `src/session/`: rounds: the placement test, mixed rounds and what they have in common
+- `src/sources/`: the page that names everything the app is made of
+- `src/why/`: why a solution works, why a move was wrong and what it costs
 
 Nearly all rules of the app are in files that end in `.ts`, most of them with a test next to it. Files that end in `.svelte` show what these say.
 
