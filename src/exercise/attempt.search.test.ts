@@ -1,4 +1,8 @@
+import { makeUci } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
+import { aftermath } from '../why/aftermath';
+import allCases from '../why/cases.json';
+import { gameUpTo, readFinding, solutionOf, type Case } from '../why/cases.test-support';
 import { Attempt } from './attempt';
 import {
   arrow,
@@ -311,57 +315,45 @@ test('on strategy there is no reply, so the board goes back at once', () => {
   expect(found.proceed().why).toEqual({ theme: 'kingSafety' });
 });
 
-test('nothing the player can do gives the solution away, except for asking or finding it', () => {
-  const failed = ready(fork).play(move('f4h5'));
-  const answers = [
-    follows(failed, 'g3g4', undefined),
-    follows(failed, 'g3g4 b5c4', 'worse'),
-    follows(failed, 'g3g4 b5c4', 'worse', true),
-    follows(failed, 'g3g4', 'mate', false),
-    undefined,
-  ];
-  const ways: Record<string, (attempt: Attempt) => Attempt> = {
-    'goes on by itself': (attempt) => attempt.proceed(),
-    draws: (attempt) => attempt.stop(),
-    hint: (attempt) => attempt.hint(),
-    'own move': (attempt) => attempt.replay(),
-    first: (attempt) => attempt.browse(attempt.line.first()),
-    back: (attempt) => attempt.browse(attempt.line.back()),
-    forward: (attempt) => attempt.browse(attempt.onward ?? attempt.line.forward()),
-    last: (attempt) => attempt.browse(attempt.onward ?? attempt.line.last()),
-    'same move': (attempt) => attempt.play(move('f4h5')),
-    'another move': (attempt) => attempt.play(move('f4d3')),
-    ...Object.fromEntries(
-      answers.map((answer, i) => [`answer ${i}`, (attempt: Attempt) => attempt.answer(answer)]),
-    ),
-  };
+/** Everything a player can do at the fork, apart from finding a move of the solution. */
+const ways: Record<string, (attempt: Attempt) => Attempt> = {
+  'goes on by itself': (attempt) => attempt.proceed(),
+  draws: (attempt) => attempt.stop(),
+  hint: (attempt) => attempt.hint(),
+  'own move': (attempt) => attempt.replay(),
+  first: (attempt) => attempt.browse(attempt.line.first()),
+  back: (attempt) => attempt.browse(attempt.line.back()),
+  forward: (attempt) => attempt.browse(attempt.onward ?? attempt.line.forward()),
+  last: (attempt) => attempt.browse(attempt.onward ?? attempt.line.last()),
+  'same move': (attempt) => attempt.play(move('f4h5')),
+  'another move': (attempt) => attempt.play(move('f4d3')),
+};
 
+/** Goes everywhere that these ways lead to, and tells how it got there. */
+function explore(
+  start: Attempt,
+  ways: Record<string, (attempt: Attempt) => Attempt>,
+  visit: (attempt: Attempt, way: string) => void,
+): void {
   /** Everything one can tell two attempts apart by. */
   const looks = (attempt: Attempt) => {
     const { phase, pause, line, marks, why, cost, choices, question, onward } = attempt;
     const waits = attempt.proceed() === attempt;
-    return JSON.stringify([
+    return [
       ...[phase, pause, line.ply, line.first().rest, marks, why, cost, choices, waits],
       ...[question?.wrong.lastMove, onward?.ply],
-    ]);
+    ];
   };
   const seen = new Set<string>();
-  let latest: { attempt: Attempt; way: string }[] = [{ attempt: failed, way: 'f4h5' }];
+  let latest = [{ attempt: start, way: 'start' }];
   while (latest.length) {
     const next: typeof latest = [];
     for (const { attempt, way } of latest) {
-      const look = looks(attempt);
+      // What the app has made up its mind about may only show in the solution.
+      const look = JSON.stringify([attempt, attempt.reveal().proceed()].map(looks));
       if (seen.has(look)) continue;
       seen.add(look);
-      expect(['player', 'wrong', 'waiting', 'reply'], way).toContain(attempt.phase);
-      expect(['opponentMates', undefined], way).toContain(says(attempt));
-      expect(attempt.motif ?? attempt.why?.gain ?? attempt.why?.theme, way).toBeUndefined();
-      expect(attempt.marks, way).not.toContainEqual(arrow('f4', 'e2'));
-      if (!way.includes('hint')) expect(attempt.marks, way).not.toContainEqual(circle('f4'));
-      for (const line of [attempt.line, attempt.onward ?? attempt.line]) {
-        expect(line.first().rest, way).not.toContainEqual(move('f4e2'));
-      }
-      expect(attempt.solved, way).toBe(false);
+      visit(attempt, way);
       for (const [name, go] of Object.entries(ways)) {
         next.push({ attempt: go(attempt), way: `${way}, ${name}` });
       }
@@ -369,6 +361,102 @@ test('nothing the player can do gives the solution away, except for asking or fi
     latest = next;
   }
   expect(seen.size, 'it has been everywhere').toBeGreaterThan(100);
+}
+
+test('nothing the player can do gives the solution away, except for asking or finding it', () => {
+  const failed = ready(fork).play(move('f4h5'));
+  const answers = [
+    follows(failed, 'g3g4', undefined),
+    follows(failed, 'g3g4 b5c4', 'worse'),
+    follows(failed, 'g3g4 b5c4', 'worse', true),
+    follows(failed, 'g3g4', 'mate', false),
+    // The knight comes back, and then it could fork after all.
+    follows(failed, 'g3g4 h5f4 g4g3 f4e2 g1h2', 'missed', true),
+    undefined,
+  ];
+  const told = answers.map((answer, i) => [
+    `answer ${i}`,
+    (attempt: Attempt) => attempt.answer(answer),
+  ]);
+  explore(failed, { ...ways, ...Object.fromEntries(told) }, (attempt, way) => {
+    expect(['player', 'wrong', 'waiting', 'reply'], way).toContain(attempt.phase);
+    expect(['opponentMates', undefined], way).toContain(says(attempt));
+    expect(attempt.motif ?? attempt.why?.gain ?? attempt.why?.theme, way).toBeUndefined();
+    expect(attempt.marks, way).not.toContainEqual(arrow('f4', 'e2'));
+    if (!way.includes('hint')) expect(attempt.marks, way).not.toContainEqual(circle('f4'));
+    for (const line of [attempt.line, attempt.onward ?? attempt.line]) {
+      expect(line.first().rest, way).not.toContainEqual(move('f4e2'));
+    }
+    expect(attempt.solved, way).toBe(false);
+  });
+});
+
+test('nothing the player can do leaves the reason open, as long as the engine is in time', () => {
+  const failed = ready(fork).play(move('f4h5'));
+  const answer = follows(failed, 'g3g4', 'worse');
+  // The engine only ever speaks about the latest question.
+  const tell = (news: typeof answer) => (attempt: Attempt) => {
+    const { lastMove } = attempt.question?.wrong ?? {};
+    return lastMove && makeUci(lastMove) === 'f4h5' ? attempt.answer(news) : attempt;
+  };
+  const more: typeof ways = {
+    ...ways,
+    'goes on by itself': (attempt) => (attempt.pause === 'deciding' ? attempt : attempt.proceed()),
+    'asks for the solution': (attempt) => attempt.reveal(),
+    'finds the move': (attempt) => attempt.play(move('f4e2')),
+    'finds the last move': (attempt) => attempt.play(move('e2g3')),
+    'another one there': (attempt) => attempt.play(move('e2d4')),
+    'first answer': tell(answer),
+    'last answer': tell({ ...answer, isSure: true }),
+  };
+  explore(failed, more, (attempt, way) => {
+    expect(says(attempt), way).not.toBe('unsure');
+  });
+});
+
+describe('how it goes on after the reply', () => {
+  /** The moves that the board shows after the wrong one. */
+  const shownAfter = (failed: Attempt) => {
+    const { line } = watch(failed).find(({ phase }) => phase === 'reply')!;
+    return line.at(failed.line.ply).rest.map(makeUci).join(' ');
+  };
+
+  test('ends before a move of the player that the solution holds as well', () => {
+    const shorter: Record<string, string> = {};
+    for (const example of allCases as Case[]) {
+      const { puzzle, ply, wrong, after, start } = example;
+      const moves = puzzle.moves.split(' ');
+      const failed = [...moves.slice(0, ply), wrong].reduce(
+        (attempt, uci, i) => (i % 2 ? attempt.play(move(uci)) : attempt.proceed()),
+        Attempt.at({ ...fork, fen: puzzle.fen, moves }, undefined, 'search'),
+      );
+      const found = aftermath(gameUpTo(example), readFinding(after), readFinding(start));
+      const shown = shownAfter(failed.answer({ ...found, isSure: false }));
+      const all = found.line.rest.map(makeUci).join(' ');
+      expect(all.startsWith(shown), puzzle.id).toBe(true);
+      if (shown !== all) shorter[puzzle.id] = shown;
+
+      const own = shown.split(' ').filter((_, i) => i % 2 === 1);
+      const toFind = solutionOf(example).rest.filter((_, i) => i % 2 === 0);
+      for (const uci of toFind.map(makeUci)) expect(own, puzzle.id).not.toContain(uci);
+    }
+    expect(shorter).toEqual({
+      '62AXb': 'f4g5',
+      // The king goes back and forth. Then it is as before the wrong move.
+      FuoxS: 'f3e2 f6b2 e2f3',
+      KJT33: 'g4f5',
+      Ps9GL: 'b1c2',
+      fVvyO: 'c6c7',
+    });
+  });
+
+  test('ends before any mate that was already there', () => {
+    const failed = ready(twoMates).play(move('h2h3'));
+    expect(shownAfter(failed.answer(follows(failed, 'c5e4 b1b8', 'missed')))).toBe('c5e4');
+    expect(shownAfter(failed.answer(follows(failed, 'c5e4 b1b7 h7h6 b7b8', 'missed')))).toBe(
+      'c5e4 b1b7 h7h6 b7b8',
+    );
+  });
 });
 
 describe('a hint', () => {
@@ -472,11 +560,37 @@ describe('the solution', () => {
     expect(says(mated.reveal())).toBe('opponentMates');
   });
 
-  test('also begins if the player goes on by hand or draws, but then it does not play', () => {
+  test('also begins if the player goes on by hand, and then the reason still follows', () => {
     const asked = failed.reveal();
     const forward = asked.browse(asked.line.forward());
+    const back = forward.browse(forward.line.back());
+    const known: [Attempt, string][] = [
+      [back.answer(certain), 'wouldAttackBoth'],
+      [forward.answer(certain).browse(back.line), 'wouldAttackBoth'],
+      [back.answer({ ...certain, isSure: false }), 'unsure'],
+      [back.answer(), 'unsure'],
+      [back.proceed(), 'unsure'],
+      [forward.proceed().browse(back.line), 'unsure'],
+    ];
     expect(board(forward)).toBe('4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPP1/3R1RK1');
-    expect(watch(forward)).toEqual([]);
+    for (const attempt of [forward, back]) {
+      expect(attempt.pause, 'as long as it may take').toBe('deciding');
+      expect(says(attempt), 'nothing that would have to change').toBeUndefined();
+      expect(attempt.why!.gain).toBe('material');
+    }
+    expect(forward.motif!.says, 'that is certain in any case').toBe('attacksBoth');
+    expect(back.why!.theme).toBeUndefined();
+    for (const [attempt, reason] of known) {
+      expect(board(attempt)).toBe(beforeFork);
+      expect(says(attempt)).toBe(reason);
+      expect(says(attempt.answer({ ...certain, isSure: reason === 'unsure' }))).toBe(reason);
+      expect(watch(attempt), 'it does not play').toEqual([]);
+    }
+    expect(shown(known[0]![0])).toEqual(start);
+  });
+
+  test('also begins if the player draws, but then it does not play', () => {
+    const asked = failed.reveal();
     for (const solution of [asked.stop().proceed(), asked.stop().answer(certain)]) {
       expect(solution.phase).toBe('solution');
       expect(watch(solution)).toEqual([]);
@@ -517,6 +631,26 @@ describe('the solution', () => {
     expect(board(last.browse(last.line.back()))).toBe(board(whole[2]!));
   });
 
+  test('shows why it works before the wrong move as well', () => {
+    const missed = ready(fork).play(move('f4e2')).proceed().play(move('e2d4'));
+    const answer = follows(missed, 'g3g4', 'worse', false);
+    const whole = watch(rest(missed.answer(answer)).play(move('e2g3')));
+    expect(whole.map(shown)).toEqual([
+      { board: beforeFork, marks: [arrow('f4', 'e2')] },
+      { board: '4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPP1/3R1RK1', marks: forked },
+      {
+        board: '4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4QP/4nPPK/3R1R2',
+        marks: [arrow('e2', 'g3')],
+      },
+      { board: '4r3/2p3k1/p1Nppqpp/1p6/2P1p3/PP4nP/5PPK/3R1R2', marks: [] },
+    ]);
+    expect(whole.map(({ why }) => why!.motif?.says)).toEqual([
+      ...[undefined, 'attacksBoth'],
+      ...[undefined, undefined],
+    ]);
+    expect(whole.map(says)).toEqual([undefined, undefined, 'unsure', undefined]);
+  });
+
   test('waits after the last move as well, if it is still open why the other one was wrong', () => {
     // Only one move, and it takes the rook.
     const failed = ready({ ...hangs, moves: hangs.moves.slice(0, 2) }).play(move('a5a4'));
@@ -533,6 +667,12 @@ describe('the solution', () => {
     expect(sure.marks).toEqual([right('f5'), circle('f5')]);
     expect(says(last.reveal().answer(certain))).toBe('wasUncovered');
     expect(says(last.proceed())).toBe('unsure');
+    // Whoever goes back before that does not miss it either.
+    const back = last.browse(last.line.back());
+    expect(back.phase).toBe('solution');
+    expect(says(back)).toBeUndefined();
+    expect(says(back.answer(certain))).toBe('wasUncovered');
+    expect(says(back.proceed())).toBe('unsure');
   });
 
   test('stays hidden until then', () => {

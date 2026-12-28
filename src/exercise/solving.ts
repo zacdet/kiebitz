@@ -135,8 +135,10 @@ export class Solving {
   }
 
   private nextPause(): number | undefined {
-    const { isWithoutAnswer, pause } = this.current;
-    return isWithoutAnswer && !isWorthTheWait() ? 0 : pauses[pause];
+    const { isWithoutAnswer, pause, phase } = this.current;
+    if (!isWithoutAnswer || isWorthTheWait()) return pauses[pause];
+    // It would wait in vain. But what is on the board stays there as long as at any other time.
+    return pause === phase ? 0 : pauses[phase];
   }
 
   private ask(question: Question) {

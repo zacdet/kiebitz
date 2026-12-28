@@ -199,6 +199,28 @@ describe('the reason comes in time', () => {
       expect(player.attempt.why!.reason).toEqual(saidAbout(example));
     },
   );
+
+  test.each(cases.map((example) => [example.puzzle.id, example] as const))(
+    'at %s, even if that person goes on by hand at once',
+    async (_, example) => {
+      const player = await fail(example, SLOW);
+      await after(5000);
+      player.reveal();
+      const start = player.attempt.line;
+      player.browse(start.forward());
+      player.browse(start);
+      const read = [];
+      for (let time = 0; time <= 5000; time += 100) {
+        const { why } = player.attempt;
+        if (why?.reason) read.push(why.reason);
+        await after(100);
+      }
+      expect(player.attempt.line.ply, 'it does not go on by itself').toBe(start.ply);
+      expect(player.attempt.why!.reason).toEqual(saidAbout(example));
+      // Nothing else has stood there before.
+      expect(new Set(read)).toEqual(new Set([saidAbout(example)]));
+    },
+  );
 });
 
 describe('nobody waits for ever', () => {
@@ -233,6 +255,22 @@ describe('nobody waits for ever', () => {
     }
   });
 
+  test('for the reason, once the solution is there: five seconds after the click it is settled', async () => {
+    const { player } = begin(puzzleOf(example), withoutSecondLook);
+    await moves(player, failing(example));
+    await after(60_000);
+    player.reveal();
+    await after(2000);
+    player.browse(player.attempt.line.forward());
+    await after(1000);
+    player.browse(player.attempt.line.back());
+    await after(1999);
+    expect(player.attempt.phase).toBe('solution');
+    expect(player.attempt.why!.reason).toBeUndefined();
+    await after(1);
+    expect(player.attempt.why!.reason).toBe('unsure');
+  });
+
   test('on a slow device, where the engine never makes it in time', async () => {
     // It says nothing until it is called off.
     const slow: Engine = {
@@ -263,6 +301,22 @@ describe('nobody waits for ever', () => {
     expect(await times(), 'perhaps the engine had to be loaded').toEqual([5000, 5000]);
     // Where one pause follows another, the clock of the tests needs a millisecond for none at all.
     expect(await times()).toEqual([1001, 0]);
+
+    // But a move that is found stays on the board for as long as any other.
+    const attempt = Attempt.at(fork, undefined, 'search');
+    const player = new Solving(attempt, slow, { onchange: () => {}, onresult: () => {} });
+    player.start();
+    await moves(player, ['f4h5', 'f4e2']);
+    await after(599);
+    expect(player.attempt.phase).toBe('opponent');
+    await after(1);
+    expect(player.attempt.phase).toBe('player');
+    await moves(player, ['e2d4', 'e2g3']);
+    await after(999);
+    expect(player.attempt.phase).toBe('complete');
+    await after(1);
+    expect(player.attempt.phase).toBe('solution');
+    player.end();
   });
 });
 
