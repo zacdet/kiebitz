@@ -122,6 +122,9 @@
     /* Otherwise its edge could not be seen where it has the colour of the page. */
     outline: 1px solid var(--pale);
     forced-color-adjust: none;
+    /* It is drawn a moment later than the page around it. Without a layer of its own, WebKit would
+       draw that page a second time as well, and need 30 MB more for it. */
+    will-change: transform;
   }
 
   .open {
