@@ -4,6 +4,8 @@ import { opposite } from 'chessops/util';
 import { chance } from '../engine/chance';
 import type { Score } from '../engine/engine';
 import type analysis from '../i18n/en/analysis';
+import type setup from '../i18n/en/setup';
+import type { Flaw } from './flaw';
 
 type Texts = typeof analysis;
 
@@ -39,6 +41,10 @@ export function asNumber(score: Score, turn: Color, t: Texts): string {
   const pawns = (tenths / 10).toFixed(1).replace('.', t.decimalPoint);
   return tenths === 0 ? pawns : sign + pawns;
 }
+
+/** Why a position cannot come up in a game, in one sentence. */
+export const whatIsWrong = ({ kind, side }: Flaw, t: typeof setup, sides: Texts): string =>
+  side ? t[kind].replace('{side}', sides[side]) : t[kind];
 
 /** How the game has ended, if it has. The app sees that for itself. */
 export function ending(position: Chess): 'checkmate' | 'stalemate' | 'tooFewPieces' | undefined {
