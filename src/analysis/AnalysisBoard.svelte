@@ -388,11 +388,12 @@
     }
   }
 
-  /* With large letters, the last two have a row of their own. */
+  /* With large letters, the last two have a row of their own. The first ones reach half a rem further
+     than their row says, so that much of the gap is taken. */
   .buttons {
     display: flex;
     flex-wrap: wrap;
-    column-gap: 0.25rem;
+    column-gap: 0.75rem;
   }
 
   .end {

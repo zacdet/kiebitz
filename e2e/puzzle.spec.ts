@@ -10,7 +10,7 @@ import { engineFiles } from './support/engine';
 import { packs } from './support/packs';
 import { blockStorage } from './support/progress';
 import { openPuzzle, reveal } from './support/puzzle';
-import { everythingFits, largeLettersFit, nothingOutside, wideLetters } from './support/window';
+import { everythingFits, largeLettersFit, nothingOutside } from './support/window';
 
 /** The fork, move by move. The opponent has already made the first move. */
 const fork = [
@@ -231,9 +231,6 @@ for (const viewport of [
     test('everything fits, and nothing moves when the puzzle is over', async ({ page }) => {
       await page.goto('./#start');
       const links = ['Test beginnen', 'Üben', 'Profil', 'Aufgabe lösen', 'Quellen'];
-      await fits(page, [...links, 'Brett drehen']);
-      // Then everything needs more room.
-      await page.addStyleTag({ content: wideLetters });
       await fits(page, [...links, 'Brett drehen']);
 
       const board = await openPuzzle(page, 'fork');

@@ -23,6 +23,8 @@ test('the board and the scales are pictures, so they stay as they are', async ({
   const board = await openPuzzle(page, 'fork');
   // The squares of the last move have a colour of their own.
   await expect.poll(() => board.highlights('last-move')).toEqual(['a5', 'c6']);
+  // They have it before the knight is there. On its way, no two pictures are the same.
+  await page.clock.runFor(1000);
   await staysAsItIs(page, page.locator('cg-container'));
 });
 

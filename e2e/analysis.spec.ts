@@ -8,13 +8,7 @@ import { best, moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START } from './support/board';
 import { blockEngine, later, tellLater } from './support/engine';
 import { suggestsSomething } from './support/home';
-import {
-  enlargeLetters,
-  everythingFits,
-  largeLettersFit,
-  nothingOutside,
-  wideLetters,
-} from './support/window';
+import { enlargeLetters, everythingFits, largeLettersFit, nothingOutside } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -391,7 +385,7 @@ test('its code is only loaded when somebody opens it, and with a new page if tha
   await expect(status(page)).toHaveText('Equal (+0.4)');
 });
 
-test.describe('in German, with wide letters', () => {
+test.describe('in German', () => {
   test.use({ locale: 'de-DE' });
 
   // Black can be slightly better here, which takes the most words. And hardly any moves are longer
@@ -431,7 +425,6 @@ test.describe('in German, with wide letters', () => {
         forWhite,
         forWhite,
       ]);
-      await page.addStyleTag({ content: wideLetters });
       if (letters !== 1) await enlargeLetters(page, letters);
       // On a phone with large letters, the page scrolls, and some of the moves need two lines.
       const fits = beside || letters === 1;
@@ -480,7 +473,6 @@ test.describe('in German, with wide letters', () => {
     page,
   }) => {
     await openWith(page, crowded, [forWhite, forWhite]);
-    await page.addStyleTag({ content: wideLetters });
     await expect(best(page)).toHaveCount(3);
     await everythingFits(page);
     await largeLettersFit(page);

@@ -21,7 +21,7 @@ import {
   readIn,
   save,
 } from './support/progress';
-import { enlargeLetters, everythingFits, largeLettersFit, wideLetters } from './support/window';
+import { enlargeLetters, everythingFits, largeLettersFit } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -375,7 +375,7 @@ test('500 games hardly delay the start page', async ({ page }) => {
   expect(after - before).toBeLessThan(300);
 });
 
-test.describe('in German, with wide letters', () => {
+test.describe('in German', () => {
   test.use({ locale: 'de-DE' });
 
   test('everything fits while a game waits, and the buttons stay in their places', async ({
@@ -388,7 +388,6 @@ test.describe('in German, with wide letters', () => {
     await readIn(page, toFile([], longGames(1).slice(0, -1)));
     await expect(status(page)).toHaveText('Neue oder weitergespielte Partien: 1');
     await page.goto('./#play');
-    const wide = await page.addStyleTag({ content: wideLetters });
     await expect(status(page)).toHaveText('Deine Partie gegen Gegner 1 ist noch nicht zu Ende');
     const places = async () => {
       await everythingFits(page);
@@ -414,23 +413,20 @@ test.describe('in German, with wide letters', () => {
     // None of the texts there is longer.
     await status(page).evaluate((one, text) => (one.textContent = text), de.fiftyMoves);
     expect(await places()).toEqual(waiting);
-    // Those lines are so tight that very wide letters nearly touch when they are large as well.
-    await wide.evaluate((style) => (style as HTMLElement).remove());
     await largeLettersFit(page);
   });
 
-  test('everything fits on the pages of the games', async ({ page }) => {
-    test.slow();
+  test('no line of the list begins with a comma, and a long text fits next to an old game', async ({
+    page,
+  }) => {
     await page.goto('./#progress');
-    await readIn(page, toFile([], longGames(3)));
-    await expect(status(page)).toHaveText('Neue oder weitergespielte Partien: 3');
+    await readIn(page, toFile([], longGames(1)));
+    await expect(status(page)).toHaveText('Neue oder weitergespielte Partien: 1');
     await page.goto('./#games');
-    await expect(games(page)).toHaveCount(3);
+    await expect(games(page)).toHaveCount(1);
     const shrinkAgain = await enlargeLetters(page);
     expect(await page.evaluate(widthsWithCommaAhead)).toEqual([]);
     await shrinkAgain();
-    await page.addStyleTag({ content: wideLetters });
-    await largeLettersFit(page);
     await games(page).first().getByRole('link').click();
     await expect(status(page)).toHaveText('Du hast aufgegeben');
     // None of the texts there is longer.

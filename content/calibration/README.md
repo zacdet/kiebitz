@@ -91,5 +91,5 @@ Then:
 ```sh
 ~/.cache/freibauer/maia2/venv/bin/python calibrate.py         # the whole experiment
 ~/.cache/freibauer/maia2/venv/bin/python calibrate.py --tune  # nothing but the puzzles for tuning
-~/.cache/freibauer/maia2/venv/bin/python -m unittest          # the tests, which the CI does not run
+~/.cache/freibauer/maia2/venv/bin/python -m unittest          # the tests
 ```
