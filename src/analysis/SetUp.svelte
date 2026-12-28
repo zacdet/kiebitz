@@ -107,34 +107,44 @@
 
   // Neither of them has an address of its own, but each has a place in the history. So the way back
   // leads from the question to the pieces, and from there out of here. Only a click may add such a
-  // place: the button of the browser passes over those that a page has added by itself.
+  // place. If a page adds one by itself, the button of the browser passes over where the page was
+  // before that, and may lead out of the app.
   const address = location.hash;
   const enter = (place: 'pieces' | 'question') => history.pushState(place, '');
-  enter('pieces');
+  // Whoever loads the page again, or comes back from another one, is still at one of these places,
+  // although nothing is left of what they have set up.
+  if (history.state) history.replaceState('pieces', '');
+  else enter('pieces');
 
   const hasQuestion = $derived(!!position && draft.castlingRooks.nonEmpty());
 
-  /** The position, once the question is answered. */
-  let answered: Chess | undefined;
+  /** What somebody has set up, as soon as nothing is left to ask. */
+  let finished: Chess | undefined;
 
   function finish() {
-    if (!position || answered) return;
-    if (!hasQuestion) onfinish(position);
-    else if (isAsking) {
-      // Whatever comes next takes the place of the pieces, and that is one step back from here.
-      answered = position;
-      history.back();
-    } else {
+    if (!position || finished) return;
+    if (hasQuestion && !isAsking) {
       enter('question');
       showQuestion(true);
+      return;
     }
+    finished = position;
+    // It takes the place of the pieces, and from the question that is one step back.
+    if (isAsking) history.back();
+    else handOver(position);
+  }
+
+  function handOver(position: Chess) {
+    // From now on, this place is about something else. WebKit would not notice that by itself.
+    history.replaceState(null, '');
+    onfinish(position);
   }
 
   /** The way through the history has led to one of these places, or out of here. */
   function arrive({ state }: PopStateEvent) {
     // It may also have led to another page.
     if (location.hash !== address) return;
-    if (answered) onfinish(answered);
+    if (finished) handOver(finished);
     else if (state === 'pieces') showQuestion(false);
     else if (state !== 'question') oncancel();
     // The pieces may stand somewhere else by now, and leave nothing to ask.

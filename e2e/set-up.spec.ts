@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { best, moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START, type Point } from './support/board';
 import { enlargeLetters, largeLettersFit, nothingOutside, wideLetters } from './support/window';
@@ -49,6 +49,13 @@ const isAskedAbout = (told: () => Promise<string[]>, fens: string[]) =>
     .poll(async () => [...new Set((await told()).filter((one) => one.startsWith('position')))])
     .toEqual(fens.map((fen) => `position fen ${fen}`));
 
+/** Two clicks so close together that nothing can happen in between. */
+const clickTwice = (button: Locator) =>
+  button.evaluate((element: HTMLElement) => {
+    element.click();
+    element.click();
+  });
+
 /** Drags something from one place on the page to another one. */
 async function dragWithMouse(page: Page, from: Point, to: Point) {
   await page.mouse.move(from.x, from.y);
@@ -72,9 +79,9 @@ async function dragWithFinger(page: Page, from: Point, to: Point) {
 }
 
 /**
- * Goes back as the button of the browser does. That one passes over every place in the history that a
- * page has made without a click, and `page.goBack` does not. Again, this has to ask Chromium. It only
- * lets go of the button: pressing it would count as a click.
+ * Goes back as the button of the browser does. When a page has added a place to the history without a
+ * click, that one passes over where the page was before, and `page.goBack` does not. Again, this has
+ * to ask Chromium. It only lets go of the button: pressing it would count as a click.
  */
 async function pressBack(page: Page) {
   const session = await page.context().newCDPSession(page);
@@ -369,15 +376,12 @@ test('the way back leads from the question to the pieces, and from there to the 
   const shown = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR';
   const changed = 'rnbqkbnr/pppp1ppp/8/P3p3/4P3/8/1PPP1PPP/RNBQKBNR';
   const goBack = () => (browserName === 'chromium' ? pressBack(page) : page.goBack());
-  const ask = async () => {
-    await done(page).click();
-    await expect(canCastle(page)).toHaveCount(4);
-  };
   const change = async () => {
     await setUp(page).click();
     await board.drag('a2', 'a5');
     await board.shows(changed);
-    await ask();
+    await done(page).click();
+    await expect(canCastle(page)).toHaveCount(4);
   };
   await change();
   await goBack();
@@ -399,16 +403,43 @@ test('the way back leads from the question to the pieces, and from there to the 
   await goBack();
   await expect(moves(page)).toHaveCount(2);
 
-  // Whoever cancels or finishes does not come by there again.
+  // Whoever loads the page again begins anew, and then it is the same way.
   await change();
+  await page.reload();
+  await setUp(page).click();
+  await done(page).click();
+  await expect(canCastle(page)).toHaveCount(4);
+  await goBack();
+  await expect(button(page, 'Clear board')).toBeVisible();
+});
+
+test('whoever is done with it does not come by there on the way back', async ({ page }) => {
+  const { board } = await openAnalysis(page);
+  // The app itself may still be on its way back, and `page.goBack` would not wait for that.
+  const goBack = () => page.evaluate(() => history.back());
+  await setUp(page).click();
+  await done(page).click();
   await button(page, 'Back').click();
   await button(page, 'Cancel').click();
-  await change();
+  await goBack();
+  await expect(page).toHaveURL(/#sources$/);
+  await page.goForward();
+
+  // Whoever loads the page again has to begin anew.
+  await setUp(page).click();
+  await page.reload();
+  await setUp(page).click();
+  await board.drag('a2', 'a5');
   await done(page).click();
-  await expect(setUp(page)).toBeVisible();
-  await board.shows(changed);
-  await page.goBack();
-  await expect(setUp(page)).toBeVisible();
+  await done(page).click();
+  await expect(page).toHaveURL(/_w_-_-_0_1$/);
+
+  // This time, nothing changes.
+  await setUp(page).click();
+  await done(page).click();
+  await done(page).click();
+  await goBack();
+  await expect(page).toHaveURL(/_w_KQkq_-_0_1$/);
   await board.shows(START);
   await page.goBack();
   await expect(page).toHaveURL(/#sources$/);
@@ -507,7 +538,7 @@ test('whoever changes nothing gets the same position again', async ({ page }) =>
   const { board, told } = await openSetUp(page, few);
   await board.drag('e1', 'd1');
   await board.drag('d1', 'e1');
-  await done(page).click();
+  await clickTwice(done(page));
   await expect(setUp(page)).toBeVisible();
   await board.shows(few.split(' ')[0]!);
   await isAskedAbout(told, [few]);
@@ -524,10 +555,6 @@ test('a double click goes only one step', async ({ page }) => {
   await button(page, 'Back').dblclick();
   await expect(button(page, 'Delete')).toHaveAttribute('aria-pressed', 'false');
   // However fast the clicks come, one step back from the position is the one before.
-  const clickTwice = (button: HTMLElement) => {
-    button.click();
-    button.click();
-  };
   const isOneStep = async () => {
     await expect(setUp(page)).toBeVisible();
     await expect(page).toHaveURL(/_w_-_-_0_1$/);
@@ -535,13 +562,13 @@ test('a double click goes only one step', async ({ page }) => {
     await expect(page).toHaveURL(/_w_KQkq_-_0_1$/);
   };
   await done(page).click();
-  await done(page).evaluate(clickTwice);
+  await clickTwice(done(page));
   await isOneStep();
   // The same without the question
   await setUp(page).click();
   await board.drag('e1', 'e3');
   await board.drag('e8', 'e6');
-  await done(page).evaluate(clickTwice);
+  await clickTwice(done(page));
   await isOneStep();
   await setUp(page).click();
   await button(page, 'Cancel').dblclick();
