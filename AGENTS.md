@@ -26,6 +26,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Clock in browser tests:** `page.clock.install()` lets the time run on. If a test is to show that something waits, stop the clock first with `page.clock.pauseAt(…)`.
 - **Clock that stands still in browser tests:** Pieces do not move either, so the board is “between squares” until you let the clock run for half a second.
 - **Copy without git:** In a copy of the project that is no git repository, the app does not know its commit. One test in `e2e/offline.spec.ts` and two in `e2e/sources.spec.ts` fail then, although nothing is wrong. `git init` and one commit are enough.
+- **Databases in browser tests:** `indexedDB.databases()` leaves out one that the app is only just creating. On GitHub, WebKit takes long enough for that to matter. `indexedDB.open` waits for it instead, so `keepStorageBusy` in `e2e/support/progress.ts` opens each of them by its name.
 - **Easy opponents in browser tests:** Opponents 1 to 4 may make any move, whatever `replaceEngine` lets the engine find. Where a test needs a certain one, take `sensible` from `e2e/support/game.ts`.
 - **Editing tests during a run:** After every failure, Playwright reads the test files again. If you change one while `pnpm e2e` is running, it reports an error that belongs to no test.
 - **Files of the shell during the Mac check:** It builds the app first. If you change something in `mac/Freibauer/` meanwhile, it stops with “was modified during the build”.
