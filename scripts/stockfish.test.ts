@@ -3,7 +3,7 @@ import { Chess } from 'chessops/chess';
 import { expect, test } from 'vitest';
 import type { ComparingEngine } from '../src/engine/engine';
 import { writeFinding } from '../src/why/cases.test-support';
-import { position } from '../src/why/play.test-support';
+import { play, position } from '../src/why/play.test-support';
 import { withStockfish } from './stockfish';
 
 // The rules have tests of their own, next to them. Here is what only the real engine can show.
@@ -49,4 +49,15 @@ test('every move of a position gets its score', async () => {
   const moves = found!.map((finding) => writeFinding(finding).moves.split(' ')[0]);
   expect(new Set(moves).size, 'White begins with one of 20 moves').toBe(20);
   expect(moves).toHaveLength(20);
+});
+
+test('it knows from the moves before that a position comes up for the third time', async () => {
+  // Black is two rooks down and moves the king back and forth. White could give mate, but does not.
+  const game = play('6k1/5ppp/8/8/8/8/5PPP/RR4K1 w - - 0 1', 'b1c1 g8f8 c1b1 f8g8 b1c1 g8f8 c1b1');
+  const [withMoves, without] = await withStockfish([game, game.position], async (one, engine) => {
+    const found = await engine.bestMoves(one, Infinity, 20_000);
+    return found.map(writeFinding).find(({ moves }) => moves.startsWith('f8g8'));
+  });
+  expect(withMoves).toEqual({ cp: 0, moves: 'f8g8' });
+  expect(without, 'the position alone does not say that').toMatchObject({ mate: -1 });
 });

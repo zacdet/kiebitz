@@ -78,6 +78,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await contrast(page, (await lines.first().boundingBox())!)).toBeGreaterThan(3);
     });
 
+    test('before a game, one can tell what is chosen', async ({ page }) => {
+      await page.goto('./#play');
+      const opponents = page.getByRole('group', { name: 'Opponent' }).getByRole('button');
+      await hasEdge(page, opponents.last());
+      const [chosen, other] = await Promise.all([opponents.first(), opponents.last()].map(leftOf));
+      expect(await contrastBetween(page, chosen!, other!)).toBeGreaterThan(3);
+      const { x, y, width, height } = (await opponents.first().boundingBox())!;
+      const middle = { x: x + width / 2 - 8, y: y + height / 2 - 8, width: 16, height: 16 };
+      expect(await contrast(page, middle)).toBeGreaterThan(3);
+    });
+
     test('on the analysis board, one can tell which move is on it', async ({ page }) => {
       await page.goto('./#sources');
       const found = [

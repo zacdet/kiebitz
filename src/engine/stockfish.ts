@@ -3,7 +3,9 @@ import { makeFen } from 'chessops/fen';
 import { SquareSet } from 'chessops/squareSet';
 import type { NormalMove } from 'chessops/types';
 import { parseUci } from 'chessops/util';
+import { Line } from '../board/line';
 import type { ComparingEngine, Finding, SharedEngine } from './engine';
+import { writeMove } from './uci';
 
 /** A program that speaks UCI, the language of chess engines, line by line. */
 export interface Connection {
@@ -16,10 +18,12 @@ export type Connect = (onoutput: (line: string) => void, onfailure: () => void) 
 
 /** A search that is not over yet. */
 interface Search {
-  position: Chess;
+  position: Chess | Line;
   count: number;
   nodes: number;
   signal?: AbortSignal;
+  /** How many half-moves it looks ahead at most. */
+  depth?: number;
   /** Nobody waits for it. */
   inBackground: boolean;
   tell: (findings: Finding[]) => void;
@@ -29,8 +33,8 @@ export class Stockfish implements SharedEngine {
   readonly inBackground: ComparingEngine = {
     search: async (position, nodes, signal) =>
       (await this.inBackground.bestMoves(position, 1, nodes, signal))[0],
-    bestMoves: (position, count, nodes, signal) =>
-      this.queue({ position, count, nodes, signal, inBackground: true }),
+    bestMoves: (position, count, nodes, signal, depth) =>
+      this.queue({ position, count, nodes, signal, depth, inBackground: true }),
   };
 
   /** There is none before the first search, and none after it broke down. */
@@ -52,12 +56,13 @@ export class Stockfish implements SharedEngine {
   }
 
   bestMoves(
-    position: Chess,
+    position: Chess | Line,
     count: number,
     nodes: number,
     signal?: AbortSignal,
+    depth?: number,
   ): Promise<Finding[]> {
-    return this.queue({ position, count, nodes, signal, inBackground: false });
+    return this.queue({ position, count, nodes, signal, depth, inBackground: false });
   }
 
   private queue(search: Omit<Search, 'tell'>): Promise<Finding[]> {
@@ -84,7 +89,9 @@ export class Stockfish implements SharedEngine {
     }
   }
 
-  private async run({ position, count, nodes, signal }: Search): Promise<Finding[]> {
+  private async run({ position: asked, count, nodes, signal, depth }: Search): Promise<Finding[]> {
+    const line = asked instanceof Line ? asked : Line.from(asked);
+    const { position } = line;
     if (signal?.aborted || position.isEnd()) return [];
     const program = (this.program ??= this.start());
     if (!program) return [];
@@ -114,8 +121,8 @@ export class Stockfish implements SharedEngine {
       this.count = wanted;
       // Without this, what it knows from the search before would change what it finds.
       program.send('ucinewgame');
-      program.send(`position fen ${makeFen(position.toSetup())}`);
-      program.send(`go nodes ${nodes}`);
+      program.send(`position fen ${written(line)}`);
+      program.send(depth ? `go depth ${depth} nodes ${nodes}` : `go nodes ${nodes}`);
     });
     signal?.removeEventListener('abort', stop);
     return signal?.aborted ? [] : findings.map(({ score, moves }) => ({ score, moves }));
@@ -143,6 +150,15 @@ export class Stockfish implements SharedEngine {
     program.send('setoption name Hash value 16');
     return program;
   }
+}
+
+/** The position that the line begins with, and all moves up to the point on the board. */
+function written(line: Line): string {
+  const moves = Array.from({ length: line.ply }, (_, ply) =>
+    writeMove(line.at(ply).position, line.at(ply + 1).lastMove!),
+  );
+  const start = makeFen(line.first().position.toSetup());
+  return moves.length ? `${start} moves ${moves.join(' ')}` : start;
 }
 
 /** What the program says about one move, in a line of its own. */

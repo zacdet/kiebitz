@@ -56,6 +56,7 @@
   </div>
   <nav>
     <a href="#practice">{t.practise}</a>
+    <a href="#play">{t.play}</a>
     <a href="#profile">{t.profile}</a>
     <a href="#puzzle">{t.solve}</a>
     <a href="#analysis">{t.analyse}</a>

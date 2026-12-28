@@ -1,5 +1,10 @@
 import type { Chess } from 'chessops/chess';
 import type { NormalMove } from 'chessops/types';
+import stockfish from 'stockfish/package.json' with { type: 'json' };
+import type { Line } from '../board/line';
+
+/** Another version may find something else with the same search. */
+export const ENGINE_VERSION = stockfish.version;
 
 /** How good a position is for the side to move. */
 export type Score =
@@ -32,12 +37,20 @@ export interface ComparingEngine extends Engine {
    * does not have that many, so `Infinity` stands for all of them. There is none where `search`
    * finds nothing, nor if the search was over before every move had its turn. For all moves of a
    * position, up to 70 of them, 20,000 nodes were always enough.
+   *
+   * Whoever has a line can give that instead of the position it has on the board. Only then does the
+   * engine know what was on the board before, and that a position is a draw when it comes up for the
+   * third time.
+   *
+   * With a depth, it looks no more than so many half-moves ahead, so it sees less. There still has
+   * to be a number of nodes, because some searches never get to the end of their depth.
    */
   bestMoves(
-    position: Chess,
+    position: Chess | Line,
     count: number,
     nodes: number,
     signal?: AbortSignal,
+    depth?: number,
   ): Promise<Finding[]>;
 }
 

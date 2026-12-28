@@ -10,7 +10,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 
 - `pnpm check`: 7 seconds, on GitHub 12
 - `pnpm e2e`: on GitHub up to 10 minutes in Chromium and 15 in WebKit, side by side. Leave the whole run to GitHub. Before you push, run only the files that your change could break, such as `pnpm e2e demo --project=webkit`
-- `pnpm mac:check`: 12 minutes
+- `pnpm mac:check`: 14 minutes, 11 of them for the measurements at the end, which need a quiet Mac. `pnpm mac:check --project=measures --no-deps` repeats only those
 - `pnpm size`: 10 seconds
 - `pnpm test`: 30 seconds, on GitHub two minutes
 
@@ -24,6 +24,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Clock in browser tests:** `page.clock.install()` lets the time run on. If a test is to show that something waits, stop the clock first with `page.clock.pauseAt(…)`.
 - **Clock that stands still in browser tests:** Pieces do not move either, so the board is “between squares” until you let the clock run for half a second.
 - **Commit during a run:** `e2e/offline.spec.ts` compares the build with the latest commit. If you commit while `pnpm e2e` is running, it fails.
+- **Editing tests during a run:** After every failure, Playwright reads the test files again. If you change one while `pnpm e2e` is running, it reports an error that belongs to no test.
 - **Finger in browser tests:** Playwright can only tap. Dragging with a finger works in Chromium alone, as `dragWithFinger` in `e2e/set-up.spec.ts` does it. And over a piece on the board, a finger causes no `click`.
 - **Fonts on GitHub:** Letters are about a tenth wider there than on a Mac, so a line that just fits here breaks there. `wideLetters` in `e2e/support/window.ts` shows that on a Mac as well.
 - **Forced colours:** The browser puts a ground of its own behind all letters then. Where you choose both colours yourself, the letters may disappear on it. `forced-color-adjust: none` keeps it away.
@@ -39,8 +40,10 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Scroll bar in WebKit:** When the start page becomes higher than the window, `e2e/appearance.spec.ts` reports a wrong brightness on GitHub. WebKit paints a grey dot there. The colours are right, the page is too high.
 - **Service worker in browser tests:** `page.route` never sees the requests that it answers. Where one is running, use `replacePacks` from `e2e/support/packs.ts` instead of `servePacks`.
 - **Settings of the system in browser tests:** After `page.emulateMedia`, WebKit tells an object that `matchMedia` has returned before only with the next frame, which took up to 0.4 seconds. A new `matchMedia` is right at once, as in `src/board/ground.ts`.
+- **Size of the board:** When it changes, the squares follow at once, but the pieces only when the browser draws the next picture. At the start of a run, that takes WebKit half a second. A test that measures in between finds the pieces beside their squares, although nobody ever sees them there.
 - **State in the history:** When `location.replace` changes only what comes after the `#`, WebKit keeps the `history.state` of the place before, and Chromium does not. So `src/analysis/SetUp.svelte` clears it first.
 - **Tab key in browser tests:** In WebKit on a Mac, only `Alt+Tab` reaches the buttons. On GitHub it is `Tab`, as in Chromium. `e2e/search.spec.ts` shows how to choose.
+- **Values from `src/` in browser tests:** Playwright loads those files without Vite. If one of them does what only Vite understands, such as taking a single value out of a JSON file, not one browser test begins. `pnpm exec playwright test --list` shows it within seconds, because it loads them all.
 - **Waiting for something that goes away:** “Solved” is there for a second, the position after a move for 0.6 seconds. On a busy machine a test misses both. Wait for something that stays.
 - **Way back in browser tests:** When a page adds a place to the history without a click, such as in `popstate`, the button of the browser passes over where the page was before that. It may even lead out of the app. `page.goBack()` does not do that, and any `expect` counts as a click. `pressBack` in `e2e/set-up.spec.ts` goes back as the button does, in Chromium alone.
 - **Window size in the Mac check:** A click that comes right before `app.move(…)` gets lost. Give the window its size first.
