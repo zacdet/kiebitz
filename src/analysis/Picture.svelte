@@ -31,13 +31,6 @@
       .join('; ');
   }
 
-  function draw(canvas: HTMLCanvasElement) {
-    const { points } = excerpt;
-    canvas.width = points.width;
-    canvas.height = points.height;
-    canvas.getContext('2d')!.drawImage(points, 0, 0);
-  }
-
   let element: HTMLElement;
 
   /** The frame that somebody is drawing: from a corner to wherever the mouse or the finger is. */
@@ -93,7 +86,8 @@
     bind:this={element}
     onpointerdown={begin}
   >
-    <canvas {@attach draw}></canvas>
+    <!-- On a canvas, WebKit would need 25 MB more for it. -->
+    <img src={excerpt.address} alt="" />
     {#each boards as board, i (board)}
       {#if onframe}
         <button
@@ -137,10 +131,12 @@
     user-select: none;
   }
 
-  canvas {
+  img {
     display: block;
     width: 100%;
     height: 100%;
+    /* Otherwise the browser would drag the picture away instead of letting somebody draw. */
+    pointer-events: none;
   }
 
   /* Blue is where the player has to look, as on the board. The white makes it stand out from every

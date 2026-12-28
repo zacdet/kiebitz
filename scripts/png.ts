@@ -7,7 +7,8 @@ export interface WholePicture extends Picture {
   data: Uint8ClampedArray;
 }
 
-const SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+/** Every file begins with these bytes. */
+export const SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 /** So many colours fit into the table of a file. */
 const TABLE = 256;
 
@@ -79,7 +80,7 @@ export function writePng({
   width,
   height,
   data,
-}: Pick<WholePicture, 'width' | 'height' | 'data'>): Buffer {
+}: Pick<WholePicture, 'width' | 'height' | 'data'>): Buffer<ArrayBuffer> {
   const counts = new Map<number, number>();
   const colourAt = (i: number) => (data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!;
   for (let i = 0; i < data.length; i += 4) {
@@ -128,7 +129,8 @@ const apart = (a: number, b: number) =>
     Math.abs((a & 255) - (b & 255)),
   );
 
-function part(name: string, bytes: Buffer): Buffer {
+/** A part of a file: how long it is, its name, what is in it, and a number to check that. */
+export function part(name: string, bytes: Buffer): Buffer<ArrayBuffer> {
   const named = Buffer.concat([Buffer.from(name, 'latin1'), bytes]);
   const [length, check] = [Buffer.alloc(4), Buffer.alloc(4)];
   length.writeUInt32BE(bytes.length);

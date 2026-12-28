@@ -12,7 +12,8 @@ export interface Request {
 
 /** A part of a picture that the page can show. It may have fewer points than the picture has there. */
 export interface Excerpt {
-  points: ImageBitmap;
+  /** It has all of the points in it, so nothing is loaded. */
+  address: string;
   area: Area;
 }
 

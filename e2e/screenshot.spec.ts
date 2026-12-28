@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { crc32 } from 'node:zlib';
-import { expect, test, type Page } from '@playwright/test';
+import { deflateSync } from 'node:zlib';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { makeSquare, parseSquare } from 'chessops/util';
-import { readPng, writePng } from '../scripts/png';
+import { part, readPng, SIGNATURE, writePng, type WholePicture } from '../scripts/png';
 import { asFen, lettersOf } from '../src/image/letters';
 import { readPicture } from '../src/image/read';
 import { named, open, pathOf, weights, withCopies } from '../src/image/screenshots.test-support';
@@ -292,25 +292,45 @@ async function drawFrame(page: Page, { x, y, width, height }: Box) {
   await page.mouse.up();
 }
 
-test('where one can see through a picture, it is white as on most pages', async ({ page }) => {
+test('the browser opens what the app does not know, and what is clear there is white', async ({
+  page,
+}) => {
   const { board } = await openWith(page, start);
-  await hand(page, 'paste', seeThrough(readFileSync(pathOf(named('first/phone-1')))));
-  await board.shows(named('first/phone-1').fen!);
+  await hand(page, 'paste', withClearPoints(open(named('first/light-1'))));
+  await board.shows(named('first/light-1').fen!);
+  // Next to it, one sees that board, with a frame around it.
+  const seen = readPng(await bytesOf(picture(page).locator('img')));
+  const reading = readPicture(seen, weights);
+  if (reading.kind !== 'board') throw new Error('There is no board on it');
+  expect(reading.fen).toBe(named('first/light-1').fen);
+  const whole = (await picture(page).boundingBox())!;
+  const frame = (await picture(page).locator('.frame').boundingBox())!;
+  const scale = whole.width / seen.width;
+  expect(Math.abs(frame.x - whole.x - reading.board.x * scale)).toBeLessThan(3);
+  expect(Math.abs(frame.y - whole.y - reading.board.y * scale)).toBeLessThan(3);
+  expect(Math.abs(frame.width - reading.board.width * scale)).toBeLessThan(3);
 });
 
-/** The same picture, but one can see through whatever is white. */
-function seeThrough(file: Buffer): Buffer {
-  // The table of colours comes right after the head of the file, and has three bytes for each.
-  const [from, length] = [41, file.readUInt32BE(33)];
-  const table = file.subarray(from, from + length);
-  const isWhite = (i: number) => table.subarray(3 * i, 3 * i + 3).every((part) => part === 255);
-  const clear = Array.from({ length: length / 3 }, (_, i) => (isWhite(i) ? 0 : 255));
-  expect(clear).toContain(0);
-  const part = Buffer.from([0, 0, 0, 0, ...Buffer.from('tRNS'), ...clear, 0, 0, 0, 0]);
-  part.writeUInt32BE(clear.length);
-  part.writeUInt32BE(crc32(part.subarray(4, -4)), part.length - 4);
-  const end = from + length + 4;
-  return Buffer.concat([file.subarray(0, end), part, file.subarray(end)]);
+/** The file of a picture that is in its address. */
+const bytesOf = async (image: Locator) =>
+  Buffer.from((await image.getAttribute('src'))!.split(',')[1]!, 'base64');
+
+/** The same picture with two bytes for each number, and one can see through whatever is white. */
+function withClearPoints({ width, height, data }: WholePicture): Buffer {
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0);
+  head.writeUInt32BE(height, 4);
+  head.set([16, 6], 8);
+  // Every line begins with a byte that says how it is written.
+  const lines = Buffer.alloc(height * (1 + 8 * width));
+  for (let i = 0; i < width * height; i++) {
+    const [red, green, blue] = data.subarray(4 * i);
+    const opaque = red! + green! + blue! === 3 * 255 ? 0 : 255;
+    const numbers = [red!, green!, blue!, opaque].flatMap((byte) => [byte, byte]);
+    lines.set(numbers, 8 * i + Math.floor(i / width) + 1);
+  }
+  const parts = [part('IHDR', head), part('IDAT', deflateSync(lines)), part('IEND', Buffer.of())];
+  return Buffer.concat([SIGNATURE, ...parts]);
 }
 
 test('says what is wrong with a file, and tries again', async ({ page }) => {
