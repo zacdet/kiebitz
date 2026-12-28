@@ -21,7 +21,7 @@ import {
   readIn,
   save,
 } from './support/progress';
-import { everythingFits, largeLettersFit, wideLetters } from './support/window';
+import { enlargeLetters, everythingFits, largeLettersFit, wideLetters } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -426,6 +426,9 @@ test.describe('in German, with wide letters', () => {
     await expect(status(page)).toHaveText('Neue oder weitergespielte Partien: 3');
     await page.goto('./#games');
     await expect(games(page)).toHaveCount(3);
+    const shrinkAgain = await enlargeLetters(page);
+    expect(await page.evaluate(widthsWithCommaAhead)).toEqual([]);
+    await shrinkAgain();
     await page.addStyleTag({ content: wideLetters });
     await largeLettersFit(page);
     await games(page).first().getByRole('link').click();
@@ -436,3 +439,26 @@ test.describe('in German, with wide letters', () => {
     await largeLettersFit(page);
   });
 });
+
+/**
+ * Runs in the page with all games: at which of many widths a line of the list begins with the comma
+ * between the date and the time.
+ */
+function widthsWithCommaAhead(): number[] {
+  const list = document.querySelector('ul')!;
+  const date = list.querySelector('.quiet')!.firstChild as Text;
+  const comma = date.data.indexOf(',');
+  const range = document.createRange();
+  const topOf = (at: number) => {
+    range.setStart(date, at);
+    range.setEnd(date, at + 1);
+    return range.getBoundingClientRect().top;
+  };
+  const widths = Array.from({ length: 200 }, (_, i) => 200 + i);
+  const found = widths.filter((width) => {
+    list.style.width = `${width}px`;
+    return topOf(comma) > topOf(comma - 1);
+  });
+  list.style.width = '';
+  return found;
+}

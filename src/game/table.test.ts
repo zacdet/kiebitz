@@ -173,6 +173,17 @@ test('whoever goes on before the app has looked still gets what happened in anot
   expect(first.sees).toEqual({ moves: 'f2f3 e7e5 g2g4', isWaiting: false, end: undefined });
 });
 
+test('the opponent goes on thinking when the player comes back and nothing has happened', async () => {
+  const here = await open('undisturbed');
+  here.table.begin('one', begin('white'));
+  here.table.play(move('f2f3'));
+  await vi.advanceTimersByTimeAsync(500);
+  await here.table.look();
+  // It takes 0.6 seconds for a move.
+  await vi.advanceTimersByTimeAsync(150);
+  expect(here.sees?.moves).toBe('f2f3 e7e5');
+});
+
 test('while the player looks at something else, nothing goes on', async () => {
   const first = await open('elsewhere');
   first.table.begin('one', begin('white'));
