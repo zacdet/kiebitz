@@ -250,17 +250,19 @@ test.describe('in German, with wide letters', () => {
     expect(await placesOf(page, all)).toEqual(places);
   });
 
-  test('no colour is torn apart, however large the letters are', async ({ page }) => {
+  test('with large letters, no colour is torn apart, and none sticks out', async ({ page }) => {
     await page.goto('./#play');
-    const black = button(page, 'Schwarz');
-    await expect(black).toBeVisible();
+    await page.addStyleTag({ content: wideLetters });
+    const colours = page.getByRole('group', { name: 'Deine Farbe' });
+    await expect(colours).toBeVisible();
     await enlargeLetters(page);
-    const lines = await black.evaluate((one) => {
+    const lines = await colours.getByRole('button', { name: 'Schwarz' }).evaluate((black) => {
       const text = document.createRange();
-      text.selectNodeContents(one);
+      text.selectNodeContents(black);
       return text.getClientRects().length;
     });
     expect(lines).toBe(1);
+    expect(await colours.evaluate((all) => all.scrollWidth - all.clientWidth)).toBe(0);
   });
 
   test('everything fits when the engine does not start', async ({ page }) => {
