@@ -1,26 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { packs } from './support/packs';
 import { answer, forTheTest, openFirstPuzzle, puzzlePages, servePuzzles } from './support/round';
-import { enlargeLetters, largeLettersFit, usePhoneLetters, wideLetters } from './support/window';
+import { enlargeLetters, largeLettersFit, usePhoneLetters } from './support/window';
 
 // All of this is for players who have set larger letters. German has the longer words, and WebKit
 // takes much longer to draw a large board.
 test.use({ locale: 'de-DE', deviceScaleFactor: 1 });
 
-for (const address of ['#practice', '#practice/mistakes', '#profile', '#progress', '#sources']) {
-  test(`on a phone, everything on this page is in reach: ${address}`, async ({ page }) => {
-    await page.goto(`./${address}`);
-    await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
-    await page.addStyleTag({ content: wideLetters });
-    await largeLettersFit(page);
-  });
-}
-
 test('on a phone, whoever cannot load the puzzles can try it again', async ({ page }) => {
   await page.route(packs, (route) => route.abort());
   await page.goto('./#puzzle');
   await expect(page.getByRole('button', { name: 'Noch einmal versuchen' })).toBeVisible();
-  await page.addStyleTag({ content: wideLetters });
   await largeLettersFit(page);
 });
 
@@ -76,7 +66,6 @@ for (const address of puzzlePages) {
   }) => {
     await servePuzzles(page, forTheTest);
     await openFirstPuzzle(page, address);
-    await page.addStyleTag({ content: wideLetters });
     const before = await places(page);
     await answer(page, () => false);
     await expect(page.getByRole('status')).toHaveText('Lösung: Matt');
@@ -95,7 +84,6 @@ for (const address of puzzlePages) {
     await servePuzzles(page, forTheTest);
     await openFirstPuzzle(page, address);
     await enlargeLetters(page);
-    await page.addStyleTag({ content: wideLetters });
     await answer(page, () => false);
     await expect(page.getByRole('status')).toHaveText('Lösung: Matt');
     await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 });

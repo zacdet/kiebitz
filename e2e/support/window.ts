@@ -1,12 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-/** A style for the page. Of the fonts that are common, these two need the most room. */
-export const wideLetters = ":root { font-family: 'DejaVu Sans', Verdana, sans-serif }";
-
-/**
- * Sets letters that are about as wide as on most phones. The system's own font would not do: on
- * Linux it is much wider than on a Mac, so a test would not check the same everywhere.
- */
+/** Sets letters that are about as wide as on most phones. Those that every test has are wider. */
 export async function usePhoneLetters(page: Page): Promise<void> {
   await page.addStyleTag({ content: ":root { font-family: Arial, 'Liberation Sans' }" });
   const width = await page.evaluate(() => {
@@ -71,9 +65,9 @@ export async function enlargeLetters(page: Page, times = 2): Promise<() => Promi
 }
 
 /**
- * What sticks out of the window, what lies on something else, and which button is out of reach. The
- * browser does not count what sticks out on the left: nobody gets there, not even by scrolling. The
- * board is one picture.
+ * What sticks out of the page, what lies on something else, and which buttons are out of reach. The
+ * browser does not count what sticks out on the left or above: nobody gets there, not even by
+ * scrolling. The board is one picture.
  */
 function misplaced(): string[] {
   const { scrollWidth, clientWidth } = document.documentElement;
@@ -95,9 +89,9 @@ function misplaced(): string[] {
     things.push({ node, name, boxes: [...range.getClientRects()] });
   }
   for (const [i, one] of things.entries()) {
-    if (one.boxes.some(({ left, right }) => left < -0.5 || right > clientWidth + 0.5)) {
-      found.push(`${one.name} sticks out`);
-    }
+    const sticksOut = ({ left, right, top }: DOMRect) =>
+      left < -0.5 || right > clientWidth + 0.5 || top + scrollY < -0.5;
+    if (one.boxes.some(sticksOut)) found.push(`${one.name} sticks out`);
     for (const other of things.slice(i + 1)) {
       if (one.node.contains(other.node) || other.node.contains(one.node)) continue;
       const share = one.boxes.some((a) =>
@@ -115,12 +109,12 @@ function misplaced(): string[] {
   const before = scrollY;
   for (const { node, name, boxes } of things) {
     if (!(node instanceof Element) || boxes.length === 0) continue;
-    node.scrollIntoView({ block: 'center', behavior: 'instant' });
+    node.scrollIntoView({ block: 'center' });
     const { left, top, width, height } = node.getClientRects()[0]!;
     const there = document.elementFromPoint(left + width / 2, top + height / 2);
     if (!node.contains(there)) found.push(`${name} is out of reach`);
   }
-  scrollTo({ top: before, behavior: 'instant' });
+  scrollTo(0, before);
   return found;
 }
 
@@ -143,14 +137,19 @@ export const everythingFits = (page: Page): Promise<void> =>
   inEveryWindow(page, () => nothingOutside(page));
 
 /**
- * Checks whatever page this is, in any of these windows and with large letters: every button is in
- * reach, and nothing sticks out or lies on anything else. Only without a board may it be so long that
- * one has to scroll.
+ * Checks a page in both languages, in all of these windows and with large letters. Whatever page it
+ * is, nothing sticks out or lies on anything else, and every button is in reach. Where there is a
+ * board, nobody has to scroll for that.
  */
 export async function pageFits(page: Page): Promise<void> {
-  await inEveryWindow(page, async () => {
-    if ((await page.locator('cg-board').count()) > 0) await nothingOutside(page);
-    expect(await page.evaluate(misplaced)).toEqual([]);
-  });
-  await largeLettersFit(page);
+  const fits = async () => {
+    await inEveryWindow(page, async () => {
+      if (await page.locator('cg-board').isVisible()) await nothingOutside(page);
+      expect(await page.evaluate(misplaced)).toEqual([]);
+    });
+    await largeLettersFit(page);
+  };
+  await fits();
+  await page.getByRole('button', { name: /^(Deutsch|English)$/ }).click();
+  await fits();
 }

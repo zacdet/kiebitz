@@ -10,7 +10,6 @@ import type { Reason } from '../src/why/reason';
 import { sentence } from '../src/why/sentence';
 import { replaceEngine } from './support/engine';
 import { afterKnight, openPuzzle, stopAfterWrongMove } from './support/puzzle';
-import { wideLetters } from './support/window';
 
 test('the solution stops where the board shows why it works', async ({ page }) => {
   const board = await openPuzzle(page, 'fork', 'twoMates');
@@ -133,7 +132,6 @@ for (const { locale, exercise, aftermath, why } of [
       const status = page.getByRole('status');
       await expect(status).toHaveText(failed);
       await expect(status).toHaveText(`${solution}: ${material}`);
-      await page.addStyleTag({ content: wideLetters });
 
       await page.setViewportSize({ width: 360, height: 1000 });
       const all = [mate, newQueen, material, advantage, equality];

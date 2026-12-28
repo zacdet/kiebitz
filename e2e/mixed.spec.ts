@@ -14,13 +14,7 @@ import {
   readIn,
 } from './support/progress';
 import { answer, isStrategy, openOutcome, servePuzzles, showsOutcome } from './support/round';
-import {
-  enlargeLetters,
-  everythingFits,
-  largeLettersFit,
-  nothingOutside,
-  wideLetters,
-} from './support/window';
+import { enlargeLetters, largeLettersFit, nothingOutside } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -436,9 +430,6 @@ for (const viewport of [
       await expect(page.getByRole('status')).toHaveText(/^Finde den besten Zug/);
       await expect(page.getByText('1 von 10')).toBeInViewport({ ratio: 1 });
       await nothingOutside(page);
-      await page.addStyleTag({ content: wideLetters });
-      await everythingFits(page);
-      await largeLettersFit(page);
     });
 
     test('everything fits when the round is over', async ({ page }) => {
@@ -462,18 +453,15 @@ test('with large letters, the outcome breaks none of its words apart', async ({ 
   await page.getByRole('button', { name: 'Deutsch' }).click();
   const names = page.getByRole('term');
   await expect(names.last()).toHaveText('Strategie (eigene Skala)');
-  for (const letters of [' ', wideLetters]) {
-    await page.addStyleTag({ content: letters });
-    for (const times of [1.5, 2]) {
-      const shrinkAgain = await enlargeLetters(page, times);
-      for (const width of [320, 360, 390]) {
-        await page.setViewportSize({ width, height: 900 });
-        expect(await names.evaluateAll(brokenWords), `${width} pixels`).toEqual([]);
-      }
-      await shrinkAgain();
+  for (const times of [1.5, 2]) {
+    const shrinkAgain = await enlargeLetters(page, times);
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await names.evaluateAll(brokenWords), `${width} pixels`).toEqual([]);
     }
-    await largeLettersFit(page);
+    await shrinkAgain();
   }
+  await largeLettersFit(page);
 });
 
 /** The words of these elements that do not stand on one line as a whole. */

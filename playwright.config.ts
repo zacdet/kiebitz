@@ -24,7 +24,14 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', use: devices['Desktop Chrome'] },
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        // Without this, every letter is a whole number of pixels wide on Linux, but not on a Mac.
+        launchOptions: { args: ['--font-render-hinting=none'] },
+      },
+    },
     { name: 'webkit', use: devices['Desktop Safari'] },
   ],
 });

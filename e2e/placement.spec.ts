@@ -23,7 +23,6 @@ import {
   largeLettersFit,
   nothingOutside,
   putIntoDock,
-  wideLetters,
 } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -359,23 +358,15 @@ test.describe('in German', () => {
     await servePuzzles(page, forTheTest);
     // There the question needs the most room, because something else stands below it.
     await putIntoDock(page);
-    /** With usual letters and with wide ones, which make everything need more lines */
-    const fits = async () => {
-      await everythingFits(page);
-      const style = await page.addStyleTag({ content: wideLetters });
-      await everythingFits(page);
-      await style.evaluate((element) => (element as HTMLElement).remove());
-    };
     await page.goto('./');
     await expect(page.getByText('Schon im Browser geübt?')).toBeVisible();
-    await fits();
+    await everythingFits(page);
     await start(page);
     await currentPuzzle(page);
-    await fits();
+    await everythingFits(page);
     await answer(page, () => false);
     await expect(page.getByRole('button', { name: 'Nächste Aufgabe' })).toBeVisible();
-    await fits();
-    await page.addStyleTag({ content: wideLetters });
+    await everythingFits(page);
     await largeLettersFit(page);
   });
 
