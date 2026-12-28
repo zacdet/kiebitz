@@ -18,8 +18,8 @@ export function readFile(
 ): void {
   ask({ kind: 'find', file, frame }, signal, (answer) => {
     if (answer.kind !== 'unread') return tell(answer);
-    // To open a picture takes much memory, and so does the net. As each of them has a worker of its
-    // own, the first one has given back all of it before the second one needs any.
+    // To open a picture takes much memory, and so does the net. Each of them has a worker of its own,
+    // so the app never needs both at the same time.
     const { board, excerpt } = answer;
     const learned = new URL(weights, location.href).href;
     ask({ kind: 'read', board, weights: learned }, signal, (read) => {
