@@ -1,9 +1,10 @@
 import type { Chess } from 'chessops/chess';
 import type { NormalMove } from 'chessops/types';
+import stockfish from 'stockfish/package.json' with { type: 'json' };
 import type { Line } from '../board/line';
 
 /** Another version may find something else with the same search. */
-export { version as ENGINE_VERSION } from 'stockfish/package.json';
+export const ENGINE_VERSION = stockfish.version;
 
 /** How good a position is for the side to move. */
 export type Score =
