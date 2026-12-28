@@ -148,6 +148,9 @@ async function* unpacked(bytes: AsyncGenerator<Uint8Array<ArrayBuffer>>) {
     const { done, value } = await reader.read();
     if (done) return;
     yield value;
+    // Together, they are as large as the picture, and WebKit would keep most of them for a while.
+    // Firefox only knows that from version 122 on.
+    value.buffer.transfer?.(0);
   }
 }
 

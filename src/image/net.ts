@@ -150,9 +150,16 @@ function filtered(layers: Float32Array, size: number, name: string, weights: Wei
     result.fill(bias[o]!, to, to + size * size);
     for (let layer = 0; layer < layerCount; layer++) {
       const at = (o * layerCount + layer) * 9;
-      const [a, b, c] = [filter[at]!, filter[at + 1]!, filter[at + 2]!];
-      const [d, e, f] = [filter[at + 3]!, filter[at + 4]!, filter[at + 5]!];
-      const [g, h, i] = [filter[at + 6]!, filter[at + 7]!, filter[at + 8]!];
+      // One by one: as lists, there would be seven million of them for a single picture.
+      const a = filter[at]!;
+      const b = filter[at + 1]!;
+      const c = filter[at + 2]!;
+      const d = filter[at + 3]!;
+      const e = filter[at + 4]!;
+      const f = filter[at + 5]!;
+      const g = filter[at + 6]!;
+      const h = filter[at + 7]!;
+      const i = filter[at + 8]!;
       for (let y = 0; y < size; y++) {
         let above = (layer * wide + y) * wide;
         let middle = above + wide;

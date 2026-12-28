@@ -3,15 +3,17 @@ import { writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import { deflateSync } from 'node:zlib';
 import { INITIAL_FEN } from 'chessops/fen';
 import type { Search } from '../../e2e/pages/engine';
 import { byteOf, drawAlways, games, playGame } from '../../e2e/support/game';
-import { writePng, type WholePicture } from '../../scripts/png';
+import { part, SIGNATURE, type WholePicture } from '../../scripts/png';
 import picture from '../../src/i18n/en/picture';
 import texts from '../../src/i18n/en/placement';
 import practice from '../../src/i18n/en/practice';
 import setUp from '../../src/i18n/en/setup';
 import { named, open } from '../../src/image/screenshots.test-support';
+import { randomNumbers } from '../../src/rating/simulated-player';
 import { expect, test, type App } from './app';
 
 /**
@@ -149,7 +151,7 @@ for (const { name, frame, withEngine: limits } of windows) {
     // A click right before that would get lost.
     if (frame) await app.move(frame);
     const file = join(mac.home, 'screenshot.png');
-    writeFileSync(file, writePng(onLargeScreen(open(named('first/screen-1')))));
+    writeFileSync(file, onLargeScreen(open(named('first/screen-1'))));
     await app.click('Freibauer');
     await app.click('Analyse');
     // The engine has taken its memory by then, and it keeps that.
@@ -221,19 +223,35 @@ test('the engine does not fall asleep behind another window', async ({ mac }) =>
   expect(behind).toBeLessThan(5 * inFront);
 });
 
-/** The same picture on one of the largest screens there are: all of it, with nothing around it. */
-function onLargeScreen({ width, height, data }: WholePicture) {
+/**
+ * The file of a screenshot with the same picture on one of the largest screens there are. Its upper
+ * quarter is as uneven as a photo, so nothing makes that much smaller: the file has 8 MB.
+ */
+function onLargeScreen({ width, height, data }: WholePicture): Buffer {
   const large = { width: 5120, height: 2880 };
   const scale = Math.min(large.width / width, large.height / height);
-  // What lies outside is white.
-  const points = new Uint8ClampedArray(large.width * large.height * 4).fill(255);
-  for (let y = 0; y < Math.floor(height * scale); y++) {
-    for (let x = 0; x < Math.floor(width * scale); x++) {
-      const from = (Math.floor(y / scale) * width + Math.floor(x / scale)) * 4;
-      points.set(data.subarray(from, from + 4), (y * large.width + x) * 4);
+  const random = randomNumbers(1);
+  // Every line begins with a byte that says how it is written. What lies outside is white.
+  const size = 1 + 4 * large.width;
+  const lines = Buffer.alloc(large.height * size, 255);
+  for (let y = 0; y < large.height; y++) {
+    lines[y * size] = 0;
+    const uneven = y < large.height / 4 ? 12 : 0;
+    for (let x = 0; x < large.width; x++) {
+      const [column, row] = [Math.floor(x / scale), Math.floor(y / scale)];
+      if (column >= width || row >= height) continue;
+      const from = 4 * (row * width + column);
+      data.subarray(from, from + 3).forEach((value, k) => {
+        lines[y * size + 1 + 4 * x + k] = Math.max(0, value - uneven * random());
+      });
     }
   }
-  return { ...large, data: points };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(large.width, 0);
+  head.writeUInt32BE(large.height, 4);
+  head.set([8, 6], 8);
+  const points = part('IDAT', deflateSync(lines, { level: 1 }));
+  return Buffer.concat([SIGNATURE, part('IHDR', head), points, part('IEND', Buffer.of())]);
 }
 
 /** Plays ten puzzles, from the one on the board to the outcome of the round. */
