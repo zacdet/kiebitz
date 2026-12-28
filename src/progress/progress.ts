@@ -48,9 +48,9 @@ export class Progress {
   }
 
   /**
-   * Keeps the result of an attempt that is over by now. Nobody has to wait for it: whoever asks for
-   * the results meanwhile gets this one as well. If it cannot be written, `notKept` says so, and it
-   * is tried again with the next result or when somebody asks for the results.
+   * Keeps the result of an attempt. Nobody has to wait for it: whoever asks for the results meanwhile
+   * gets this one as well. If it cannot be written, `notKept` says so, and it is tried again with the
+   * next result or when somebody asks for the results.
    */
   async record(newResult: NewResult, time = Date.now()): Promise<void> {
     const result: Recorded = { ...newResult, version: formatVersion, id: newId(), time };

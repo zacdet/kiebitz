@@ -158,6 +158,13 @@
     }
   }
 
+  /* Where it is as narrow as on a phone, what the player can ask for has a row of its own. */
+  @media (height < 37.5rem), (width < 26rem) {
+    .page {
+      --puzzle: 15.25rem;
+    }
+  }
+
   /* The test has a row of its own at the bottom. What stands around the board is always the same
      there, so nothing has to be measured, and the board keeps its size to the last puzzle. */
   .page:has(:global(.test)) {

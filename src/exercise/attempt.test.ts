@@ -1,14 +1,21 @@
-import { makeBoardFen } from 'chessops/fen';
-import type { NormalMove, SquareName } from 'chessops/types';
-import { parseSquare, parseUci } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
 import type { Cost } from '../why/aftermath';
-import type { Answer } from '../why/ask';
 import { Attempt } from './attempt';
-
-const move = (uci: string) => parseUci(uci) as NormalMove;
-
-const board = (attempt: Attempt) => makeBoardFen(attempt.line.position.board);
+import {
+  arrow,
+  board,
+  circle,
+  follows,
+  fork,
+  forked,
+  hangs,
+  move,
+  shown,
+  square,
+  theirs,
+  twoMates,
+  watch,
+} from './attempt.test-support';
 
 /** https://lichess.org/training/0000D: Black wins a rook in two moves. */
 const winsRook = {
@@ -35,7 +42,6 @@ test('the opponent moves first, then it is the player’s turn', () => {
 });
 
 const ready = (puzzle: Parameters<typeof Attempt.at>[0]) => Attempt.at(puzzle).proceed();
-const square = (name: SquareName) => parseSquare(name);
 
 test('a right move is ticked and answered, until the puzzle is solved', () => {
   const first = ready(winsRook).play(move('f8d8'));
@@ -98,14 +104,6 @@ test('a move against the rules, or out of turn, does not count', () => {
   expect(over.play(move('d6d8')), 'it is over').toBe(over);
 });
 
-/** Both rooks can give mate on the last rank. The solution names only one of them. */
-const twoMates = {
-  fen: '6k1/3n1ppp/8/8/8/8/5PPP/RR4K1 b - - 0 1',
-  moves: ['d7c5', 'a1a8'],
-  area: 'tactics' as const,
-  themes: [],
-};
-
 test('any mate solves the puzzle, not only the one in the solution', () => {
   const other = ready(twoMates).play(move('b1b8'));
   expect(other.solved).toBe(true);
@@ -163,23 +161,6 @@ test('a pawn has to become the piece from the solution', () => {
   expect(last.play(move('a7a8q')).solved).toBe(true);
 });
 
-/** What happens without the player, up to the point where it is up to them. */
-function watch(attempt: Attempt): Attempt[] {
-  const next = attempt.proceed();
-  return next === attempt ? [] : [next, ...watch(next)];
-}
-
-const shown = (attempt: Attempt) => ({ board: board(attempt), marks: attempt.marks });
-
-const arrow = (from: SquareName, to: SquareName) => ({
-  kind: 'arrow',
-  from: square(from),
-  to: square(to),
-});
-/** What the opponent does has another colour. */
-const theirs = (from: SquareName, to: SquareName) => ({ ...arrow(from, to), theirs: true });
-const circle = (name: SquareName) => ({ kind: 'circle', square: square(name) });
-
 test('after a solved puzzle the board plays the whole solution, with an arrow for every move', () => {
   const solved = ready(winsRook).play(move('f8d8')).proceed().play(move('f6d8'));
   const steps = watch(solved);
@@ -212,15 +193,6 @@ test('after another mate the board plays the mate from the solution', () => {
     },
   ]);
 });
-
-/** https://lichess.org/training/y0Utw: Black wins the queen with a fork. */
-const fork = {
-  fen: '4r3/2p3k1/p2ppqpp/Np6/2P1pn2/PP4QP/5PP1/3R1RK1 w - - 0 31',
-  moves: ['a5c6', 'f4e2', 'g1h2', 'e2g3'],
-  area: 'tactics' as const,
-  themes: ['fork', 'short'],
-};
-const forked = [arrow('e2', 'g1'), arrow('e2', 'g3'), circle('g3')];
 
 test('the solution shows why it works, at the point where one can see it', () => {
   const solved = ready(fork).play(move('f4e2')).proceed().play(move('e2g3'));
@@ -328,14 +300,6 @@ describe('why the move was wrong', () => {
     const [first] = solution(missed.answer(follows(missed, 'c5b7', 'mate')));
     expect(says(first!), 'and so does the player’s own mate').toBe('mateAtOnce');
   });
-
-  /** https://lichess.org/training/W2kmg: the king leaves his rook without cover. */
-  const hangs = {
-    fen: '1R6/2pr4/5p2/R1k2r2/1p6/7P/6P1/6K1 b - - 1 44',
-    moves: ['c5d6', 'a5f5', 'd7d8', 'b8d8'],
-    area: 'tactics' as const,
-    themes: ['hangingPiece'],
-  };
 
   test('stays there if the solution shows nothing else later on', () => {
     const missed = ready(hangs).play(move('a5a4'));
@@ -502,12 +466,6 @@ test('the solution waits for the player, but the opponent does not', () => {
   expect(board(played.stop().proceed())).toBe('3Q2k1/1p3ppp/pq3b2/8/8/1P3N2/P4PPP/3R2K1');
 });
 
-/** What the engine says about the wrong move: these moves follow. */
-const follows = (failed: Attempt, moves: string, cost?: Cost): Answer => ({
-  line: failed.question!.wrong.followedBy(moves.split(' ').map(move)),
-  cost,
-});
-
 const afterWrongMove = '3b1rk1/1p3ppp/pq1Q4/8/8/1P3N2/P4PPP/3R2K1';
 const afterReply = '3b1rk1/1p3ppp/pQ6/8/8/1P3N2/P4PPP/3R2K1';
 const afterThat = '5rk1/1p3ppp/pb6/8/8/1P3N2/P4PPP/3R2K1';
@@ -645,7 +603,7 @@ test('only the first move is the reply, the others show how it can go on', () =>
 test('there is more time where there is something to read, and as much as it needs to appear', () => {
   const failed = ready(winsRook).play(move('f6d8'));
   const pauses = (attempt: Attempt) => watch(attempt).map(({ pause }) => pause);
-  expect(failed.pause).toBe('over');
+  expect(failed.pause).toBe('wrong');
   const known = failed.answer(follows(failed, 'd6b6 d8b6', 'worse'));
   expect(pauses(known).slice(0, 5)).toEqual(['reply', 'reading', 'reply', 'back', 'solution']);
   const open = failed.answer(follows(failed, 'd6b6 d8b6'));

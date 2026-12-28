@@ -14,7 +14,7 @@ export type Occasion =
   | { kind: 'mixed'; round: string }
   | { kind: 'exercise'; round: string; exercise: string };
 
-/** What there is to say about an attempt that is over, before it is recorded. */
+/** What there is to say about an attempt, before it is recorded. */
 export type NewResult = Occasion & AttemptMade;
 
 /** The same without saying what the puzzle was given for. */
@@ -45,7 +45,7 @@ export type Result = NewResult & {
   id: string;
   /** The id of the browser, or of the app on a Mac, where it was recorded. */
   device: string;
-  /** When the attempt was over, in milliseconds since 1970. */
+  /** When it was clear whether the puzzle is solved, in milliseconds since 1970. */
   time: number;
 };
 

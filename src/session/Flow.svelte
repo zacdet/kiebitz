@@ -115,6 +115,7 @@
     {#if current}
       <PuzzleBoard
         puzzle={current.puzzle}
+        after={round.occasion.kind === 'test' ? 'solution' : 'search'}
         {about}
         {demo}
         practised={round.practised}
