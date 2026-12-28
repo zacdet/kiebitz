@@ -10,5 +10,6 @@ test('a text is as wide as on any other computer', async ({ page }) => {
       return text.getBoundingClientRect().width;
     }),
   );
+  console.log(`WIDTHS ${test.info().project.name} ${process.platform} ${JSON.stringify(widths)}`);
   expect(widths.map((width) => width.toFixed(1))).toEqual(['189.0', '210.9']);
 });
