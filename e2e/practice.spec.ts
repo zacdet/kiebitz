@@ -168,8 +168,21 @@ test('every exercise has an address of its own, and from an unknown one the play
   await skipDemo(page);
   await expect(page.getByText('Tactics: Fork and discovered attack')).toBeVisible();
   await expect(page.getByRole('banner')).toContainText('1 of 10');
-  await page.goto('./#practice/unknown');
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Practise');
+  // Whatever comes after the first slash is one name.
+  for (const unknown of ['unknown', 'doubleAttack/unknown']) {
+    await page.goto(`./#practice/${unknown}`);
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText('Practise');
+  }
+});
+
+test('only an exercise leads back to all of them, and any other page to the start', async ({
+  page,
+}) => {
+  const up = page.getByRole('banner').getByRole('link');
+  await page.goto('./#practice/noHint');
+  await expect(up).toHaveText('Practise');
+  await page.goto('./#sources/noHint');
+  await expect(up).toHaveText('Freibauer');
 });
 
 test('works without a place to keep results, and says so', async ({ page }) => {
