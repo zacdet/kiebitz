@@ -1,10 +1,11 @@
 import { makeFen } from 'chessops/fen';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { NODES, type Engine } from '../src/engine/engine';
 import { readPack } from '../src/exercise/puzzle';
 import cases from '../src/why/cases.json';
 import { gameUpTo, readFinding, type Case } from '../src/why/cases.test-support';
-import { whatTheAppSays } from './sample';
+import { play } from '../src/why/play.test-support';
+import { whatTheAppSays, whyItWasABlunder } from './sample';
 
 /** What the app says about a wrong move in `cases.json`, with an engine that knows only that one. */
 async function said(id: string) {
@@ -55,5 +56,50 @@ test('and if the reason is not certain, it says that as well', async () => {
     says: undefined,
     reason: 'Grund nicht sicher',
     marks: ['g6d3'],
+  });
+});
+
+describe('about a blunder from a game', () => {
+  // White has a knight more, and a pawn could take it on its new square.
+  const fen = '5k2/5ppp/3p4/8/8/3N4/5PPP/6K1 b - - 0 1';
+  const best = 'd3b4 h7h6 h2h3 g8h7 g1h2';
+  const reply = 'd6e5 h2h3 h7h6 g1f1 g8h7';
+
+  /** An engine that finds the same every time, except before the blunder when it looks for longer. */
+  function engineWith(later = best) {
+    const searches: number[] = [];
+    const search: Engine['search'] = ({ turn }, nodes) => {
+      searches.push(nodes);
+      const before = { cp: 400, moves: nodes === NODES ? best : later };
+      return Promise.resolve(readFinding(turn === 'white' ? before : { cp: 150, moves: reply }));
+    };
+    return { searches, engine: { search } satisfies Engine };
+  }
+
+  test('the list says what the move loses and what the engine expects', async () => {
+    const { searches, engine } = engineWith();
+    expect(await whyItWasABlunder(play(fen, 'f8g8 d3e5'), engine)).toEqual({
+      fen: '6k1/5ppp/3p4/8/8/3N4/5PPP/6K1 w - - 1 2',
+      last: 'f8g8',
+      wrong: 'd3e5',
+      best,
+      reply,
+      lost: 'newSquare',
+      loses: 'Dein Springer wird auf dem neuen Feld geschlagen.',
+    });
+    expect(searches).toEqual([NODES, NODES, 2 * NODES, 2 * NODES]);
+  });
+
+  test('the engine only looks twice if the first look has found a reason', async () => {
+    const { searches, engine } = engineWith();
+    const { lost, missed } = await whyItWasABlunder(play(fen, 'f8g8 h2h3'), engine);
+    expect({ lost, missed }).toEqual({ lost: undefined, missed: undefined });
+    expect(searches).toEqual([NODES, NODES]);
+  });
+
+  test('no reason stands that the second look does not find', async () => {
+    const { engine } = engineWith('d3e5 d6e5 h2h3 h7h6 g1f1 g8h7');
+    const { best, lost } = await whyItWasABlunder(play(fen, 'f8g8 d3e5'), engine);
+    expect({ best, lost }).toEqual({ best: 'd3e5 d6e5 h2h3 h7h6 g1f1 g8h7', lost: undefined });
   });
 });

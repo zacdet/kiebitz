@@ -79,12 +79,20 @@ function lengthToShow(line: Line, atLeast: number, cost?: Cost): number {
  * point if the line ends before.
  */
 export function lossesUntilQuiet(wrong: Line): number[] | undefined {
-  const next = course(wrong);
-  const loud = next.map(({ loud }) => loud);
-  if (wrong.last().position.isEnd()) loud.push(...Array<boolean>(QUIET).fill(false));
+  const length = lengthUntilQuiet(wrong);
+  if (length === undefined) return undefined;
+  return course(wrong)
+    .slice(0, length)
+    .map(({ loss }) => loss);
+}
+
+/** How many half-moves follow until that point, at least one. */
+export function lengthUntilQuiet(line: Line): number | undefined {
+  const loud = steps(line).map(({ taken, promotion }) => taken !== undefined || !!promotion);
+  if (line.last().position.isEnd()) loud.push(...Array<boolean>(QUIET).fill(false));
   const quiet = loud.findIndex((_, i) => !loud.slice(i, i + QUIET).includes(true));
   if (quiet < 0 || quiet + QUIET > loud.length) return undefined;
-  return next.slice(0, Math.max(1, quiet)).map(({ loss }) => loss);
+  return Math.max(1, quiet);
 }
 
 /**

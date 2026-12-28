@@ -3,13 +3,15 @@ import { makeFen } from 'chessops/fen';
 import { makeUci } from 'chessops/util';
 import type { Line } from '../src/board/line';
 import { written } from '../src/board/marks.test-support';
-import type { Engine } from '../src/engine/engine';
+import { NODES, type Engine } from '../src/engine/engine';
 import { Attempt } from '../src/exercise/attempt';
 import type { Puzzle } from '../src/exercise/puzzle';
 import de from '../src/i18n/de/why';
 import type { Cost } from '../src/why/aftermath';
-import { askAbout } from '../src/why/ask';
-import type { Reason } from '../src/why/reason';
+import { askAbout, TWICE } from '../src/why/ask';
+import { whyInGame, type Look } from '../src/why/game';
+import type { Lost } from '../src/why/lost';
+import type { Missed, Reason } from '../src/why/reason';
 import { sentence } from '../src/why/sentence';
 
 export interface Said {
@@ -65,5 +67,51 @@ export async function whatTheAppSays(puzzle: Puzzle, wrong: Line, engine: Engine
     says: reason?.says,
     reason: sentence(said, de),
     marks: written(marks),
+  };
+}
+
+/** What there is to say about a blunder in a game. */
+export interface SaidInGame {
+  /** The position before it, and the opponent's move that led to it. */
+  fen: string;
+  last?: string;
+  wrong: string;
+  /** What the engine would have played, and what it expects after the blunder. */
+  best: string;
+  reply: string;
+  /** What the blunder loses, if that is certain, and the sentence about it in German. */
+  lost?: Lost['kind'];
+  loses?: string;
+  /** What the player has missed, if that is certain, with the sentence and the marks. */
+  missed?: Missed['kind'];
+  misses?: string;
+  marks?: string[];
+}
+
+/** Lets the engine look at a move before and after it, and once more for longer if that pays off. */
+export async function whyItWasABlunder(move: Line, engine: Engine): Promise<SaidInGame> {
+  const before = move.back();
+  const looks: Look[] = [];
+  let why = {} as ReturnType<typeof whyInGame>;
+  for (const nodes of [NODES, TWICE]) {
+    const best = await engine.search(before.position, nodes);
+    if (!best) throw new Error('The engine does not work');
+    looks.push({ before: best, after: await engine.search(move.position, nodes) });
+    why = whyInGame(move, looks);
+    if (!why.lost && !why.missed) break;
+  }
+  const { lost, missed } = why;
+  const last = looks.at(-1)!;
+  return {
+    fen: makeFen(before.position.toSetup()),
+    last: before.lastMove && makeUci(before.lastMove),
+    wrong: makeUci(move.lastMove!),
+    best: last.before.moves.map(makeUci).join(' '),
+    reply: last.after?.moves.map(makeUci).join(' ') ?? '',
+    lost: lost?.kind,
+    loses: lost && sentence(lost, de),
+    missed: missed?.kind,
+    misses: missed && sentence(missed, de),
+    marks: missed && written(missed.marks),
   };
 }

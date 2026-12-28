@@ -81,6 +81,16 @@ export function reasonFor(wrong: Line, solution: Line): Missed | undefined {
 /** Whether the board alone proves a reason: then it is certain, however long the engine looks. */
 export const isProven = ({ kind }: Reason): boolean => kind === 'mate' || kind === 'mateThreatened';
 
+/** What all searches have led to, as long as it is the same. The last one has looked for longest. */
+export function agreed<T extends Reason>(reasons: (T | undefined)[]): T | undefined {
+  const last = reasons.at(-1);
+  return last && reasons.every((one) => one && gist(one) === gist(last)) ? last : undefined;
+}
+
+/** What a reason comes down to: everything but the marks and how much there is to win. */
+const gist = ({ says, pieces, about, ...more }: Reason): string =>
+  [says, ...pieces, about, 'moves' in more && more.moves].join();
+
 /** What the app says if no reason is certain. */
 export type NoReason = 'opponentMates' | 'unsure';
 

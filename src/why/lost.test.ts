@@ -5,6 +5,7 @@ import cases from './cases.json';
 import { lostAt, readFinding, type Case } from './cases.test-support';
 import { lostBy, type Lost } from './lost';
 import { play } from './play.test-support';
+import { agreed } from './reason';
 import { sentence } from './sentence';
 
 const inWords = (lost?: Lost) => (lost ? sentence(lost, de) : 'nothing');
@@ -86,8 +87,9 @@ describe('on boards set up by hand', () => {
   }
 
   const says = ({ fen, wrong, solution, found, score = { cp: 300 } }: Example) => {
+    const lines = [play(fen, wrong), play(fen, solution)] as const;
     const findings = found.map((moves) => readFinding({ ...score, moves }));
-    return inWords(lostBy(play(fen, wrong), play(fen, solution), findings));
+    return inWords(agreed(findings.map((finding) => lostBy(...lines, finding))));
   };
 
   test('it has to stay the same when the engine looks for longer', () => {

@@ -1,0 +1,262 @@
+import { describe, expect, test } from 'vitest';
+import de from '../i18n/de/why';
+import { readFinding } from './cases.test-support';
+import { whyInGame } from './game';
+import { play } from './play.test-support';
+import { sentence } from './sentence';
+
+type Written = Parameters<typeof readFinding>[0];
+
+/** A blunder in a game at Lichess. */
+interface Example {
+  fen: string;
+  /** What the opponent has just played. */
+  last: string;
+  move: string;
+  /** What the engine finds before and after it, first at a million positions, then at two. */
+  looks: { before: Written; after?: Written }[];
+}
+
+const why = ({ fen, last, move, looks }: Example) =>
+  whyInGame(
+    play(fen, `${last} ${move}`),
+    looks.map(({ before, after }) => ({
+      before: readFinding(before),
+      after: after && readFinding(after),
+    })),
+  );
+
+/** What the move loses, and what the player has missed. */
+function says(example: Example) {
+  const { lost, missed } = why(example);
+  return { lost: lost && sentence(lost, de), missed: missed && sentence(missed, de) };
+}
+
+// The names are those of the games at Lichess, with the number of moves before the blunder. The
+// sentences were written by hand while looking at the board.
+const queenHangs: Example = {
+  fen: 'r2qkbnr/1bpp1ppp/np6/p3p3/Q7/2P3PN/PP1PPP1P/RNB1KBR1 b Qkq - 1 6',
+  last: 'b7c6',
+  move: 'b1a3',
+  looks: [
+    {
+      before: { cp: -86, moves: 'a4d1 g8f6 d2d4 d8e7 c1g5 g7g6 d4e5 e7e5 d1d4 e5d4 c3d4 f6e4' },
+      after: { cp: 965, moves: 'c6a4 f2f3 d7d5 g1h1 f8a3 b2a3 g8e7 e2e3 e8g8 a1b1 e5e4 f3e4' },
+    },
+    {
+      before: { cp: -103, moves: 'a4d1 d7d5 d2d4 f7f6 f2f4 e5e4 e2e3 f6f5 c3c4 g8f6 c4d5 d8d5' },
+      after: { cp: 974, moves: 'c6a4 f2f3 d7d5 g1h1 f8a3 b2a3 g8e7 a1b1 f7f6 e2e4 h8f8 f1e2' },
+    },
+  ],
+};
+
+const mateAtOnce: Example = {
+  fen: 'q7/2p1r2p/3k4/P7/2PQ4/8/5PPP/5RK1 b - - 5 39',
+  last: 'd6c6',
+  move: 'c4c5',
+  looks: [
+    {
+      before: { mate: 1, moves: 'd4d5' },
+      after: { cp: -667, moves: 'a8a5 d4f6 c6d7 f1d1 d7e8 f6h8 e8f7 h8h7 f7f6 h7h4 f6f7 h4c4' },
+    },
+    {
+      before: { mate: 1, moves: 'd4d5' },
+      after: { cp: -669, moves: 'a8a5 d4f6 c6d7 f1d1 d7e8 f6h8 e8f7 h8h7 f7f6 h7h8 f6f7 h8h5' },
+    },
+  ],
+};
+
+const bishopTakes: Example = {
+  fen: 'rn2kb1r/1pp1pppp/pq3n2/8/2BP2b1/2N2N2/PPPB1PPP/R2QK2R w KQkq - 4 8',
+  last: 'c4f7',
+  move: 'e8d8',
+  looks: [
+    {
+      before: { cp: -248, moves: 'e8f7 f3e5 f7g8 e5g4 b6d4 g4f6 e7f6 d1f3 b8c6 e1c1 d4c4 h1e1' },
+      after: { cp: 618, moves: 'h2h3 g4f3 d1f3 e7e6 e1c1 d8e7 f7h5 b8c6 d2e3 b6a5 d4d5 c6b4' },
+    },
+    {
+      before: { cp: -264, moves: 'e8f7 f3e5 f7g8 e5g4 b6d4 g4f6 e7f6 d1f3 b8c6 e1c1 d4c4 d2f4' },
+      after: { cp: 604, moves: 'h2h3 g4f5 f7b3 e7e6 e1g1 b8d7 d2e3 h7h6 d4d5 f8c5 f3d4 c5d4' },
+    },
+  ],
+};
+
+const both: Example = {
+  fen: 'rnbqkb1r/p1p1pppp/8/1p2P3/1npN4/8/PPPPQPPP/RNB1K2R w KQkq - 2 7',
+  last: 'e1h1',
+  move: 'b4c2',
+  looks: [
+    {
+      before: { cp: 833, moves: 'd8d4 b1c3 d4g4 f2f3 g4d4 g1h1 b4c2 c3b5 d4d3 b5c7 e8d8 e2d3' },
+      after: { cp: -232, moves: 'd4c2 d8d3 e2d1 b8c6 b1c3 c8b7 c3b5 e8c8 c2e1 d3f5 b5a3 f5e4' },
+    },
+    {
+      before: { cp: 811, moves: 'd8d4 h2h3 b4c2 e2f3 c7c6 d2d3 d4d5 f3g3 c4d3 b1c3 d5c4 c1d2' },
+      after: { cp: -225, moves: 'd4c2 d8d3 e2d1 b8c6 b1c3 c8b7 c3b5 e8c8 e5e6 d3f5 b5c3 f5g6' },
+    },
+  ],
+};
+
+test.each<{ name: string; example: Example; lost?: string; missed?: string }>([
+  {
+    name: 'KrITwtzk#13, the queen was attacked, and White brings out a knight',
+    example: queenHangs,
+    lost: 'Das drohte schon vorher: Deine Dame fällt.',
+  },
+  {
+    name: 'cwOEqlfx#13, the queen takes a pawn that a knight covers',
+    example: {
+      fen: 'rn1qk2r/ppp1bpQp/3p1n2/8/2B1P1b1/8/PPPP1PPP/RNB1K1NR b KQkq - 0 6',
+      last: 'h8f8',
+      move: 'g7h7',
+      looks: [
+        {
+          before: {
+            cp: 203,
+            moves: 'f2f3 g4h5 g7h6 f8g8 g2g4 d6d5 e4d5 g8g6 h6e3 h5g4 f3g4 f6g4',
+          },
+          after: { cp: 628, moves: 'f6h7 d2d4 f8g8 b1c3 c7c6 h2h4 b8a6 a2a3 b7b5 c3b5 c6b5 c4b5' },
+        },
+        {
+          before: {
+            cp: 242,
+            moves: 'b1c3 b8c6 c3d5 h7h5 d2d3 f6d5 c4d5 e7f6 d5c6 b7c6 g7h6 f8g8',
+          },
+          after: { cp: 628, moves: 'f6h7 d2d4 f8g8 b1c3 c7c6 h2h4 b8a6 a2a3 b7b5 c3b5 c6b5 c4b5' },
+        },
+      ],
+    },
+    lost: 'Deine Dame wird auf dem neuen Feld geschlagen.',
+  },
+  {
+    name: 'yDYCdYfm#12, the knight already threatened mate in two moves',
+    example: {
+      fen: 'rnb1kb1r/pppp1ppp/8/8/4Np1q/8/PPPPQ1PP/R1B1KBNR w KQkq - 2 6',
+      last: 'g2g3',
+      move: 'f4g3',
+      looks: [
+        {
+          before: {
+            cp: -428,
+            moves: 'h4e7 g3f4 d7d5 e4f2 b8c6 g1f3 c8f5 e2e7 f8e7 d2d3 e8g8 f1e2',
+          },
+          after: { mate: 2, moves: 'e4d6 e8d8 d6f7' },
+        },
+        {
+          before: {
+            cp: -436,
+            moves: 'h4e7 g3f4 d7d5 e4f2 b8c6 g1f3 c8f5 d2d3 e8c8 e2e7 f8e7 f1h3',
+          },
+          after: { mate: 2, moves: 'e4d6 e8d8 d6f7' },
+        },
+      ],
+    },
+    lost: 'Das Matt drohte schon vorher.',
+  },
+  {
+    name: 'DBSQ0Nnb#79, the queen could give mate',
+    example: mateAtOnce,
+    missed: 'Du konntest sofort mattsetzen.',
+  },
+  {
+    name: 'kGnU5uMW#16, a bishop has just taken a pawn next to the king',
+    example: bishopTakes,
+    missed: 'Du hast nicht zurückgeschlagen.',
+  },
+  {
+    name: 'vMliUtjy#48, a knight could attack the king and the rook',
+    example: {
+      fen: 'r5k1/1q3ppp/1p6/3n4/4b1P1/1P2BN1P/2P1KP2/2QR4 w - - 0 24',
+      last: 'f3g5',
+      move: 'a8e8',
+      looks: [
+        {
+          before: {
+            cp: 525,
+            moves: 'd5c3 e2e1 c3d1 c1d1 e4g6 e1e2 b7c6 d1d4 c6c2 e2f1 b6b5 g5f3',
+          },
+          after: { cp: 91, moves: 'g5e4 e8e4 c2c4 d5f4 e2d2 f4g2 d2c3 e4e8 d1d5 g2e3 f2e3 b6b5' },
+        },
+        {
+          before: {
+            cp: 506,
+            moves: 'd5c3 e2e1 c3d1 c1d1 e4g6 b3b4 b7c6 b4b5 c6b5 f2f4 a8e8 e1f2',
+          },
+          after: { cp: 99, moves: 'g5e4 e8e4 c2c4 d5f4 e2d2 f4g2 d2c2 h7h6 d1d8 g8h7 c1d2 b7e7' },
+        },
+      ],
+    },
+    missed: 'Gabel: Dein Springer greift König und Turm an.',
+  },
+  {
+    name: 'hkTSBIBg#14, a knight gives itself up for a pawn, and the queen could have taken one',
+    example: both,
+    lost: 'Dein Springer wird auf dem neuen Feld geschlagen.',
+    missed: 'Du konntest den ungedeckten Springer schlagen.',
+  },
+])('$name', ({ example, lost, missed }) => {
+  expect(says(example)).toEqual({ lost, missed });
+});
+
+test.each([
+  ['a piece on both sides', both],
+  ['a mate', mateAtOnce],
+])('all of it can be kept as JSON: %s', (_, example) => {
+  const reasons = why(example);
+  expect(JSON.parse(JSON.stringify(reasons))).toEqual(reasons);
+});
+
+test('the player can also miss something with a move that ends the game', () => {
+  // The queen takes the last squares of the king, but gives no check. One step further is mate.
+  const stalemate: Example = {
+    fen: '8/5K1k/8/8/8/8/8/6Q1 b - - 0 1',
+    last: 'h7h8',
+    move: 'g1g6',
+    looks: Array(2).fill({ before: { mate: 1, moves: 'g1g7' } }),
+  };
+  expect(says(stalemate)).toEqual({ missed: 'Du konntest sofort mattsetzen.' });
+});
+
+describe('it says nothing', () => {
+  const nothing = { lost: undefined, missed: undefined };
+
+  /** The example, but something else is found, be it only by the last look. */
+  const butLast = (example: Example, found: Partial<Example['looks'][number]>): Example => ({
+    ...example,
+    looks: example.looks.map((look, i, { length }) =>
+      i === length - 1 ? { ...look, ...found } : look,
+    ),
+  });
+
+  test('if the engine takes something else for best when it looks for longer', () => {
+    const quiet = { cp: 90, moves: 'c8b7 b1c3 b4c6 d4c6 b8c6 a2a4 e7e6 a4b5 c6d4 e2e4 d4b5 c3b5' };
+    expect(says(butLast(both, { before: quiet })).missed).toBe(undefined);
+    const longer = { mate: 2, moves: 'd4f6 c6d7 f6d8' };
+    expect(says(butLast(mateAtOnce, { before: longer })).missed).toBe(undefined);
+  });
+
+  test('if the move is the best one', () => {
+    // The queen gives herself up on the last rank, and the rook gives mate there.
+    const mates: Example = {
+      fen: '3r2k1/5ppp/3q4/8/8/8/P4PPP/R5K1 w - - 0 1',
+      last: 'a2a4',
+      move: 'd6d1',
+      looks: Array(2).fill({
+        before: { mate: 2, moves: 'd6d1 a1d1 d8d1' },
+        after: { mate: -1, moves: 'a1d1 d8d1' },
+      }),
+    };
+    expect(says(mates)).toEqual(nothing);
+  });
+
+  test('if the opponent could force mate anyway', () => {
+    const lost = { mate: -4, moves: 'a4d1 d8h4 h3f4 h4f4 g3f4 g8e7 d2d3 e7g6 e2e3 g6h4' };
+    expect(says(butLast(queenHangs, { before: lost }))).toEqual(nothing);
+  });
+
+  test('if the engine expects another reply when it looks for longer', () => {
+    const quiet = { cp: 300, moves: 'd7d5 a4d1 g8f6 d2d3 f8e7 g1g2 e8g8 e2e3 f8e8 f1e2' };
+    expect(says(butLast(queenHangs, { after: quiet }))).toEqual(nothing);
+  });
+});

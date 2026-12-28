@@ -21,18 +21,11 @@ export interface Lost {
 const POSITIONS = 5000;
 
 /**
- * What a wrong move loses, if the board proves it after everything that the engine has found about
- * the position after it. The solution is there to compare. The app only speaks of a mate that was a
- * threat before, and of a piece that falls at once: with the reply.
+ * What a wrong move loses, if the board proves it after what the engine has found in the position
+ * after it. The solution is there to compare. The app only speaks of a mate that was a threat
+ * before, and of a piece that falls at once: with the reply.
  */
-export function lostBy(wrong: Line, solution: Line, findings: Finding[]): Lost | undefined {
-  const [first, ...others] = findings.map((finding) => lossIn(wrong, solution, finding));
-  // Where it falls also tells of which kind it is.
-  return others.every((other) => other && other.about === first?.about) ? first : undefined;
-}
-
-/** The same after one of the searches. */
-function lossIn(wrong: Line, solution: Line, { score, moves }: Finding): Lost | undefined {
+export function lostBy(wrong: Line, solution: Line, { score, moves }: Finding): Lost | undefined {
   const line = wrong.followedBy(moves);
   const [reply] = steps(line);
   const mate = 'mate' in score ? score.mate : 0;

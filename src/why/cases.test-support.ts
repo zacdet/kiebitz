@@ -6,7 +6,7 @@ import type { Pack } from '../exercise/puzzle';
 import { aftermath, type Cost } from './aftermath';
 import { lostBy, type Lost } from './lost';
 import { play } from './play.test-support';
-import { holds, reasonFor, withoutReason, type Missed, type NoReason } from './reason';
+import { agreed, holds, reasonFor, withoutReason, type Missed, type NoReason } from './reason';
 
 /** A wrong move at a puzzle from Lichess, as in `cases.json`. */
 export interface Case {
@@ -57,8 +57,11 @@ export function reasonOf(example: Case): Missed | undefined {
 }
 
 /** What the move loses, if that is certain after everything that the engine has found. */
-export const lostAt = (example: Case): Lost | undefined =>
-  lostBy(gameUpTo(example), solutionOf(example), [example.after, example.deeper].map(readFinding));
+export function lostAt(example: Case): Lost | undefined {
+  const [wrong, solution] = [gameUpTo(example), solutionOf(example)];
+  const findings = [example.after, example.deeper].map(readFinding);
+  return agreed(findings.map((finding) => lostBy(wrong, solution, finding)));
+}
 
 /** What the app says about the move after all that, also if the reason is not certain. */
 export function saidAbout(example: Case): Missed | NoReason {
