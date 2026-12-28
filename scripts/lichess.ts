@@ -1,6 +1,6 @@
 // The open puzzle database of Lichess, https://database.lichess.org/#puzzles
 import { createReadStream } from 'node:fs';
-import { createZstdDecompress } from 'node:zlib';
+import { constants, createZstdDecompress } from 'node:zlib';
 
 /** All of it, 311 MB. */
 export const DATABASE = 'https://database.lichess.org/lichess_db_puzzle.csv.zst';
@@ -60,9 +60,18 @@ export async function* readDatabase(file: string): AsyncGenerator<Row> {
   }
 }
 
-async function* unpackedLines(file: string): AsyncGenerator<string, undefined> {
+/**
+ * Reads a packed text line by line. If there is only the start of it, the last line is the last whole
+ * one.
+ */
+export async function* unpackedLines(
+  file: string,
+  isStart = false,
+): AsyncGenerator<string, undefined> {
   const packed = createReadStream(file);
-  const unpacked = createZstdDecompress().setEncoding('utf8');
+  // Usually it is an error if a file ends too early.
+  const finishFlush = isStart ? constants.ZSTD_e_flush : constants.ZSTD_e_end;
+  const unpacked = createZstdDecompress({ finishFlush }).setEncoding('utf8');
   packed.on('error', (error) => unpacked.destroy(error)).pipe(unpacked);
   let rest = '';
   for await (const text of unpacked) {
@@ -70,5 +79,5 @@ async function* unpackedLines(file: string): AsyncGenerator<string, undefined> {
     rest = lines.pop()!;
     yield* lines;
   }
-  if (rest) yield rest;
+  if (rest && !isStart) yield rest;
 }

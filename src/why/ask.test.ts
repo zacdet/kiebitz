@@ -1,10 +1,11 @@
 import { makeFen } from 'chessops/fen';
+import { parseSquare } from 'chessops/util';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { NODES, type Engine, type Finding } from '../engine/engine';
 import { askAbout, isWorthTheWait, PATIENCE, type Answer } from './ask';
 import cases from './cases.json';
 import { gameUpTo, readFinding, solutionOf, type Case } from './cases.test-support';
-import { reasonFor, type Reason } from './reason';
+import { reasonFor, type Missed } from './reason';
 
 /** Stands in for the engine. The tests say when a search ends, and what it finds. */
 class Searches implements Engine {
@@ -29,12 +30,13 @@ class Searches implements Engine {
 
 const example = (id: string) => (cases as Case[]).find(({ puzzle }) => puzzle.id === id)!;
 
-function ask(example: Case, about = askAbout, reason?: Reason) {
+function ask(example: Case, about = askAbout, reason?: Missed) {
   const engine = new Searches();
   const wrong = gameUpTo(example);
   const told: (Answer | undefined)[] = [];
   const controller = new AbortController();
-  void about({ wrong, reason }, engine, controller.signal, (known) => told.push(known));
+  const question = { wrong, solution: solutionOf(example), reason };
+  void about(question, engine, controller.signal, (known) => told.push(known));
   return { searches: engine.all, wrong, told, abort: () => controller.abort() };
 }
 
@@ -138,6 +140,81 @@ describe('whether the reason still stands', () => {
     expect(searches[1]!.signal!.aborted).toBe(true);
     await searches[1]!.end(readFinding(one.deeper));
     expect(told).toHaveLength(1);
+  });
+});
+
+describe('what the wrong move loses', () => {
+  const lost = (told: (Answer | undefined)[]) => told.map((known) => known?.lost);
+
+  test('takes a second look as well', async () => {
+    const one = example('y1WjB');
+    const { searches, wrong, told } = ask(one);
+    await searches[0]!.end(readFinding(one.after));
+    expect(told).toMatchObject([{ cost: 'material', lost: 'open' }]);
+
+    const fen = makeFen(wrong.position.toSetup());
+    expect(searches.slice(1)).toMatchObject([{ fen, nodes: 2 * NODES }]);
+    await searches[1]!.end(readFinding(one.deeper));
+    const queen = { says: 'threatened', pieces: ['queen'], about: parseSquare('b3') };
+    expect(told[1]).toMatchObject({ ...told[0], lost: queen });
+    expect(searches).toHaveLength(2);
+  });
+
+  test('is not certain if the second look finds something else, or nothing', async () => {
+    const one = example('6NtaD');
+    for (const finding of [readFinding(one.deeper), undefined]) {
+      const { searches, told } = ask(one);
+      await searches[0]!.end(readFinding(one.after));
+      await searches[1]!.end(finding);
+      expect(lost(told)).toEqual(['open', undefined]);
+    }
+  });
+
+  test('is not certain either if another piece falls then', async () => {
+    // One pawn attacks the bishop, another one the square that the knight goes to.
+    const puzzle = {
+      ...example('y1WjB').puzzle,
+      fen: '6k1/5ppp/3p4/p7/8/1B1N4/5PPP/6K1 b - - 0 1',
+      moves: 'a5a4 b3c2',
+    };
+    const one = { ...example('y1WjB'), puzzle, ply: 1, wrong: 'd3e5' };
+    const knight = readFinding({ cp: 300, moves: 'd6e5 b3c4 h7h6 h2h3 g8h7 g1h2' });
+    const bishop = readFinding({ cp: 300, moves: 'a4b3 e5c4 h7h6 h2h3 g8h7 g1h2' });
+    const lostAfter = async (first: Finding, second: Finding) => {
+      const { searches, told } = ask(one);
+      await searches[0]!.end(first);
+      await searches[1]!.end(second);
+      return lost(told)[1];
+    };
+    expect(await lostAfter(knight, knight)).toMatchObject({ pieces: ['knight'] });
+    expect(await lostAfter(bishop, bishop)).toMatchObject({ pieces: ['bishop'] });
+    expect(await lostAfter(knight, bishop)).toBeUndefined();
+  });
+
+  test('needs no second look at a mate that was a threat before', async () => {
+    const one = example('YWNb6');
+    const { searches, told } = ask(one);
+    await searches[0]!.end(readFinding(one.after));
+    expect(told).toMatchObject([{ cost: 'mate', lost: { says: 'mateThreatened' } }]);
+    expect(searches).toHaveLength(1);
+  });
+
+  test('is decided together with what the player has missed', async () => {
+    const both = example('R3h6v');
+    const { searches, told } = askWhy(both);
+    await searches[0]!.end(readFinding(both.after));
+    expect(told).toMatchObject([{ isSure: undefined, lost: 'open' }]);
+    await searches[1]!.end(readFinding(both.deeper));
+    expect(told[1]).toMatchObject({ isSure: true, lost: { says: 'threatened' } });
+    expect(searches).toHaveLength(2);
+
+    // What was clear after the first look stays, even if the engine breaks down after that.
+    const mate = example('kY9Zq');
+    const later = askWhy(mate);
+    await later.searches[0]!.end(readFinding(mate.after));
+    expect(later.told).toMatchObject([{ isSure: true, lost: 'open' }]);
+    await later.searches[1]!.end();
+    expect(later.told[1]).toEqual({ ...later.told[0], lost: undefined });
   });
 });
 

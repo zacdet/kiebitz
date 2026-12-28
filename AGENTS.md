@@ -24,10 +24,12 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Clock in browser tests:** `page.clock.install()` lets the time run on. If a test is to show that something waits, stop the clock first with `page.clock.pauseAt(…)`.
 - **Clock that stands still in browser tests:** Pieces do not move either, so the board is “between squares” until you let the clock run for half a second.
 - **Commit during a run:** `e2e/offline.spec.ts` compares the build with the latest commit. If you commit while `pnpm e2e` is running, it fails.
+- **Copy without git:** In a copy of the project that is no git repository, `pnpm exec playwright test --list` finds not one test, because `e2e/offline.spec.ts` asks git for the latest commit while it loads. `git init` and one commit are enough.
 - **Editing tests during a run:** After every failure, Playwright reads the test files again. If you change one while `pnpm e2e` is running, it reports an error that belongs to no test.
 - **Finger in browser tests:** Playwright can only tap. Dragging with a finger works in Chromium alone, as `dragWithFinger` in `e2e/set-up.spec.ts` does it. And over a piece on the board, a finger causes no `click`.
 - **Fonts on GitHub:** Letters are about a tenth wider there than on a Mac, so a line that just fits here breaks there. `wideLetters` in `e2e/support/window.ts` shows that on a Mac as well.
 - **Forced colours:** The browser puts a ground of its own behind all letters then. Where you choose both colours yourself, the letters may disappear on it. `forced-color-adjust: none` keeps it away.
+- **Halfway through a move:** A piece glides for 0.2 seconds. After half of that, a pawn that goes two squares stands exactly on the one in between, and a browser test reads a position that never was. Look a little earlier.
 - **Installed app:** On a Mac, somebody may be playing in the installed app right now. Leave it and [its progress](CONTRIBUTING.md#progress) alone, also for a test.
 - **Linked `node_modules`:** Never link them to those of another checkout. pnpm would then change the original, and Playwright calls pnpm too. `pnpm install --frozen-lockfile --prefer-offline` takes a second.
 - **Many moves in one browser test:** On GitHub, WebKit takes up to 0.7 seconds for a move on a large board, and a test has 15 in all. From about 15 moves on, use a small screen, as `e2e/demo.spec.ts` does.

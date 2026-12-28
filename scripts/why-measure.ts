@@ -13,9 +13,10 @@ import { puzzles } from '../content/packs.test-support';
 import type { Line } from '../src/board/line';
 import { NODES, type Engine, type Finding } from '../src/engine/engine';
 import { lossesUntilQuiet, type Aftermath, type Cost } from '../src/why/aftermath';
-import { askAbout } from '../src/why/ask';
+import { askAbout, type Question } from '../src/why/ask';
 import { writeFinding } from '../src/why/cases.test-support';
 import { ENOUGH } from '../src/why/material';
+import { play } from '../src/why/play.test-support';
 import { draw, wrongMoveFor } from './draw';
 import { withStockfish } from './stockfish';
 
@@ -36,7 +37,8 @@ const measured = await withStockfish(
   draw(puzzles, values.seed, Number(values.count), used),
   async (drawn, engine) => {
     const wrong = await wrongMoveFor(drawn, engine);
-    const cost = (await said(wrong, engine))?.cost;
+    const solution = play(drawn.puzzle.fen, drawn.puzzle.moves.join(' '));
+    const cost = (await said({ wrong, solution }, engine))?.cost;
     const isChecked = cost === 'mate' || cost === 'material';
     const deep = isChecked ? await engine.search(wrong.position, 10 * NODES) : undefined;
     const isTrue = deep && holds(cost!, wrong, deep);
@@ -66,9 +68,9 @@ for (const cost of ['mate', 'material', 'missed', 'worse', undefined] as const) 
 }
 
 /** What the app says in the end. */
-async function said(wrong: Line, engine: Engine): Promise<Aftermath | undefined> {
+async function said(question: Question, engine: Engine): Promise<Aftermath | undefined> {
   let latest: Aftermath | undefined;
-  await askAbout({ wrong }, engine, new AbortController().signal, (known) => (latest = known));
+  await askAbout(question, engine, new AbortController().signal, (known) => (latest = known));
   return latest;
 }
 

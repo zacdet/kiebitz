@@ -74,7 +74,8 @@ test('pieces glide, but jump where the system asks for less movement', async ({ 
   const soonAfter = async (key: string) => {
     await page.clock.runFor(1000);
     await page.keyboard.press(key);
-    await page.clock.runFor(100);
+    // After 0.1 seconds, a pawn that goes two squares may stand exactly on the one in between.
+    await page.clock.runFor(80);
     return page.evaluate(piecesOnBoard, false);
   };
   const [first, second] = [

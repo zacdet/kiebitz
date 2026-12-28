@@ -73,7 +73,7 @@ export async function playUpTo(app: App, known: Case) {
       await player.sees(makeBoardFen(position.board));
       await app.shows(exercise.findBetter);
       await app.showSolution();
-      await app.shows(sentence(saidAbout(known), reasons));
+      await app.shows(sentence(saidAbout(known)!, reasons));
     },
   };
 }
