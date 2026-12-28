@@ -1,18 +1,15 @@
+import { parseSquare } from 'chessops/util';
 import { describe, expect, test, vi } from 'vitest';
-import type { Area } from './picture';
+import { lettersOf } from './letters';
+import { sample, type Area, type Picture } from './picture';
 import { readPicture } from './read';
 import { named, open, weights, withCopies } from './screenshots.test-support';
 
 /** Where the board on a picture is, but as inexact as somebody draws a frame by hand. */
-function drawnAround(name: string, off = 0.2): Area {
+function drawnAround(name: string): Area {
   const [x, y, width] = named(name).board as [number, number, number];
-  const square = width / 8;
-  return {
-    x: x - off * square,
-    y: y + off * square,
-    width: width + 1.5 * off * square,
-    height: width - off * square,
-  };
+  const off = 0.2 * (width / 8);
+  return { x: x - off, y: y + off, width: width + 1.5 * off, height: width - off };
 }
 
 // On a busy machine, each of these pictures may take some seconds.
@@ -74,5 +71,73 @@ describe('the whole board is in doubt', () => {
   ])('%s', (_, squares, strength, isUnusual) => {
     const picture = withCopies(named('first/light-1'), squares, strength);
     expect(readPicture(picture, weights)).toMatchObject({ kind: 'board', isUnusual });
+  });
+});
+
+test('what a window hides on the board is not simply empty', () => {
+  const shot = named('first/light-1');
+  const picture = open(shot);
+  const [left, top, width] = shot.board as [number, number, number];
+  // It lies on the middle of the board, over three rows and four columns and a bit of others.
+  const at = (squares: number, from: number) => Math.round(from + (squares * width) / 8);
+  for (let y = at(2.4, top); y < at(5.6, top); y++) {
+    picture.data.fill(
+      250,
+      (y * picture.width + at(1.7, left)) * 4,
+      (y * picture.width + at(6.3, left)) * 4,
+    );
+  }
+  const reading = readPicture(picture, weights);
+  const hidden = ['c5', 'd5', 'e5', 'f5', 'c4', 'd4', 'e4', 'f4'].map((name) => parseSquare(name)!);
+  expect(reading).toMatchObject({ kind: 'board', isUnusual: true });
+  expect(reading).toMatchObject({ unsure: expect.arrayContaining(hidden) });
+});
+
+describe('a square that is not on the picture', () => {
+  const shot = named('first/light-1');
+  const [left, top, width] = shot.board as [number, number, number];
+  const square = width / 8;
+
+  /** The picture without so many squares of its board at one side. */
+  function without(side: string, squares: number): Picture {
+    const picture = open(shot);
+    const cut = (one: string) => (side === one ? squares * square : 0);
+    const [x, y] = [cut('left') && left + cut('left'), cut('top') && top + cut('top')];
+    const right = cut('right') ? left + width - cut('right') : picture.width;
+    const bottom = cut('bottom') ? top + width - cut('bottom') : picture.height;
+    const [from, down, across, rows] = [x, y, right - x, bottom - y].map(Math.round) as [
+      number,
+      number,
+      number,
+      number,
+    ];
+    return sample(picture, { x: from, y: down, width: across, height: rows }, across, rows);
+  }
+
+  /** How many columns or rows there are between a square and that side. */
+  const away: Record<string, (place: number) => number> = {
+    left: (place) => place % 8,
+    top: (place) => Math.floor(place / 8),
+    right: (place) => 7 - (place % 8),
+    bottom: (place) => 7 - Math.floor(place / 8),
+  };
+
+  test.each([
+    ['left', 0.4, 0],
+    ['left', 0.6, 1],
+    ['top', 0.8, 1],
+    ['right', 1, 1],
+    ['bottom', 1.3, 1],
+    ['left', 2, 2],
+  ])('%s: without %s squares of a board, it asks about %s lines', (side, missing, lost) => {
+    const reading = readPicture(without(side, missing), weights);
+    if (reading.kind !== 'board') throw new Error('There is a board');
+    const places = Array.from({ length: 64 }, (_, place) => place);
+    const gone = places.filter((place) => away[side]!(place) < lost);
+    expect(reading.unsure.map((square) => square ^ 56)).toEqual(expect.arrayContaining(gone));
+    expect(reading.isUnusual).toBe(lost > 0);
+    const [read, there] = [reading.fen, shot.fen!].map(lettersOf) as [string[], string[]];
+    const rest = places.filter((place) => !gone.includes(place));
+    expect(rest.map((place) => read[place])).toEqual(rest.map((place) => there[place]));
   });
 });

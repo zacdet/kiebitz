@@ -15,6 +15,7 @@ import { chromium, type Page } from '@playwright/test';
 import { makeBoardFen } from 'chessops/fen';
 import { puzzles } from '../content/packs.test-support';
 import { writeDown } from '../src/analysis/notation';
+import { lettersOf } from '../src/image/letters';
 import type { Screenshot } from '../src/image/screenshots.test-support';
 import { randomNumbers } from '../src/rating/simulated-player';
 import { play } from '../src/why/play.test-support';
@@ -79,15 +80,12 @@ function drawGame() {
   };
 }
 
-/** The recogniser has learned from these as well, but only after the first half had been drawn. */
-const later = ['mindthecheck', 'mindthecheck-staunton', 'svelte-chess', 'gnome-chess'];
-
 let newSets = 0;
 
 /** Every second picture has a set that the recogniser did not know when this half was drawn. */
 function drawSet(i: number): PieceSet {
-  const wasThere = ({ name, newTo }: PieceSet) =>
-    half === 'second' || (newTo !== 'second' && !later.includes(name));
+  const wasThere = ({ newTo, isLater }: PieceSet) =>
+    half === 'second' || (newTo !== 'second' && !isLater);
   const isNew = i % 2 === 1;
   const sets = pieceSets.filter((set) => wasThere(set) && (set.newTo === half) === isNew);
   // They are not equally strange. So in the second half, all of them come equally often.
@@ -140,13 +138,11 @@ async function drawBoard(kind: string, set: PieceSet) {
 
 /** What stands on the squares of the picture, from the upper left corner on. */
 function piecesIn(fen: string, blackBelow: boolean): (string | undefined)[] {
-  const squares = [...fen.replaceAll('/', '').replace(/\d/g, (empty) => '-'.repeat(+empty))].map(
-    (letter) => {
-      if (letter === '-') return undefined;
-      const upper = letter.toUpperCase();
-      return `${letter === upper ? 'w' : 'b'}${upper}`;
-    },
-  );
+  const squares = lettersOf(fen).map((letter) => {
+    if (letter === '.') return undefined;
+    const upper = letter.toUpperCase();
+    return `${letter === upper ? 'w' : 'b'}${upper}`;
+  });
   return blackBelow ? squares.reverse() : squares;
 }
 
@@ -247,12 +243,16 @@ for (const [i, page] of otherPages.entries()) {
 }
 for (let i = 0; i < 4; i++) {
   const size = whole(220, 380);
-  const first = await drawBoard('two', drawSet(i));
-  const second = await drawBoard('two', drawSet(i));
-  const boards = [first, second].map(({ board }) => boardHtml(board, size)).join('');
+  const names = new Set<string>();
+  let boards = '';
+  for (let count = 0; count < 2; count++) {
+    const set = drawSet(i);
+    names.add(set.name);
+    boards += boardHtml((await drawBoard('two', set)).board, size);
+  }
   const html = twoBoardsPage(drawLook(chance(0.4), []), boards);
   const shot = { html, width: size * 2 + 120, height: size + 120, scale: 1 };
-  await take(`two-${i + 1}`, shot, { kind: 'two' });
+  await take(`two-${i + 1}`, shot, { kind: 'two', pieces: [...names].join(', ') });
 }
 await browser.close();
 

@@ -59,8 +59,8 @@
 {"file":"first/none-2.png","kind":"none"},
 {"file":"first/none-3.png","kind":"none"},
 {"file":"first/none-4.png","kind":"none"},
-{"file":"first/two-1.png","kind":"two"},
-{"file":"first/two-2.png","kind":"two"},
-{"file":"first/two-3.png","kind":"two"},
-{"file":"first/two-4.png","kind":"two"}
+{"file":"first/two-1.png","kind":"two","pieces":"pirouetti, mpchess"},
+{"file":"first/two-2.png","kind":"two","pieces":"totoy, chessnut"},
+{"file":"first/two-3.png","kind":"two","pieces":"kiwen-suwi, celtic"},
+{"file":"first/two-4.png","kind":"two","pieces":"chessnut, papercut"}
 ]

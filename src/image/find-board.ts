@@ -9,6 +9,8 @@ import { sample, type Area, type Picture } from './picture';
 const LARGEST = 1000;
 /** On every level of the search, squares have from 10 to 20 points. Smaller ones are not found. */
 const SMALLEST_SQUARE = 10;
+/** A board may reach this many points out of the picture. Two rows of its squares are missing then. */
+const OUTSIDE = 2 * SMALLEST_SQUARE;
 
 /** What it takes to be a board. */
 interface Demands {
@@ -29,7 +31,10 @@ interface Gray {
   data: Float32Array;
 }
 
-/** Where a board seems to be, and how many of its crossings speak for it, from 0 to 1. */
+/**
+ * Where a board seems to be. The more of its crossings are there the better, and the fewer are
+ * missing on the picture. Those outside do not count.
+ */
 interface Candidate extends Area {
   score: number;
 }
@@ -72,9 +77,8 @@ export function boardIn(picture: Picture, frame: Area): Area {
 
 /** All places for a board whose squares have from 10 to 20 points in this part of the picture. */
 function boardsAt(gray: Gray, part: Area, demands: Demands): Candidate[] {
-  const { width, height } = gray;
-  const [across, down] = [part.width / width, part.height / height];
-  const { places, signs } = crossings(gray, demands.contrast);
+  const [across, down] = [part.width / gray.width, part.height / gray.height];
+  const { places, signs, width, height } = crossings(gray, demands.contrast);
   const least = demands.crossings * 49;
   const found: Candidate[] = [];
   // For every place, how many of the seven crossings are there that begin with it
@@ -108,10 +112,14 @@ function boardsAt(gray: Gray, part: Area, demands: Demands): Candidate[] {
           sum += i % 2 ? -line : line;
         }
         if (sum < least) continue;
+        const [x, y] = [(first % width) - OUTSIDE, row - steps[j]! - OUTSIDE];
+        const within = (from: number, length: number) =>
+          steps.filter((step) => from + step >= REACH && from + step < length - REACH).length;
+        const missing = within(x, gray.width) * within(y, gray.height) - sum;
         found.push({
-          score: sum / 49,
-          x: part.x + ((first % width) - square) * across,
-          y: part.y + (row - steps[j]! - square) * down,
+          score: sum - missing,
+          x: part.x + (x - square) * across,
+          y: part.y + (y - square) * down,
           width: 8 * square * across,
           height: 8 * square * down,
         });
@@ -130,11 +138,16 @@ function clearest(candidates: Candidate[]): Candidate[] {
   return kept;
 }
 
+/** So many points around a place show whether four squares meet there. */
+const REACH = 4;
+
 /**
  * The places between four points where four squares meet: 1 where the upper left one is light, -1
- * where it is dark, and something in between where that is less certain.
+ * where it is dark, and something in between where that is less certain. The places are counted with
+ * a margin around the picture, so that a board can begin outside.
  */
 function crossings({ data, width, height }: Gray, contrast: number) {
+  const wide = width + 2 * OUTSIDE;
   // The corners are three by three points large, and one point away from the lines.
   const sums = new Float32Array(width * height);
   for (let y = 0; y < height - 2; y++) {
@@ -149,20 +162,20 @@ function crossings({ data, width, height }: Gray, contrast: number) {
   }
   const places: number[] = [];
   const signs: number[] = [];
-  for (let y = 4; y < height - 4; y++) {
-    for (let x = 4; x < width - 4; x++) {
-      const [above, below] = [(y - 4) * width + x, (y + 1) * width + x];
-      const [upperLeft, upperRight] = [sums[above - 4]!, sums[above + 1]!];
-      const [lowerLeft, lowerRight] = [sums[below - 4]!, sums[below + 1]!];
+  for (let y = REACH; y < height - REACH; y++) {
+    for (let x = REACH; x < width - REACH; x++) {
+      const [above, below] = [(y - REACH) * width + x, (y + 1) * width + x];
+      const [upperLeft, upperRight] = [sums[above - REACH]!, sums[above + 1]!];
+      const [lowerLeft, lowerRight] = [sums[below - REACH]!, sums[below + 1]!];
       const light = Math.min(upperLeft, lowerRight) - Math.max(upperRight, lowerLeft);
       const dark = Math.min(upperRight, lowerLeft) - Math.max(upperLeft, lowerRight);
       const difference = Math.max(light, dark);
       if (difference <= contrast) continue;
-      places.push(y * width + x);
+      places.push((y + OUTSIDE) * wide + x + OUTSIDE);
       signs.push(Math.min(1, difference / contrast - 1) * (light > dark ? 1 : -1));
     }
   }
-  return { places, signs };
+  return { places, signs, width: wide, height: height + 2 * OUTSIDE };
 }
 
 function brightness(picture: Picture, area: Area, columns: number, rows: number): Gray {

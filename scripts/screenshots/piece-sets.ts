@@ -13,6 +13,8 @@ export interface PieceSet {
    * program nobody has thought of. Those of the first half teach it by now, the others never do.
    */
   newTo?: 'first' | 'second';
+  /** The recogniser knows it, but only since the first half was drawn. So it is not on any of those. */
+  isLater?: true;
 }
 
 /** A side and a piece, like "wK" for the white king. */
@@ -45,6 +47,7 @@ const fromLichess = (name: string): PieceSet => ({
 
 const byMindTheCheck = (name: string): PieceSet => ({
   name,
+  isLater: true,
   address: (piece) =>
     onGitHub(
       'maxqua72/mtc-pieces',
@@ -89,8 +92,9 @@ export const pieceSets: PieceSet[] = [
         'b77f7ffca15771cf823ba26b85fc2d6498cf9404',
         `public/chesspieces/${wordsFor(piece).reverse().join('-')}.svg`,
       ),
+    isLater: true,
   },
-  fromGnome('gnome-chess', 'fancy'),
+  { ...fromGnome('gnome-chess', 'fancy'), isLater: true },
   { ...fromGnome('gnome-chess-simple', 'simple'), newTo: 'second' },
   {
     name: 'xboard',

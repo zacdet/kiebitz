@@ -26,9 +26,10 @@ const SEVERAL = 3;
 /**
  * Decides what stands on each square. Every look at the board has found how likely each class is
  * there, square by square. A chess player would not just take the likeliest one: no pawn stands at
- * the edge, and each side has one king. Wherever that changes something, it is not certain.
+ * the edge, and each side has one king. Wherever that changes something, it is not certain. Neither
+ * is a hidden square, of which the net has not seen anything.
  */
-export function decide(looks: Float32Array[]): Decision {
+export function decide(looks: Float32Array[], hidden: number[] = []): Decision {
   const squares = Array.from({ length: 64 }, (_, square) => {
     const own = new Float32Array(CLASSES.length).map(
       (_, piece) =>
@@ -65,7 +66,7 @@ export function decide(looks: Float32Array[]): Decision {
     looks.every((shares) => shares[square * CLASSES.length + piece]! >= CERTAIN);
   const pieces = squares.map(({ own }) => CLASSES[best(own)]!).join('');
   const unsure = squares.flatMap(({ own, isChanged }, square) =>
-    isChanged || !isCertain(square, best(own)) ? [square] : [],
+    isChanged || hidden.includes(square) || !isCertain(square, best(own)) ? [square] : [],
   );
   return { pieces, unsure, isUnusual: unsure.length >= SEVERAL || !canBeCommon(pieces) };
 }

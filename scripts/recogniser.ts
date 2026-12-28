@@ -7,11 +7,13 @@
  * a board in many fonts, and positions out of games. `recogniser/train.py` makes boards of all that
  * and writes what the nets have learned into `src/image/recogniser.bin`.
  */
-import { spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
+import { lettersOf } from '../src/image/letters';
+import { CLASSES } from '../src/image/net';
 import { DATABASE, readDatabase } from './lichess';
 import { iconSets, signFonts, symbolFonts } from './recogniser/material';
 import { pieceNames, pieceSets } from './screenshots/piece-sets';
@@ -202,9 +204,7 @@ const positions: Buffer[] = [];
 let row = 0;
 for await (const { fen } of readDatabase(await sourceFile(DATABASE))) {
   if (row++ % EVERY) continue;
-  const board = fen.split(' ')[0]!.replaceAll('/', '');
-  const squares = board.replace(/\d/g, (empty) => '.'.repeat(+empty));
-  positions.push(Buffer.from([...squares].map((piece) => '.KQRBNPkqrbnp'.indexOf(piece))));
+  positions.push(Buffer.from(lettersOf(fen).map((piece) => CLASSES.indexOf(piece))));
 }
 
 /** Writes a list of numbers from 0 to 255 as NumPy reads it. */
@@ -226,5 +226,5 @@ console.log(`${names.length} sets, ${signFonts.length} fonts, ${positions.length
 
 const training = join(import.meta.dirname, 'recogniser/train.py');
 const { PYTHON } = process.env;
-if (PYTHON) spawnSync(PYTHON, [training, folder, goal], { stdio: 'inherit' });
+if (PYTHON) execFileSync(PYTHON, [training, folder, goal], { stdio: 'inherit' });
 else console.log(`Now run: python ${training} ${folder} ${goal}`);

@@ -1,6 +1,7 @@
 /** For tests: the pictures that `pnpm screenshots` has drawn, and how well the app reads them. */
 import { readFileSync } from 'node:fs';
 import { readPng, type WholePicture } from '../../scripts/png';
+import { lettersOf } from './letters';
 import { readWeights } from './net';
 import { readPicture, type Reading } from './read';
 
@@ -8,7 +9,7 @@ import { readPicture, type Reading } from './read';
 export interface Screenshot {
   file: string;
   kind: string;
-  /** The name of the set of pieces. */
+  /** The name of the set of pieces. With two boards there may be two, and a comma between them. */
   pieces?: string;
   /** Which pieces stand where, as a FEN begins. Missing where there is no board, or more than one. */
   fen?: string;
@@ -83,16 +84,13 @@ export function judge(shot: Screenshot, reading: Reading): 'right' | 'noticed' |
   return isNoticed && (!isTurned || !reading.isViewSure) ? 'noticed' : 'missed';
 }
 
-/** What stands on each square, from a8 on. */
-const lettersOf = (fen: string): string[] => [
-  ...fen.replaceAll('/', '').replace(/\d/g, (count) => '.'.repeat(+count)),
-];
-
 /** Reads one half of the pictures, and says which of them came out how. */
-export function judgeHalf(half: 'first' | 'second'): Record<ReturnType<typeof judge>, string[]> {
+export function judgeHalf(
+  half: 'first' | 'second',
+): Record<ReturnType<typeof judge>, Screenshot[]> {
   const judged = { right: [], noticed: [], missed: [] } as ReturnType<typeof judgeHalf>;
   for (const shot of screenshots.filter(({ file }) => file.startsWith(half))) {
-    judged[judge(shot, readPicture(open(shot), weights))].push(shot.file);
+    judged[judge(shot, readPicture(open(shot), weights))].push(shot);
   }
   return judged;
 }

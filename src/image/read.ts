@@ -1,6 +1,8 @@
 import type { Color, Square } from 'chessops/types';
 import { decide } from './decide';
 import { boardIn, findBoards } from './find-board';
+import { hiddenSquares } from './hidden';
+import { asFen } from './letters';
 import { CLASSES, classify, TILE, type Weights } from './net';
 import { sample, type Area, type Picture } from './picture';
 import { viewOf } from './view';
@@ -64,7 +66,7 @@ function readBoard(picture: Picture, board: Area, weights: Weights): Reading {
     looks.push(shares);
     if (looks.length === 1 && isClear(shares)) break;
   }
-  const { pieces, unsure, isUnusual } = decide(looks);
+  const { pieces, unsure, isUnusual } = decide(looks, hiddenSquares(picture, board, near));
   // Where not a single piece stands, it is just a pattern.
   if (/^\.*$/.test(pieces)) return { kind: 'none' };
   const { below, isSure: isViewSure } = viewOf(near, pieces, weights);
@@ -73,7 +75,7 @@ function readBoard(picture: Picture, board: Area, weights: Weights): Reading {
   return {
     kind: 'board',
     board,
-    fen: asFen(isTurned ? [...pieces].reverse().join('') : pieces),
+    fen: asFen(isTurned ? [...pieces].reverse() : [...pieces]),
     unsure: unsure.map((place) => (isTurned ? 63 - place : place) ^ 56),
     isUnusual,
     below,
@@ -87,10 +89,3 @@ function isClear(shares: Float32Array): boolean {
   }
   return true;
 }
-
-/** Takes a letter for each square from a8 on, and a dot for an empty one. */
-const asFen = (letters: string): string =>
-  letters
-    .match(/.{8}/g)!
-    .map((row) => row.replace(/\.+/g, ({ length }) => `${length}`))
-    .join('/');

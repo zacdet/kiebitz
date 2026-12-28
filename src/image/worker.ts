@@ -23,7 +23,7 @@ async function work({ file, frame, weights }: Request) {
     return tell({ kind: 'noPicture' });
   }
   const { width, height } = picture;
-  tell({ kind: 'opened', width, height, excerpt: cutOut(picture, { x: 0, y: 0, width, height }) });
+  tell({ kind: 'opened', excerpt: cutOut(picture, { x: 0, y: 0, width, height }) });
   try {
     const learned = readWeights(await (await fetch(weights)).arrayBuffer());
     const reading = readPicture(pointsOf(picture), learned, frame);

@@ -19,7 +19,7 @@ export interface Excerpt {
 /** What the page gets to know, one after the other. */
 export type Answer =
   /** The picture is there, all of it. */
-  | { kind: 'opened'; width: number; height: number; excerpt: Excerpt }
+  | { kind: 'opened'; excerpt: Excerpt }
   /** Now the app has read it. If there is a board, the page gets that part as large as it can. */
   | { kind: 'read'; reading: Reading; excerpt?: Excerpt }
   /** The file is no picture, or one that this browser does not know. */
