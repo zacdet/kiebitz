@@ -42,6 +42,10 @@
 
   /* Where there is little room, every word has a line of its own. */
   @container (25rem <= width < 44rem) {
+    div {
+      margin-left: -0.375rem;
+    }
+
     button {
       width: min-content;
       padding: 0 0.375rem;
