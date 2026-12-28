@@ -1,11 +1,17 @@
 import { execFileSync, spawnSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { INITIAL_FEN } from 'chessops/fen';
 import type { Search } from '../../e2e/pages/engine';
 import { byteOf, drawAlways, games, playGame } from '../../e2e/support/game';
+import { writePng, type WholePicture } from '../../scripts/png';
+import picture from '../../src/i18n/en/picture';
 import texts from '../../src/i18n/en/placement';
 import practice from '../../src/i18n/en/practice';
+import setUp from '../../src/i18n/en/setup';
+import { named, open } from '../../src/image/screenshots.test-support';
 import { expect, test, type App } from './app';
 
 /**
@@ -136,6 +142,36 @@ for (const { name, frame, withEngine: limits } of windows) {
 }
 
 for (const { name, frame, withEngine: limits } of windows) {
+  test(`in a window ${name}, reading a screenshot needs little, too`, async ({ mac }) => {
+    // Most of it is waiting for the engine.
+    test.setTimeout(300_000);
+    const app = await mac.start();
+    // A click right before that would get lost.
+    if (frame) await app.move(frame);
+    const file = join(mac.home, 'screenshot.png');
+    writeFileSync(file, writePng(onLargeScreen(open(named('first/screen-1')))));
+    await app.click('Freibauer');
+    await app.click('Analyse');
+    // The engine has taken its memory by then, and it keeps that.
+    await engineRests(app);
+    await app.paste(file);
+    await app.shows(setUp.clear);
+    while (await app.evaluate((name) => document.body.innerText.includes(name), picture.right)) {
+      await app.click(picture.right);
+    }
+    await app.click('White to move');
+    await app.click(setUp.done);
+    await engineRests(app);
+
+    console.log(`    After a screenshot of 5120 by 2880 points, in a window ${name}:`);
+    const needs = await needsSoFar(app);
+    expect(needs.atMost).toBeLessThan(limits.atMost);
+    expect(needs.atRest).toBeLessThan(limits.atRest);
+    expect(needs.processor).toBeLessThan(processor);
+  });
+}
+
+for (const { name, frame, withEngine: limits } of windows) {
   test(`in a window ${name}, a game needs little, too`, async ({ mac }) => {
     const app = await mac.start();
     // A click right before that would get lost.
@@ -175,6 +211,21 @@ test('the engine does not fall asleep behind another window', async ({ mac }) =>
   // Without the first line that scripts/engine-file.ts adds, it takes at least seven times as long.
   expect(behind).toBeLessThan(5 * inFront);
 });
+
+/** The same picture on one of the largest screens there are: all of it, with nothing around it. */
+function onLargeScreen({ width, height, data }: WholePicture) {
+  const large = { width: 5120, height: 2880 };
+  const scale = Math.min(large.width / width, large.height / height);
+  // What lies outside is white.
+  const points = new Uint8ClampedArray(large.width * large.height * 4).fill(255);
+  for (let y = 0; y < Math.floor(height * scale); y++) {
+    for (let x = 0; x < Math.floor(width * scale); x++) {
+      const from = (Math.floor(y / scale) * width + Math.floor(x / scale)) * 4;
+      points.set(data.subarray(from, from + 4), (y * large.width + x) * 4);
+    }
+  }
+  return { ...large, data: points };
+}
 
 /** Plays ten puzzles, from the one on the board to the outcome of the round. */
 async function playRound(app: App, play: (place: number) => Promise<unknown>): Promise<void> {

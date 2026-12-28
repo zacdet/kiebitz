@@ -30,13 +30,44 @@ export const pathOf = ({ file }: Screenshot): string => `${FOLDER}/${file}`;
 
 export const open = (shot: Screenshot): WholePicture => readPng(readFileSync(pathOf(shot)));
 
+/**
+ * The same picture, but on some squares there is what stands on others of the same colour. With half
+ * the strength, one sees both at once.
+ */
+export function withCopies(
+  shot: Screenshot,
+  squares: Record<string, string>,
+  strength = 1,
+): WholePicture {
+  const picture = open(shot);
+  const before = picture.data.slice();
+  const [left, top, width] = shot.board as [number, number, number];
+  const size = Math.floor(width / 8);
+  const begin = (square: string) => {
+    const [file, rank] = [square.charCodeAt(0) - 97, Number(square[1])];
+    const [x, y] = [left + (file * width) / 8, top + ((8 - rank) * width) / 8].map(Math.round);
+    return (y! * picture.width + x!) * 4;
+  };
+  for (const [to, from] of Object.entries(squares)) {
+    for (let line = 0; line < size; line++) {
+      for (let i = 0; i < size * 4; i++) {
+        const at = line * picture.width * 4 + i;
+        const [own, other] = [before[begin(to) + at]!, before[begin(from) + at]!];
+        picture.data[begin(to) + at] = own * (1 - strength) + other * strength;
+      }
+    }
+  }
+  return picture;
+}
+
 const file = readFileSync('src/image/recogniser.bin');
 
 export const weights = readWeights(new Uint8Array(file).buffer);
 
 /**
  * How well a picture has been read. Where something is wrong, it may still be noticed: every wrong
- * square asks, the app says that it is not sure who sits at the bottom, or that it finds no board.
+ * square asks, the app says that all of the board looks strange, that it is not sure who sits at the
+ * bottom, or that it finds no board.
  */
 export function judge(shot: Screenshot, reading: Reading): 'right' | 'noticed' | 'missed' {
   if (shot.fen === undefined) {
@@ -48,7 +79,7 @@ export function judge(shot: Screenshot, reading: Reading): 'right' | 'noticed' |
   if (isTurned) there.reverse();
   const wrong = read.flatMap((letter, place) => (letter === there[place] ? [] : [place ^ 56]));
   if (!isTurned && !wrong.length) return 'right';
-  const isNoticed = wrong.every((square) => reading.unsure.includes(square));
+  const isNoticed = reading.isUnusual || wrong.every((square) => reading.unsure.includes(square));
   return isNoticed && (!isTurned || !reading.isViewSure) ? 'noticed' : 'missed';
 }
 

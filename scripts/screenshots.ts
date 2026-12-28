@@ -41,7 +41,7 @@ const folder = join(import.meta.dirname, '../src/image/screenshots');
 const EACH = 7;
 const kinds = ['light', 'dark', 'screen', 'phone', 'last-move', 'arrows', 'cropped', 'black'];
 
-const random = randomNumbers(half === 'first' ? 77 : 78);
+const random = randomNumbers(half === 'first' ? 77 : 79);
 const between = (from: number, to: number) => from + (to - from) * random();
 const whole = (from: number, to: number) => Math.floor(between(from, to + 1));
 const oneOf = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
@@ -79,12 +79,19 @@ function drawGame() {
   };
 }
 
+/** The recogniser has learned from these as well, but only after the first half had been drawn. */
+const later = ['mindthecheck', 'mindthecheck-staunton', 'svelte-chess', 'gnome-chess'];
+
+let newSets = 0;
+
 /** Every second picture has a set that the recogniser did not know when this half was drawn. */
 function drawSet(i: number): PieceSet {
-  const lately = ['kosal', 'totoy', 'papercut', 'chessnut'];
-  const isNew = ({ name, unknown }: PieceSet) =>
-    half === 'first' ? lately.includes(name) : !!unknown;
-  return oneOf(pieceSets.filter((set) => (i % 2 ? isNew(set) : !isNew(set) && !set.unknown)));
+  const wasThere = ({ name, newTo }: PieceSet) =>
+    half === 'second' || (newTo !== 'second' && !later.includes(name));
+  const isNew = i % 2 === 1;
+  const sets = pieceSets.filter((set) => wasThere(set) && (set.newTo === half) === isNew);
+  // They are not equally strange. So in the second half, all of them come equally often.
+  return isNew && half === 'second' ? sets[newSets++ % sets.length]! : oneOf(sets);
 }
 
 async function imagesOf(set: PieceSet): Promise<Map<string, string>> {

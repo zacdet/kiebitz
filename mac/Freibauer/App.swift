@@ -26,6 +26,7 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     messages.addUserScript(
       WKUserScript(source: Self.links, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     page.navigationDelegate = self
+    page.uiDelegate = self
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
@@ -145,6 +146,21 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
   /// Lets the player pick a file or a place for one.
   func pick(in panel: NSSavePanel) async -> URL? {
     await panel.beginSheetModal(for: window) == .OK ? panel.url : nil
+  }
+}
+
+// MARK: Pictures
+
+/// Whoever drags a picture into the window or pastes one hands it to the page, as in any browser.
+/// Only to let them choose one, WebKit needs help.
+extension App: WKUIDelegate {
+  func webView(
+    _ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+    initiatedByFrame frame: WKFrameInfo
+  ) async -> [URL]? {
+    let panel = NSOpenPanel()
+    panel.allowedContentTypes = [.image]
+    return await pick(in: panel).map { [$0] }
   }
 }
 

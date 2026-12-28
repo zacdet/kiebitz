@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
 import { file as engineFile } from '../scripts/engine-file';
+import { iconSets, signFonts, symbolFonts } from '../scripts/recogniser/material';
+import { pieceSets } from '../scripts/screenshots/piece-sets';
 import { sources } from '../src/sources/sources';
 import { packs } from './packs.test-support';
 
@@ -92,3 +94,25 @@ function findPackage(name: string, from: string): string {
   // pnpm links the packages to where the ones they need lie next to them.
   return realpathSync(file!);
 }
+
+test('the page of sources names all pieces and fonts that taught or test the recogniser', () => {
+  // Whatever may only be used without earning money would not leave the app free.
+  const open = ['CC0-1.0', 'MIT', 'Apache-2.0', 'W3C-19980720', 'OFL-1.1', 'Bitstream-Vera'];
+  const named = ['CC-BY-4.0', 'CC-BY-SA-4.0', 'MPL-2.0'];
+  const copyleft = ['GPL-2.0-or-later', 'GPL-3.0-or-later', 'AGPL-3.0-or-later'];
+  const findFree = (name: string) => {
+    const work = works.find((work) => work.name.split(', ').includes(name));
+    expect(work, name).toMatchObject({ by: expect.any(String), url: expect.any(String) });
+    expect([...open, ...named, ...copyleft], name).toContain(work!.license);
+    return work!;
+  };
+  for (const { name } of pieceSets) findFree(name);
+  const packageOf = (path: string) => path.slice(0, path.indexOf('@', 1));
+  for (const { icon } of iconSets) findFree(packageOf(icon('king')));
+  for (const { file } of symbolFonts) findFree(packageOf(file));
+  // There are many of these, and one entry names them all.
+  const fonts = findFree('Fontsource').by!.toLowerCase().replaceAll(' ', '-').split(',-');
+  expect(signFonts.map((path) => fonts.includes(packageOf(path).split('/')[1]!))).not.toContain(
+    false,
+  );
+});

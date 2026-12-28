@@ -18,6 +18,8 @@ export type Reading =
       fen: string;
       /** The squares of which that is not certain. */
       unsure: Square[];
+      /** Whether so much of it is strange that other squares may be wrong as well. */
+      isUnusual: boolean;
       /** Who sits at the bottom of the picture, and whether that is certain. */
       below: Color;
       isViewSure: boolean;
@@ -62,7 +64,7 @@ function readBoard(picture: Picture, board: Area, weights: Weights): Reading {
     looks.push(shares);
     if (looks.length === 1 && isClear(shares)) break;
   }
-  const { pieces, unsure } = decide(looks);
+  const { pieces, unsure, isUnusual } = decide(looks);
   // Where not a single piece stands, it is just a pattern.
   if (/^\.*$/.test(pieces)) return { kind: 'none' };
   const { below, isSure: isViewSure } = viewOf(near, pieces, weights);
@@ -73,6 +75,7 @@ function readBoard(picture: Picture, board: Area, weights: Weights): Reading {
     board,
     fen: asFen(isTurned ? [...pieces].reverse().join('') : pieces),
     unsure: unsure.map((place) => (isTurned ? 63 - place : place) ^ 56),
+    isUnusual,
     below,
     isViewSure,
   };

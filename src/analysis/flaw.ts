@@ -1,7 +1,7 @@
 import { attacks, kingAttacks } from 'chessops/attacks';
 import type { Board } from 'chessops/board';
 import { SquareSet } from 'chessops/squareSet';
-import { COLORS, ROLES, type Color, type Role, type Square } from 'chessops/types';
+import { COLORS, ROLES, type Color, type Role } from 'chessops/types';
 import { opposite } from 'chessops/util';
 
 /** Pieces on a board and who is to move, whether that can come up in a game or not. */
@@ -38,12 +38,9 @@ export function flawOf({ board, turn }: Setting): Flaw | undefined {
   if (white !== undefined && black !== undefined && kingAttacks(white).has(black)) {
     return { kind: 'kingsTouch', squares: board.king };
   }
-  if (turn) {
+  if (turn && isInCheck(board, opposite(turn))) {
     const side = opposite(turn);
-    const king = board.kingOf(side);
-    if (king !== undefined && isAttacked(board, king, turn)) {
-      return { kind: 'inCheck', side, squares: SquareSet.fromSquare(king) };
-    }
+    return { kind: 'inCheck', side, squares: board.pieces(side, 'king') };
   }
   const side = COLORS.find((color) => board.pieces(color, 'king').isEmpty());
   if (side) return { kind: 'noKing', side, squares: SquareSet.empty() };
@@ -65,6 +62,17 @@ function surplusOf(board: Board, side: Color): SquareSet | undefined {
   return more.reduce((squares, role) => squares.union(board.pieces(side, role)), SquareSet.empty());
 }
 
-/** Whether a piece of this side could take on this square. */
-const isAttacked = (board: Board, square: Square, by: Color): boolean =>
-  [...board[by]].some((from) => attacks(board.get(from)!, from, board.occupied).has(square));
+/** The side that has to do something about a check, unless both would have to or none. */
+export function onlyOneInCheck(board: Board): Color | undefined {
+  const sides = COLORS.filter((side) => isInCheck(board, side));
+  return sides.length === 1 ? sides[0] : undefined;
+}
+
+/** Whether the other side could take its king. */
+function isInCheck(board: Board, side: Color): boolean {
+  const king = board.kingOf(side);
+  if (king === undefined) return false;
+  return [...board[opposite(side)]].some((from) =>
+    attacks(board.get(from)!, from, board.occupied).has(king),
+  );
+}

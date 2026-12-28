@@ -59,9 +59,10 @@ export async function watchEngine(page: Page): Promise<() => Promise<boolean>> {
   const searches = await page.evaluateHandle(() => {
     const searches = { running: 0 };
     const { postMessage } = Worker.prototype;
-    Worker.prototype.postMessage = function (this: Worker, command: string) {
+    Worker.prototype.postMessage = function (this: Worker, command: unknown) {
       postMessage.call(this, command);
-      if (!command.startsWith('go')) return;
+      // The app has other workers as well.
+      if (typeof command !== 'string' || !command.startsWith('go')) return;
       searches.running++;
       const hear = ({ data }: MessageEvent<string>) => {
         if (!data.startsWith('bestmove')) return;

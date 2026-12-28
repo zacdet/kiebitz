@@ -1,5 +1,6 @@
 import { Chess } from 'chessops/chess';
 import { makeBoardFen, makeFen, parseFen } from 'chessops/fen';
+import { SquareSet } from 'chessops/squareSet';
 import { makeSquare } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
 import { Draft } from './draft';
@@ -72,6 +73,61 @@ describe('castling', () => {
     ['4k3/8/8/8/8/8/8/8 w', ''],
   ])('%s: with %s', (position, rooks) => {
     expect([...draftOf(position).castlingRooks].map(makeSquare).join(' ')).toBe(rooks);
+  });
+});
+
+describe('read from a picture', () => {
+  const [d4, e4, h5, a8] = [27, 28, 39, 56];
+  const { board } = draftOf('4k3/8/8/8/3pP3/8/8/R3K2R w');
+  const queen = { color: 'black', role: 'queen' } as const;
+  const read = Draft.of({ board, doubts: SquareSet.fromSquare(d4).with(e4).with(h5) });
+  const open = ({ doubts }: Draft) => [...doubts].map(makeSquare).join(' ');
+
+  test('a square stays open until somebody confirms it or changes it', () => {
+    expect(open(read)).toBe('d4 e4 h5');
+    expect(open(read.confirm(h5))).toBe('d4 e4');
+    expect(shown(read.confirm(h5))).toBe(shown(read));
+    expect(open(read.put(queen, h5))).toBe('d4 e4');
+    expect(open(read.remove(e4))).toBe('d4 h5');
+    // Whatever stood on either of them, somebody has seen to it.
+    expect(open(read.move(e4, h5))).toBe('d4');
+    expect(open(read.put(queen, a8))).toBe('d4 e4 h5');
+    expect(open(read.withTurn('white').toggleCastling(a8))).toBe('d4 e4 h5');
+    expect(open(read.clear())).toBe('');
+  });
+
+  test('a position with an open square is not there yet', () => {
+    const last = read.withTurn('white').confirm(d4).confirm(e4);
+    expect(last.position()).toBeUndefined();
+    expect(last.confirm(h5).position()).toBeDefined();
+  });
+
+  test('seen from the other side, all of it is on the opposite square', () => {
+    const turned = read.withTurn('black').toggleCastling(a8).turnAround();
+    expect(shown(turned)).toBe('R2K3R/8/8/3Pp3/8/8/8/3k4 b');
+    expect(open(turned)).toBe('a4 d5 e5');
+    expect(turned.castling.isEmpty()).toBe(true);
+    expect(shown(turned.turnAround())).toBe('4k3/8/8/8/3pP3/8/8/R3K2R b');
+  });
+
+  test.each([
+    ['one side is in check, so it is its turn', '4k3/8/8/8/8/8/4R3/4K3', 'black'],
+    ['nobody is in check', '4k3/8/8/8/8/8/3R4/4K3', undefined],
+    ['both are in check, which cannot be', '4k3/8/8/8/8/8/3nR3/r3K3', undefined],
+    ['there is only one king', '8/8/8/8/8/8/4r3/4K3', 'white'],
+  ])('%s: %s', (_, position, turn) => {
+    const { board } = parseFen(`${position} w`).unwrap();
+    expect(Draft.of({ board }).turn).toBe(turn);
+  });
+
+  test('whoever has said who is to move is right, whatever the check says', () => {
+    const [e1, d2, e2] = [4, 11, 12];
+    const { board } = parseFen('4k3/8/8/8/8/8/4R3/4K3 w').unwrap();
+    const checked = Draft.of({ board });
+    expect(checked.move(e2, d2).turn).toBeUndefined();
+    expect(checked.withTurn('white').turn).toBe('white');
+    expect(checked.withTurn('white').flaw?.kind).toBe('inCheck');
+    expect(checked.withTurn('black').remove(e1).turn).toBe('black');
   });
 });
 

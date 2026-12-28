@@ -143,15 +143,17 @@ class Boards:
         """[count, 64, 4, square, square], where nothing stands as well"""
         chance, count = self.chance, len(labels)
         size = next(size for size in sorted(self.pieces) if square <= size or size == 160)
-        pieces = chance.one_of(self.pieces[size], count)
+        pieces = self._from_sets(self.pieces[size], count, plain)
         if not plain:
             pieces = self._in_other_style(pieces)
         # Every program has its own idea of how large pieces are. All of them on a board share it.
         scale = chance.between(0.74, 1.04, count)
         ratio = torch.exp(chance.between(-0.1, 0.1, count)) if not plain else torch.ones_like(scale)
+        # Some sets are a lot slimmer than most.
+        slim = chance.between(0.62, 1, count) if chance.now(0.25) and not plain else 1
         slant = chance.between(-0.06, 0.06, count) * (0 if plain else 1)
         place = torch.zeros(count, 2, 3, device=self.device)
-        place[:, 0, 0] = 1 / (scale * ratio)
+        place[:, 0, 0] = 1 / (scale * ratio * slim)
         place[:, 0, 1] = slant
         place[:, 0, 2] = chance.between(-0.06, 0.06, count) / scale
         place[:, 1, 1] = ratio / scale
@@ -163,6 +165,26 @@ class Boards:
         pieces = pieces.view(count, 12, 4, square, square)
         pieces = torch.cat([torch.zeros_like(pieces[:, :1]), pieces], 1)
         return pieces[torch.arange(count, device=self.device)[:, None], labels]
+
+    def _from_sets(self, sets: torch.Tensor, count: int, plain: bool) -> torch.Tensor:
+        """
+        The twelve pieces of every board, [count, 12, 4, size, size]. On some boards each piece comes
+        from another set, so that what a piece is never depends on what the others look like. And of
+        some, Black has the pieces of White as on a negative, or the other way round.
+        """
+        chance = self.chance
+        chosen = chance.below(len(sets), count, 1).expand(count, 6)
+        if plain:
+            return sets[chosen[:, 0]]
+        mixed = chance.below(len(sets), count, 6)
+        chosen = torch.where(chance.whether(0.25, count, 1) > 0, mixed, chosen)
+        role = torch.arange(6, device=self.device)
+        white, black = sets[chosen, role], sets[chosen, role + 6]
+        for own, other in ((black, white), (white, black)):
+            is_negative = chance.whether(0.08, count, 1, 1, 1, 1) > 0
+            cover = other[:, :, 3:]
+            own[:] = torch.where(is_negative, torch.cat([cover - other[:, :, :3], cover], 2), own)
+        return torch.cat([white, black], 1)
 
     def _waves(self, grid: torch.Tensor) -> torch.Tensor:
         """Bends all pieces of a board a little, so that there are more shapes than sets."""
@@ -209,6 +231,11 @@ class Boards:
         style = chance.between(0, 1, count, 1, 1, 1, 1)
         colour = torch.where(style < 0.4, colour, torch.where(style < 0.73, tinted, outlined))
 
+        # Bricks, stripes or squares on some of the pieces: dark lines on White, light ones on Black
+        if chance.now(0.25):
+            lines = self._lines(count, size) * chance.whether(0.4, count, 6, 1, 1, 1).repeat(1, 2, 1, 1, 1)
+            colour = mix(colour, torch.where(is_black, fill[:, :6].repeat(1, 2, 1, 1, 1), ink), lines)
+
         # Light from one side
         line = torch.linspace(-1, 1, size, device=self.device)
         shade = chance.between(-0.25, 0.25, count, 1, 1, 1, 1) * line.view(-1, 1)
@@ -236,6 +263,19 @@ class Boards:
             shadow = shadow * strength * chance.whether(0.7, count, 1, 1, 1, 1)
             whole = whole + shadow * (1 - whole)
         return torch.cat([drawn, whole], 2)
+
+    def _lines(self, count: int, size: int) -> torch.Tensor:
+        """Lines across a piece, and others down that move on by half a step in every second row"""
+        chance = self.chance
+        line = (torch.arange(size, device=self.device) + 0.5) / size
+        rows, columns = (chance.between(4, 11, count, 1, 1) for _ in range(2))
+        thick = chance.between(0.12, 0.4, count, 1, 1)
+        y = line.view(1, -1, 1) * rows
+        x = line.view(1, 1, -1) * columns + (y.floor() % 2) * 0.5 * chance.whether(0.6, count, 1, 1)
+        across = ((y % 1) < thick).float() * chance.whether(0.8, count, 1, 1)
+        down = ((x % 1) < thick).float() * chance.whether(0.7, count, 1, 1)
+        lines = torch.maximum(across.expand(count, size, size), down.expand(count, size, size))
+        return (lines * chance.between(0.4, 1, count, 1, 1))[:, None, None]
 
     def _ground_colours(self, count: int) -> tuple[torch.Tensor, torch.Tensor]:
         chance = self.chance

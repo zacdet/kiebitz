@@ -8,7 +8,7 @@ there is to learn from:
 
     python train.py <folder with pieces.npy, signs.npy and positions.npy> <file to write>
 
-On a Mac with an M5 that takes about half an hour and 2 GB of memory.
+On a Mac with an M5 that takes about an hour and 2 GB of memory.
 """
 
 import argparse
@@ -31,7 +31,7 @@ from signs import draw_signs
 parser = argparse.ArgumentParser()
 parser.add_argument("folder")
 parser.add_argument("file")
-parser.add_argument("--steps", type=int, default=8000)
+parser.add_argument("--steps", type=int, default=12000)
 parser.add_argument("--without", default="", help="sets to leave out, and to try it on in the end")
 options = parser.parse_args()
 
@@ -109,7 +109,8 @@ def loss_of_signs() -> torch.Tensor:
 
 
 signs = SignNet().to(device)
-learn(signs, options.steps, 6e-3, loss_of_signs)
+# There is less to learn about them.
+learn(signs, options.steps * 2 // 3, 6e-3, loss_of_signs)
 
 size = write(lists_of(squares, signs), options.file)
 say(f"{os.path.basename(options.file)}, {size / 1e6:.2f} MB")

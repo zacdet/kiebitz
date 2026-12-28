@@ -162,9 +162,9 @@ const pieces: Buffer[] = [];
 const letters: Buffer[] = [];
 const bytesOf = (numbers: number[]) => Buffer.from(Uint32Array.from(numbers).buffer);
 
-for (const { name, address, unknown } of pieceSets) {
+for (const { name, address, newTo } of pieceSets) {
   // These are for the test, so it must never see them.
-  if (unknown) continue;
+  if (newTo === 'second') continue;
   const svgs = await Promise.all(
     pieceNames.map(async (piece) => readFile(await sourceFile(address(piece)), 'utf8')),
   );

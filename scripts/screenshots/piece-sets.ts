@@ -1,17 +1,18 @@
 /**
  * The chess pieces that the recogniser of screenshots has learned from, and those in the pictures
- * that test it. All of them are free, also for commercial use, and none is in the app itself. Every
- * address names one commit, so the same pieces come back years later.
+ * that test it. All of them are free, also for commercial use. Every address names one commit, so
+ * the same pieces come back years later.
  */
 export interface PieceSet {
   name: string;
   /** Where the picture of a piece lies. */
   address: (piece: PieceName) => string;
   /**
-   * Whether the recogniser has never seen it: neither while it learned nor while its limits were
-   * set. Only such sets tell how it copes with a program nobody has thought of.
+   * The half of the pictures for which it was new: until then, the recogniser had never seen it,
+   * neither while it learned nor while its limits were set. Only such sets tell how it copes with a
+   * program nobody has thought of. Those of the first half teach it by now, the others never do.
    */
-  unknown?: true;
+  newTo?: 'first' | 'second';
 }
 
 /** A side and a piece, like "wK" for the white king. */
@@ -27,7 +28,7 @@ function wordsFor(piece: PieceName): [side: string, role: string] {
   return [piece[0] === 'w' ? 'white' : 'black', roles[piece[1] as keyof typeof roles]];
 }
 
-const capitalised = (side: string, role: string) => side + role[0]!.toUpperCase() + role.slice(1);
+const capitalised = (word: string) => word[0]!.toUpperCase() + word.slice(1);
 
 const onGitHub = (repository: string, commit: string, path: string) =>
   `https://raw.githubusercontent.com/${repository}/${commit}/${path}`;
@@ -50,13 +51,26 @@ const byMindTheCheck = (name: string): PieceSet => ({
       '0e94ea48db99012a4055a7c34b268e82d9df47aa',
       `svg/${name}/${piece}.svg`,
     ),
-  unknown: true,
+});
+
+const fromGnome = (name: string, folder: string): PieceSet => ({
+  name,
+  address: (piece) => {
+    const [side, role] = wordsFor(piece);
+    return onGitHub(
+      'GNOME/gnome-chess',
+      '0d14f8a6f00f85fac90cb435e52bc7945cf563c5',
+      `data/pieces/${folder}/${side}${capitalised(role)}.svg`,
+    );
+  },
 });
 
 export const pieceSets: PieceSet[] = [
   ...['cburnett', 'merida', 'celtic', 'fantasy', 'spatial', 'firi', 'kiwen-suwi'].map(fromLichess),
   ...['letter', 'mpchess', 'pirouetti', 'pixel', 'rhosgfx'].map(fromLichess),
-  ...['kosal', 'totoy', 'papercut', 'chessnut'].map(fromLichess),
+  ...['kosal', 'totoy', 'papercut', 'chessnut'].map((name): PieceSet => {
+    return { ...fromLichess(name), newTo: 'first' };
+  }),
   {
     name: 'eyes',
     address: (piece) =>
@@ -75,16 +89,27 @@ export const pieceSets: PieceSet[] = [
         'b77f7ffca15771cf823ba26b85fc2d6498cf9404',
         `public/chesspieces/${wordsFor(piece).reverse().join('-')}.svg`,
       ),
-    unknown: true,
   },
+  fromGnome('gnome-chess', 'fancy'),
+  { ...fromGnome('gnome-chess-simple', 'simple'), newTo: 'second' },
   {
-    name: 'gnome-chess',
+    name: 'xboard',
     address: (piece) =>
       onGitHub(
-        'GNOME/gnome-chess',
-        '0d14f8a6f00f85fac90cb435e52bc7945cf563c5',
-        `data/pieces/fancy/${capitalised(...wordsFor(piece))}.svg`,
+        'arunpersaud/xboard',
+        'e5085376feb6a3d46a1acbc597abb5cd299acece',
+        `svg/${wordsFor(piece).map(capitalised).join('')}.svg`,
       ),
-    unknown: true,
+    newTo: 'second',
+  },
+  {
+    name: 'chess-and-chains',
+    address: (piece) =>
+      onGitHub(
+        'n05a-design/chess-and-chains',
+        '1c369793ff9fff2b4cd2dc5f434170e6101cbb43',
+        `src/chess_and_chains/ui/piece_assets/${piece}.svg`,
+      ),
+    newTo: 'second',
   },
 ];

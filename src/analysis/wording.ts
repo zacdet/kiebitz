@@ -1,10 +1,13 @@
 import type { Chess } from 'chessops/chess';
-import type { Color, Square } from 'chessops/types';
+import type { Color, Piece, Square } from 'chessops/types';
 import { opposite, squareFile, squareRank } from 'chessops/util';
 import { chance } from '../engine/chance';
 import type { Score } from '../engine/engine';
 import type analysis from '../i18n/en/analysis';
+import type picture from '../i18n/en/picture';
 import type setup from '../i18n/en/setup';
+import type names from '../i18n/en/why';
+import { withPieces } from '../why/sentence';
 import type { Flaw } from './flaw';
 
 type Texts = typeof analysis;
@@ -50,6 +53,16 @@ export const whatIsWrong = ({ kind, side }: Flaw, t: typeof setup, sides: Texts)
 export function canStillCastle(rook: Square, t: typeof setup, sides: Texts): string {
   const words = squareFile(rook) === 0 ? t.castlesLong : t.castlesShort;
   return words.replace('{side}', squareRank(rook) === 0 ? sides.white : sides.black);
+}
+
+/** Asks whether this piece stands on a square, or none, because a picture does not say enough. */
+export function whatStandsThere(
+  piece: Piece | undefined,
+  t: typeof picture,
+  pieces: typeof names,
+): string {
+  if (!piece) return t.nothing;
+  return withPieces(piece.color === 'white' ? t.whitePiece : t.blackPiece, [piece.role], pieces);
 }
 
 /** How the game has ended, if it has. The app sees that for itself. */

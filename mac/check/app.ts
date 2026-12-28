@@ -176,11 +176,11 @@ export class App {
     await this.ask({ do: 'click', x, y });
   }
 
-  /** Clicks the link or the button with this in its name, as soon as it is there. */
+  /** Clicks the link, the button or the words next to a box to tick, as soon as they are there. */
   async click(name: string): Promise<void> {
     const find = () =>
       this.evaluate((name) => {
-        const all = [...document.querySelectorAll('a, button')];
+        const all = [...document.querySelectorAll('a, button, label')];
         const element = all.find((element) =>
           (element.getAttribute('aria-label') ?? element.textContent).includes(name),
         );
@@ -274,6 +274,16 @@ export class App {
   /** What the player picks in the next dialog. */
   async pickNext(file: string): Promise<void> {
     await this.ask({ do: 'pick', file });
+  }
+
+  /** Pastes a picture with the menu, as after a screenshot that the system has copied. */
+  async paste(file: string): Promise<void> {
+    await this.ask({ do: 'paste', file });
+  }
+
+  /** Drags a file from another app into the window, and says whether the page has taken it. */
+  drop(file: string): Promise<boolean> {
+    return this.ask({ do: 'drop', file }) as Promise<boolean>;
   }
 
   /** What there is to see of the app outside of its page. */
@@ -400,7 +410,7 @@ type Command =
   | { do: 'evaluate'; script: string; apart: boolean }
   | { do: 'open'; path: string }
   | { do: 'click'; x: number; y: number }
-  | { do: 'pick' | 'photograph'; file: string }
+  | { do: 'pick' | 'photograph' | 'paste' | 'drop'; file: string }
   | { do: 'move'; frame: string }
   | { do: 'answer'; button: string }
   | { do: 'cover'; covered: boolean }

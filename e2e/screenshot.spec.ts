@@ -1,0 +1,335 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { makeSquare, parseSquare } from 'chessops/util';
+import { readPng, writePng } from '../scripts/png';
+import { readPicture } from '../src/image/read';
+import { named, open, pathOf, weights, withCopies } from '../src/image/screenshots.test-support';
+import { moves, openWith, status } from './support/analysis';
+import { ScreenBoard, START, type Box } from './support/board';
+import { test as online } from './support/website';
+import { largeLettersFit, nothingOutside, wideLetters } from './support/window';
+
+// This is not about how the board looks, and WebKit takes much longer to draw a large one.
+test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
+
+const start = `${START} w KQkq - 0 1`;
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const picture = (page: Page) => page.getByRole('group', { name: /^(Your picture|Dein Bild)$/ });
+
+/** The ways in which a file gets into the app. */
+const ways = {
+  chosen: async (page: Page, path: string) => {
+    const dialog = page.waitForEvent('filechooser');
+    await button(page, 'Open a screenshot').click();
+    await (await dialog).setFiles(path);
+  },
+  pasted: (page: Page, path: string) => hand(page, 'paste', readFileSync(path)),
+  dropped: (page: Page, path: string) => hand(page, 'drop', readFileSync(path)),
+};
+
+/** Hands a picture to the page as the browser does. Playwright cannot paste or drop one. */
+async function hand(page: Page, how: 'paste' | 'drop', file: Buffer) {
+  await page.evaluate(
+    ([how, bytes]) => {
+      const data = new DataTransfer();
+      const content = Uint8Array.from(atob(bytes), (letter) => letter.charCodeAt(0));
+      data.items.add(new File([content], 'picture.png', { type: 'image/png' }));
+      const init = { bubbles: true, cancelable: true };
+      const tell = (event: Event) => document.body.dispatchEvent(event);
+      if (how === 'paste')
+        return tell(new ClipboardEvent('paste', { ...init, clipboardData: data }));
+      // The browser lets go of it only if the page has agreed to that before.
+      const isRefused = tell(new DragEvent('dragover', { ...init, dataTransfer: data }));
+      return isRefused || tell(new DragEvent('drop', { ...init, dataTransfer: data }));
+    },
+    [how, file.toString('base64')] as const,
+  );
+}
+
+/** Pastes one of the pictures that `pnpm screenshots` has drawn, such as "first/light-1". */
+const paste = (page: Page, name: string) => ways.pasted(page, pathOf(named(name)));
+
+/** On three squares of this picture, one sees the king and what stands there both at once. */
+const unclear = () =>
+  writePng(withCopies(named('first/light-1'), { a7: 'g7', b6: 'g7', e5: 'g7' }, 0.5));
+
+/** The squares on which the app asks whether they are right. */
+const doubts = async (board: ScreenBoard) =>
+  (await board.drawings()).filter((sign) => sign.endsWith('?')).map((sign) => sign.slice(0, 2));
+
+/** The address of a position, of which only the first two fields are not as always. */
+const addressOf = (fen: string, turn: 'w' | 'b') =>
+  new RegExp(`#analysis/${fen.replaceAll('/', '.?')}_${turn}_-_-_0_1$`);
+
+for (const [how, bring] of Object.entries(ways)) {
+  test(`a picture that is ${how} leads to its position, and on to the best moves`, async ({
+    page,
+  }) => {
+    const { fen } = named('first/light-6');
+    const found = ['g5h4', 'e8f8', 'h7h5'].map((move) => `score cp 500 nodes 1 pv ${move}`);
+    const { board, told } = await openWith(page, start, [undefined, found]);
+    // Otherwise it would find that about the position before.
+    await expect.poll(async () => (await told()).at(-1)).toMatch(/^go /);
+    await bring(page, pathOf(named('first/light-6')));
+    await board.shows(fen!);
+    // Nobody can tell from the picture.
+    await expect(status(page)).toHaveText('Whose move is it?');
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+    await page.getByText('Black to move').click();
+    await button(page, 'Done').click();
+    await expect(status(page)).toHaveText('Black is winning (−5.0)');
+    await board.shows(fen!);
+    await expect(page).toHaveURL(addressOf(fen!, 'b'));
+  });
+}
+
+online('without the internet, all of them still lead there', async ({ page, website }) => {
+  website.cacheControl = 'no-store';
+  await page.goto('./#start');
+  await expect(page.getByText('Ready offline')).toBeVisible();
+  await website.stop();
+  await page.getByRole('link', { name: 'Analyse' }).click();
+  const board = new ScreenBoard(page);
+  for (const bring of Object.values(ways)) {
+    await board.shows(START);
+    await bring(page, pathOf(named('first/light-6')));
+    await board.shows(named('first/light-6').fen!);
+    await button(page, 'Cancel').click();
+  }
+});
+
+/** Two of every kind. `pnpm test` says how many of them are right. */
+const twenty = [
+  ['light-1', 'dark-4', 'none-1', 'cropped-1', 'phone-6'],
+  ['two-1', 'last-move-1', 'arrows-1', 'light-3', 'black-1'],
+  ['screen-1', 'none-2', 'dark-1', 'arrows-6', 'last-move-6'],
+  ['phone-3', 'cropped-4', 'black-3', 'two-2', 'screen-6'],
+];
+
+for (const names of twenty) {
+  test(`reads ${names.join(', ')} as in “pnpm test”`, async ({ page }) => {
+    // Five pictures, one after the other
+    test.slow();
+    const { board } = await openWith(page, start);
+    for (const name of names.map((name) => `first/${name}`)) {
+      await paste(page, name);
+      // Meanwhile, the browser does the same.
+      const reading = readPicture(open(named(name)), weights);
+      if (reading.kind !== 'board') {
+        const said = reading.kind === 'none' ? /^No board found/ : /^Several boards found/;
+        await expect(status(page), name).toHaveText(said);
+        continue;
+      }
+      board.bottom = reading.below;
+      await board.shows(reading.fen);
+      expect(await doubts(board), name).toEqual(reading.unsure.map(makeSquare).sort());
+      const side = reading.below === 'white' ? 'White' : 'Black';
+      const isAsked = expect(status(page), name);
+      const question = new RegExp(`^Is ${side} at the bottom\\?`);
+      if (reading.isViewSure) await isAsked.not.toHaveText(question);
+      else await isAsked.toHaveText(question);
+    }
+  });
+}
+
+test('whatever a picture leaves open, somebody has to say', async ({ page }) => {
+  // The test reads the picture as well.
+  test.slow();
+  const file = unclear();
+  const reading = readPicture(readPng(file), weights);
+  if (reading.kind !== 'board') throw new Error('There is a board');
+  expect(reading.unsure.map(makeSquare)).toEqual(['a7', 'b6', 'e5']);
+
+  const { board, isSearching } = await openWith(page, start);
+  await hand(page, 'paste', file);
+  await board.shows(reading.fen);
+  await expect.poll(() => doubts(board)).toEqual(['a7', 'b6', 'e5']);
+  await expect(status(page)).toHaveText(/^Is there a black \w+ in the circle\?/);
+  await expect(button(page, 'Done')).toHaveCount(0);
+  // The engine would take up memory that the picture needs.
+  expect(await isSearching()).toBe(false);
+
+  // The circle goes from one to the next, on the board and on the picture.
+  const circles = async () => (await board.drawings()).filter((sign) => sign.length === 2);
+  expect(await circles()).toEqual(['a7']);
+  await button(page, 'That is right').click();
+  await expect.poll(() => doubts(board)).toEqual(['b6', 'e5']);
+  expect(await circles()).toEqual(['b6']);
+
+  // Whoever changes the square has looked at it as well.
+  await button(page, 'Delete').click();
+  await board.click('b6');
+  await button(page, 'Delete').click();
+  await expect.poll(() => doubts(board)).toEqual(['e5']);
+  await button(page, 'That is right').click();
+  await expect.poll(() => doubts(board)).toEqual([]);
+
+  // Where the app has not been sure so often, there may be more that it has not noticed.
+  await expect(status(page)).toHaveText(/^Much is uncertain here\./);
+  await expect(button(page, 'Done')).toHaveCount(0);
+  await button(page, 'That is right').click();
+  await expect(status(page)).toHaveText('Whose move is it?');
+  await page.getByText('White to move').click();
+  await expect(status(page)).toHaveText(/^Compare board and picture,/);
+  await button(page, 'Done').click();
+  await expect(moves(page)).toHaveCount(0);
+  await expect(page).toHaveURL(addressOf(without(reading.fen, 'b6'), 'w'));
+});
+
+/** The same position without the piece on this square. */
+function without(fen: string, square: string): string {
+  const place = parseSquare(square)! ^ 56;
+  const letters = [...fen.replaceAll('/', '').replace(/\d/g, (count) => '1'.repeat(+count))];
+  letters[place] = '1';
+  const rows = letters.join('').match(/.{8}/g)!;
+  return rows.map((row) => row.replace(/1+/g, ({ length }) => `${length}`)).join('/');
+}
+
+test('whoever sees that the other side sits at the bottom turns all of it around', async ({
+  page,
+}) => {
+  // With so few pawns, and all of them far from home, nobody can tell without knowing the game.
+  const { fen } = named('first/phone-3');
+  const { board } = await openWith(page, start);
+  await paste(page, 'first/phone-3');
+  await expect(status(page)).toHaveText('Is Black at the bottom? If not, turn it around.');
+  await button(page, 'Turn around').click();
+  // White is in check now, so it has to be the one to move.
+  await board.shows(fen!);
+  await expect(page.getByRole('radio', { name: 'White to move' })).toBeChecked();
+  await button(page, 'Done').click();
+  await expect(page).toHaveURL(addressOf(fen!, 'w'));
+  await board.shows(fen!);
+});
+
+test('without a board, or with two of them, the app asks where to look', async ({ page }) => {
+  await openWith(page, start);
+  await paste(page, 'first/none-1');
+  await expect(status(page)).toHaveText('No board found. Draw a frame around it on the picture.');
+  await expect(page.locator('cg-board')).toHaveCount(0);
+
+  await paste(page, 'first/two-1');
+  await expect(status(page)).toHaveText('Several boards found. Tap the right one.');
+  const boards = page.getByRole('button', { name: /^Board \d$/ });
+  await expect(boards).toHaveCount(2);
+  const left = (await boards.first().boundingBox())!;
+  await boards.last().click();
+  await expect(button(page, 'Clear board')).toBeVisible();
+  const second = await shown(page);
+
+  // Whoever draws a frame around the other one gets that one, even if it is a bit off.
+  await paste(page, 'first/two-1');
+  await expect(boards).toHaveCount(2);
+  await drawFrame(page, left);
+  await expect(button(page, 'Clear board')).toBeVisible();
+  expect(await shown(page)).not.toEqual(second);
+});
+
+/** The pieces on the board, wherever they are. */
+const shown = (page: Page) =>
+  page.locator('cg-board piece').evaluateAll((all) => all.map(({ className }) => className));
+
+/** Draws a frame around something, about as well as people do it. */
+async function drawFrame(page: Page, { x, y, width, height }: Box) {
+  await page.mouse.move(x - 2, y - 3);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2, y + height / 2, { steps: 3 });
+  await page.mouse.move(x + width + 3, y + height + 2, { steps: 3 });
+  await page.mouse.up();
+}
+
+test('says what is wrong with a file, and tries again', async ({ page }) => {
+  const { board } = await openWith(page, start);
+  const dialog = page.waitForEvent('filechooser');
+  await button(page, 'Open a screenshot').click();
+  await (await dialog).setFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('?') });
+  await expect(status(page)).toHaveText('This file cannot be opened as a picture');
+  await button(page, 'Cancel').click();
+  await board.shows(START);
+
+  const recogniser = /\/recogniser-[^/]*\.bin$/;
+  await page.route(recogniser, (route) => route.abort());
+  await paste(page, 'first/light-1');
+  await expect(status(page)).toHaveText('What it takes to read pictures could not be loaded');
+  await page.unroute(recogniser);
+  await button(page, 'Try again').click();
+  await board.shows(named('first/light-1').fen!);
+});
+
+test('the way back leads from the picture to the analysis board as it was', async ({ page }) => {
+  const { board } = await openWith(page, start);
+  await board.play('e2e4');
+  await expect(moves(page)).toHaveCount(1);
+  for (const leave of [() => page.goBack(), () => button(page, 'Cancel').click()]) {
+    // There is a board on the first one, and none on the second one.
+    for (const [name, sign] of [
+      ['first/black-1', button(page, 'Clear board')],
+      ['first/none-1', page.getByText(/^No board found/)],
+    ] as const) {
+      await paste(page, name);
+      await expect(sign).toBeVisible();
+      await leave();
+      // Black was at the bottom of the picture, but not here.
+      await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
+      await expect(moves(page)).toHaveCount(1);
+    }
+  }
+});
+
+test.describe('with the longer German words, in letters that need much room', () => {
+  test.use({ locale: 'de-DE' });
+
+  test('the board stays where it is, and there is room for the picture', async ({ page }) => {
+    await openWith(page, start);
+    await page.addStyleTag({ content: wideLetters });
+    const windows = [
+      { width: 1280, height: 720 },
+      { width: 1280, height: 600 },
+      // The window of the Mac app when it is opened for the first time
+      { width: 800, height: 960 },
+      { width: 390, height: 763 },
+      { width: 360, height: 640 },
+    ];
+    const places = async () => {
+      const found = [];
+      for (const size of windows) {
+        await page.setViewportSize(size);
+        found.push(await page.locator('cg-board').boundingBox());
+      }
+      return found;
+    };
+    const before = await places();
+    await hand(page, 'paste', unclear());
+    await expect(button(page, 'Stimmt')).toBeVisible();
+    expect(await places()).toEqual(before);
+
+    for (const size of windows.slice(0, 3)) {
+      await page.setViewportSize(size);
+      await expect(() => nothingOutside(page), `${size.width} pixels`).toPass({ timeout: 2_000 });
+    }
+    // On a phone there is not enough room for all of it. The board, the question and the picture
+    // can be seen at the same time nevertheless.
+    for (const size of windows.slice(3)) {
+      await page.setViewportSize(size);
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      for (const part of [page.locator('cg-board'), status(page), button(page, 'Stimmt')]) {
+        await expect(part).toBeInViewport({ ratio: 1 });
+      }
+      await expect(picture(page)).toBeInViewport({ ratio: 0.7 });
+    }
+
+    // The sentences take turns, and nothing below them moves.
+    await page.evaluate(() => scrollTo(0, 0));
+    const pieces = page.getByRole('group', { name: 'Weiß' });
+    const place = await pieces.boundingBox();
+    for (let open = 4; open > 0; open--) {
+      await button(page, 'Stimmt').click();
+      expect(await pieces.boundingBox()).toEqual(place);
+    }
+    await page.getByText('Weiß am Zug').click();
+    await expect(status(page)).toHaveText(/^Vergleich Brett und Bild,/);
+    expect(await pieces.boundingBox()).toEqual(place);
+    await largeLettersFit(page);
+  });
+});

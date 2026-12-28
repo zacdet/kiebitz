@@ -14,8 +14,8 @@ export type Mark =
   | { kind: 'arrow'; from: Square; to: Square; theirs?: boolean }
   /** Where to look. It is blue, whatever stands there: the player is the one to look. */
   | { kind: 'circle'; square: Square }
-  /** ✓ and ✗ */
-  | { kind: 'right' | 'wrong'; square: Square };
+  /** ✓ and ✗, and ? where the player has to say what is right */
+  | { kind: 'right' | 'wrong' | 'unsure'; square: Square };
 
 /** Stands out from the green in which players draw unless they hold down another key. */
 const brush = 'blue';
@@ -35,5 +35,7 @@ export function toShape(mark: Mark): DrawShape {
       return { orig: makeSquare(mark.square), label: { text: '✓', fill: '#15781b' } };
     case 'wrong':
       return { orig: makeSquare(mark.square), label: { text: '✗', fill: '#882020' } };
+    case 'unsure':
+      return { orig: makeSquare(mark.square), label: { text: '?', fill: '#003088' } };
   }
 }
