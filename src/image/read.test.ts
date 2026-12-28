@@ -92,7 +92,7 @@ test('squares with something else on them are no board', () => {
 
 test('on a pattern of squares, the app does not choose one of many boards', () => {
   // It is what many programs show behind a picture that one can see through.
-  const [size, square] = [700, 10];
+  const [size, square] = [750, 10];
   const data = new Uint8ClampedArray(3 * size * size);
   for (let i = 0; i < size * size; i++) {
     const isDark = (Math.floor(i / size / square) + Math.floor((i % size) / square)) % 2;

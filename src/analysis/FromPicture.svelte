@@ -53,14 +53,17 @@
   /** Somebody sets up the position by hand, with the picture next to it. */
   let isByHand = $state(false);
 
+  /** Whoever sets it up by hand still gets the picture next to it, even without waiting for that. */
+  const goesOn = $derived(!result && !(isByHand && opened));
+
   $effect(() => {
-    if (result || isByHand) return;
-    const goesOn = new AbortController();
-    readFile(file, frame, goesOn.signal, (answer) => {
+    if (!goesOn) return;
+    const reading = new AbortController();
+    readFile(file, frame, reading.signal, (answer) => {
       if (answer.kind === 'opened') opened = answer;
       else show(answer);
     });
-    return () => goesOn.abort();
+    return () => reading.abort();
   });
 
   /** The side at the bottom of the picture. */
@@ -90,6 +93,8 @@
 
   /** Unless the board has come by itself, the way back from there leads to the picture. */
   function goBack() {
+    // The way through the history may also have led out of all of it at once.
+    if (!currentStep()) return oncancel();
     if (isByHand) isByHand = false;
     else if (before) {
       result = before;

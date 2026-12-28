@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { makeSquare, parseSquare } from 'chessops/util';
 import { part, readPng, SIGNATURE, writePng, type WholePicture } from '../scripts/png';
 import { asFen, lettersOf } from '../src/image/letters';
+import { openPicture } from '../src/image/open';
 import { readPicture } from '../src/image/read';
 import { named, open, pathOf, weights, withCopies } from '../src/image/screenshots.test-support';
 import { moves, openWith, status } from './support/analysis';
@@ -315,21 +316,21 @@ test('the browser opens what the app does not know, and what is clear there is w
   await isRead(page);
   await board.shows(named('first/light-1').fen!);
   // Next to it, one sees that board, with a frame around it.
-  const seen = readPng(await bytesOf(picture(page).locator('img')));
-  const reading = readPicture(seen, weights);
+  const seen = await openPicture(await fileOf(picture(page).locator('img')));
+  const reading = readPicture(seen!, weights);
   if (reading.kind !== 'board') throw new Error('There is no board on it');
   expect(reading.fen).toBe(named('first/light-1').fen);
   const whole = (await picture(page).boundingBox())!;
   const frame = (await picture(page).locator('.frame').boundingBox())!;
-  const scale = whole.width / seen.width;
+  const scale = whole.width / seen!.width;
   expect(Math.abs(frame.x - whole.x - reading.board.x * scale)).toBeLessThan(3);
   expect(Math.abs(frame.y - whole.y - reading.board.y * scale)).toBeLessThan(3);
   expect(Math.abs(frame.width - reading.board.width * scale)).toBeLessThan(3);
 });
 
 /** The file of a picture that is in its address. */
-const bytesOf = async (image: Locator) =>
-  Buffer.from((await image.getAttribute('src'))!.split(',')[1]!, 'base64');
+const fileOf = async (image: Locator) =>
+  new Blob([Buffer.from((await image.getAttribute('src'))!.split(',')[1]!, 'base64')]);
 
 /** The same picture with two bytes for each number, and one can see through whatever is white. */
 function withClearPoints({ width, height, data }: WholePicture): Buffer {
@@ -393,9 +394,28 @@ test('the way back leads from the picture to the analysis board as it was', asyn
   await expect(status(page)).toHaveText(/^Black to move\. /);
   await paste(page, 'first/none-1');
   await expect(status(page)).toHaveText(/^No board found/);
-  await page.goBack();
+  await button(page, 'Set up position').click();
+  await expect(button(page, 'Clear board')).toBeVisible();
+  // Whoever holds down the button of the browser can also go back several steps at once.
+  await page.evaluate(() => history.go(-2));
   await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
   await expect(moves(page)).toHaveCount(1);
+});
+
+test('whoever does not wait for the picture gets it next to the board', async ({ page }) => {
+  await openWith(page, start);
+  let goOn = () => {};
+  const isClicked = new Promise<void>((resolve) => (goOn = resolve));
+  // Without that, the app cannot even open it.
+  await page.route(/\/worker-[^/]*\.js$/, async (route) => {
+    await isClicked;
+    await route.continue();
+  });
+  await ways.pasted(page, pathOf(named('first/none-1')));
+  await button(page, 'Set up position').click();
+  await expect(picture(page)).toHaveCount(0);
+  goOn();
+  await expect(picture(page)).toBeVisible();
 });
 
 test.describe('with the longer German words', () => {

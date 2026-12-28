@@ -53,8 +53,9 @@ test('a line may be written as it is, or as what is different from the points ar
     [2, 1, 2, 3],
     // The middle of both
     [3, 40, 14, 19],
-    // Whichever of the two is closer to what they and the corner between them lead to
+    // Whichever of the two, or the corner between them, is closest to where they lead from there
     [4, 201, 195, 156],
+    [4, 0, 55, 1],
   ];
   expect(await linesOf(fileOf(lines, 3, { kind: 0 }))).toEqual([
     gray(10, 20, 30),
@@ -62,6 +63,7 @@ test('a line may be written as it is, or as what is different from the points ar
     gray(41, 52, 73),
     gray(60, 70, 90),
     gray(5, 200, 100),
+    gray(5, 255, 201),
   ]);
 });
 

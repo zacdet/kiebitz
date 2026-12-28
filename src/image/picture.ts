@@ -1,4 +1,4 @@
-/** A picture, line by line. A large one takes up too much memory to have all of it at once. */
+/** A picture. Whoever reads it asks for some of its lines at a time. */
 export interface Picture {
   width: number;
   height: number;
