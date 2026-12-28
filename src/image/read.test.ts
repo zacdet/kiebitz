@@ -90,6 +90,20 @@ test('squares with something else on them are no board', () => {
   expect(readPicture(picture, weights)).toEqual({ kind: 'none' });
 });
 
+test('on a pattern of squares, the app does not choose one of many boards', () => {
+  // It is what many programs show behind a picture that one can see through.
+  const [size, square] = [700, 10];
+  const data = new Uint8ClampedArray(3 * size * size);
+  for (let i = 0; i < size * size; i++) {
+    const isDark = (Math.floor(i / size / square) + Math.floor((i % size) / square)) % 2;
+    data.fill(isDark ? 204 : 255, 3 * i, 3 * i + 3);
+  }
+  const lines = (from: number, count: number) =>
+    data.subarray(3 * size * from, 3 * size * (from + count));
+  const picture = { width: size, height: size, depth: 3, lines };
+  expect(readPicture(picture, weights).kind).toBe('several');
+});
+
 test('a picture may be as long as a whole page', () => {
   const shot = named('first/light-1');
   const { width, data } = open(shot);

@@ -69,7 +69,10 @@ export function sample(
 
 function average(points: Points, start: number, depth: number, across: Shares, line: Float32Array) {
   for (let column = 0; column * 3 < line.length; column++) {
-    let [red, green, blue] = [0, 0, 0];
+    // Not as a list, because there would be a new one for every point
+    let red = 0;
+    let green = 0;
+    let blue = 0;
     for (let i = across.starts[column]!; i < across.starts[column + 1]!; i++) {
       const at = start + across.points[i]! * depth;
       const share = across.shares[i]!;

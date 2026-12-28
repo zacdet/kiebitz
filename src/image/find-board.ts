@@ -49,10 +49,11 @@ export function findBoards(picture: Picture): Area[] {
   const whole = { x: 0, y: 0, width, height };
   const columns = Math.round(width * scale);
   const rows = Math.round(height * scale);
-  const candidates: Candidate[] = [];
+  let candidates: Candidate[] = [];
   let gray = brightness(picture, whole, columns, rows);
   for (let size = 1; Math.min(gray.width, gray.height) >= 7 * SMALLEST_SQUARE; size *= 2) {
-    candidates.push(...boardsAt(gray, whole, ANYWHERE));
+    // On a picture full of squares, there are too many of them for a single call.
+    candidates = [...candidates, ...boardsAt(gray, whole, ANYWHERE)];
     gray = halved(gray);
   }
   return clearest(candidates).map((candidate) => refined(picture, candidate));
@@ -168,9 +169,13 @@ function crossings({ data, width, height }: Gray, contrast: number) {
   const signs: number[] = [];
   for (let y = REACH; y < height - REACH; y++) {
     for (let x = REACH; x < width - REACH; x++) {
-      const [above, below] = [(y - REACH) * width + x, (y + 1) * width + x];
-      const [upperLeft, upperRight] = [sums[above - REACH]!, sums[above + 1]!];
-      const [lowerLeft, lowerRight] = [sums[below - REACH]!, sums[below + 1]!];
+      // One by one: as pairs, they would leave 100 MB of lists behind.
+      const above = (y - REACH) * width + x;
+      const below = (y + 1) * width + x;
+      const upperLeft = sums[above - REACH]!;
+      const upperRight = sums[above + 1]!;
+      const lowerLeft = sums[below - REACH]!;
+      const lowerRight = sums[below + 1]!;
       const light = Math.min(upperLeft, lowerRight) - Math.max(upperRight, lowerLeft);
       const dark = Math.min(upperRight, lowerLeft) - Math.max(upperLeft, lowerRight);
       const difference = Math.max(light, dark);
