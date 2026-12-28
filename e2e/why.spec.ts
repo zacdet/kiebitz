@@ -75,8 +75,11 @@ test('that the opponent gives mate stands next to the reply, but not next to the
   await stopAfterWrongMove(page);
   await expect(page.getByText('The opponent’s reply')).toBeVisible();
 
-  await board.watchUntil(() => mate.isVisible());
-  await board.shows('3r4/p1p2k2/b1p2pRQ/1p6/1P2N2K/5B2/P1P4q/3r4');
+  await expect(mate).toBeHidden();
+
+  const replied = '3r4/p1p2k2/b1p2pRQ/1p6/1P2N2K/5B2/P1P4q/3r4';
+  await board.watchUntil((seen) => seen.at(-1) === replied);
+  await expect(mate).toBeVisible();
   await board.watchUntil((seen) => seen.at(-1) === beforeMove);
   await expect(page.getByRole('status')).toHaveText('Find a better move');
   await expect(mate).toBeHidden();
@@ -125,7 +128,8 @@ for (const viewport of [
       await expect(page.getByRole('status')).toHaveText('Finde einen besseren Zug');
       expect(await next.boundingBox()).toEqual(button);
       expect([await board.box(), await flip.boundingBox()]).toEqual(before);
-      await reveal(page);
+      // Where the window is too low for this button, the mouse would scroll to it.
+      await page.getByRole('button', { name: 'Lösung zeigen' }).dispatchEvent('click');
       const solution = 'Lösung: Das gewinnt Material';
       await says(solution, 'Gabel: Dein Springer greift König und Dame an.');
       await page.clock.runFor(3000);

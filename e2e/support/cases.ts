@@ -50,8 +50,9 @@ export async function showsWhatFollows(page: Page, example: Case): Promise<numbe
   await expect.poll(isLooking, slowly).toBe(false);
 
   const before = positions(solution)[ply]!;
-  const seen = await board.watchUntil((seen) => seen.at(-1) === before);
-  await expect(status).toHaveText(exercise.findBetter);
+  // What follows may pass through that position as well.
+  const isBack = async () => (await status.textContent()) === exercise.findBetter;
+  const seen = await board.watchUntil(async (seen) => seen.at(-1) === before && (await isBack()));
   // First come the moves that the engine has found, the reply at least, and then the way back.
   const found = positions(failed.followedBy(readFinding(example.after).moves).last());
   const shown = Math.max(1, seen.length - 1);
