@@ -26,6 +26,8 @@ The browser tests have [a font of their own](scripts/test-font.ts), so every tex
 
 A new rule needs a check that fails without it. Break the rule once on purpose and see for yourself.
 
+Where `pnpm test` covers the code, `pnpm proof` does that for you: it puts small faults into the files that you have changed, one at a time, and shows those that no test notices. Some of these are harmless, all others need a test. Your files stay as they are. [`scripts/proof.ts`](scripts/proof.ts) says how to name other files or faults of your own.
+
 If a page in the pictures of the README looks different now, `pnpm images` takes all of them again, with progress that is made up.
 
 ## What is where
@@ -36,7 +38,7 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `docs/adr/`: decisions, and why they were made
 - `e2e/`: the checks in real browsers
 - `mac/`: the window around the app on a Mac
-- `scripts/`: what chooses the puzzles, asks the engine, teaches the recogniser and puts the website together
+- `scripts/`: what chooses the puzzles, asks the engine, teaches the recogniser, puts the website together and tests the tests
 - `src/analysis/`: the analysis board: who is better, the best moves, the list of moves and setting up a position
 - `src/board/`: the board: moves, putting pieces anywhere, arrows and circles, stepping back and forth
 - `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish, except the rule that makes opponents weaker

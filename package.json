@@ -18,6 +18,7 @@
     "e2e": "playwright test",
     "size": "playwright test -c playwright.size.config.ts",
     "images": "playwright test -c playwright.images.config.ts",
+    "proof": "node scripts/proof.ts",
     "puzzles": "node scripts/puzzles.ts",
     "strategy": "node scripts/strategy.ts",
     "recogniser": "node scripts/run.ts scripts/recogniser.ts",
