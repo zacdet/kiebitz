@@ -30,6 +30,11 @@ const works = [
     by: 'Svelte Contributors, MIT',
     text: ['Copyright (c) 2016-2026 [Svelte Contributors]', ...mit],
   },
+  {
+    name: 'vite',
+    by: 'VoidZero, Vite contributors, MIT',
+    text: ['Copyright (c) 2019-present, VoidZero Inc. and Vite contributors', ...mit],
+  },
 ];
 
 test('the page of sources opens the licence of everything the app contains', async ({ page }) => {

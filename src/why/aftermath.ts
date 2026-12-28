@@ -1,5 +1,6 @@
 import type { Line } from '../board/line';
-import type { Finding, Score } from '../engine/engine';
+import { chance } from '../engine/chance';
+import type { Finding } from '../engine/engine';
 import { balance, ENOUGH } from './material';
 import { steps } from './steps';
 
@@ -36,12 +37,11 @@ const WORSE = 5;
  * What follows a wrong move. For that it takes what the engine has found in the position after it,
  * and for some moves also what it has found at the start of the puzzle.
  */
-export function aftermath(wrong: Line, { score, moves }: Finding, start?: Finding): Aftermath {
+export function aftermath(wrong: Line, finding: Finding, start?: Finding): Aftermath {
+  const { score, moves } = finding;
   const line = wrong.followedBy(moves);
   const mate = 'mate' in score ? score.mate : 0;
-  if (mate > 0 && mate <= LONGEST_MATE && line.last().position.isCheckmate()) {
-    return { line, cost: 'mate' };
-  }
+  if (mate > 0 && endsInMate(line, finding)) return { line, cost: 'mate' };
   // Whoever gives mate in the end loses nothing, whatever is taken on the way.
   const losses = mate < 0 ? undefined : lossesUntilQuiet(line);
   const certain = Math.min(CERTAIN, losses?.length ?? CERTAIN);
@@ -57,6 +57,17 @@ export function aftermath(wrong: Line, { score, moves }: Finding, start?: Findin
   const cost = material ? 'material' : compared();
   return { line: wrong.followedBy(moves.slice(0, lengthToShow(line, certain, cost))), cost };
 }
+
+/** The line with what the engine has found after it, as far as the board plays that. */
+export function continuation(line: Line, finding: Finding): Line {
+  const all = line.followedBy(finding.moves);
+  if (endsInMate(all, finding)) return all;
+  return line.followedBy(finding.moves.slice(0, lengthToShow(all, CERTAIN)));
+}
+
+/** Whether the engine has found a mate for either side, near enough to play it to its end. */
+const endsInMate = (line: Line, { score }: Finding): boolean =>
+  'mate' in score && Math.abs(score.mate) <= LONGEST_MATE && line.last().position.isCheckmate();
 
 /**
  * How many half-moves the board shows if it takes at least so many. It never stops in the middle of
@@ -97,13 +108,4 @@ function course(wrong: Line): { loud: boolean; loss: number }[] {
     loud: taken !== undefined || !!promotion,
     loss: balance(before, before.turn) - balance(after, before.turn),
   }));
-}
-
-/**
- * How likely the side to move wins, from 0 to 100, the way Lichess calculates it:
- * https://lichess.org/page/accuracy
- */
-function chance(score: Score): number {
-  if ('mate' in score) return score.mate > 0 ? 100 : 0;
-  return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * score.cp)) - 1);
 }
