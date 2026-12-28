@@ -126,9 +126,10 @@ for (const names of twenty) {
     test.setTimeout(90_000);
     const { board } = await openWith(page, start);
     for (const name of names.map((name) => `first/${name}`)) {
-      await paste(page, name);
+      await ways.pasted(page, pathOf(named(name)));
       // Meanwhile, the browser does the same.
       const reading = readPicture(open(named(name)), weights);
+      await isRead(page);
       if (reading.kind !== 'board') {
         const said = reading.kind === 'none' ? /^No board found/ : /^Several boards found/;
         await expect(status(page), name).toHaveText(said);

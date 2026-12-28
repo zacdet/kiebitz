@@ -154,8 +154,10 @@ for (const { name, frame, withEngine: limits } of windows) {
     await app.click('Analyse');
     // The engine has taken its memory by then, and it keeps that.
     await engineRests(app);
+    const begin = performance.now();
     await app.paste(file);
     await app.shows(setUp.clear);
+    const seconds = (performance.now() - begin) / 1000;
     // Whatever the app is not sure about, it is right. A real click would only count a moment later.
     const agree = () =>
       app.evaluate((name) => {
@@ -170,6 +172,7 @@ for (const { name, frame, withEngine: limits } of windows) {
     await engineRests(app);
 
     console.log(`    After a screenshot of 5120 by 2880 points, in a window ${name}:`);
+    console.log(`      Read in ${seconds.toFixed(1)} s`);
     const needs = await needsSoFar(app);
     expect(needs.atMost).toBeLessThan(limits.atMost);
     expect(needs.atRest).toBeLessThan(limits.atRest);
