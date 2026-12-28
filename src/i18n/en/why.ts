@@ -23,6 +23,9 @@ export default {
 
   unsure: 'Reason not certain',
   opponentMates: 'After your move, the opponent gives mate.',
+  mateThreatened: 'That mate was already a threat.',
+  threatened: 'That was already a threat: Your {1} falls.',
+  newSquare: 'Your {1} gets taken on its new square.',
   mateAtOnce: 'You could have given mate at once.',
   mateIn: 'You had mate in {moves} moves.',
   notTakenBack: 'You did not take back.',

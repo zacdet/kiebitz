@@ -1,0 +1,245 @@
+import { describe, expect, test } from 'vitest';
+import type { Score } from '../engine/engine';
+import de from '../i18n/de/why';
+import cases from './cases.json';
+import { readFinding, saidAtReply, type Case } from './cases.test-support';
+import { lostBy, type Lost } from './lost';
+import { play } from './play.test-support';
+import { agreed } from './reason';
+import { sentence } from './sentence';
+
+const inWords = (lost?: Lost) => (lost ? sentence(lost, de) : 'nothing');
+
+/** What the app says next to the reply to a wrong move in `cases.json`. */
+const saysOf = (id: string) =>
+  inWords(saidAtReply((cases as Case[]).find(({ puzzle }) => puzzle.id === id)!));
+
+/** What it has to say there, written by hand. */
+const expected: [sentence: string, puzzles: string[]][] = [
+  [
+    'Das Matt drohte schon vorher.',
+    ['YWNb6', 'FZ8LM', 'SH9Sy', 'DU60s', 'o8cif', 'h1rCh', 'eLq4d', '0AHmy'],
+  ],
+  ['Das drohte schon vorher: Deine Dame fällt.', ['y1WjB', 'CBQ3Q', 'kY9Zq']],
+  ['Das drohte schon vorher: Dein Turm fällt.', ['R3h6v', '2Judk', 'oBx9L', '6zCdy']],
+  ['Das drohte schon vorher: Dein Läufer fällt.', ['gUq8r', '9v8fS']],
+  ['Das drohte schon vorher: Dein Springer fällt.', ['qwT4Q']],
+  [
+    'Deine Dame wird auf dem neuen Feld geschlagen.',
+    ['XbyX1', 'NT5NL', 'lvXqI', '6u5wr', 'N5W2V', 'PdH9q'],
+  ],
+  ['Dein Turm wird auf dem neuen Feld geschlagen.', ['n3MQI', 'JA2w7']],
+  ['Dein Springer wird auf dem neuen Feld geschlagen.', ['systE']],
+];
+
+test.each(expected)('%s', (sentence, ids) => {
+  for (const id of ids) expect.soft(saysOf(id), id).toBe(sentence);
+});
+
+test('it says nothing about any other wrong move', () => {
+  const speaking = (cases as Case[]).filter(saidAtReply).map(({ puzzle }) => puzzle.id);
+  expect(speaking.sort()).toEqual(expected.flatMap(([, ids]) => ids).sort());
+});
+
+/** Where a sentence comes to mind that would be wrong, or would leave out what matters. */
+const silent: [puzzle: string, because: string][] = [
+  // The opponent gives mate, but it was no threat.
+  ['Fjwg7', 'the king was in check, so there was something else to do first'],
+  ['hfgLG', 'the king was in check, and only the wrong square lets the pawn give mate'],
+  ['Wb2nd', 'the bishop itself opens the file for the queen'],
+  ['AnbZG', 'the rook itself steps in front of the other one'],
+  ['P7mog', 'the queen itself gives up the square of the mate'],
+  ['WO7FZ', 'the queen itself gives up the square of the mate'],
+  ['NK87g', 'the rook itself leaves the king, and as long as it was there the mate took longer'],
+  ['nIFf8', 'that the mate was a threat takes too long to prove'],
+  // The opponent could have taken the piece before, but that is not what the move loses.
+  ['1FtJL', 'the rook falls after the best move as well'],
+  ['CvNvH', 'the bishop falls after the best move as well'],
+  ['ejnaq', 'the bishop still hangs after the best move'],
+  ['a9Pu5', 'the knight still hangs after the best move'],
+  ['Tsr3G', 'whoever took the knight before was mated, as long as the queen stood there'],
+  ['T6MU3', 'whoever took the rook before lost a bishop, as long as the queen stood there'],
+  ['OZHsI', 'the player gets a rook as well, and what matters is the new queen'],
+  ['xQitI', 'a pawn covered the rook, and the move gives that up'],
+  // A piece gets taken on its new square, but that is not what matters.
+  ['X6Uzw', 'the queen is taken back, and both are gone'],
+  ['7xH4y', 'the rook has just taken another one'],
+  ['0cEqf', 'only a pawn falls, and the other one becomes a queen'],
+  ['DO9zY', 'after the rook the queen falls as well'],
+  ['orgOR', 'taking the rook gives mate'],
+  ['W6a5K', 'the knight falls, but seven moves later it is mate'],
+  ['GoxXt', 'the rook was under threat, but six moves later it is mate'],
+  // What the move loses is something that the app has no sentence for.
+  ['bkip5', 'at first only a pawn falls, and much later the queen'],
+  ['EdjJf', 'the queen only falls after several moves'],
+  ['BCmU9', 'the king moves away first'],
+  ['J864o', 'both queens go'],
+  ['ndrmt', 'the queen has covered the bishop, and does not any more'],
+  ['fg9dF', 'a pawn gets through'],
+];
+
+test.each(silent)('nothing at %s: %s', (id) => {
+  expect(saysOf(id)).toBe('nothing');
+});
+
+describe('on boards set up by hand', () => {
+  interface Example {
+    fen: string;
+    wrong: string;
+    solution: string;
+    /** What the engine finds after the wrong move, search by search. */
+    found: string[];
+    score?: Score;
+  }
+
+  const says = ({ fen, wrong, solution, found, score = { cp: 300 } }: Example) => {
+    const lines = [play(fen, wrong), play(fen, solution)] as const;
+    const findings = found.map((moves) => readFinding({ ...score, moves }));
+    return inWords(agreed(findings.map((finding) => lostBy(...lines, finding))));
+  };
+
+  test('it has to stay the same when the engine looks for longer', () => {
+    // A knight goes where a pawn takes it.
+    const knight = {
+      fen: '6k1/5ppp/3p4/8/8/3N4/5PPP/6K1 w - - 0 1',
+      wrong: 'd3e5',
+      solution: 'd3b4',
+    };
+    const takes = 'd6e5 h2h3 h7h6 g1f1 g8h7';
+    const moves = 'g8f8 h2h3 h7h6 g1f1 f8e7';
+    const sentence = 'Dein Springer wird auf dem neuen Feld geschlagen.';
+    expect(says({ ...knight, found: [takes] })).toBe(sentence);
+    expect(says({ ...knight, found: [takes, takes] })).toBe(sentence);
+    expect(says({ ...knight, found: [takes, moves] })).toBe('nothing');
+    expect(says({ ...knight, found: [moves, takes] })).toBe('nothing');
+  });
+
+  test('nothing if another piece falls when the engine looks for longer', () => {
+    // Each rook attacks a knight, and none is covered.
+    const knights = {
+      fen: '2r1r1k1/5ppp/8/8/8/2N1N3/6PP/7K w - - 0 1',
+      wrong: 'h2h3',
+      solution: 'c3d5',
+    };
+    const one = 'c8c3 h1h2 h7h6 h2h1 g8h7 h1h2';
+    const other = 'e8e3 h1h2 h7h6 h2h1 g8h7 h1h2';
+    const sentence = 'Das drohte schon vorher: Dein Springer fällt.';
+    expect(says({ ...knights, found: [one, one] })).toBe(sentence);
+    expect(says({ ...knights, found: [other, other] })).toBe(sentence);
+    expect(says({ ...knights, found: [one, other] })).toBe('nothing');
+  });
+
+  test('a piece falls even if another one covers it that must not take back', () => {
+    // If the rook takes the bishop, the other rook gives mate on e1.
+    const tied = {
+      fen: '4r1k1/5pbp/6p1/8/8/5N2/P4PPP/3R2K1 w - - 0 1',
+      wrong: 'f3d4',
+      solution: 'g1f1',
+      found: ['g7d4 g1f1 d4b6 f1g1 g8g7 g1f1'],
+    };
+    expect(says(tied)).toBe('Dein Springer wird auf dem neuen Feld geschlagen.');
+  });
+
+  test('a piece can have been under threat although another one covered it', () => {
+    // The pawn that attacks the knight is worth less than it is.
+    const attacked = {
+      fen: '6k1/5ppp/8/8/1p6/2N5/1P3PPP/6K1 w - - 0 1',
+      wrong: 'b2b3',
+      solution: 'c3d5',
+      found: ['b4c3 g1f1 g8f8 f1e2 f8e7 e2d3'],
+    };
+    expect(says(attacked)).toBe('Das drohte schon vorher: Dein Springer fällt.');
+  });
+
+  test('nothing if taking the piece before would not have won more than a pawn', () => {
+    // The rook leaves the last rank. If the pawn takes back now, the other one opens for a mate.
+    const lastRank = {
+      fen: '1rr3k1/5ppp/5b2/8/8/2N5/1P3PPP/3R2K1 w - - 0 1',
+      wrong: 'd1d7',
+      solution: 'c3d5',
+      found: ['f6c3 h2h3 c3b2 d7a7 h7h6 a7a2 b2f6'],
+    };
+    expect(says(lastRank)).toBe('nothing');
+  });
+
+  test('nothing if the wrong move has given up the cover', () => {
+    // As long as the pawn covered the knight, taking it won no more than that pawn.
+    const cover = {
+      fen: '2r3k1/5ppp/5b2/8/8/2N5/1P3PPP/6K1 w - - 0 1',
+      wrong: 'b2b4',
+      solution: 'c3d5',
+      found: ['f6c3 h2h3 h7h6 g1f1 g8h7 f1g1'],
+    };
+    expect(says(cover)).toBe('nothing');
+  });
+
+  test('nothing if the player gave mate to whoever took the piece before', () => {
+    // The queen leaves the square from which it threatens mate on g7.
+    const mate = {
+      fen: '1r4k1/5p1p/5QpB/8/8/1N6/5PPP/6K1 w - - 0 1',
+      wrong: 'f6h4',
+      solution: 'f6g7',
+      found: ['b8b3 h2h3 b3b6 g1h2 f7f5 h4f4'],
+    };
+    expect(says(mate)).toBe('nothing');
+  });
+
+  test('nothing if the pawn that takes the piece becomes a queen', () => {
+    const newQueen = {
+      fen: '6k1/5p1p/8/8/8/8/1K4p1/7N w - - 0 1',
+      wrong: 'b2b3',
+      solution: 'h1g3',
+      found: ['g2h1q b3b4 h1b1 b4c3 b1c1 c3d3'],
+    };
+    expect(says(newQueen)).toBe('nothing');
+  });
+
+  test('nothing about a mate that the engine does not show to its end', () => {
+    // The queen gives herself up on the last rank, and the rook gives mate there.
+    const lastRank = {
+      fen: '3r2k1/5ppp/3q4/8/8/8/P4PPP/R5K1 w - - 0 1',
+      wrong: 'a2a4',
+      solution: 'h2h3',
+      score: { mate: 2 },
+    };
+    const moves = 'd6d1 a1d1 d8d1';
+    expect(says({ ...lastRank, found: [moves] })).toBe('Das Matt drohte schon vorher.');
+    expect(says({ ...lastRank, found: ['d6d1 a1d1'] })).toBe('nothing');
+  });
+
+  test('nothing if the same reply would have been stalemate before', () => {
+    // The king cannot move. As long as the pawn stands in front of it, the queen gives no check.
+    const stalemate = {
+      fen: '7k/5K1p/8/8/8/8/8/2Q5 b - - 0 1',
+      wrong: 'h7h5',
+      solution: 'h7h6',
+      found: ['c1h6'],
+      score: { mate: 1 },
+    };
+    expect(says(stalemate)).toBe('nothing');
+  });
+
+  test('nothing if a pawn can only take because the wrong move went there', () => {
+    // The knight jumps over the square that a pawn has just passed. Another pawn takes it there and
+    // opens the way for the rook, which gives mate.
+    const passed = {
+      fen: '2rkr3/2p1p3/8/8/6n1/8/3PP3/3R3K w - - 0 1',
+      wrong: 'e2e4 g4e3',
+      solution: 'e2e4 g4f2',
+      found: ['d2e3'],
+      score: { mate: 1 },
+    };
+    expect(says(passed)).toBe('nothing');
+  });
+
+  test('nothing if it is the player who gives mate in the end', () => {
+    const smothered = {
+      fen: '5r1k/6pp/7N/8/2Q5/8/8/6K1 w - - 0 1',
+      wrong: 'c4g8',
+      solution: 'c4c3',
+      found: ['f8g8 h6f7'],
+      score: { mate: -1 },
+    };
+    expect(says(smothered)).toBe('nothing');
+  });
+});

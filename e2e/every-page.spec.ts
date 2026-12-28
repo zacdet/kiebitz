@@ -1,0 +1,85 @@
+import { globSync, readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { replaceEngine } from './support/engine';
+import { playerAfter } from './support/profile';
+import { fillStorage, keep, lastingStorage } from './support/progress';
+import { answer, forTheTest, servePuzzles } from './support/round';
+import { everythingInReach, putIntoDock } from './support/window';
+
+// This is not about how the board looks, and WebKit takes much longer to draw a large one.
+test.use({ deviceScaleFactor: 1 });
+
+/** The pages of all folders. They come from the same files as in the app, so no new one is missing. */
+const pages = globSync('src/*/pages.ts').flatMap((file) => {
+  const found = [...readFileSync(file, 'utf8').matchAll(/'(#[^']+)':/g)];
+  if (found.length === 0) throw new Error(`There are no pages in ${file}`);
+  return found.map(([, address]) => address!);
+});
+
+/** All there is to see. Those files know neither the start page nor what may follow after a slash. */
+const everywhere = ['#start', ...pages, '#practice/mistakes', '#practice/noHint'];
+
+/** What the analysis board shows. The engine itself would take a long time to find them. */
+const bestMoves = ['e2e4', 'd2d4', 'g1f3'].map((move) => `score cp 35 nodes 1 pv ${move}`);
+
+interface Visitor {
+  name: string;
+  prepare?: (page: Page) => Promise<void>;
+  visits: string[];
+  /** What nobody but them sees on the first of these pages. */
+  sees: string;
+}
+
+const visitors: Visitor[] = [
+  { name: 'a new player', visits: everywhere, sees: 'Begin the test' },
+  {
+    name: 'a new player who has opened the app from the Dock',
+    prepare: putIntoDock,
+    // For the start page, e2e/home.spec.ts sees to it.
+    visits: ['#test'],
+    sees: 'Already practised in the browser?',
+  },
+  {
+    name: 'a player who is reminded to save',
+    prepare: async (page) => {
+      await lastingStorage(page, false);
+      await keep(page, playerAfter(12));
+    },
+    // Only the start page has this reminder.
+    visits: ['#start'],
+    sees: 'Your browser may delete your progress.',
+  },
+  {
+    name: 'a player whose last result could not be saved',
+    prepare: async (page) => {
+      await keep(page, playerAfter(12));
+      await page.evaluateHandle(fillStorage);
+      await page.goto('./#puzzle');
+      await answer(page, () => true);
+      await expect(page.getByRole('alert')).toBeVisible();
+    },
+    visits: everywhere,
+    sees: 'Not saved',
+  },
+];
+
+for (const { name, prepare, visits, sees } of visitors) {
+  for (const address of visits) {
+    test(`everything on the page is in reach for ${name}: ${address}`, async ({ page }) => {
+      await servePuzzles(page, forTheTest);
+      await replaceEngine(page, bestMoves);
+      await prepare?.(page);
+      // Whoever is there already stays. The warning would be gone if the page was loaded again.
+      if (!page.url().endsWith(address)) await page.goto(`./${address}`);
+      if (address === visits[0]) await expect(page.getByText(sees)).toBeVisible();
+      // Every page has one of these, but not before it is there, and not if it cannot be loaded.
+      const heading = page.getByRole('heading', { level: 2 });
+      await expect(heading.or(page.locator('cg-board')).first()).toBeVisible();
+      await everythingInReach(page);
+    });
+  }
+}
+
+test('the pages of the app are found', () => {
+  expect(pages).toContain('#sources');
+});

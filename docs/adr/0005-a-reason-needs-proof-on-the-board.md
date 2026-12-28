@@ -1,12 +1,19 @@
 # A reason is shown only when the board proves it
 
-After a wrong move the app shows the reply and the cost. It names a reason only when a fixed rule finds the motif in the line it plays out and a second, deeper calculation confirms it. Otherwise the app says “reason not certain”. A wrong reason teaches something wrong, and a learner cannot notice it. Only a mate needs no calculation, because the solution plays it to its end.
+After a wrong move the app shows the reply and the cost. It names a reason only when a fixed rule finds it in the line it plays out and a second, deeper calculation confirms it. Otherwise the app says “reason not certain”. A wrong reason teaches something wrong, and a learner cannot notice it. Only a mate needs no second calculation, because the moves play it to its end.
+
+There are two reasons why a move can be wrong, and each has its own moment. What the move loses stands next to the reply, because it gives nothing away. What the player has missed stands where the solution begins.
 
 ## Considered options
 
 - **Always name one, marked as “probably”:** in our trial 33 of 60 such reasons were right.
 - **A language model:** wrong in only 2 to 4 of 60, but it needs the internet and an account, and the position leaves the device.
+- **One sentence for both:** then the app has to decide what matters more, and with the first rules it often named a small chance after a move that had lost far more.
 
 ## Consequences
 
-“Reason not certain” is a normal answer, not a fault: in blunders from real games the rules named a reason in about one of three. At least nine of ten named reasons have to be right on a fresh sample, and a kind of reason that misses this is dropped. A motif alone is not enough: if the wrong move attacks the same pieces or wins about as much, the player has not missed it, and no reason is named. That the opponent gives mate after the wrong move, the app says in place of “reason not certain”, because the board has just shown it, but it does not count as a reason. Amounts of material are never named, because deeper calculation confirmed that material is lost far more often than how much. Strategy puzzles show their theme and the better move, but no reason.
+“Reason not certain” is a normal answer, not a fault: in blunders from real games the rules name a reason in about one of seven. Every kind of reason has to be right in at least 54 of 60 cases of a fresh sample, at puzzles and in games separately. One that misses this, or is too rare for 60 cases, is left out there.
+
+A piece that falls is not enough for a reason. The board shows that by itself. The app adds what one can overlook: that the piece was already under threat, or that its new square was not safe. A threat only counts if the opponent could have carried it out without the wrong move, and if the better move would have stopped it. A motif alone is not enough either: if the wrong move attacks the same pieces or wins about as much, the player has not missed it, and no reason is named.
+
+That the opponent gives mate after the wrong move, the app says in place of “reason not certain”, because the board has just shown it, but it does not count as a reason. That this mate was already a threat does. Amounts of material are never named, because deeper calculation confirmed that material is lost far more often than how much. Strategy puzzles show their theme and the better move, but no reason.

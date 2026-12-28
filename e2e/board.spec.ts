@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openBoard, START } from './support/board';
+import { openBoard, piecesOnBoard, START } from './support/board';
 import { contrast } from './support/colours';
 
 test('opens with a board in the start position', async ({ page }) => {
@@ -63,6 +63,40 @@ test('goes through the line with the arrow keys', async ({ page }) => {
   expect(await board.highlights('last-move')).toEqual([]);
   await page.keyboard.press('ArrowDown');
   await board.shows(last);
+});
+
+test('pieces glide, but jump where the system asks for less movement', async ({ page }) => {
+  await page.clock.install();
+  const board = await openBoard(page);
+  await board.play('e2e4 e7e5');
+  // From now on, only this lets time pass. A piece that glides takes 0.2 seconds.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  const soonAfter = async (key: string) => {
+    await page.clock.runFor(1000);
+    await page.keyboard.press(key);
+    // After 0.1 seconds, a pawn that goes two squares may stand exactly on the one in between.
+    await page.clock.runFor(80);
+    return page.evaluate(piecesOnBoard, false);
+  };
+  const [first, second] = [
+    'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR',
+    'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR',
+  ];
+  const onItsWay = 'a piece is between squares';
+  expect(await soonAfter('ArrowLeft')).toBe(onItsWay);
+  // Somebody changes the setting while the app is open.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await soonAfter('ArrowLeft')).toBe(START);
+  expect(await soonAfter('ArrowRight')).toBe(first);
+  expect(await soonAfter('ArrowRight')).toBe(second);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  expect(await soonAfter('ArrowLeft')).toBe(onItsWay);
+
+  // One still sees where a piece comes from.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await soonAfter('ArrowRight')).toBe(second);
+  await page.clock.resume();
+  expect(await board.highlights('last-move')).toEqual(['e5', 'e7']);
 });
 
 test('goes through the line with buttons that rest where there is nothing more', async ({

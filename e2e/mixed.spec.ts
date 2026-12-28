@@ -4,7 +4,7 @@ import type { Result } from '../src/progress/result';
 import { ScreenBoard } from './support/board';
 import { brightness } from './support/colours';
 import { packs } from './support/packs';
-import { progressAfter, progressOf } from './support/profile';
+import { playerAfter, progressOf } from './support/profile';
 import {
   blockStorage,
   countResults,
@@ -15,13 +15,7 @@ import {
 } from './support/progress';
 import { reveal } from './support/puzzle';
 import { answer, isStrategy, openOutcome, servePuzzles, showsOutcome } from './support/round';
-import {
-  enlargeLetters,
-  everythingFits,
-  largeLettersFit,
-  nothingOutside,
-  wideLetters,
-} from './support/window';
+import { enlargeLetters, largeLettersFit, nothingOutside } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -33,7 +27,9 @@ test('a whole round, and after a restart the rating is still the same', async ({
   // The start page offers it when it is time for one. Whoever wants one now finds it here.
   await page.goto('./#start');
   await page.getByRole('link', { name: 'Practise' }).click();
-  await page.getByRole('link', { name: 'Play', exact: true }).click();
+  // The start page has a link of that name as well.
+  const offer = page.locator('.offer', { hasText: 'Mixed round' });
+  await offer.getByRole('link', { name: 'Play' }).click();
   const header = page.getByRole('banner');
   const played: string[] = [];
   let solved = false;
@@ -441,9 +437,6 @@ for (const viewport of [
       await expect(page.getByRole('status')).toHaveText(/^Finde den besten Zug/);
       await expect(page.getByText('1 von 10')).toBeInViewport({ ratio: 1 });
       await nothingOutside(page);
-      await page.addStyleTag({ content: wideLetters });
-      await everythingFits(page);
-      await largeLettersFit(page);
     });
 
     test('everything fits when the round is over', async ({ page }) => {
@@ -460,25 +453,21 @@ for (const viewport of [
 }
 
 test('with large letters, the outcome breaks none of its words apart', async ({ page }) => {
-  const strengths = { tactics: 1560, calculation: 1380, endgame: 1540, strategy: 1450 };
-  await keep(page, progressAfter(12, strengths, 281));
+  await keep(page, playerAfter(12));
   await openOutcome(page, { round: '11', count: 10 });
   // German has the longer words.
   await page.getByRole('button', { name: 'Deutsch' }).click();
   const names = page.getByRole('term');
   await expect(names.last()).toHaveText('Strategie (eigene Skala)');
-  for (const letters of [' ', wideLetters]) {
-    await page.addStyleTag({ content: letters });
-    for (const times of [1.5, 2]) {
-      const shrinkAgain = await enlargeLetters(page, times);
-      for (const width of [320, 360, 390]) {
-        await page.setViewportSize({ width, height: 900 });
-        expect(await names.evaluateAll(brokenWords), `${width} pixels`).toEqual([]);
-      }
-      await shrinkAgain();
+  for (const times of [1.5, 2]) {
+    const shrinkAgain = await enlargeLetters(page, times);
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await names.evaluateAll(brokenWords), `${width} pixels`).toEqual([]);
     }
-    await largeLettersFit(page);
+    await shrinkAgain();
   }
+  await largeLettersFit(page);
 });
 
 /** The words of these elements that do not stand on one line as a whole. */

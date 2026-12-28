@@ -3,7 +3,7 @@ import { playedAt } from '../src/home/played.test-support';
 import type { Occasion } from '../src/progress/result';
 import { openHome, otherLinks, suggests, suggestsSomething } from './support/home';
 import { keepStorageBusy, lastingStorage } from './support/progress';
-import { everythingFits, largeLettersFit, putIntoDock, wideLetters } from './support/window';
+import { everythingFits, everythingInReach, putIntoDock } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ deviceScaleFactor: 1 });
@@ -40,20 +40,10 @@ async function openLongest(page: Page, reminder: boolean): Promise<void> {
   await expect(text).toBeVisible({ visible: reminder });
 }
 
-/** Checks that nobody has to scroll, whatever the language and the letters are. */
-async function fits(page: Page): Promise<void> {
-  await everythingFits(page);
-  await page.getByRole('button', { name: 'Deutsch' }).click();
-  await everythingFits(page);
-  await page.addStyleTag({ content: wideLetters });
-  await everythingFits(page);
-  await largeLettersFit(page);
-}
-
 for (const reminder of [false, true]) {
   test(`everything fits, ${reminder ? 'with' : 'without'} a reminder`, async ({ page }) => {
     await openLongest(page, reminder);
-    await fits(page);
+    await everythingInReach(page);
   });
 }
 
@@ -62,16 +52,7 @@ test('everything fits for a new player who has opened the app from the Dock', as
   await page.goto('./#start');
   await suggestsSomething(page);
   await expect(page.getByText('Already practised in the browser?')).toBeVisible();
-  await fits(page);
-});
-
-test('everything fits with one more link, even with a reminder', async ({ page }) => {
-  await openLongest(page, true);
-  await page.evaluate(() => {
-    const links = document.querySelector('nav')!;
-    links.append(links.lastElementChild!.cloneNode(true));
-  });
-  await fits(page);
+  await everythingInReach(page);
 });
 
 for (const viewport of [
@@ -84,7 +65,6 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await openLongest(page, false);
     await page.getByRole('button', { name: 'Deutsch' }).click();
-    await page.addStyleTag({ content: wideLetters });
     await links(page).filter({ hasText: 'Quellen' }).click();
     const storage = await page.evaluateHandle(keepStorageBusy);
     await page.getByRole('link', { name: 'Freibauer' }).click();

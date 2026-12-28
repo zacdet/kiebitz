@@ -4,27 +4,16 @@ import { makeBoardFen } from 'chessops/fen';
 import { addressOf } from '../src/analysis/address';
 import type { Case } from '../src/analysis/cases.test-support';
 import { play, position } from '../src/why/play.test-support';
+import { best, moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START } from './support/board';
-import { blockEngine, later, replaceEngine, tellLater, watchEngine } from './support/engine';
+import { blockEngine, later, tellLater } from './support/engine';
 import { suggestsSomething } from './support/home';
-import {
-  enlargeLetters,
-  everythingFits,
-  largeLettersFit,
-  nothingOutside,
-  wideLetters,
-} from './support/window';
+import { enlargeLetters, everythingFits, largeLettersFit, nothingOutside } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 
 const start = `${START} w KQkq - 0 1`;
-
-const status = (page: Page) => page.getByRole('status');
-const best = (page: Page) =>
-  page.getByRole('list', { name: /^(Best moves for|Beste Züge für) / }).getByRole('button');
-const moves = (page: Page) =>
-  page.getByRole('list', { name: /^(Moves|Züge)$/ }).getByRole('button');
 
 /** Checks what a screen reader says for each of these buttons. */
 const areCalled = (buttons: Locator, names: string[]) =>
@@ -40,25 +29,6 @@ const isWhite = (page: Page, part: number) =>
       }),
     )
     .toBe(part);
-
-/**
- * Opens the analysis board with this position. In place of the engine, something else finds these.
- * Also returns what the app has told it so far, and whether it still looks for something.
- */
-async function openWith(
-  page: Page,
-  fen: string,
-  findings: (string[] | ReturnType<typeof later> | undefined)[] = [],
-) {
-  // The engine starts as soon as the analysis board is there. So another page comes first.
-  await page.goto('./#sources');
-  const told = await replaceEngine(page, ...findings);
-  const isSearching = await watchEngine(page);
-  await page.goto(`./${addressOf(position(fen))}`);
-  const board = new ScreenBoard(page);
-  await board.shows(fen.split(' ')[0]!);
-  return { board, told, isSearching };
-}
 
 /** The pieces after these moves from the start of a game. */
 const after = (moves: string) => makeBoardFen(play(start, moves).position.board);
@@ -415,7 +385,7 @@ test('its code is only loaded when somebody opens it, and with a new page if tha
   await expect(status(page)).toHaveText('Equal (+0.4)');
 });
 
-test.describe('in German, with wide letters', () => {
+test.describe('in German', () => {
   test.use({ locale: 'de-DE' });
 
   // Black can be slightly better here, which takes the most words. And hardly any moves are longer
@@ -455,7 +425,6 @@ test.describe('in German, with wide letters', () => {
         forWhite,
         forWhite,
       ]);
-      await page.addStyleTag({ content: wideLetters });
       if (letters !== 1) await enlargeLetters(page, letters);
       // On a phone with large letters, the page scrolls, and some of the moves need two lines.
       const fits = beside || letters === 1;
@@ -504,7 +473,6 @@ test.describe('in German, with wide letters', () => {
     page,
   }) => {
     await openWith(page, crowded, [forWhite, forWhite]);
-    await page.addStyleTag({ content: wideLetters });
     await expect(best(page)).toHaveCount(3);
     await everythingFits(page);
     await largeLettersFit(page);

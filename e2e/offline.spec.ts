@@ -13,7 +13,7 @@ import { missedAgain, missedAt, openHome, suggests } from './support/home';
 import { solveOwnPuzzle } from './support/own-puzzles';
 import { inOrder, packs, replacePacks } from './support/packs';
 import { countResults, fillStorage } from './support/progress';
-import { test, type Website } from './support/website';
+import { builtFrom, test, type Website } from './support/website';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -25,9 +25,6 @@ const begun = /^Find the best move for (White|Black)$/;
 
 /** The start page does without such files. So only the service worker asks for them. */
 const isPuzzles = (path: string) => packs.test(path);
-
-/** The commit of the app that is online first. The next one is called "next". */
-const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 
 /** What the page for the sources says about its version. */
 const version = (page: Page) => page.getByRole('definition').filter({ hasText: 'GPL' }).last();
@@ -117,6 +114,13 @@ test('once it says so, the app works without the internet', async ({ page, websi
   await page.getByRole('link', { name: 'Freibauer' }).click();
   await page.getByRole('link', { name: 'Analyse' }).click();
   await expect(page.getByRole('status')).toHaveText(/^Equal/);
+
+  // Nor has the game.
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.getByRole('link', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Black' }).click();
+  await page.getByRole('button', { name: 'Begin the game' }).click();
+  await expect(page.getByRole('status')).toHaveText('It is your turn');
 });
 
 test('without the internet, a new player still gets the question and the test', async ({
@@ -316,7 +320,7 @@ test('a new version waits until the server has all of it', async ({ page, websit
     await expect.poll(() => website.asked.has('index.html')).toBe(true);
     await expect.poll(() => isInstalling(page)).toBe(false);
     await expect(ready(page)).toBeVisible();
-    expect(await kept(page)).toEqual([`freibauer ${commit}`]);
+    expect(await kept(page)).toEqual([`freibauer ${builtFrom()}`]);
   }
 
   website.contents.clear();
@@ -500,7 +504,7 @@ test('a new version comes with the next visit and leaves a puzzle alone that has
   // Whoever comes first makes the browser look for it.
   const visit = await page.context().newPage();
   await visit.goto('./#sources');
-  await expect(version(visit)).toContainText(commit.slice(0, 7));
+  await expect(version(visit)).toContainText(builtFrom().slice(0, 7));
   await expect(newVersion(page)).toBeAttached();
   // The puzzles are the same as before, so nobody has to load them again.
   expect([...website.asked].filter(isPuzzles)).toEqual([]);
@@ -611,7 +615,10 @@ test('version.json names the commit that is online, whatever the browser has sav
     page.evaluate(async () => (await fetch('version.json', { cache: 'no-store' })).json());
   await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
-  expect(await online()).toEqual({ commit });
+  const { commit } = await online();
+  // It need not be the latest one, because somebody may have made another while the tests run.
+  const known = execFileSync('git', ['rev-parse', '--verify', `${commit}^{commit}`]);
+  expect(known.toString().trim()).toBe(commit);
   website.publish('dist-e2e-next');
   expect(await online()).toEqual({ commit: 'next' });
   await website.stop();

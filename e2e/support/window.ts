@@ -1,12 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-/** A style for the page. Of the fonts that are common, these two need the most room. */
-export const wideLetters = ":root { font-family: 'DejaVu Sans', Verdana, sans-serif }";
-
-/**
- * Sets letters that are about as wide as on most phones. The system's own font would not do: on
- * Linux it is much wider than on a Mac, so a test would not check the same everywhere.
- */
+/** Sets letters that are about as wide as on most phones. Those that every test has are wider. */
 export async function usePhoneLetters(page: Page): Promise<void> {
   await page.addStyleTag({ content: ":root { font-family: Arial, 'Liberation Sans' }" });
   const width = await page.evaluate(() => {
@@ -36,17 +30,17 @@ export async function nothingOutside(page: Page): Promise<void> {
   expect(outside).toEqual([0, 0]);
 }
 
-/**
- * Checks a page on a phone for whoever has set letters twice as large: nobody has to scroll it
- * sideways, every button and every link is in reach, and nothing lies on anything else.
- */
+/** Checks that nothing sticks out or lies on anything else, and that no button is out of reach. */
+async function nothingMisplaced(page: Page): Promise<void> {
+  expect(await page.evaluate(misplaced)).toEqual([]);
+}
+
+/** Checks a page on a phone for whoever has set letters twice as large. */
 export async function largeLettersFit(page: Page): Promise<void> {
   // High enough for any page, because in some browsers a scroll bar takes from the width
   await page.setViewportSize({ width: 360, height: 2000 });
   const shrinkAgain = await enlargeLetters(page);
-  await expect(async () => expect(await page.evaluate(misplaced)).toEqual([])).toPass({
-    timeout: 2_000,
-  });
+  await expect(() => nothingMisplaced(page)).toPass({ timeout: 2_000 });
   await shrinkAgain();
 }
 
@@ -71,17 +65,21 @@ export async function enlargeLetters(page: Page, times = 2): Promise<() => Promi
 }
 
 /**
- * What sticks out of the window, and what lies on something else. The browser does not count what
- * sticks out on the left: nobody gets there, not even by scrolling. The board is one picture.
+ * What sticks out of the page, what lies on something else, and which buttons and links are out of
+ * reach. The browser does not count what sticks out on the left or above: nobody gets there, not even
+ * by scrolling.
  */
 function misplaced(): string[] {
   const { scrollWidth, clientWidth } = document.documentElement;
   const found: string[] = [];
   if (scrollWidth > clientWidth) found.push(`${scrollWidth - clientWidth} pixels too wide`);
 
+  // The board is one picture. And some buttons only keep their place until somebody needs them.
+  const counts = (element: Element) =>
+    !element.closest('.frame') && element.checkVisibility({ visibilityProperty: true });
   const things: { node: Node; name: string; boxes: DOMRect[] }[] = [];
   for (const node of document.querySelectorAll('button, a, summary')) {
-    if (node.closest('.frame')) continue;
+    if (!counts(node)) continue;
     const name = node.ariaLabel ?? node.textContent!.trim();
     things.push({ node, name, boxes: [...node.getClientRects()] });
   }
@@ -89,14 +87,14 @@ function misplaced(): string[] {
   const range = document.createRange();
   for (let node = texts.nextNode(); node; node = texts.nextNode()) {
     const name = node.textContent!.trim();
-    if (!name || node.parentElement!.closest('.frame')) continue;
+    if (!name || !counts(node.parentElement!)) continue;
     range.selectNodeContents(node);
     things.push({ node, name, boxes: [...range.getClientRects()] });
   }
   for (const [i, one] of things.entries()) {
-    if (one.boxes.some(({ left, right }) => left < -0.5 || right > clientWidth + 0.5)) {
-      found.push(`${one.name} sticks out`);
-    }
+    const sticksOut = ({ left, right, top }: DOMRect) =>
+      left < -0.5 || right > clientWidth + 0.5 || top + scrollY < -0.5;
+    if (one.boxes.some(sticksOut)) found.push(`${one.name} sticks out`);
     for (const other of things.slice(i + 1)) {
       if (one.node.contains(other.node) || other.node.contains(one.node)) continue;
       const share = one.boxes.some((a) =>
@@ -109,11 +107,22 @@ function misplaced(): string[] {
       if (share) found.push(`${one.name} and ${other.name} lie on each other`);
     }
   }
+
+  // This comes last, because it scrolls.
+  const before = scrollY;
+  for (const { node, name } of things) {
+    if (!(node instanceof Element)) continue;
+    node.scrollIntoView({ block: 'center' });
+    const { left, top, width, height } = node.getClientRects()[0]!;
+    const there = document.elementFromPoint(left + width / 2, top + height / 2);
+    if (!node.contains(there)) found.push(`${name} is out of reach`);
+  }
+  scrollTo(0, before);
   return found;
 }
 
-/** Checks that nobody has to scroll in all kinds of low and narrow windows. */
-export async function everythingFits(page: Page): Promise<void> {
+/** Checks something in all kinds of low and narrow windows. */
+async function inEveryWindow(page: Page, check: () => Promise<void>): Promise<void> {
   for (const [width, height] of [
     [1280, 720],
     [1280, 660],
@@ -122,8 +131,29 @@ export async function everythingFits(page: Page): Promise<void> {
     [360, 640],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await expect(() => nothingOutside(page), `${width} x ${height} pixels`).toPass({
-      timeout: 2_000,
-    });
+    await expect(check, `${width} x ${height} pixels`).toPass({ timeout: 2_000 });
   }
+}
+
+/** Checks that nobody has to scroll in any of these windows. */
+export const everythingFits = (page: Page): Promise<void> =>
+  inEveryWindow(page, () => nothingOutside(page));
+
+/**
+ * Checks a page in all of these windows and with large letters, first in its own language and then in
+ * the other one, in which it stays. Nothing may be misplaced, and where there is a board, nobody has
+ * to scroll.
+ */
+export async function everythingInReach(page: Page): Promise<void> {
+  const boards = page.locator('cg-board').filter({ visible: true });
+  const fits = async () => {
+    await inEveryWindow(page, async () => {
+      if ((await boards.count()) > 0) await nothingOutside(page);
+      await nothingMisplaced(page);
+    });
+    await largeLettersFit(page);
+  };
+  await fits();
+  await page.getByRole('button', { name: /^(Deutsch|English)$/ }).click();
+  await fits();
 }

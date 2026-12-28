@@ -18,9 +18,11 @@ Install and start the app as in the [README](README.md#start). `BROWSER=none pnp
 - `pnpm size`: the app starts with at most 150 kB of JavaScript, packed with gzip
 - `pnpm test`: the rules of the app, all puzzles, the sources and the texts
 
-A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --project=chromium`. GitHub runs all of them for every pull request, except those that need a Mac. [AGENTS.md](AGENTS.md) says how long each of them takes and what has gone wrong with them before. It is for AI tools, but the traps are the same for everybody.
+A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --project=chromium`. GitHub runs all of them for every pull request, except those that need a Mac, and also the tests of [the calibration](content/calibration/README.md) in Python, as far as they do without its data. [AGENTS.md](AGENTS.md) says how long each of them takes and what has gone wrong with them before. It is for AI tools, but the traps are the same for everybody.
 
-GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pull request that changes `mac/`, `src/progress/` or the chess engine. It takes about twelve minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
+GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pull request that changes `mac/`, `src/progress/` or the chess engine. It takes about fourteen minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
+
+The browser tests have [a font of their own](scripts/test-font.ts), so every text is as wide on your computer as on GitHub. It is one of the widest: what fits there fits with other fonts as well. `e2e/every-page.spec.ts` visits all pages in both languages, in small windows and with large letters. A new page is in it by itself. Only what follows after a slash, as in `#practice/mistakes`, has to be added there.
 
 A new rule needs a check that fails without it. Break the rule once on purpose and see for yourself.
 
@@ -37,10 +39,11 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `e2e/`: the checks in real browsers
 - `mac/`: the window around the app on a Mac
 - `scripts/`: what chooses the puzzles, asks the engine, puts the website together and tests the tests
-- `src/analysis/`: the analysis board: who is better, the best moves and the list of moves
-- `src/board/`: the board: moves, arrows and circles, stepping back and forth
-- `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish
+- `src/analysis/`: the analysis board: who is better, the best moves, the list of moves and setting up a position
+- `src/board/`: the board: moves, putting pieces anywhere, arrows and circles, stepping back and forth
+- `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish, except the rule that makes opponents weaker
 - `src/exercise/`: one puzzle or one demo on the board, and where the next puzzle comes from
+- `src/game/`: a game against an opponent: how it goes on, how it ends and what the opponent plays
 - `src/home/`: the start page and what is next
 - `src/i18n/`: the texts, in every language. Those of a demo stand next to its moves
 - `src/offline/`: how the website works without the internet
@@ -211,13 +214,34 @@ The first wrong move settles the result: the puzzle is not solved. That is kept 
 
 ### Why a move was wrong
 
-What you have missed would give the solution away. So the app only says it once the better move is there, whether you have found it or had the solution shown. Then one sentence is about your last wrong move in this position, and marks on the board go with it: a mate, taking back, or a piece or a new queen that you could have won. `src/why/reason.ts` holds the rules. They look at the solution first, and then at what the engine finds after the wrong move. Whoever attacks the same pieces with the wrong move, or wins about as much, has missed nothing, so there the sentence does not stand. The engine looks twice, the second time at twice as many positions, and the sentence has to stand both times. It does so while you search. Whoever wants the solution before that waits for it, five seconds at most. If you find the better move before that, the opponent waits just as long, and the app says that it is still checking the reason. Whoever steps on by hand meanwhile sees the solution at once, and the reason still follows. If the sentence does not stand or the engine takes too long, the app says that the reason is not certain. Whatever it says there never changes while you read it. Only a mate needs no engine, because the solution itself proves it. All in all, that gives a reason for about 40 % of wrong moves, and [for fewer on a slow device](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
+A wrong move loses something, or it misses something, and often it does both. The app says each of them where it belongs, in one sentence that never changes while you read it.
 
-What the wrong move loses is not among the reasons. The board shows that with the reply, and the app says what it costs. Only a mate is worth saying twice. That the opponent gives mate after the wrong move gives nothing away, so it stands next to the reply. If no reason is certain, it stands at the beginning of the solution as well, until the better move is on the board. In the placement test it stands only there, and the solution does not wait for a reason either.
+What the move loses stands next to the reply. The board shows it there, so it gives nothing away. `src/why/lost.ts` holds the rules for three sentences: the mate was already a threat, a piece falls that was already under threat, or the piece that has just moved gets taken on its new square. Something was a threat if the opponent could have done the same without your move, and if the better move would have stopped it. The sentence only stands if the piece is most of what the move loses, and a mate within eight moves weighs as much as a queen. If that is not certain, nothing stands there, apart from a mate: that the opponent gives mate, the board has just shown.
+
+What you have missed would give the solution away. So the app only says it once the better move is there, whether you have found it or had the solution shown. The sentence is about your last wrong move in this position, and marks on the board go with it: a mate, taking back, or a piece or a new queen that you could have won. `src/why/reason.ts` holds the rules. They look at the solution first, and then at what the engine finds after the wrong move. Whoever attacks the same pieces with the wrong move, or wins about as much, has missed nothing, so there the sentence does not stand. If no such sentence is certain, the app says so, unless it could tell what the move loses. That does not come up again here: next to the better move, it would sound as if that one were to blame.
+
+The engine looks twice, the second time at twice as many positions, and a sentence has to stand both times. Only a mate needs no second look, because the moves prove it to the end. If it takes a moment to tell what the move loses, the board waits at the reply, and the app says that it is still checking the reason. What you have missed, it checks while you search. Whoever wants the solution or finds the better move before that waits as well. Whoever steps on by hand does not wait at all, and reads the sentence as soon as it is certain. Nobody waits for longer than five seconds. After that the board goes on, and what the move loses only comes up in “Your move”. What you have missed is not certain then, so there are [fewer reasons on a slow device](docs/adr/0008-the-engine-counts-positions-not-seconds.md). In the placement test nobody waits, and the app says nothing about what the move loses.
 
 Then the solution goes on, and the app says [why it works](#why-a-solution-works). A motif that was already there before the better move does not come up again, because it belongs to the reason. If that was not certain, the theme stands there instead.
 
-`pnpm why:sample --seed 21` draws wrong moves by chance and writes down what the app says about each of them. That is how to find out whether the sentences are right. No puzzle can tell that twice: once somebody has looked at it to make the rules better, it says nothing about how good they are. `scripts/why-used.txt` names all of those, and the command adds the ones it draws.
+`src/why/game.ts` does the same for a move in a game, with [fewer kinds](#how-often-the-reasons-are-right). There is no solution there, so the best line that the engine finds takes its place. If that one loses about as much, the move is not to blame for it. Even a mate has to come up in both looks. Whoever has had the first look already, to find out whether the move was a blunder, can bring it along. It needs no page and no puzzle, and everything it says can be kept as JSON.
+
+### How often the reasons are right
+
+No kind of reason comes into the app before it has passed a test: of 60 sentences drawn by chance, at least 54 have to be right. Each kind is tested by itself, and once at puzzles and once in games, because it can be right at one and wrong at the other. `src/why/kinds.ts` lists those that have passed. In games, taking back is not among them: 5,000 blunders had 36 of it.
+
+`pnpm why:sample --seed 21` draws wrong moves by chance and writes down what the app says about each of them. With `--games 2026-10` it draws blunders from the games of that month instead, from the [open database of Lichess](https://database.lichess.org/#standard_games), which is in the public domain (CC0). A month has about 30 GB, and the command only downloads the first 64 MB. It takes moves that cost at least 15 of 100 winning chances, in games with at least three minutes for each player, equally from players below 1200, from 1200 to 1799 and from 1800 on.
+
+No puzzle and no game can tell how good the rules are twice: once somebody has looked at it to make them better, it says nothing any more. `scripts/why-used.txt` names all of those, and the command adds the ones it draws.
+
+This is how to test a kind again, or a new one:
+
+1. Put it into `src/why/kinds.ts` for the time being, and settle the rules, the sentence and the seed. Write down which commit that is, before anybody judges.
+2. Draw until there are 60 sentences of this kind, and take the first 60. If about 5,000 wrong moves or blunders do not have that many, the kind is too rare to tell.
+3. Have them judged by somebody who does not know the rules, with lines from at least eight million positions for each move. A sentence is right if nothing in it is wrong and if it names what matters most, or something that matters about as much. Next to the reply that is the most important of what the move loses, and at the solution also what it misses.
+4. Do not change a verdict afterwards, and do not leave a case out. With fewer than 54 the kind goes out of the list again.
+
+To add a case that the rules must get right, write the puzzle and the wrong move into `src/why/cases.json`, have `pnpm why:cases` ask the engine about it, and write the sentence into the test by hand. The browser plays the first 46 of them with the real engine, so new ones belong at the end.
 
 ### Analysis board
 
@@ -229,7 +253,19 @@ The engine looks at every position twice: at 100,000 positions for an answer at 
 
 It is the same engine as for [wrong moves](#what-a-wrong-move-costs), and there is only one. What somebody waits for comes first: a search in the background makes way for it and begins anew after that, so it still finds [the same](docs/adr/0008-the-engine-counts-positions-not-seconds.md). `src/engine/index.ts` has both kinds.
 
+You can also set up a position: put pieces onto the board, move them anywhere, take them away and say whose turn it is. While you do, it may be one that can never come up in a game. Then the app says why, in one sentence that stands there at once, and draws circles around what is wrong. `src/analysis/flaw.ts` finds out both. The engine never hears of such a position. Whether somebody can still castle, no board shows. So the app asks, but only where king and rook stand as at first, and unless you say so, nobody can. It does not ask about taking in passing. `SetUp.svelte` takes any pieces and a side to move, if one is known, and returns a position that the app has checked. That one opens like any other, at an address of its own. The pieces and that question have none, but each has a place in the history. So the browser leads back from the question to the pieces, and from there to the position that was there before.
+
 An address can bring a position along: `#analysis/` and then its FEN, with a `_` instead of every space. `src/analysis/address.ts` writes and reads it. With one that cannot come up in a game, the board begins like a game. The page only loads its code when somebody opens it.
+
+### Playing against the computer
+
+You choose an opponent and a colour, and then you play a whole game. While it goes on, the app says neither who is better nor what to play. You can take back your last move at any time, even after the end, and with it whatever the opponent has played since. The game is there as long as the app is open, so you can look at another page meanwhile.
+
+A game is [a list of entries that never change](docs/adr/0009-games-are-kept-beside-the-results.md): its beginning, every move, what was taken back, and its end. `src/game/game.ts` works out everything else from them. An entry of a kind that it does not know changes nothing. It sees on the board when a game is over, without asking the engine: by checkmate, by stalemate, because there are too few pieces, when the same position is there for the third time, or after 50 moves without a capture or a pawn move.
+
+All opponents are the same engine, but the weaker ones look less far ahead and leave more to chance. Stockfish has a rule for that itself, but it draws by the clock, so nobody could check what an opponent does. That is why `src/game/opponents.ts` has the engine find the four best moves, and then draws one of them by the same rule, with a lot that belongs to the game. In the first eight half-moves it draws from all moves that are at most 0.3 pawns worse than the best one, or every game would begin the same way. With the same lot, the same opponent always plays the same after the same moves. The engine gets to know all of them, because the position alone does not tell that it was there before.
+
+`src/game/playing.ts` lets the opponent move as soon as it is its turn, but never before you have had time to see your own move. `src/game/cases.json` holds nine games that opponents play with certain lots, and the checks in real browsers play all of them.
 
 ### Progress
 
@@ -247,10 +283,10 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 
 ## A new version of the engine
 
-`scripts/engine-file.ts` changes one file of Stockfish.js a little and says why. `src/why/cases.json` holds wrong moves for which it is known what the app has to say, and what the engine finds there. `src/analysis/cases.json` holds positions for the analysis board.
+`scripts/engine-file.ts` changes one file of Stockfish.js a little and says why. `src/why/cases.json` holds wrong moves for which it is known what the app has to say, and what the engine finds there. `src/analysis/cases.json` holds positions for the analysis board, and `src/game/cases.json` games against every opponent.
 
 1. Set the version in `package.json`, and the date of the change in `scripts/engine-file.ts`. `src/sources/sources.ts` has the link to the source code and the name of the net.
-2. `pnpm why:cases` and `pnpm analysis:cases` ask the new version about them, and `pnpm test` shows whether the app still says the same. What it says on the analysis board stands in `e2e/analysis.spec.ts`.
+2. `pnpm why:cases`, `pnpm analysis:cases` and `pnpm game:cases` ask the new version about them, and `pnpm test` shows whether the app still says the same. What it says on the analysis board stands in `e2e/analysis.spec.ts`.
 3. If it finds other moves than before, measure again how often the app is right: `pnpm why:measure` draws wrong moves by chance, asks the engine the way the app does, and has it look again at ten times as many positions wherever the app speaks of mate or material. It takes about 25 minutes for 300 moves.
 
 ## Mac app
@@ -259,7 +295,7 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 
 Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the file with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
 
-It is meant to stay small: at most 150 MB of memory at rest and 250 MB while somebody plays, and 100 MB more once the chess engine has started, which happens with the first wrong move or on the analysis board. `mac/check/measures.spec.ts` has the exact limits, also for a larger window.
+It is meant to stay small: at most 150 MB of memory at rest and 250 MB while somebody plays, and 100 MB more once the chess engine has started, which happens with the first wrong move, on the analysis board or when an opponent moves. `mac/check/measures.spec.ts` has the exact limits, also for a larger window.
 
 If something goes wrong in the window, Safari shows its console in the menu “Develop”.
 
