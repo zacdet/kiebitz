@@ -16,7 +16,7 @@ export default {
   whitePiece: 'Is there a white {1} in the circle? If not, change it.',
   blackPiece: 'Is there a black {1} in the circle? If not, change it.',
   nothing: 'Is the square in the circle empty? If not, change it.',
-  right: 'That is right',
+  right: 'Yes',
   compare: 'Compare board and picture, and change what is wrong.',
   /** When so much of it is strange that every square may be wrong */
   unusual: 'Much is uncertain here. Is every square as on the picture?',

@@ -152,11 +152,14 @@ test('whatever a picture leaves open, somebody has to say', async ({ page }) => 
   // The engine would take up memory that the picture needs.
   expect(await isSearching()).toBe(false);
 
+  const pieces = page.getByRole('group', { name: 'White' });
+  const place = await pieces.boundingBox();
+
   // The circle goes from one to the next, on the board and on the picture.
   const circles = async () => (await board.drawings()).filter((sign) => sign.length === 2);
   expect(await circles()).toEqual(['a7']);
   // The second click of a double click is not meant for the next one.
-  await button(page, 'That is right').dblclick();
+  await button(page, 'Yes').dblclick();
   await expect.poll(() => doubts(board)).toEqual(['b6', 'e5']);
   expect(await circles()).toEqual(['b6']);
 
@@ -165,14 +168,16 @@ test('whatever a picture leaves open, somebody has to say', async ({ page }) => 
   await board.click('b6');
   await button(page, 'Delete').click();
   await expect.poll(() => doubts(board)).toEqual(['e5']);
-  await button(page, 'That is right').click();
+  await button(page, 'Yes').click();
   await expect.poll(() => doubts(board)).toEqual([]);
 
   // Where the app has not been sure so often, there may be more that it has not noticed.
   await expect(status(page)).toHaveText(/^Much is uncertain here\./);
   await expect(button(page, 'Done')).toHaveCount(0);
-  await button(page, 'That is right').click();
+  await button(page, 'Yes').click();
   await expect(status(page)).toHaveText('Whose move is it?');
+  // However long the sentences are, nothing below them moves.
+  expect(await pieces.boundingBox()).toEqual(place);
   await page.getByText('White to move').click();
   await expect(status(page)).toHaveText(/^Compare board and picture,/);
   await button(page, 'Done').click();
