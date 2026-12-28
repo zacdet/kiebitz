@@ -217,13 +217,16 @@ export class Attempt {
    * What there is to say about the solution that is on the board: from its start what it brings, but
    * the motif only from where one can see it. After a wrong move, the reason stands from the
    * position before it on, until the solution has something else to show. That the opponent gives
-   * mate, it only says at that position. Whoever finds the better move themselves reads only the
-   * reason, and from that move on.
+   * mate, it only says at that position.
+   *
+   * Whoever searches on reads the reason as soon as the better move is on the board. That the
+   * opponent gives mate, they read next to the reply: it says nothing about the solution.
    */
   get why(): Why | undefined {
-    const { why, mistake } = this.state;
+    const { after, why, mistake } = this.state;
     const reason = mistake?.said;
     if (this.phase !== 'solution') {
+      if (after === 'search' && this.cost === 'mate') return { reason: 'opponentMates' };
       return this.isFound && reason !== 'opponentMates' ? { reason } : undefined;
     }
     const { gain, motif, theme } = why!;

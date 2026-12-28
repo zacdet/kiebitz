@@ -235,6 +235,112 @@ describe('what the player has missed', () => {
   });
 });
 
+test('that the opponent gives mate stands next to the reply, not next to the better move', () => {
+  const failed = ready(fork).play(move('f4h5'));
+  const steps = watch(failed.answer(follows(failed, 'g3g4 b5c4', 'mate', false)));
+  expect(steps.map(says)).toEqual([undefined, 'opponentMates', 'opponentMates', undefined]);
+  expect(steps.map(({ pause }) => pause)).toEqual(['reply', 'reading', 'reply', 'player']);
+
+  const found = steps.at(-1)!.play(move('f4e2'));
+  expect(found.why, 'it would sound as if this one led to the mate').toBeUndefined();
+  expect(found.pause).toBe('opponent');
+  expect(says(steps.at(-1)!.reveal())).toBe('opponentMates');
+
+  // In the test, it comes with the solution.
+  const inTheTest = Attempt.at(fork).proceed().play(move('f4h5'));
+  const [, replied] = watch(inTheTest.answer(follows(inTheTest, 'g3g4', 'mate', false)));
+  expect(replied!.cost).toBe('mate');
+  expect(replied!.why).toBeUndefined();
+});
+
+test('on strategy there is no reply, so the board goes back at once', () => {
+  // Whether a quiet move loses anything, nobody can say. Everything else is as with other puzzles.
+  const failed = Attempt.at(
+    {
+      fen: '4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1 b - - 1 31',
+      moves: ['f4e2'],
+      area: 'strategy',
+      themes: ['kingSafety'],
+    },
+    undefined,
+    'search',
+  ).play(move('f4h5'));
+  expect(failed.question).toBeUndefined();
+  const start = failed.proceed();
+  expect(shown(start)).toEqual({ board: beforeFork, marks: [] });
+  expect(start.canMove).toBe(true);
+  expect(start.hint().marks).toEqual([circle('f4')]);
+  expect(watch(start.replay()).map(shown)).toEqual([shown(start)]);
+  const own = start.browse(start.line.forward());
+  expect(shown(own)).toEqual(shown(failed));
+
+  expect(start.reveal().why).toEqual({ theme: 'kingSafety' });
+  const found = start.play(move('f4e2'));
+  expect(found.marks).toEqual([right('e2')]);
+  expect(found.why, 'the theme comes with the solution').toBeUndefined();
+  expect(found.proceed().why).toEqual({ theme: 'kingSafety' });
+});
+
+test('nothing the player can do gives the solution away, except for asking or finding it', () => {
+  const failed = ready(fork).play(move('f4h5'));
+  const answers = [
+    follows(failed, 'g3g4', undefined),
+    follows(failed, 'g3g4 b5c4', 'worse'),
+    follows(failed, 'g3g4 b5c4', 'worse', true),
+    follows(failed, 'g3g4', 'mate', false),
+    undefined,
+  ];
+  const ways: Record<string, (attempt: Attempt) => Attempt> = {
+    'goes on by itself': (attempt) => attempt.proceed(),
+    draws: (attempt) => attempt.stop(),
+    hint: (attempt) => attempt.hint(),
+    'own move': (attempt) => attempt.replay(),
+    first: (attempt) => attempt.browse(attempt.line.first()),
+    back: (attempt) => attempt.browse(attempt.line.back()),
+    forward: (attempt) => attempt.browse(attempt.onward ?? attempt.line.forward()),
+    last: (attempt) => attempt.browse(attempt.onward ?? attempt.line.last()),
+    'same move': (attempt) => attempt.play(move('f4h5')),
+    'another move': (attempt) => attempt.play(move('f4d3')),
+    ...Object.fromEntries(
+      answers.map((answer, i) => [`answer ${i}`, (attempt: Attempt) => attempt.answer(answer)]),
+    ),
+  };
+
+  /** Everything one can tell two attempts apart by. */
+  const looks = (attempt: Attempt) => {
+    const { phase, pause, line, marks, why, cost, help, question, onward } = attempt;
+    const waits = attempt.proceed() === attempt;
+    return JSON.stringify([
+      ...[phase, pause, line.ply, line.first().rest, marks, why, cost, help, waits],
+      ...[question?.wrong.lastMove, onward?.ply],
+    ]);
+  };
+  const seen = new Set<string>();
+  let latest: { attempt: Attempt; way: string }[] = [{ attempt: failed, way: 'f4h5' }];
+  while (latest.length) {
+    const next: typeof latest = [];
+    for (const { attempt, way } of latest) {
+      const look = looks(attempt);
+      if (seen.has(look)) continue;
+      seen.add(look);
+      expect(['player', 'over', 'waiting', 'reply'], way).toContain(attempt.phase);
+      expect(['opponentMates', undefined], way).toContain(says(attempt));
+      expect(attempt.motif ?? attempt.why?.gain ?? attempt.why?.theme, way).toBeUndefined();
+      expect(attempt.marks, way).not.toContainEqual(arrow('f4', 'e2'));
+      if (!way.includes('hint')) expect(attempt.marks, way).not.toContainEqual(circle('f4'));
+      for (const line of [attempt.line, attempt.onward ?? attempt.line]) {
+        expect(line.first().rest, way).not.toContainEqual(move('f4e2'));
+      }
+      expect(attempt.solved, way).toBe(false);
+      for (const [name, go] of Object.entries(ways)) {
+        next.push({ attempt: go(attempt), way: `${way}, ${name}` });
+      }
+    }
+    latest = next;
+  }
+  expect(seen.size, 'it has been everywhere').toBeGreaterThan(100);
+});
+
 describe('a hint', () => {
   test('marks the piece that has to move, until it has', () => {
     const helped = searching().hint();
