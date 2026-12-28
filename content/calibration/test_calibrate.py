@@ -155,6 +155,9 @@ class FormulaTest(unittest.TestCase):
 
 
 class CheckTest(unittest.TestCase):
+    def test_broken_on_purpose(self):
+        self.assertTrue(False)
+
     def test_groups_are_sorted_by_estimate_and_compared_by_their_means(self):
         estimates, ratings = np.array([1500, 1300, 1700, 1400]), np.array([1510, 1200, 1650, 1450])
         # 1300 and 1400 against 1200 and 1450, then 1500 and 1700 against 1510 and 1650
