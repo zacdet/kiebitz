@@ -24,7 +24,7 @@ export default {
 
   // The list of the player’s blunders
   yourBlunders: 'Your blunders',
-  yardsticks: 'Counters treat everybody alike, halts and this list go by your strength.',
+  yardsticks: 'Halts and this list go by your strength, the counters do not.',
   none: 'None in this game',
   noneSoFar: 'None so far',
   takenBack: 'Taken back',
