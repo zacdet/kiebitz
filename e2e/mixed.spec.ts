@@ -3,7 +3,7 @@ import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { ScreenBoard } from './support/board';
 import { brightness } from './support/colours';
-import { packs } from './support/packs';
+import { allPacksOpened, packs } from './support/packs';
 import { playerAfter, progressOf } from './support/profile';
 import {
   blockStorage,
@@ -425,6 +425,7 @@ test('whoever leaves while the app looks for another puzzle is left alone as wel
   page,
 }) => {
   await servePuzzles(page, { measured: 1, strategy: 0 });
+  const searched = allPacksOpened(page);
   await page.goto('./#mixed');
   await currentPuzzle(page);
   let load = () => {};
@@ -435,10 +436,15 @@ test('whoever leaves while the app looks for another puzzle is left alone as wel
   });
   await answer(page, () => true);
   await page.getByRole('link', { name: 'Freibauer' }).click();
+  // Whoever comes back before the app has changed the page has never left.
+  const start = page.getByRole('link', { name: 'Solve a puzzle' });
+  await expect(start).toBeVisible();
   await page.goto('./#mixed');
+  await expect(start).toBeHidden();
 
   // Only now the app learns that there was no other one, so the round before was over.
   load();
+  await searched;
   const header = page.getByRole('banner');
   await expect(header).toContainText('1 of 10');
   await page.reload();
