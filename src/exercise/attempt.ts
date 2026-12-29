@@ -422,12 +422,16 @@ export class Attempt {
   /**
    * The same at a blunder from a game. Any good move will do there, so it only stands next to the best
    * one, from the position before it on. Whoever has found something better at once has seen no
-   * reply. So they also read there what the blunder has lost in the game.
+   * reply. So they also read there what the blunder has lost in the game. And that they did not take
+   * back was in the game as well: here they may have just done so.
    */
   private get whyBlunder(): Why | undefined {
     const { answer, better, said } = this.state.lastWrong!;
     if (!said || this.line.ply < better.ply) return undefined;
-    if (said !== 'lost' && said !== 'opponentMates') return { reason: said };
+    if (said !== 'lost' && said !== 'opponentMates') {
+      const isAboutGame = this.isOnlyInGame && said !== 'unsure' && said.says === 'notTakenBack';
+      return { reason: said, inGame: isAboutGame || undefined };
+    }
     if (this.isOnlyInGame) {
       return { reason: said === 'lost' ? certainLoss(answer) : said, inGame: true };
     }

@@ -23,6 +23,10 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 
 const missed = { en: 'You have missed something.', de: 'Du hast etwas verpasst.' };
 const notTakenBack = { en: 'You did not take back.', de: 'Du hast nicht zurückgeschlagen.' };
+const notInGame = {
+  en: 'In the game: You did not take back.',
+  de: 'In der Partie: Du hast nicht zurückgeschlagen.',
+};
 
 /** The page says this in both languages, and neither of them needs more than two lines. */
 async function says(page: Page, sentence: Locator, { en, de }: typeof missed): Promise<void> {
@@ -44,30 +48,25 @@ async function says(page: Page, sentence: Locator, { en, de }: typeof missed): P
 /** The pieces after these moves. */
 const after = (moves: string) => makeBoardFen(playLine(INITIAL_FEN, moves).last().position.board);
 
-/** The review of a game with a single blunder says it, and so do “Your mistakes” three days later. */
-async function afterwards(page: Page, before: string, blunder: string, better: string) {
+/** The move there has an arrow, and the square where to take back a circle. */
+const marks = (better: string) => [better, better.slice(2)].sort();
+
+/** The review of a game with a single blunder says it. Three days later, the blunder comes again. */
+async function lookBack(page: Page, before: string, better: string): Promise<ScreenBoard> {
   const board = new ScreenBoard(page);
   board.bottom = before.split(' ').length % 2 ? 'black' : 'white';
-  // The square where to take back has a circle, and the move there an arrow.
-  const marks = [better, better.slice(2)].sort();
   await skipRest(page);
   await expect(page.locator('.blunders').getByRole('button')).toHaveCount(1);
   await page.locator('.blunders').getByRole('button').click();
   await board.watchUntil(async () => /The better move/.test(await status(page).innerText()));
   await says(page, page.locator('.blunders p'), notTakenBack);
-  expect(await board.drawings()).toEqual(marks);
+  expect(await board.drawings()).toEqual(marks(better));
 
   await page.clock.fastForward(3 * DAY);
   await page.goto('./#practice/mistakes');
   await expect(page.getByRole('banner')).toContainText('1 of 1');
   await board.shows(after(before));
-  await board.play(blunder);
-  await button(page, 'Show solution').click();
-  // It goes on by itself. Whoever goes back has as much time as they like.
-  await board.shows(after(`${before} ${better}`));
-  await button(page, 'Back').click();
-  await expect.poll(() => board.drawings()).toEqual(marks);
-  await says(page, page.locator('.why p'), notTakenBack);
+  return board;
 }
 
 test('a game that stops there only says what it was next to the solution', async ({ page }) => {
@@ -88,14 +87,21 @@ test('a game that stops there only says what it was next to the solution', async
   await says(page, page.locator('.why'), missed);
   await button(page, 'Show solution').click();
   await says(page, page.locator('.why'), notTakenBack);
-  expect(await board.drawings()).toEqual(['d1d4', 'd4']);
+  expect(await board.drawings()).toEqual(marks('d1d4'));
 
   await button(page, 'Play on with it').click();
   await board.shows(after(game));
   await button(page, 'Resign').click();
   await button(page, 'Yes, resign').click();
   await page.getByRole('link', { name: 'Review' }).click();
-  await afterwards(page, before, 'f1c4', 'd1d4');
+  await lookBack(page, before, 'd1d4');
+  await board.play('f1c4');
+  await button(page, 'Show solution').click();
+  // It goes on by itself. Whoever goes back has as much time as they like.
+  await board.shows(after(`${before} d1d4`));
+  await button(page, 'Back').click();
+  await expect.poll(() => board.drawings()).toEqual(marks('d1d4'));
+  await says(page, page.locator('.why p'), notTakenBack);
 });
 
 test('a game out of a file, which has never stopped, says it as well', async ({ page }) => {
@@ -110,5 +116,10 @@ test('a game out of a file, which has never stopped, says it as well', async ({ 
   await readIn(page, readFileSync('docs/example-games.json', 'utf8'));
   await expect(status(page)).toHaveText(`New or continued games: ${exampleGames.length}`);
   await page.goto(`./#games/${id}`);
-  await afterwards(page, upTo(ply - 1), 'e8d8', 'e8f7');
+  const board = await lookBack(page, upTo(ply - 1), 'e8f7');
+  // Whoever takes back this time has not done so in the game.
+  await board.play('e8f7');
+  await expect(status(page)).toHaveText('Solved');
+  await expect.poll(() => board.drawings()).toEqual(marks('e8f7'));
+  await says(page, page.locator('.why p'), notInGame);
 });

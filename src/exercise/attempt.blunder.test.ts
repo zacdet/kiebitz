@@ -230,6 +230,22 @@ describe('why it was wrong', () => {
     expect(both[0]!.why).toEqual({ reason: missed });
   });
 
+  test('whoever takes back at once reads that it was in the game where they did not', () => {
+    const notTakenBack: Missed = {
+      kind: 'takingBack',
+      says: 'notTakenBack',
+      pieces: [],
+      marks: [circle('e5')],
+    };
+    const blunder = { ...knightHangs, missed: notTakenBack };
+    for (const step of watch(ready(blunder).play(move('d2d4')))) {
+      expect(step.why).toEqual({ reason: notTakenBack, inGame: true });
+    }
+    // Whoever makes the blunder again has just not done so here either.
+    const revealed = rest(ready(blunder).play(move('f3g5'))).reveal();
+    expect(revealed.why).toEqual({ reason: notTakenBack });
+  });
+
   test('if the game has stopped there and knows why, nobody has to ask', () => {
     expect(ready({ ...knightHangs, lost }).question).toBeUndefined();
     expect(ready({ ...knightHangs, missed }).question).toBeUndefined();
