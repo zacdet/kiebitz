@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
-import { readFileSync } from 'node:fs';
 import { makeFen } from 'chessops/fen';
 import { expect, test } from 'vitest';
+import file from '../../docs/example-games.json?raw';
 import { check } from '../blunder/check';
 import { ENGINE_VERSION, type Engine } from '../engine/engine';
 import de from '../i18n/de/why';
@@ -15,9 +15,7 @@ import { exampleGames } from './example-games.test-support';
 import { begin, kept, play } from './game.test-support';
 import { keptGame } from './kept';
 
-// A file for everybody who wants to see in the app what it says about blunders in real games.
-
-const file = 'docs/example-games.json';
+// `file` is for everybody who wants to see in the app what it says about blunders in real games.
 
 /** They are old enough that whatever is wrong in them is due among “Your mistakes” at once. */
 const from = Date.UTC(2026, 10, 1);
@@ -38,13 +36,13 @@ test('the file has nothing but the moves of these games and their end', async ()
     });
   });
   // After a change, `pnpm test example-games -u` writes it.
-  await expect(toFile([], entries)).toMatchFileSnapshot(`../../${file}`);
+  await expect(toFile([], entries)).toMatchFileSnapshot('../../docs/example-games.json');
 });
 
 test.each(exampleGames)('$id can be read in, and then the app says: $says', async (example) => {
   const { id, looks, moves, ply, says } = example;
   const progress = new Progress(new BrowserStorage(id), {
-    choose: async () => new Blob([readFileSync(file)]),
+    choose: async () => new Blob([file]),
     save: async () => {},
   });
   expect(await progress.readIn()).toEqual({ results: 0, games: exampleGames.length });
