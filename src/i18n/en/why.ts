@@ -22,6 +22,8 @@ export default {
   hasTooLittleCover: 'Hanging piece: The enemy {1} has too little cover.',
 
   unsure: 'Reason not certain',
+  // This stands before one of the next four if the board has not shown the move.
+  inGame: 'In the game',
   opponentMates: 'After your move, the opponent gives mate.',
   mateThreatened: 'That mate was already a threat.',
   threatened: 'That was already a threat: Your {1} falls.',

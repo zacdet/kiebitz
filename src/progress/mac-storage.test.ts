@@ -7,7 +7,16 @@ import { MacStorage } from './mac-storage';
 import { Progress } from './progress';
 import type { NewResult } from './result';
 import type { Kept } from './storage';
-import { byId, checks, everything, firstFile, firstFileWithGames, played } from './storage.checks';
+import {
+  byId,
+  checks,
+  everything,
+  firstAttempts,
+  firstFile,
+  firstFileWithGames,
+  gamesWithHalts,
+  played,
+} from './storage.checks';
 
 // In the window of the Mac app, `pnpm mac:check` runs them.
 for (const [name, check] of Object.entries(checks)) {
@@ -50,9 +59,58 @@ test('however many games there are, they never come or go in one piece', async (
 test('whoever makes a list of games does not get to read their moves', async () => {
   const mac = new Mac();
   await new Games(mac.storage()).add([copiesOf('g1', 25)]);
-  expect(await new Games(mac.storage()).list()).toHaveLength(25);
+  expect((await new Games(mac.storage()).list()).games).toHaveLength(25);
   expect(mac.handedOut).toContain('"kind":"beginning"');
   expect(mac.handedOut).not.toContain('"kind":"move"');
+});
+
+test('whoever asks for the attempts at blunders gets nothing else, and nobody else gets them', async () => {
+  const mac = new Mac();
+  const attempts = JSON.parse(firstAttempts).map((entry: KeptEntry) => ({ ...entry, after: 'e9' }));
+  await new Games(mac.storage()).add([[...entriesOf('g1'), ...attempts]]);
+  mac.handedOut = '';
+  expect(await new Games(mac.storage()).attempts()).toEqual(attempts);
+  expect(mac.handedOut).not.toMatch(/"kind":"(beginning|move|end)"/);
+  mac.handedOut = '';
+  expect((await new Games(mac.storage()).list()).games).toHaveLength(1);
+  expect(mac.handedOut).not.toContain('"kind":"attempt"');
+});
+
+test('nor where the games have stopped, unless somebody asks for it', async () => {
+  const mac = new Mac();
+  await new Games(mac.storage()).add([gamesWithHalts]);
+  mac.handedOut = '';
+  const { games: list } = await new Games(mac.storage()).list();
+  expect(list.map(({ id, help }) => [id, help])).toEqual([
+    ['h3', undefined],
+    ['h2', 'solution'],
+    ['h1', 'takenBack'],
+  ]);
+  expect(mac.handedOut).not.toMatch(/"kind":"(halt|hint)"/);
+});
+
+test('nor what the engine has found, if the games stop after blunders', async () => {
+  const mac = new Mac();
+  await new Games(mac.storage()).add([gamesWithHalts]);
+  // The same once more, but one step after the other, as if somebody played here
+  const here = new Games(mac.storage());
+  for (const { id, version, device, time, ...entry } of gamesWithHalts) {
+    await here.record(`${entry.game} played`, [entry]);
+  }
+  mac.handedOut = '';
+  const { games: list } = await new Games(mac.storage()).list({ withHalts: true });
+  expect(Object.fromEntries(list.map(({ id, help }) => [id, help]))).toEqual({
+    h1: 'replaced',
+    h2: 'solution',
+    h3: undefined,
+    'h1 played': 'replaced',
+    'h2 played': 'solution',
+    'h3 played': undefined,
+  });
+  expect(mac.handedOut).toContain('"kind":"halt"');
+  expect(mac.handedOut).not.toContain('"kind":"evaluation"');
+  // Of a game from a file, the last move comes together with the end.
+  expect(mac.handedOut.split('"kind":"move"')).toHaveLength(1 + 3);
 });
 
 test('however many games there are, they go into a file piece by piece', async () => {
@@ -90,6 +148,7 @@ test('while a large file is read in, the Mac app never has to wait long for a re
   const progress = new Progress(
     mac.storage(),
     { ...mac.dialogs, choose: async () => file },
+    undefined,
     mac.rest,
   );
   expect(await progress.readIn()).toEqual({ results: 0, games: 3000 });
@@ -109,7 +168,7 @@ test.each([
     const seen = new Set<string>();
     for (let end = 0; end < file.length; end++) {
       mac.files.set('games.jsonl', file.slice(0, end));
-      const list = await new Games(mac.storage()).list();
+      const { games: list } = await new Games(mac.storage()).list();
       for (const { id } of list) {
         expect(await new Games(mac.storage()).entriesOf(id)).toEqual(entriesOf(id));
       }

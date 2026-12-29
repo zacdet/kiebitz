@@ -210,8 +210,9 @@ for (const { name, frame, withEngine: limits } of windows) {
     test.setTimeout(480_000);
     const unseen = unseenGame();
     await fillWithGames(mac, [
-      ...longGames(500, { areEvaluated: true }),
-      ...keptAs('unseen', unseen),
+      ...longGames(500, { areEvaluated: true, haveStopped: true }),
+      // The latest of them, so it is in sight at once. To get to the last one takes a while.
+      ...keptAs('unseen', unseen, Date.parse('2026-02-01T12:00:00Z')),
     ]);
     const app = await mac.start();
     // A click right before that would get lost.
@@ -245,12 +246,9 @@ for (const { name, frame, withEngine: limits } of windows) {
     // Then the player looks at the others, once this game is over.
     await app.click(halt.stay);
     await app.click('Your games');
-    const count = () => app.evaluate(() => document.querySelectorAll('li').length);
-    await expect.poll(count).toBe(503);
-    // The list has unloaded the engine, and WebKit takes 0.7 seconds to give back its memory. Without
-    // this rest, the test jumps to the last of all these games and opens it before that. Then the
-    // large window goes beyond its limit for a moment.
-    await wait(1_000);
+    // Only a few of them have a line so far, but each of those says how many there are.
+    const count = () => app.evaluate(() => document.querySelector('li')?.ariaSetSize);
+    await expect.poll(count).toBe('503');
     const slowest = await lookBack(mac, app, unseen);
     console.log('    After a look at all games and at the review of one of them:');
     const withReview = await needsSoFar(app);
@@ -286,7 +284,11 @@ test('no opponent thinks for long', async ({ mac }) => {
 test('500 games go into a file and come out of one', async ({ mac }) => {
   const { withoutEngine: limits } = windows[0]!;
   const file = join(mac.home, 'again.json');
-  await fillWithGames(mac, longGames(500, { areEvaluated: true }), limits.atMost);
+  await fillWithGames(
+    mac,
+    longGames(500, { areEvaluated: true, haveStopped: true }),
+    limits.atMost,
+  );
   const app = await mac.start();
   await app.toProgress();
   await app.pickNext(file);
@@ -295,6 +297,42 @@ test('500 games go into a file and come out of one', async ({ mac }) => {
   const saving = memory(app, 'at most');
   console.log(`    Memory at most, for saving: ${saving.text}`);
   expect(saving.total).toBeLessThan(limits.atMost);
+});
+
+test('the start page looks for blunders in 500 games, and nobody notices', async ({ mac }) => {
+  // It rests after every game, and the test watches it twice while nobody does anything.
+  test.setTimeout(300_000);
+  const { withoutEngine: limits } = windows[0]!;
+  const first = await mac.start();
+  await first.click(texts.skip);
+  // After a mixed round, it can be the turn of the mistakes. Before that, nobody looks for them.
+  await first.solvePuzzle();
+  const without = await secondsToSuggest(first);
+  await first.quit();
+  await fillWithGames(mac, longGames(500, { areEvaluated: true, haveStopped: true }));
+  const start = async (games: string) => {
+    const app = await mac.start();
+    const begin = performance.now();
+    await expect.poll(() => app.evaluate(lookedThrough), { timeout: 120_000 }).toBe(500);
+    const seconds = (performance.now() - begin) / 1000;
+    console.log(`    It knows 500 games ${games} after ${seconds.toFixed(0)} s:`);
+    const needs = await needsSoFar(app);
+    expect(needs.atMost).toBeLessThan(limits.atMost);
+    expect(needs.atRest).toBeLessThan(limits.atRest);
+    expect(needs.processor).toBeLessThan(processor);
+    return app;
+  };
+  await (await start('that nobody has looked through')).quit();
+  const app = await start('that somebody has looked through');
+  // To change pages this fast takes more memory than all of the above, even without any games.
+  const known = await secondsToSuggest(app);
+  await app.evaluate(forgetBlunders);
+  const unknown = await secondsToSuggest(app);
+  console.log(`    The start page takes ${without.usually.toFixed(2)} s without any games.`);
+  console.log(`      If somebody has looked through 500 of them: ${known.usually.toFixed(2)} s`);
+  console.log(`      If nobody has, at most: ${unknown.atMost.toFixed(2)} s`);
+  expect(known.usually - without.usually).toBeLessThan(0.5);
+  expect(unknown.atMost - without.usually).toBeLessThan(0.5);
 });
 
 test('the engine does not fall asleep behind another window', async ({ mac }) => {
@@ -350,7 +388,8 @@ async function fillWithGames(mac: Mac, games: KeptEntry[], atMost = Infinity): P
   const app = await mac.start();
   const file = join(mac.home, 'games.json');
   writeFileSync(file, toFile([], games));
-  await app.toProgress();
+  // Whether the app begins with the test or on the start page depends on the results.
+  await app.evaluate(() => void (location.hash = '#progress'));
   await app.pickNext(file);
   await app.click('Read in a file');
   await app.shows(`New or continued games: ${count}`);
@@ -419,6 +458,40 @@ async function nextRound(app: App): Promise<void> {
   await app.click('Another round');
   await app.shows('Find the best move for ');
 }
+
+/** How long the start page takes to say what is next: the one in the middle of five, and the longest. */
+async function secondsToSuggest(app: App): Promise<{ usually: number; atMost: number }> {
+  const suggest = async () => {
+    const until = async (isThere: boolean) => {
+      while (!!document.querySelector('#why') !== isThere) {
+        await new Promise((next) => requestAnimationFrame(next));
+      }
+    };
+    location.hash = '#practice';
+    await until(false);
+    const begin = performance.now();
+    location.hash = '#start';
+    await until(true);
+    return (performance.now() - begin) / 1000;
+  };
+  const times: number[] = [];
+  for (let i = 0; i < 5; i++) times.push(await app.evaluate(suggest));
+  times.sort((a, b) => a - b);
+  return { usually: times[2]!, atMost: times[4]! };
+}
+
+/** In how many games the app knows by now which blunders there are. */
+const lookedThrough = () =>
+  Object.entries(localStorage).filter(
+    ([key, known]) => key.startsWith('freibauer.blunders.') && String(known).startsWith('{'),
+  ).length;
+
+/** From now on, it does not know that any more. */
+const forgetBlunders = () => {
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith('freibauer.blunders.')) localStorage.removeItem(key);
+  }
+};
 
 /** Waits until the analysis board has its last result about the position. */
 async function engineRests(app: App): Promise<void> {

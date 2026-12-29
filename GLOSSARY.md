@@ -47,7 +47,7 @@ What a player does in one go: the placement test, a mixed round, an exercise or 
 _Avoid_: Session, lesson
 
 **Outcome** (Auswertung):
-What the app shows when a round is over: how many of its puzzles were solved, and what that has changed: the profile, the standing in an exercise or the mistakes that are due.
+What the app shows when a round is over: how much of it was solved, and what that has changed: the profile, the standing in an exercise or the mistakes that are due.
 _Avoid_: Result, score
 
 **Suggestion** (Vorschlag):
@@ -57,7 +57,7 @@ _Avoid_: Recommendation, plan
 ### Learning from mistakes
 
 **Wrong move** (falscher Zug):
-A move that does not solve the puzzle. It either loses something or only misses something.
+A move that does not solve the puzzle or, when a blunder has come again, is not good enough there. It either loses something or only misses something.
 _Avoid_: Error, blunder
 
 **Aftermath** (was folgt):
@@ -97,7 +97,7 @@ A pattern a fixed rule can prove in a position, such as a fork or a pin.
 _Avoid_: Tactic, theme
 
 **Your mistakes** (Deine Fehler):
-The list of puzzles a player has missed in a round and of the blunders from their games, without those they have solved since, the latest 50 at most. Each is due after three days. The list is not an exercise.
+The list of puzzles a player has missed in a round and of the blunders from their games, without those they have solved since. Each is due after three days, but no more than 50 at the same time. The list is not an exercise.
 _Avoid_: Review queue, history
 
 **Blunder** (Blunder):
@@ -122,6 +122,10 @@ _Avoid_: Aborted, cancelled
 One of the eight strengths the computer plays at, from 1, which beginners can beat, to 8.
 _Avoid_: Level, stage, bot
 
+**Suitable opponent** (passender Gegner):
+The opponent against whom a player comes closest to half of the points. The app has already chosen it when a game is to begin, but the player can take any other.
+_Avoid_: Recommended level, matchmaking
+
 **Lot** (Los):
 What decides in a game about everything that is left to chance. With the same lot, an opponent always plays the same after the same moves.
 _Avoid_: Seed, random number
@@ -129,6 +133,10 @@ _Avoid_: Seed, random number
 **Test game** (Testpartie):
 A game that opponents play against each other, or against a program to compare them with. No player sees it. All test games together show how strong each opponent is.
 _Avoid_: Simulation, match
+
+**Counted game** (gezählte Partie):
+A game that goes into the Elo: one of the latest 50 that were won, lost or drawn against an opponent whose strength is known, and in which the player has not taken back a move, looked at the solution or played something else after a halt. A game whose date lies in the future does not count until then.
+_Avoid_: Rated game, ranked game
 
 **Halt** (Halt):
 The moment a game stops after a blunder, so that the player sees the reply and can look for a better move. Only happens in games that were started that way.
@@ -213,7 +221,7 @@ The span around a rating or an Elo that contains the true strength in 19 of 20 c
 _Avoid_: Error, deviation
 
 **Elo against the computer** (Elo gegen den Computer):
-The estimated strength in games against the opponents. It is kept apart from the rating and says nothing about a club or a website.
+The estimated strength in games against the opponents, from all counted games. It is kept apart from the rating and says nothing about a club or a website. Below 100 and above the strongest opponent there is no number, only “below 100” or “above 3240”.
 _Avoid_: Rating, level
 
 **Trail** (Verlauf):
@@ -229,7 +237,7 @@ The word “strength” or “weakness” attached to an area once chance is an 
 _Avoid_: Label, grade
 
 **Profile** (Profil):
-A player's rating, range and five areas taken together.
+A player's Elo, rating, ranges and five areas taken together.
 _Avoid_: Dashboard, statistics
 
 ### Keeping
@@ -239,7 +247,7 @@ What happened in one attempt at one puzzle. Never changes once recorded.
 _Avoid_: Event, log entry
 
 **Entry** (Eintrag):
-One step in what is kept of a game, such as its beginning, a move, an evaluation, a halt, a hint or its end. Says which one it comes after, and never changes once recorded.
+One step in what is kept of a game, such as its beginning, a move, an evaluation, a halt, its end, or an attempt when one of its blunders has come again. Says which one it comes after, and never changes once recorded.
 _Avoid_: Event, log entry
 
 **Occasion** (Art):

@@ -18,6 +18,8 @@ Whether a reason is certain, the engine finds out while the player searches on. 
 
 After five seconds a game goes on as well, even if it is not clear by then whether the last move was a blunder. So on a slow device, a game may not stop where it would on a faster one. Once the device has had the time, the same moves were blunders on both. If a game has stopped, there is no such limit for the reason: nobody waits for it, because the player can go on at any time.
 
+When a blunder comes again later, only the engine can tell whether another move is good enough. There the app waits as long as it takes, because the move has to count for the same on every device. If the engine does not work, the move does not count at all.
+
 There is one engine for everything, and it does one search at a time. What somebody waits for comes first: a search in the background stops for it and later begins anew. So what that finds does not depend on whether anything came in between.
 
 Nor does it depend on when the engine was started. That helps the review of a game, which has it search for longer than anything else in the app does. After a while, WebKit translates the largest part of the engine a second time, and that takes a lot of memory for a moment. So the review unloads the engine before it begins and after every 20 million positions, and loads it anew. For a moment, that takes a lot of memory as well, so there is a second of rest before and after it. At the end the review unloads the engine once more, and all of its memory is free again. The list of games does the same, because it takes a lot itself if there are many of them.

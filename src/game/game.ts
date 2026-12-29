@@ -12,6 +12,8 @@ import { endAfter } from './summary';
 export interface OwnMove {
   /** The game up to it. */
   line: Line;
+  /** Which of the entries of the game it is, counted from 0. */
+  at: number;
   /** What the game has said about it, if it has stopped there. */
   halt?: Halt;
 }
@@ -125,7 +127,7 @@ export class Game {
       // In two windows at once, the opponent may have answered the same move. The second answer comes
       // when it is the turn of the player.
       const isOwn = line.position.turn === beginning.player && next !== line;
-      const all = isOwn ? [...own, { line: next }] : own;
+      const all = isOwn ? [...own, { line: next, at: this.entries.length }] : own;
       return new Game(entries, beginning, next, all, endOnBoard(next) ?? end);
     }
     if (entry.kind === 'halt') {

@@ -1,6 +1,7 @@
 import { INITIAL_FEN } from 'chessops/fen';
 import type { Line } from '../board/line';
-import { readFinding, type WrittenFinding } from '../why/cases.test-support';
+import { readFinding, writeFinding, type WrittenFinding } from '../why/cases.test-support';
+import type { Look } from '../why/game';
 import { play } from '../why/play.test-support';
 import type { Known } from './examine';
 
@@ -55,7 +56,37 @@ export interface Case {
   looks: { nodes: number; before?: WrittenFinding; after?: WrittenFinding }[];
 }
 
-export const lineOf = ({ moves }: Case): Line => play(INITIAL_FEN, moves).last();
+/**
+ * A move that costs close to 4 points, as in `good-cases.json`. Those come from the same games as
+ * the other cases.
+ */
+export interface GoodCase extends Pick<Case, 'game' | 'moves' | 'strength'> {
+  /**
+   * Whether it makes up for a blunder. The points were worked out apart from the app, from what the
+   * engine has found.
+   */
+  isGood: boolean;
+  /** What the engine finds at a long look. `pnpm blunder:cases` asks again. */
+  look: WrittenLook;
+}
+
+interface WrittenLook {
+  before: WrittenFinding;
+  after: WrittenFinding;
+}
+
+export const lineOf = ({ moves }: Pick<Case, 'moves'>): Line => play(INITIAL_FEN, moves).last();
+
+export const readLook = ({ before, after }: WrittenLook): Look => ({
+  before: readFinding(before),
+  after: readFinding(after),
+});
+
+/** For moves after which the game goes on. */
+export const writeLook = ({ before, after }: Look): WrittenLook => ({
+  before: writeFinding(before),
+  after: writeFinding(after!),
+});
 
 /** What the engine finds, for `examine`. */
 export function knownIn({ looks, moves }: Case): Known {

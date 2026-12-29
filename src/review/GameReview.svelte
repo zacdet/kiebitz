@@ -9,7 +9,7 @@
   import { once, type Line } from '../board/line';
   import { engine } from '../engine';
   import type { Game } from '../game/game';
-  import { describeCost, describeHalt, whyHalt } from '../game/halt-wording';
+  import { describeHalt, whyHalt } from '../game/halt-wording';
   import { Halting } from '../game/halting';
   import Layout from '../game/Layout.svelte';
   import { describeGame } from '../game/wording';
@@ -243,7 +243,7 @@
         <ol class="blunders" aria-labelledby="blunders">
           {#each scene.blunders as blunder (blunder.id)}
             {const move = $derived(nameOf(blunder.line))}
-            {const cost = $derived(describeCost(blunder.cost, haltTexts))}
+            {const cost = $derived(haltTexts.aftermath[blunder.cost])}
             {const isChosen = $derived(blunder.id === chosen)}
             <li {@attach isChosen && keepInSight}>
               <button

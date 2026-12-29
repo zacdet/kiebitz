@@ -1,10 +1,10 @@
 /**
- * Asks the engine again about the moves in src/blunder/cases.json. That is needed when the engine
- * changes, or how many positions it looks at. `pnpm test` then shows whether the app still finds the
- * same blunders.
+ * Asks the engine again about the moves in src/blunder/cases.json and good-cases.json. That is needed
+ * when the engine changes, or how many positions it looks at. `pnpm test` then shows whether the app
+ * still finds the same blunders, and takes the same moves for good enough.
  */
-import { lineOf, type Case } from '../src/blunder/cases.test-support';
-import { examineWith } from '../src/blunder/examine';
+import { lineOf, writeLook, type Case, type GoodCase } from '../src/blunder/cases.test-support';
+import { examineWith, longLook } from '../src/blunder/examine';
 import type { ComparingEngine } from '../src/engine/engine';
 import { writeFinding } from '../src/why/cases.test-support';
 import { renew } from './cases';
@@ -22,3 +22,8 @@ await renew<Case>('src/blunder/cases.json', async (one, engine) => {
   await examineWith({ bestMoves }, move, one.strength);
   return { ...one, looks };
 });
+
+await renew<GoodCase>('src/blunder/good-cases.json', async (one, engine) => ({
+  ...one,
+  look: writeLook((await longLook(engine, lineOf(one)))!),
+}));

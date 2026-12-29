@@ -44,7 +44,7 @@ export const follows = (
   cost?: Cost,
   isSure?: boolean,
 ): Answer => ({
-  line: attempt.question!.wrong.followedBy(moves.split(' ').map(move)),
+  line: attempt.question!.move.followedBy(moves.split(' ').map(move)),
   cost,
   isSure,
 });

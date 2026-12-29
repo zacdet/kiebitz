@@ -27,9 +27,9 @@ const kinds: Record<Mark['kind'], true> = {
 
 /**
  * Whether the board can show it. What has been kept with a game may come from a newer version of the
- * app. With a kind that this one does not know, no piece would move any more.
+ * app, or from a damaged file. With a kind that this one does not know, no piece would move any more.
  */
-export const canShow = ({ kind }: Mark): boolean => Object.hasOwn(kinds, kind);
+export const canShow = (mark: Mark | null): boolean => !!mark && Object.hasOwn(kinds, mark.kind);
 
 /** Stands out from the green in which players draw unless they hold down another key. */
 const brush = 'blue';

@@ -12,8 +12,9 @@ import { sentence } from '../why/sentence';
 import { blundersIn } from './blunders';
 import type { Entry } from './entry';
 import { Game } from './game';
-import { allMoves, begin, engineThat, move } from './game.test-support';
+import { allMoves, begin, engineThat, kept, move } from './game.test-support';
 import { Playing, type Scene } from './playing';
+import { summarize } from './summary';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -416,7 +417,18 @@ describe('after a halt', () => {
     ]);
     await after(60_000);
     expect(player.moves()).toBe(knight.moves);
-    expect(player.kinds().filter((kind) => kind === 'halt')).toHaveLength(2);
+    expect(player.kinds().filter((kind) => kind === 'halt')).toHaveLength(1);
+  });
+
+  test('if it was still open why it is wrong, the game says so the next time', async () => {
+    const player = sitDown(knight, { needs: 4000 });
+    await playUpTo(knight, player);
+    await after(4500 + 10_000);
+    expect(says(player)).toBe('open');
+    player.playing.play(move('f3g5'));
+    await after(30_000);
+    expect(says(player)).toBe('Dein Springer wird auf dem neuen Feld geschlagen.');
+    expect(player.playing.game.entries.at(-1)).toMatchObject({ kind: 'halt', lost: {} });
   });
 
   test.each([0, 1500, 3000, 30_000])(
@@ -649,6 +661,76 @@ describe('while the engine needs time', () => {
     expect(says(player)).toBe('open');
     await after(4000);
     expect(says(player)).toBe('Du konntest sofort mattsetzen.');
+  });
+});
+
+describe('the summary of the game knows what has helped the player', () => {
+  const other = move('f1b5');
+  test.each<[string, (playing: Playing) => void | Promise<void>, string | undefined]>([
+    ['they play something else', (playing) => playing.play(other), 'replaced'],
+    [
+      'they do so after a hint',
+      (playing) => {
+        playing.hint();
+        playing.play(other);
+      },
+      'replaced',
+    ],
+    ['they take back the move before as well', (playing) => playing.takeBack(), 'replaced'],
+    [
+      'they play the solution',
+      (playing) => {
+        playing.reveal();
+        playing.playBest();
+      },
+      'solution',
+    ],
+    ['they stay with the blunder', (playing) => playing.stay(), undefined],
+    [
+      'they do so after a hint',
+      (playing) => {
+        playing.hint();
+        playing.stay();
+      },
+      undefined,
+    ],
+    [
+      'they do so after they have played it once more',
+      async (playing) => {
+        playing.play(move('f3g5'));
+        await after(0);
+        playing.stay();
+      },
+      undefined,
+    ],
+  ])('%s', async (_, go, help) => {
+    // While the reason is still open, the halt only comes after whatever the player asks for.
+    for (const [needs, time] of [
+      [0, 10_000],
+      [4000, 14_500],
+    ] as const) {
+      const player = sitDown(knight, { needs });
+      await playUpTo(knight, player);
+      await after(time);
+      expect(says(player) === 'open').toBe(needs > 0);
+      await go(player.playing);
+      await after(20_000);
+      const { game } = player.playing;
+      expect(player.kinds()).toContain('halt');
+      expect(summarize(kept('one', game.entries))[0]!.help).toBe(help);
+    }
+  });
+
+  test('they stay with the blunder, and take it back once the opponent has answered', async () => {
+    const player = sitDown(knight);
+    await playUpTo(knight, player);
+    player.playing.stay();
+    await after(1000);
+    expect(player.moves()).toBe(`${knight.moves} d8g5`);
+    player.playing.takeBack();
+    expect(player.moves()).toBe(beforeKnight);
+    const [summary] = summarize(kept('one', player.playing.game.entries));
+    expect(summary!.help).toBe('takenBack');
   });
 });
 

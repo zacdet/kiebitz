@@ -18,7 +18,7 @@ const improving: Strength = (area, round) => (round < 12 ? weak(area, round) : 1
 const even = player(1500);
 const beginner = player(1000, 'calculation', 150);
 
-/** What the start page suggests in 40 rounds. */
+/** What the start page suggests in 40 rounds, and between them. */
 const suggestionsFor = (strength: Strength) =>
   playWeeks(strength, 40, randomNumbers(1), fullSupply);
 
@@ -30,9 +30,15 @@ describe.each([
   ['no differences', even],
   ['a rating below 1200', beginner],
 ])('40 rounds of players with %s', async (_, strength) => {
-  const suggestions = await suggestionsFor(strength);
+  const all = await suggestionsFor(strength);
+  const suggestions = all.filter(({ kind }) => kind !== 'game');
   const practice = suggestions.filter(({ kind }) => kind === 'mistakes' || kind === 'exercise');
   const others = practice.filter(isExercise);
+
+  test('after every three rounds, it is a game', () => {
+    expect(suggestions).toHaveLength(40);
+    expect(all.map(({ kind }) => kind === 'game')).toEqual(all.map((_, i) => i % 4 === 3));
+  });
 
   test('after the test, practice and mixed rounds take turns', () => {
     const [first, ...rest] = suggestions;

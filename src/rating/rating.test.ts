@@ -1,7 +1,16 @@
 import { expect, test } from 'vitest';
 import { puzzles } from '../../content/packs.test-support';
 import type { Area, NewResult, Occasion } from '../progress/result';
-import { assess, estimate, LOWEST, range, strengthIn, trailOf } from './rating';
+import {
+  assess,
+  estimate,
+  LOWEST,
+  mostLikely,
+  range,
+  strengthIn,
+  trailOf,
+  type Trial,
+} from './rating';
 import { randomNumbers, solves } from './simulated-player';
 
 /** Attempts at puzzles with these ratings. A minus says that the puzzle was not solved. */
@@ -63,6 +72,25 @@ test.each([
     0.005,
   );
   expect(count).toBe(results.length);
+});
+
+test('half a point is half of a win and half of a loss', () => {
+  const start = { strength: 1000, error: 500 };
+  const drawn: Trial = { strength: 1280, error: 10, points: 0.5 };
+  // Two draws say as much as one win and one loss, however uncertain the other strength is.
+  for (const error of [0, 10, 250]) {
+    const of = (...points: number[]) =>
+      mostLikely(
+        points.map((points) => ({ ...drawn, error, points })),
+        start,
+      );
+    const [draws, both] = [of(0.5, 0.5), of(1, 0)];
+    expect(draws.strength).toBeCloseTo(both.strength, 6);
+    expect(draws.error).toBeCloseTo(both.error, 6);
+  }
+  // Whoever draws all the time is as strong as the others.
+  const many = Array.from({ length: 100 }, () => drawn);
+  expect(Math.abs(mostLikely(many, start).strength - 1280)).toBeLessThan(5);
 });
 
 test('before the first result, nothing is known', () => {
@@ -287,4 +315,56 @@ test('the range contains the true strength in 19 of 20 cases', () => {
   }
   expect(contained / players).toBeGreaterThan(0.935);
   expect(contained / players).toBeLessThan(0.965);
+});
+
+test.each([
+  [
+    'a few results',
+    40,
+    {
+      overall: { rating: 1556.1288868122592, error: 111.3299787108666, count: 15 },
+      tactics: { rating: 1451.1279796473518, error: 185.90563291059013, count: 5 },
+      calculation: { rating: 1636.3996279513462, error: 198.1679641193119, count: 5 },
+      endgame: { rating: 1563.0235051194238, error: 171.33391916602304, count: 5 },
+      strategy: { rating: 1855.9796607633966, error: 190.48084757097484, count: 5 },
+    },
+  ],
+  [
+    'more than count',
+    1500,
+    {
+      overall: { rating: 1637.9203805401999, error: 31.06162173717667, count: 200 },
+      tactics: { rating: 1645.461414532049, error: 34.14392989598144, count: 168 },
+      calculation: { rating: 1620.5542303049588, error: 33.892112798130555, count: 168 },
+      endgame: { rating: 1599.6410183724554, error: 33.46930421584443, count: 168 },
+      strategy: { rating: 1557.1950785734437, error: 33.20623442793721, count: 168 },
+    },
+  ],
+])('the rating is still what it was before there was an Elo: %s', (_, count, before) => {
+  const occasions: Occasion[] = [
+    { kind: 'test', round: 'test' },
+    { kind: 'mixed', round: 'first' },
+    { kind: 'exercise', round: 'forks', exercise: 'fork' },
+    { kind: 'free' },
+    { kind: 'mixed', round: 'second' },
+  ];
+  const areas = ['tactics', 'calculation', 'endgame', 'strategy', 'opening'] as const;
+  const results = upTo(count, (i) => i).map((i): NewResult => {
+    const rating = 1100 + ((i * 137) % 800);
+    return {
+      ...occasions[Math.floor(i / 5) % 5]!,
+      // The last hundred of 1,500 are second attempts.
+      puzzle: { id: `${i % 1400}`, rating, deviation: 60 + ((i * 31) % 90), area: areas[i % 5]! },
+      solved: (i * 53) % 100 < 60 - (rating - 1500) / 20,
+      duration: 1000,
+    };
+  });
+  const profile = assess(results);
+  // The numbers come from commit 918e683. Another processor may round the last digit differently.
+  for (const [area, { rating, error, count }] of Object.entries(before)) {
+    const now = profile[area as keyof typeof profile];
+    expect(now.rating, area).toBeCloseTo(rating, 8);
+    expect(now.error, area).toBeCloseTo(error, 8);
+    expect(now.count, area).toBe(count);
+  }
 });

@@ -24,7 +24,7 @@ import type { Missed } from '../why/reason';
 export type Entry = Beginning | Move | TakenBack | End | Note;
 
 /** What does not change anything on the board. So a version that does not know it can pass over it. */
-export type Note = Evaluation | Halt | Hint | Solution;
+export type Note = Evaluation | Halt | Hint | Solution | Attempt;
 
 /** Everything that has to be known about a game from the start on. */
 export interface Beginning {
@@ -45,8 +45,8 @@ export interface Beginning {
   /** Whether the game stops after a blunder. */
   halts: boolean;
   /**
-   * How strong the player is, as a rating. What a blunder is depends on that, so it has to stay the
-   * same for old games when the player gets better.
+   * How strong the player was at the beginning: the Elo or, as long as there is none, the rating.
+   * What a blunder is depends on that, so it has to stay the same when the player gets better.
    */
   strength: number;
 }
@@ -128,11 +128,32 @@ export interface Solution {
   kind: 'solution';
 }
 
+/**
+ * The player has looked for a better move than one of their blunders, after it has come up again
+ * among their mistakes. It is no result, because it says nothing about their rating.
+ */
+export interface Attempt {
+  kind: 'attempt';
+  /** The position before the blunder, as a FEN. The same one may come up in several games. */
+  position: string;
+  /** The id of the round that it was part of. */
+  round: string;
+  /** Whether they have found a good move at once, without any help. */
+  solved: boolean;
+  /** How long they took for the first move, in milliseconds. */
+  duration: number;
+  /** What that was if it was not good enough, written like in a move. */
+  wrongMove?: string;
+}
+
 /** An entry the way it is kept. */
 export type KeptEntry = Linked & Envelope;
 
 /** The same from the moment it is recorded. The device only comes when it is written. */
 export type RecordedEntry = Linked & Omit<Envelope, 'device'>;
+
+/** An attempt at a blunder, together with the game that it is from and when it was. */
+export type RecordedAttempt = Extract<RecordedEntry, Attempt>;
 
 /** What an entry tells, and which one it comes after. The beginning comes after none. */
 type Linked = Beginning | (Exclude<Entry, Beginning> & Link);
@@ -216,6 +237,14 @@ const says: Record<Entry['kind'], (fields: Fields) => boolean> = {
     isMove(move) && isText(cost) && [lost, missed].every((why) => !why || isRecord(why)),
   hint: () => true,
   solution: () => true,
+  attempt: ({ position, round, solved, duration, wrongMove }) =>
+    isText(position) &&
+    isPosition(position) &&
+    isText(round) &&
+    typeof solved === 'boolean' &&
+    isNumber(duration) &&
+    duration >= 0 &&
+    (wrongMove === undefined || isMove(wrongMove)),
 };
 
 const isEvaluated = (value: unknown): boolean =>

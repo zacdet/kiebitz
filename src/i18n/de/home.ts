@@ -11,13 +11,17 @@ export default {
   beginTest: 'Test beginnen',
   goOnWithTest: 'Test fortsetzen',
   mixed: 'Gemischte Runde',
+  game: 'Partie gegen Gegner {n}',
+  goOnWithGame: 'Partie fortsetzen',
 
   // Why it is next. {n} is a number and {area} the name of an area.
   test: '20 Aufgaben zeigen dir, wo du stehst.',
   restOfTest: 'Noch {n} Aufgaben, dann weißt du, wo du stehst.',
   lastOfTest: 'Noch eine Aufgabe, dann weißt du, wo du stehst.',
   practised: 'Nach dem Üben zeigt eine gemischte Runde, wo du stehst.',
-  due: '{n} Aufgaben, die du nicht gelöst hast, sind wieder dran.',
+  due: '{n} deiner Fehler sind wieder dran.',
+  suits: 'Nach drei Runden ist eine Partie dran: Gegner {n} passt zu dir.',
+  unfinished: 'Deine Partie gegen Gegner {n} ist noch nicht zu Ende.',
   fewResults: 'Bis du mehr gespielt hast, ist Taktik ein guter Anfang.',
   looksWeakest: '{area} ist vermutlich dein schwächster Bereich.',
   probablyWeaker: '{area} ist wahrscheinlich dein schwächster Bereich.',

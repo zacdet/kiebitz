@@ -81,6 +81,8 @@ test('the app finds a line with one of these texts, however long it is', async (
     'green',
     `${'.'.repeat(3 * piece)} blue, after several pieces`,
     'yellow',
+    'greek, but green as well',
+    'gree',
     'red, and no line break comes after it',
   ];
   mkdirSync(mac.dataFolder, { recursive: true });
@@ -92,11 +94,14 @@ test('the app finds a line with one of these texts, however long it is', async (
       freibauer.postMessage({ do: 'find', file, texts });
     return [
       await find('colours', 'red', 'blue'),
+      // Texts that begin alike, as the ids of games do
+      await find('colours', 'green', 'grey'),
       await find('colours', 'black'),
       await find('nowhere', 'red'),
     ];
   });
-  expect(found).toEqual([`${[lines[1], lines[3], lines[5]].join('\n')}\n`, '', '']);
+  const those = (...places: number[]) => places.map((place) => `${lines[place]}\n`).join('');
+  expect(found).toEqual([those(1, 3, 7), those(2, 5), '', '']);
 });
 
 test('a file moves progress from the browser to the Mac app and back', async ({

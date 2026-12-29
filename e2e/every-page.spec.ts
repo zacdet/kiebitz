@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { toFile } from '../src/progress/file';
 import { firstFileWithGames } from '../src/progress/storage.checks';
 import { replaceEngine } from './support/engine';
+import { bishopLost, gamesOfEveryKind, stoppedGame } from './support/game';
 import { playerAfter } from './support/profile';
 import { fillStorage, keep, lastingStorage, readIn } from './support/progress';
 import { openGame, reviewedGame } from './support/review';
@@ -66,10 +67,29 @@ const visitors: Visitor[] = [
     sees: 'is not over yet',
   },
   {
+    name: 'a player with a blunder to repeat',
+    prepare: (page) => keep(page, [], stoppedGame(4, bishopLost)),
+    // For all the others, that would be the same.
+    visits: ['#practice/mistakes'],
+    sees: 'From your game against opponent 3',
+  },
+  {
     name: 'a player who looks back at a long game',
     prepare: (page) => openGame(page, reviewedGame('white')),
     visits: ['#games/one'],
     sees: 'Your blunders',
+  },
+  {
+    name: 'a player with an Elo',
+    prepare: async (page) => {
+      await page.goto('./#progress');
+      // There were twelve rounds since all of these games but the one from the future.
+      const games = gamesOfEveryKind(Date.UTC(2025, 11, 31));
+      await readIn(page, toFile(playerAfter(11), games));
+      await expect(page.getByRole('status')).toHaveText(/New or continued games: 7$/);
+    },
+    visits: ['#start', '#play', '#games', '#profile'],
+    sees: 'After three rounds, a game is due: opponent',
   },
   {
     name: 'a player whose last result could not be saved',

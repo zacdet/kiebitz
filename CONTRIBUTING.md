@@ -20,7 +20,7 @@ Install and start the app as in the [README](README.md#start). `BROWSER=none pnp
 
 A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --project=chromium`. GitHub runs all of them for every pull request, except those that need a Mac, and also the tests of [the calibration](content/calibration/README.md) in Python, as far as they do without its data. [AGENTS.md](AGENTS.md) says how long each of them takes and what has gone wrong with them before. It is for AI tools, but the traps are the same for everybody.
 
-GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pull request that changes `mac/`, `src/image/`, `src/progress/` or the chess engine. It takes about twenty minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
+GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pull request that changes `mac/`, `src/image/`, `src/progress/` or the chess engine. It takes about 25 minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
 
 The browser tests have [a font of their own](scripts/test-font.ts), so every text is as wide on your computer as on GitHub. It is one of the widest: what fits there fits with other fonts as well. `e2e/every-page.spec.ts` visits all pages in both languages, in small windows and with large letters. A new page is in it by itself. Only what follows after a slash, as in `#practice/mistakes`, has to be added there.
 
@@ -43,8 +43,8 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `src/blunder/`: whether a move in a game is a blunder, and what it leads to
 - `src/board/`: the board: moves, putting pieces anywhere, arrows and circles, stepping back and forth
 - `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish, except the rule that makes opponents weaker
-- `src/exercise/`: one puzzle or one demo on the board, and where the next puzzle comes from
-- `src/game/`: a game against an opponent: how it goes on, what the opponent plays and how strong it is, how the game stops after a blunder and how it ends. Also the list of all games
+- `src/exercise/`: one puzzle, one blunder or one demo on the board, and where the next puzzle comes from
+- `src/game/`: a game against an opponent: how it goes on, what the opponent plays and how strong it is, how the game stops after a blunder and how it ends. Also who suits the player, and the list of all games
 - `src/home/`: the start page and what is next
 - `src/i18n/`: the texts, in every language. Those of a demo stand next to its moves
 - `src/image/`: reading a position from a screenshot
@@ -52,7 +52,7 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `src/practice/`: the exercises and “Your mistakes”
 - `src/profile/`: the profile
 - `src/progress/`: what is kept, and saving it as a file
-- `src/rating/`: the rating and its range
+- `src/rating/`: the rating, the Elo against the computer, and their ranges
 - `src/review/`: looking back at a game: its curve, its phases, how accurate both sides were, and the player’s blunders
 - `src/session/`: rounds: the placement test, mixed rounds and what they have in common
 - `src/sources/`: the page that names everything the app is made of
@@ -167,7 +167,7 @@ Nothing of this is stored. `src/rating/rating.ts` calculates it from [the list o
 
 ### Profile
 
-The profile shows your rating, the way it has come so far, and five boxes for every area of the game. The rating stands on a rank of the board, from 600 to 2200. If its range reaches beyond that, the numbers in the squares move along, but never below 0. Three filled boxes are your own average, and each one more or less stands for 100 points. The less is known about an area, the closer it stays to the average.
+The profile shows your rating, the way it has come so far, and five boxes for every area of the game. Above all that is [your Elo against the computer](#elo-against-the-computer), as soon as one of your games counts. The rating stands on a rank of the board, from 600 to 2200. If its range reaches beyond that, the numbers in the squares move along, but never below 0. Three filled boxes are your own average, and each one more or less stands for 100 points. The less is known about an area, the closer it stays to the average.
 
 At first the boxes are pale. When an area seems to differ from the others, the page says that you are probably weaker or stronger there, and only when chance has become an unlikely reason, it calls that a weakness or a strength. If later results no longer support a word, the page goes back a step. Tactics, calculation and endgame are compared with each other, once there are 20 results in each of them. Strategy has a scale of its own, and the opening will need games, so the app never calls these two a weakness or a strength. If strategy is empty because your rating is below 1200 or above 1800, the page says so.
 
@@ -177,13 +177,27 @@ At first the boxes are pale. When an area seems to differ from the others, the p
 
 A round has ten puzzles of one exercise, and you can stop at any time. They get as hard as suits you at this very exercise. The puzzles on strategy hardly go below 1200 or above 1800, so the list says if they are hard or easy for you. Practice never changes your rating, because the name of an exercise gives half of the solution away.
 
-Whatever you miss in a round comes again after three days under “Your mistakes”, until you solve it. That list keeps the latest 50 and begins with the easiest. “Solve a puzzle” on the start page gives puzzles outside of rounds, from easy to hard. What you miss there does not count, because they are for everybody and many may be far too hard for you.
+“Solve a puzzle” on the start page gives puzzles outside of rounds, from easy to hard. What you miss there does not come again, because they are for everybody and many may be far too hard for you.
+
+### Your mistakes
+
+Whatever you miss in a round comes again after three days, until you solve it. So does every blunder from your games, even if the game has stopped there and you have found something better at once. Every position is on the list only once. No more than 50 are due at the same time, the latest ones, and the others follow as soon as you have solved some. A round begins with the blunders and goes on with the puzzles, from easy to hard.
+
+At a blunder, the board shows the position before it, and one move is enough. It is solved if your first move is good enough: `src/blunder/check.ts` allows it to be worse than the best one by 4 of 100 winning chances, after a million positions before and after it, for a player as strong as you were when the game began. After any other move you see the reply and search on, as at a puzzle. At the end, the board shows the best move, with the reason if that is certain. `src/exercise/instead.ts` asks the engine for all of this. If the engine does not start, your move does not count, and you can have the solution shown.
+
+An attempt at a blunder is no result, but [an entry of the game](docs/adr/0009-games-are-kept-beside-the-results.md). So it changes neither your rating nor a standing or the profile. `src/practice/mistakes.ts` works out the list from the results and the games, and the same ones always lead to the same list.
+
+Which blunders a game has follows from its entries, so that belongs neither to your progress nor into a file with it. But to find out takes all entries of the game, and nobody can wait for hundreds of games whenever the start page opens. So `src/game/past-blunders.ts` looks through every game only once, and `src/progress/known-blunders.ts` remembers in `localStorage` what it has found there. When something is added to the game, or the app has another version, it looks again. It also does so after a week, because what it remembers may be wrong: a browser that crashes can lose what was written there last, and on a Mac somebody can [put another file](#progress) in the place of the games. If something in the game could not be read or written, what it finds there only counts until the app ends. The page waits for ten games at most. If there are more, such as after you have read in a file, they follow in the background, with a short rest after each. Until then, the page counts only those that it knows.
+
+Only games that are over count here. As long as one goes on, the list would tell you where to take something back. Nor does a move that the engine has not looked at so far. It does so when you [look back at the game](#looking-back-at-a-game).
 
 ### What is next
 
-The start page names one round and says in a sentence why it is next. While the placement test is due, that is the test. After practice it is a mixed round, and after the test or a mixed round it is practice. Rounds that you have chosen yourself count as well.
+The start page names one round or one game and says in a sentence why it is next. While the placement test is due, that is the test. After practice it is a mixed round, and after the test or a mixed round it is practice. Rounds that you have chosen yourself count as well.
 
-Every second practice is “Your mistakes”, as soon as five of them are due. Otherwise it is an exercise from tactics, calculation or endgame, whichever looks weakest, and within the area the one with the fewest attempts. There are three exceptions:
+After every three rounds without a game, it is a game: the one that you have not finished yet, or another one against the opponent who [suits you](#elo-against-the-computer). Whoever plays another round instead gets the usual suggestions, and after three more rounds it is a game again. As long as you have neither finished the test nor begun any game, it is always a round.
+
+Every second practice is “Your mistakes”, as soon as five of them are due, from rounds and from games together. Otherwise it is an exercise from tactics, calculation or endgame, whichever looks weakest, and within the area the one with the fewest attempts. There are three exceptions:
 
 - As long as one of the three has fewer than six results, chance would decide which one looks weakest, so it is tactics.
 - Once there are enough results, every third exercise is on strategy, at a rating from 1200 to 1800. It has a scale of its own, so it can never look weakest.
@@ -191,7 +205,7 @@ Every second practice is “Your mistakes”, as soon as five of them are due. O
 
 An exercise on the opening never comes up by itself. The sentence claims no more than the profile does: as long as its boxes are pale, an area “may be” your weakest, after that it “probably” is, and only a weakness is called one.
 
-`src/home/suggestion.ts` holds the rule. It needs the results, the time and the puzzles there are, and nothing is stored or left to chance. `pnpm test` checks it with fixed lists of results, and plays 40 rounds with each of four simulated players who do what it says.
+`src/home/suggestion.ts` holds the rule, and `src/home/next-game.ts` the part about games. All they need is the results, the games, the time and the puzzles there are, and nothing is stored or left to chance. If no game is next and the last round was no practice, they also need [what the games say](#your-mistakes) about your blunders. They ask for that last, because it takes longest. `pnpm test` checks them with fixed lists of results and games, and plays 40 rounds, and the games between them, with each of four simulated players who do what they say.
 
 ### Why a solution works
 
@@ -211,6 +225,8 @@ After a wrong move the solution does not come by itself. You search on for as lo
 - “Hint” marks the piece that has to move.
 - “Show solution” plays the solution, from the position that you have reached.
 
+When a blunder comes again, “Your move” is there even if you have found something better at once: it shows what you played in the game. “Hint” and “Show solution” are there as well if the engine does not start, because then nobody can tell which moves are wrong.
+
 Nothing else gives the solution away, not even stepping forward through the moves. How it goes on after the reply may lead to a move that you have yet to find, so the board stops before that. Only in the placement test does the solution still follow the reply by itself.
 
 The first wrong move settles the result: the puzzle is not solved. That is kept at once, and whatever you do afterwards changes nothing about it. `src/exercise/attempt.ts` says what the board shows at every step and what you can do there. `src/exercise/solving.ts` adds the time: how long the board waits before it goes on, and what it asks the engine.
@@ -228,6 +244,8 @@ The engine looks twice, the second time at twice as many positions, and a senten
 Then the solution goes on, and the app says [why it works](#why-a-solution-works). A motif that was already there before the better move does not come up again, because it belongs to the reason. If that was not certain, the theme stands there instead.
 
 `src/why/game.ts` does the same for a move in a game, with [fewer kinds](#how-often-the-reasons-are-right). There is no solution there, so the best line that the engine finds takes its place. If that one loses about as much, the move is not to blame for it. Even a mate has to come up in both looks. Whoever has had the first look already, to find out whether the move was a blunder, can bring it along. It needs no page and no puzzle, and everything it says can be kept as JSON.
+
+When a blunder comes again, all of this holds as well, with the reasons for games. But any good move will do there, so what you have missed only stands next to the best one. If nothing about that is certain, what the blunder has lost stands in the same place, with “In the game” before it: whoever finds something better at once has not seen the reply.
 
 ### How often the reasons are right
 
@@ -268,9 +286,9 @@ On the analysis board you can paste a screenshot, drop it there or open it as a 
 
 ### Playing against the computer
 
-You choose an opponent and a colour, and then you play a whole game, either normally or with [stops at your blunders](#stopping-at-blunders). Apart from those, the app says neither who is better nor what to play while it goes on. You can take back your last move at any time, even after the end, and with it whatever the opponent has played since. Every move is kept at once. So you can look at another page meanwhile, or quit the app and go on another day. There is one game at a time: whoever wants a new one after a restart has to abandon the old one first. If a file brings several that are not over yet, they wait one after the other. “Your games” lists all of them, also those that were abandoned, and there you can step through each of them again.
+The opponent who [suits you](#elo-against-the-computer) is already chosen, but you can take any other. You say which colour you want, and then you play a whole game, either normally or with [stops at your blunders](#stopping-at-blunders). Apart from those, the app says neither who is better nor what to play while it goes on. You can take back your last move at any time, even after the end, and with it whatever the opponent has played since. Every move is kept at once. So you can look at another page meanwhile, or quit the app and go on another day. A game that is over stays on its page until you begin another one or have practised again. There is one game at a time: whoever wants a new one after a restart has to abandon the old one first. If a file brings several that are not over yet, they wait one after the other. “Your games” lists all of them, also those that were abandoned, and there you can step through each of them again.
 
-A game is [a list of entries that never change](docs/adr/0009-games-are-kept-beside-the-results.md): its beginning, every move, what was taken back, what the engine has found, every halt with what you asked for there, and its end. Each but the beginning names the one before it, and does not count if that one is missing. A later version of the app can also tell by it when a game went on in two places at once. `src/game/game.ts` works out everything else from them. An entry of a kind that it does not know changes nothing. `src/game/table.ts` has every entry kept as soon as it is there, finds the game that was not over yet when the app starts, and follows what happens to it in another window. The list does without the moves: `src/game/summary.ts` says who has played and how it has ended. `game.ts` sees on the board when a game is over, without asking the engine: by checkmate, by stalemate, because there are too few pieces, when the same position is there for the third time, or after 50 moves without a capture or a pawn move.
+A game is [a list of entries that never change](docs/adr/0009-games-are-kept-beside-the-results.md): its beginning, every move, what was taken back, what the engine has found, every halt with what you asked for there, its end, and what you have tried when a blunder came again. Each but the beginning names the one before it, and does not count if that one is missing. A later version of the app can also tell by it when a game went on in two places at once. `src/game/game.ts` works out everything else from them. An entry of a kind that it does not know changes nothing. `src/game/table.ts` has every entry kept as soon as it is there, finds the game that was not over yet when the app starts, and follows what happens to it in another window. The list does without the moves: `src/game/summary.ts` says who has played, how it has ended and what has helped the player. `game.ts` sees on the board when a game is over, without asking the engine: by checkmate, by stalemate, because there are too few pieces, when the same position is there for the third time, or after 50 moves without a capture or a pawn move.
 
 All eight opponents are the same engine. What sets them apart is how they choose from what it finds. `src/game/opponents.ts` has the rules, and a lot that belongs to the game decides about everything that is left to chance:
 
@@ -288,11 +306,21 @@ The opponents have played 9,200 test games. `src/game/test-games.json` says how 
 
 All of these games together give every opponent a number, on a scale on which 400 points more mean ten times as many points in a game. That `Skill Level` counts as 1320, as its developers say, and the others are counted from there. If they are wrong about it, all eight are wrong by the same amount. `src/game/strengths.json` has the numbers. Whoever changes an opponent has to [measure again](#changing-the-opponents).
 
+### Elo against the computer
+
+Your games say how strong you are against the computer. Your Elo is the strength with which they were the most likely to go the way they did, against opponents [as strong as these](#how-strong-the-opponents-are). It is calculated like [your rating](#rounds-and-rating), with half a point for a draw, but neither of the two goes into the other: for many people, they are hundreds of points apart. So it does not start from the rating either, but from 1000, and before the first game almost anything is possible.
+
+Not every game counts. It has to be over, without having been abandoned, and somebody has to have measured how strong its opponent is in this version. You must not have taken back a move, looked at the solution after a stop, or played something else there. Whoever stays with the blunder or plays it once more has had no help, not even with a hint. A game whose date lies in the future was played while the clock was wrong. It does not count until then, or it would always be one of the latest. The list of games says next to each of them whether it counts, and if not, why. `src/rating/elo.ts` holds these rules.
+
+Only the latest 50 of them count, and next to the ones before, the list says so. Players change, and with more games it would seem to be more certain than the strength of the opponents is. It comes with a range that holds in 19 of 20 cases. `pnpm test rating` checks that with 2,000 simulated players from 600 to 2200, who play against whomever the app gives them. After 5 games the range is 800 points wide on average, after 20 it is 350, and after 50 it is 210. Above the strongest opponent nobody has measured anything, so the app only says “above 3240” there. The easiest one is at −44, which would not tell anybody anything, so it says “below 100” from there on.
+
+The opponent who suits you is the one closest to your Elo, because against them you come closest to half of the points. As long as no game counts, the app has to guess. People reach about 240 points more at puzzles than in games, so it takes that off your rating and gives you the strongest opponent who is not above that. Without a rating it is 1. `src/game/suitable.ts` holds that rule.
+
 ### Stopping at blunders
 
 A game that you begin with “Stop at blunders” does not go on right after a blunder. The board shows the opponent’s reply and what your move costs, and one sentence below that says [why it was wrong](#why-a-move-was-wrong), that you have missed something, or that the reason is not certain. Then the board goes back to the position before your move. There you play something else, whatever you like, or you stay with your move. “Hint” marks the piece that has to move, and “Show solution” shows the best move, which you can then go on with. `src/game/halting.ts` says what the board shows at every step, and `src/game/playing.ts` when the game goes on.
 
-`src/blunder/check.ts` decides what a blunder is. It needs neither a page nor the engine, only what the engine has found before and after the move, and how strong the player is. The better both sides are, the more surely the same advantage wins, so `src/blunder/chance.ts` has five curves for the winning chances instead of the one on the analysis board. A move is a blunder if one of these is true:
+`src/blunder/check.ts` decides what a blunder is. It needs neither a page nor the engine, only what the engine has found before and after the move, and how strong the player is. That is their [Elo](#elo-against-the-computer) or, as long as they have none, their rating. A game that has begun stays with what it was then. The better both sides are, the more surely the same advantage wins, so `src/blunder/chance.ts` has five curves for the winning chances instead of the one on the analysis board. A move is a blunder if one of these is true:
 
 - The opponent can force mate after it, and could not before.
 - It gives away a piece: as soon as the board is quiet after the reply, there are at least three pawns less than before the move, and the winning chances have fallen by at least 5 of 100. So a good sacrifice is none.
@@ -301,15 +329,15 @@ A game that you begin with “Stop at blunders” does not go on right after a b
 
 The first choice of the engine never is one, nor the only move there is, nor any move in a game that is decided: with winning chances above 90 or below 10 of 100, before and after it.
 
-The engine looks at 100,000 positions before and after every move. If a move seems to be a blunder, or to cost 8 of 100 or more, it looks again at a million, and only that counts. Most of this does not take any of your time, because it looks at the position before your move while you think. If it is not clear after five seconds, the game goes on without stopping. Once it has stopped, the reason may take longer than that, because you can go on whenever you like. A game that you play normally gets the same looks, but the app keeps to itself what comes of them until you [look back at it](#looking-back-at-a-game). All of it goes into the entries of the game. `src/game/blunders.ts` says which moves were blunders after that, also those that you have replaced since.
+The engine looks at 100,000 positions before and after every move. If a move seems to be a blunder, or to cost 8 of 100 or more, it looks again at a million, and only that counts. Most of this does not take any of your time, because it looks at the position before your move while you think. If it is not clear after five seconds, the game goes on without stopping. Once it has stopped, the reason may take longer than that, because you can go on whenever you like. A game that you play normally gets the same looks, but the app keeps to itself what comes of them until you [look back at it](#looking-back-at-a-game). All of it goes into the entries of the game. `src/game/blunders.ts` says which moves were blunders after that, also those that you have replaced since. They come again under [“Your mistakes”](#your-mistakes).
 
-`src/blunder/cases.json` holds moves from real games, half of them blunders. Somebody has decided about each of them by hand, with what the engine finds after ten times as long. `pnpm blunder:cases` asks the engine again what it finds in the app. The browser checks ten of them with the real engine.
+`src/blunder/cases.json` holds moves from real games, half of them blunders. Somebody has decided about each of them by hand, with what the engine finds after ten times as long. `pnpm blunder:cases` asks the engine again what it finds in the app. The browser checks ten of them with the real engine. `src/blunder/good-cases.json` does the same for what is good enough when a blunder comes again: its moves cost just less than 4 of 100, or just more, and the browser checks three of them.
 
 `pnpm blunder:sample --seed 72 --games 2026-11` tells how often the check is right in moves that nobody has chosen. It draws them by chance from the games of a month, equally from the same three groups of players as [for the reasons](#how-often-the-reasons-are-right), checks them the way the app does, and has the engine look again at ten times as many positions. That takes hours, because it goes on until there are 300 moves, 60 halts and 40 moves that cost at least 30 of 100. For no more than one halt in ten, the move may turn out to cost less than 10, and of those that cost at least 30, no more than one in 20 may go without a halt. In December 2026 it took 2,100 moves: 10 of 123 halts turned out to cost less than 10, and none of the 43 moves that cost at least 30 went without one. That makes about two halts in a game. Here, too, no game tells anything twice, so settle the rules before you draw, and take a new seed after you have changed them. `scripts/blunder-used.txt` names the games that somebody has seen already.
 
 ### Looking back at a game
 
-As soon as a game is over, “Review” leads to everything that the app has to say about it, and “Your games” leads there as well, however old a game is. A curve shows your winning chances after every move. For the curve as for the accuracy, a lead of more than ten pawns counts like ten, and so does a mate that is still to come. Lines in the curve show where the middlegame and the endgame begin. A click on the curve or on a move in the list takes the board there, and the arrow keys go from move to move. A table says how accurate both sides were, in the whole game and in every phase, and counts their inaccuracies, mistakes and blunders. After that come your blunders, also those that you have taken back. A click on one of them plays through the same as [when a game stops there](#stopping-at-blunders): the reply, what your move costs, why it was wrong and what was better. If you have played normally, this is the first time that you see any of it.
+As soon as a game is over, “Review” leads to everything that the app has to say about it, and “Your games” leads there as well, however old a game is. A curve shows your winning chances after every move. For the curve as for the accuracy, a lead of more than ten pawns counts like ten, and so does a mate that is still to come. Lines in the curve show where the middlegame and the endgame begin. A click on the curve or on a move in the list takes the board there, and the arrow keys go from move to move. A table says how accurate both sides were, in the whole game and in every phase, and counts their inaccuracies, mistakes and blunders. After that come your blunders, also those that you have taken back. A click on one of them plays through the same as [when a game stops there](#stopping-at-blunders): the reply, what your move costs, why it was wrong and what was better. If you have played normally, this is the first time that you see any of it, unless a blunder has [come again](#your-mistakes) before that.
 
 There are two yardsticks, and the page says so. The table goes by the rules of Lichess, which are as strict with everybody. So you can compare your numbers with those of other games. The list goes by the [blunder check](#stopping-at-blunders), and so by how strong you were when the game began.
 
@@ -329,7 +357,7 @@ What you solve and play stays on your device: on the website in the browser, in 
 
 Results, entries of games and the files that players save each have a version of their own. `src/progress/file.ts` says which file has which. Files with progress lie on devices that nobody can reach any more, so every version that was ever there can still be read. A new kind of entry needs no new version, because older versions of the app keep what they do not know and pass over it.
 
-[A game takes up much more room than a result.](docs/adr/0009-games-are-kept-beside-the-results.md) So only saving a file and reading one in go through all games, and no page may. `src/progress/games.ts` gives a page the entries of one game, or a summary of every game that does without the moves. In the Mac app, a page only gets the lines it asks for, and a file that somebody saves or reads in goes piece by piece, with a short rest after every megabyte.
+[A game takes up much more room than a result.](docs/adr/0009-games-are-kept-beside-the-results.md) So no page may read all of them at once. Only saving a file, reading one in and [the search for blunders](#your-mistakes) go through all games, piece by piece. `src/progress/games.ts` gives a page the entries of certain games, a summary of every game that does without the moves, or all attempts at blunders. In the Mac app, a page only gets the lines it asks for. So of a game from a file, the halts and the attempts at its blunders have a line of their own, because not every page needs them. And a file that somebody saves or reads in goes piece by piece, with a short rest after every megabyte. “Your games” begins with the latest 20 games, and more follow as soon as you get near the last line: in a large window, a long page takes a lot of memory, even where nobody looks at it.
 
 ## Puzzles
 
@@ -351,7 +379,7 @@ The puzzles on strategy come from [a collection by neilgd](https://github.com/ne
 
 ## A new version of the engine
 
-`scripts/engine-file.ts` changes one file of Stockfish.js a little and says why. `src/why/cases.json` holds wrong moves for which it is known what the app has to say, and what the engine finds there. `src/analysis/cases.json` holds positions for the analysis board, `src/blunder/cases.json` moves in games, and `src/game/cases.json` games against every opponent.
+`scripts/engine-file.ts` changes one file of Stockfish.js a little and says why. `src/why/cases.json` holds wrong moves for which it is known what the app has to say, and what the engine finds there. `src/analysis/cases.json` holds positions for the analysis board, `src/blunder/cases.json` and `good-cases.json` moves in games, and `src/game/cases.json` games against every opponent.
 
 1. Set the version in `package.json`, and the date of the change in `scripts/engine-file.ts`. `src/sources/sources.ts` has the link to the source code and the name of the net.
 2. `pnpm why:cases`, `pnpm analysis:cases`, `pnpm blunder:cases` and `pnpm game:cases` ask the new version about them, and `pnpm test` shows whether the app still says the same. What it says on the analysis board stands in `e2e/analysis.spec.ts`.

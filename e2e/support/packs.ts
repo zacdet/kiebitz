@@ -49,6 +49,21 @@ export async function replacePacks(page: Page, puzzles: TestPuzzle[]): Promise<v
   });
 }
 
+/**
+ * Waits until the app has opened every pack from Lichess since this was called. Before that, it does
+ * not know that there is no other puzzle left.
+ */
+export function allPacksOpened(page: Page): Promise<void> {
+  const others = new Set(names);
+  return new Promise((done) =>
+    page.on('requestfinished', (request) => {
+      const [, area, from] = packs.exec(request.url()) ?? [];
+      others.delete(`${area}-${from}`);
+      if (others.size === 0) done();
+    }),
+  );
+}
+
 /** What the app gets from the address of a pack. */
 function packAt(address: string, puzzles: TestPuzzle[]): Pack {
   const [, name, from = '0'] = packs.exec(address)!;
