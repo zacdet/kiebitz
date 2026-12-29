@@ -1,4 +1,4 @@
-import { canShow } from '../board/marks';
+import { canShow, type Mark } from '../board/marks';
 import sentences from '../i18n/en/why';
 import type { Reason } from './reason';
 
@@ -19,11 +19,17 @@ export const named = <T extends Reason>(where: keyof typeof kinds, reason?: T): 
 
 /**
  * The same for a reason that has been kept with a game. It can come from a newer version of the app,
- * which knows more of them, and more kinds of marks. Whatever this one has no words for is no reason
- * here, and what it cannot draw is left out.
+ * which knows more of them, and more kinds of marks, or from a damaged file. Whatever this one has no
+ * words for is no reason here, and what it cannot draw is left out.
  */
 export function namedInGame<T extends Reason>(reason?: T): T | undefined {
-  if (!reason || !(reason.says in sentences)) return undefined;
-  const known = 'marks' in reason ? { ...reason, marks: reason.marks.filter(canShow) } : reason;
+  if (!reason || !hasWords(reason)) return undefined;
+  const known = 'marks' in reason ? { ...reason, marks: drawable(reason.marks) } : reason;
   return named('games', known);
 }
+
+/** Whether there is a sentence for it, and a name for each of its pieces. */
+const hasWords = ({ says, pieces }: Reason): boolean =>
+  says in sentences && Array.isArray(pieces) && pieces.every((piece) => piece in sentences);
+
+const drawable = (marks: Mark[]): Mark[] => (Array.isArray(marks) ? marks.filter(canShow) : []);

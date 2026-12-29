@@ -312,6 +312,33 @@ describe('why it was wrong', () => {
     expect(solution!.why).toEqual({ reason: missed });
     expect(solution!.marks).toEqual([arrow('d2', 'd4'), circle('e5')]);
   });
+
+  // Somebody may have changed a file with progress by hand, or it was damaged on its way.
+  test.each<[string, object]>([
+    ['its pieces are missing', { pieces: undefined }],
+    ['its pieces are no list', { pieces: 'pawn' }],
+    ['one of its pieces does not exist', { pieces: ['pawn', 'dragon', 'bishop'] }],
+  ])('a damaged reason is none: %s', (_, damage) => {
+    const damaged = {
+      missed: { ...missed, ...damage } as Missed,
+      lost: { ...lost, ...damage } as Lost,
+    };
+    const begun = ready({ ...knightHangs, ...damaged });
+    expect(begun.question, 'the engine looks for one').toBeDefined();
+    const [solution] = watch(begun.answer(undefined).play(move('d2d4')));
+    expect(solution!.why).toEqual({ reason: 'unsure' });
+    expect(solution!.marks).toEqual([arrow('d2', 'd4')]);
+  });
+
+  test.each<[string, unknown, Mark[]]>([
+    ['they are no list', null, []],
+    ['one of them is nothing', [null, ...missed.marks], missed.marks],
+  ])('damaged marks are left out, and the reason stays: %s', (_, damage, marks) => {
+    const damaged = { ...missed, marks: damage as Mark[] };
+    const [solution] = watch(ready({ ...knightHangs, missed: damaged }).play(move('d2d4')));
+    expect(solution!.why).toEqual({ reason: { ...missed, marks } });
+    expect(solution!.marks).toEqual([arrow('d2', 'd4'), ...marks]);
+  });
 });
 
 test('whoever solves it at once can have a look at the blunder, and it stays solved', () => {
