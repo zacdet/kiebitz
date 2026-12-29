@@ -279,16 +279,17 @@ for (const { name, frame, withoutEngine: limits } of windows) {
     const seconds = (performance.now() - begin) / 1000;
     // Whoever looks for the oldest one flies past all others, and none of these has to be there. On
     // the way back they are slower, and every one of them appears.
-    await app.evaluate(goThrough, 8);
+    const there = await app.evaluate(goThrough, 8);
     await app.shows('InventedRook – Made up № 1000');
-    const lines = await app.evaluate(goThrough, -2.5);
+    const back = await app.evaluate(goThrough, -2.5);
 
     console.log(`    With 1,000 games from a file, in a window ${name}:`);
     console.log(
-      `      Read in ${seconds.toFixed(1)} s, and ${lines} lines appeared on the way back`,
+      `      Read in ${seconds.toFixed(1)} s. On the way to the last one, ${there} of them appeared, and on the slower way back ${back}.`,
     );
     const needs = await needsSoFar(app);
-    expect(lines).toBeGreaterThan(900);
+    expect(there).toBeLessThan(200);
+    expect(back).toBeGreaterThan(900);
     expect(needs.atMost).toBeLessThan(limits.atMost);
     expect(needs.atRest).toBeLessThan(limits.atRest);
     expect(needs.processor).toBeLessThan(processor);

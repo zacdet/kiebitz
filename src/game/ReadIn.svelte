@@ -62,9 +62,13 @@
   onMount(() => {
     // Many games take a lot of memory, and so does the engine. Nobody needs it here.
     engine.unload();
-    // Whoever comes back from a game finds it where they have opened it.
-    if (opened) scrollerOf(document.body).scrollBy(0, topOf(opened.i) - opened.top);
-    opened = undefined;
+    if (opened) {
+      // Whoever comes back from a game finds it where they have opened it, and also goes on from
+      // there without a mouse.
+      scrollerOf(document.body).scrollBy(0, topOf(opened.i) - opened.top);
+      lineOf(opened.i)?.querySelector('button')?.focus({ preventScroll: true });
+      opened = undefined;
+    }
     return () => (isThere = false);
   });
 
@@ -77,9 +81,9 @@
     return { strength: suitableFor(results, games).strength, isAll };
   }
 
-  /** How far down in the window a game is, as long as the list has a line for it. */
-  const topOf = (i: number) =>
-    document.querySelector(`[aria-posinset="${i + 1}"]`)?.getBoundingClientRect().top ?? 0;
+  /** The line of a game, as long as the list has one for it, and how far down in the window it is. */
+  const lineOf = (i: number) => document.querySelector(`[aria-posinset="${i + 1}"]`);
+  const topOf = (i: number) => lineOf(i)?.getBoundingClientRect().top ?? 0;
 
   /** Finds out what the list says about some of the games. */
   const lookAt = (file: GameFile, games: readonly number[], signal: AbortSignal) =>
@@ -87,12 +91,14 @@
 
   /** From now on, this is one of the games of the player, and they have been this side in it. */
   async function open(i: number, game: ReadableGame, side: Color) {
+    const from = found;
     let player = await looking;
     // If the app could not read all of their games, it may be able to now.
     if (!player.isAll) player = await lookAtPlayer();
     const id = idOf(game);
     await progress.games.keep(id, entriesFrom(game, side, player.strength));
-    if (!isThere) return;
+    // By now, the player may have left or chosen another file.
+    if (!isThere || found !== from) return;
     opened = { i, top: topOf(i) };
     location.hash = `#games/${id}`;
   }
@@ -117,27 +123,25 @@
   {/if}
 </p>
 {#if file}
-  {#key file}
-    <LongList
-      items={[...Array(file.count).keys()]}
-      key={(i) => i}
-      prepare={(games, signal) => lookAt(file, games, signal)}
-      bind:heights
-    >
-      {#snippet row(i)}
-        {const game = $derived(file.seen(i))}
-        {#if game}
-          <GameInFile
-            {game}
-            {names}
-            {writeDate}
-            read={() => readOr(file, file.read(i))}
-            onopen={(whole, side) => open(i, whole, side)}
-          />
-        {/if}
-      {/snippet}
-    </LongList>
-  {/key}
+  <LongList
+    items={[...Array(file.count).keys()]}
+    key={(i) => i}
+    prepare={(games, signal) => lookAt(file, games, signal)}
+    bind:heights
+  >
+    {#snippet row(i)}
+      {const game = $derived(file.seen(i))}
+      {#if game}
+        <GameInFile
+          {game}
+          {names}
+          {writeDate}
+          read={() => readOr(file, file.read(i))}
+          onopen={(whole, side) => open(i, whole, side)}
+        />
+      {/if}
+    {/snippet}
+  </LongList>
 {/if}
 
 <style>

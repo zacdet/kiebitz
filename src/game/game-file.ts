@@ -6,8 +6,8 @@ import { readGame, takeApart, type FileGame } from './pgn';
 /** What there is to see of a game before somebody opens it. Nobody has tried out its moves by then. */
 export type Listed = Pick<FileGame, 'source' | 'result' | 'failed'>;
 
-/** Whoever looks for the moves in a text leaves about so many bytes behind for each of them. */
-const PER_MOVE = 1000;
+/** Whoever looks for the moves in a text leaves about so many times as much behind in memory. */
+const LEFT_BEHIND = 20;
 
 /**
  * A game begins with lines like [White "MadeUpPawn"], its tags, and then come its moves. Before the
@@ -86,9 +86,9 @@ export class GameFile {
   look(i: number, signal: AbortSignal): Promise<Listed | undefined> {
     return this.turns.inTurn(async () => {
       if (signal.aborted) return;
-      const game = takeApart(await this.textOf(i));
-      if (!game.failed) await this.rests.after(game.sans.length * PER_MOVE);
-      const { source, result, failed } = game;
+      const text = await this.textOf(i);
+      const { source, result, failed } = takeApart(text);
+      await this.rests.after(text.length * LEFT_BEHIND);
       // The names are pieces of the text. As long as somebody has one of them, browsers keep all of
       // that text, but not for a copy.
       return (this.listed[i] = structuredClone({ source, result, failed }));

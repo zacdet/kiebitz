@@ -473,9 +473,10 @@ test('the list stays where it is when it goes on, and when somebody comes back t
   context,
   page,
 }) => {
-  await keep(page, [], longGames(100));
+  // They come and go in groups, and the last one of these is only half full.
+  await keep(page, [], longGames(90));
   await page.goto('./#games');
-  await expect(lineOf(page, 1)).toHaveAttribute('aria-setsize', '100');
+  await expect(lineOf(page, 1)).toHaveAttribute('aria-setsize', '90');
   const topOf = async (number: number) => (await lineOf(page, number).boundingBox())!.y;
   for (const number of [17, 37, 57]) {
     await lineOf(page, number).evaluate((line) => line.scrollIntoView({ block: 'end' }));
@@ -487,14 +488,18 @@ test('the list stays where it is when it goes on, and when somebody comes back t
   }
 
   const top = await topOf(57);
+  const heightOf = (lines: number) =>
+    page.getByRole('list').evaluate((list, lines) => list.scrollHeight / lines, lines);
+  const height = await heightOf(90);
   const most = await page.evaluateHandle(countLines);
   const other = await context.newPage();
   await keep(other, [], longGames(100));
   await page.evaluate(() => dispatchEvent(new Event('focus')));
-  await expect(lineOf(page, 57)).toHaveAttribute('aria-setsize', '200');
+  await expect(lineOf(page, 57)).toHaveAttribute('aria-setsize', '190');
   expect(await topOf(57)).toBeCloseTo(top, 0);
+  expect(await heightOf(190)).toBeCloseTo(height, 0);
   await page.keyboard.press('End');
-  await expect(lineOf(page, 200)).toBeInViewport();
+  await expect(lineOf(page, 190)).toBeInViewport();
   // The others only take their room, also when there are suddenly so many more.
   expect(await most.evaluate(({ lines }) => lines)).toBeLessThan(100);
   await page.keyboard.press('Home');

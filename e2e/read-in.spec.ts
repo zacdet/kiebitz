@@ -34,20 +34,39 @@ function watchPauses() {
   return seen;
 }
 
+/**
+ * Opens a game from the list for somebody who was White in it, and goes back there. The game has to
+ * be where it was, and whoever has no mouse goes on from there.
+ */
+async function openAndComeBack(page: Page, number: number, inBetween = async () => {}) {
+  const line = lineOf(page, number);
+  await line.getByRole('button').click();
+  await line.getByRole('button', { name: 'InventedRook White' }).click();
+  const open = line.getByRole('button', { name: 'Open the game' });
+  await open.scrollIntoViewIfNeeded();
+  const top = (await line.boundingBox())!.y;
+  await open.click();
+  await expect(status(page)).toHaveText('Checkmate, you have won');
+  await inBetween();
+  await page.getByRole('link', { name: 'Read in games' }).click();
+  await expect(line.getByRole('button')).toBeFocused();
+  expect(Math.abs((await line.boundingBox())!.y - top)).toBeLessThan(2);
+}
+
 test('a file with 1,000 games shows all of them, and meanwhile the page never stands still', async ({
   page,
 }) => {
   await replaceEngine(page);
   await page.goto('./#play');
-  const link = page.getByRole('link', { name: 'Read in games' });
-  await link.click();
+  await page.getByRole('link', { name: 'Read in games' }).click();
   await expect(button(page, 'Choose a file')).toBeVisible();
   const pauses = await page.evaluateHandle(watchPauses);
   await chooseGames(page, manyGames(1000));
   await expect(status(page)).toHaveText('Games in this file: 1000');
   await expect(games(page).first()).toContainText('InventedRook – Made up № 1');
-  // Whoever wants to can open one of them at once. The second click of a double click does nothing.
-  await games(page).nth(2).getByRole('button').dblclick();
+  // Whoever wants to can open one of them at once. The second click of a double click does nothing,
+  // also when the question is there by then.
+  await games(page).nth(2).getByRole('button').dblclick({ delay: 100 });
   const question = page.getByRole('group', { name: 'Which side were you?' });
   await expect(question).toBeVisible();
   // From the start, the list is as long as the file, so this leads to the oldest game.
@@ -83,37 +102,33 @@ test('a file with 1,000 games shows all of them, and meanwhile the page never st
   // On GitHub, these are up to 0.3 seconds.
   expect(await pauses.evaluate(({ longest }) => longest)).toBeLessThan(1000);
 
-  // Whoever comes back from one of them goes on with the next one.
-  await line.getByRole('button').click();
-  await line.getByRole('button', { name: 'InventedRook White' }).click();
-  const open = line.getByRole('button', { name: 'Open the game' });
-  await open.scrollIntoViewIfNeeded();
-  const top = (await line.boundingBox())!.y;
-  await open.click();
-  await expect(status(page)).toHaveText('Checkmate, you have won');
-  // To analyse a position in between changes nothing about that.
-  await page.getByRole('link', { name: 'Analyse' }).click();
-  await expect(page.getByRole('link', { name: 'Freibauer' })).toBeVisible();
-  await page.goBack();
-  await link.click();
-  await expect(line).toContainText('Made up № 500');
-  // It is where it was, although the question further up is no longer there.
+  // Whoever comes back from one of them goes on with the next one. To analyse a position in between
+  // changes nothing about that.
+  await openAndComeBack(page, 500, async () => {
+    await page.getByRole('link', { name: 'Analyse' }).click();
+    await expect(page.getByRole('link', { name: 'Freibauer' })).toBeVisible();
+    await page.goBack();
+  });
+  // The game is where it was, although the question further up is no longer there.
   await expect(question).toBeHidden();
-  expect(Math.abs((await line.boundingBox())!.y - top)).toBeLessThan(2);
 });
 
 test.describe('on a phone', () => {
   test.use({ hasTouch: true, isMobile: true });
 
-  test('it is the window that scrolls, and it ends with the oldest game, also with large letters', async ({
+  test('it is the window that scrolls, down to the oldest game and back to where somebody was, also with large letters', async ({
     page,
   }) => {
+    await replaceEngine(page);
     await page.goto('./#read-in');
     await enlargeLetters(page);
     await chooseGames(page, manyGames(100));
     await goOnTo(page, 100);
     await expect(lineOf(page, 100)).toBeInViewport();
-    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    const down = await page.evaluate(() => scrollY);
+    expect(down).toBeGreaterThan(0);
+    await page.evaluate((top) => scrollTo(0, top), down / 2);
+    await openAndComeBack(page, 50);
   });
 });
 
@@ -163,6 +178,12 @@ test('a game from a file gets its review, and its blunder comes again after thre
   await expect(page.getByRole('alert')).toBeHidden();
   await games(page).last().getByRole('button').click();
   await expect(button(page, 'InventedRook Black')).toHaveAttribute('aria-pressed', 'true');
+  // Whoever chooses a file again before the storage answers has gone on, and nobody takes them away.
+  const hanging = await page.evaluateHandle(keepStorageBusy);
+  await open.click();
+  await chooseGames(page, file);
+  await hanging.evaluate(({ release }) => release());
+  await games(page).last().getByRole('button').click();
   await open.click();
   await expect(status(page)).toHaveText('Draw');
 

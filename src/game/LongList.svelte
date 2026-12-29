@@ -1,10 +1,10 @@
 <script lang="ts" module>
-  /** How much room the rows of a long list take while they are not there */
+  /** How high a row of a long list is. So much room it takes while it is not there. */
   export interface Heights {
-    /** Each of them, until somebody gets close */
-    perRow: number;
-    /** Groups of them that have been there. Those that are there now have none. */
-    ofGroups: readonly (number | undefined)[];
+    /** Any of them, until somebody gets close */
+    usually: number;
+    /** Those of each group, on average. As long as they are there, they need no such room. */
+    inGroups: readonly (number | undefined)[];
   }
 </script>
 
@@ -38,15 +38,17 @@
 
   const count = $derived(Math.ceil(items.length / SIZE));
   const itemsOf = (g: number) => items.slice(g * SIZE, (g + 1) * SIZE);
+  const heightIn = (g: number, { height }: DOMRectReadOnly) => height / itemsOf(g).length;
   const prepareGroup = (g: number, signal: AbortSignal) => prepare?.(itemsOf(g), signal);
 
-  /** All of them by their heights. At first, there is only one, until it is clear how high it is. */
+  /**
+   * All of them by the heights of their rows. The last one may still get more of these. At first,
+   * there is only one group, until it is clear how high its rows are.
+   */
   const groups = $derived.by(() => {
     if (!heights) return [undefined];
-    const { perRow, ofGroups } = heights;
-    return Array.from({ length: count }, (_, g) =>
-      g < ofGroups.length ? ofGroups[g] : perRow * itemsOf(g).length,
-    );
+    const { usually, inGroups } = heights;
+    return Array.from({ length: count }, (_, g) => (g < inGroups.length ? inGroups[g] : usually));
   });
 
   /**
@@ -56,10 +58,7 @@
   const follow = (g: number) => (group: HTMLElement) => {
     untrack(() => {
       // Before anybody sees the first group, all others get their room.
-      heights ??= {
-        perRow: group.getBoundingClientRect().height / itemsOf(g).length,
-        ofGroups: [undefined],
-      };
+      heights ??= { usually: heightIn(g, group.getBoundingClientRect()), inGroups: [undefined] };
     });
     let waiting = new AbortController();
     const scroller = scrollerOf(group);
@@ -68,13 +67,15 @@
         const { isIntersecting: isClose, boundingClientRect: box } = changes.at(-1)!;
         waiting.abort();
         const setHeight = (height?: number) =>
-          (heights = { ...heights!, ofGroups: groups.with(g, height) });
+          (heights = { ...heights!, inGroups: groups.with(g, height) });
         if (isClose) {
           const { signal } = (waiting = new AbortController());
           if (prepare) await untilSlower(scroller, signal);
+          // By now, the whole list may be gone, and what it takes to prepare more of it as well.
+          if (signal.aborted) return;
           await prepareGroup(g, signal);
           if (!signal.aborted) setHeight();
-        } else if (!group.matches(IN_USE)) setHeight(box.height);
+        } else if (!group.matches(IN_USE)) setHeight(heightIn(g, box));
       },
       {
         root: scroller === document.documentElement ? null : scroller,
@@ -113,9 +114,10 @@
   <div role="list" class="long-list" {@attach beginBody}>
     {#each groups as height, g (g)}
       {const from = g * SIZE}
-      <div style:height={height === undefined ? undefined : `${height}px`} {@attach follow(g)}>
+      {const those = $derived(itemsOf(g))}
+      <div style:height={height && `${height * those.length}px`} {@attach follow(g)}>
         {#if height === undefined}
-          {#each itemsOf(g) as item, i (key(item))}
+          {#each those as item, i (key(item))}
             <div role="listitem" aria-setsize={items.length} aria-posinset={from + i + 1}>
               {@render row(item, from + i)}
             </div>

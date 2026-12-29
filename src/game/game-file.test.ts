@@ -89,20 +89,28 @@ test.each([
   expect((await file.look(0, new AbortController().signal))?.failed).toEqual({ kind });
 });
 
-test('whoever goes past many games only reads those that are left, and not without a rest', async () => {
-  const rests: number[] = [];
-  const file = await GameFile.open(new Blob([manyGames(200)]), async (milliseconds) => {
-    rests.push(milliseconds);
-  });
-  const [past, here] = [new AbortController(), new AbortController()];
-  const looks = Array.from({ length: 200 }, (_, i) => file.look(i, (i < 100 ? past : here).signal));
-  past.abort();
-  const seen = (await Promise.all(looks)).map((look) => look?.source.black);
-  const names = Array.from({ length: 100 }, (_, i) => `Made up № ${101 + i}`);
-  expect(seen).toEqual([...Array<undefined>(100).fill(undefined), ...names]);
-  // Those that are gone need none, and the others leave more than three megabytes behind.
-  expect(rests).toEqual([50, 50, 50]);
-});
+test.each([
+  ['', manyGames(200)],
+  [', although nobody can open any of them', manyGames(200).replaceAll('Standard', 'Atomic')],
+])(
+  'whoever goes past many games only reads those that are left, and not without a rest%s',
+  async (_, games) => {
+    const rests: number[] = [];
+    const file = await GameFile.open(new Blob([games]), async (milliseconds) => {
+      rests.push(milliseconds);
+    });
+    const [past, here] = [new AbortController(), new AbortController()];
+    const looks = Array.from({ length: 200 }, (_, i) =>
+      file.look(i, (i < 100 ? past : here).signal),
+    );
+    past.abort();
+    const seen = (await Promise.all(looks)).map((look) => look?.source.black);
+    const names = Array.from({ length: 100 }, (_, i) => `Made up № ${101 + i}`);
+    expect(seen).toEqual([...Array<undefined>(100).fill(undefined), ...names]);
+    // Those that are gone need none, and the others leave more than three megabytes behind.
+    expect(rests).toEqual([50, 50, 50]);
+  },
+);
 
 test.each(['', '\n', '1. e4 e5 1-0', '{"app":"freibauer","version":1,"results":[]}'])(
   'there is no game in %o',
