@@ -242,8 +242,8 @@ describe('the blunders of the player', () => {
   });
 
   test('lead to a place in the game: to themselves, or to where it has gone another way', async () => {
-    const placeOf = async (game: Game) => {
-      const { at } = (await reviewed(game, findsKnight)).blunders[0]!;
+    const placeOf = async (game: Game, finds = findsKnight) => {
+      const { at } = (await reviewed(game, finds)).blunders[0]!;
       return [movesOf(at), movesOf(at.last()) === movesOf(game.line)];
     };
     expect(await placeOf(game)).toEqual([knight, true]);
@@ -254,6 +254,11 @@ describe('the blunders of the player', () => {
       'e2e4 e7e5',
       true,
     ]);
+    // Or it was the very first move.
+    const finds: Finds = (moves) =>
+      moves === 'g2g4' ? { cp: 420, moves: 'e7e5 a2a3' } : undefined;
+    const other = play(play(begin('white'), 'g2g4').takeBack(), 'e2e4 e7e5').resign();
+    expect(await placeOf(other, finds)).toEqual(['', true]);
   });
 
   test('have the reason that the game has found when it has stopped there', async () => {
@@ -309,6 +314,10 @@ describe('the next time', () => {
     while (kept.length === 0) await Promise.resolve();
     expect(kept).toMatchObject([{ nodes: 100_000 }]);
     expect(latest().isComplete).toBe(false);
+    // As soon as the numbers are final, all that they come from is kept, with or without a reason.
+    while (!latest().isComplete) await Promise.resolve();
+    expect(kept).toMatchObject([{ nodes: 100_000 }, { nodes: 1_000_000 }]);
+    expect(latest().blunders[0]!.why).toBeUndefined();
   });
 
   test('all of it comes from one entry for each number of positions', async () => {
