@@ -35,6 +35,16 @@ const button = (page: Page, name: string) => page.getByRole('button', { name });
 /** The games on their page, the latest first. */
 const games = (page: Page) => page.getByRole('listitem');
 
+/** Runs in the page: how many lines of the list are there at once at most. */
+function countLines() {
+  const most = { lines: 0 };
+  new MutationObserver(() => {
+    const { length } = document.querySelectorAll('[role=listitem]');
+    most.lines = Math.max(most.lines, length);
+  }).observe(document.body, { childList: true, subtree: true });
+  return most;
+}
+
 /** Starts the app again. The list only comes when everything is written. */
 async function restart(page: Page): Promise<void> {
   await page.goto('./#games');
@@ -477,13 +487,16 @@ test('the list stays where it is when it goes on, and when somebody comes back t
   }
 
   const top = await topOf(57);
+  const most = await page.evaluateHandle(countLines);
   const other = await context.newPage();
-  await keep(other, [], longGames(1));
+  await keep(other, [], longGames(100));
   await page.evaluate(() => dispatchEvent(new Event('focus')));
-  await expect(lineOf(page, 57)).toHaveAttribute('aria-setsize', '101');
+  await expect(lineOf(page, 57)).toHaveAttribute('aria-setsize', '200');
   expect(await topOf(57)).toBeCloseTo(top, 0);
   await page.keyboard.press('End');
-  await expect(lineOf(page, 101)).toBeInViewport();
+  await expect(lineOf(page, 200)).toBeInViewport();
+  // The others only take their room, also when there are suddenly so many more.
+  expect(await most.evaluate(({ lines }) => lines)).toBeLessThan(100);
   await page.keyboard.press('Home');
   await expect(lineOf(page, 1)).toBeInViewport();
 });

@@ -1,6 +1,17 @@
+<script lang="ts" module>
+  /** How much room the rows of a long list take while they are not there */
+  export interface Heights {
+    /** Each of them, until somebody gets close */
+    perRow: number;
+    /** Groups of them that have been there. Those that are there now have none. */
+    ofGroups: readonly (number | undefined)[];
+  }
+</script>
+
 <script lang="ts" generics="T">
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import { scrollerOf } from '../page';
+  import { untilSlower } from './flying';
 
   interface Props {
     items: readonly T[];
@@ -13,11 +24,8 @@
      * signal says so.
      */
     prepare?: (items: readonly T[], signal: AbortSignal) => Promise<unknown>;
-    /**
-     * How high each group of rows is as long as it is not there, once that is clear. Whoever keeps
-     * this can show the same list again later.
-     */
-    heights?: readonly (number | undefined)[];
+    /** Once that is clear. Whoever keeps this can show the same list again later. */
+    heights?: Heights;
   }
 
   let { items, key, row, prepare, heights = $bindable() }: Props = $props();
@@ -33,31 +41,40 @@
   const prepareGroup = (g: number, signal: AbortSignal) => prepare?.(itemsOf(g), signal);
 
   /** All of them by their heights. At first, there is only one, until it is clear how high it is. */
-  const groups = $derived(Array.from({ length: heights ? count : 1 }, (_, g) => heights?.[g]));
-
-  /** Until somebody gets close to the other groups, their rows are as high as those of the first. */
-  const guess = (first: number) =>
-    Array.from({ length: count }, (_, g) =>
-      g > 0 ? (first / SIZE) * itemsOf(g).length : undefined,
+  const groups = $derived.by(() => {
+    if (!heights) return [undefined];
+    const { perRow, ofGroups } = heights;
+    return Array.from({ length: count }, (_, g) =>
+      g < ofGroups.length ? ofGroups[g] : perRow * itemsOf(g).length,
     );
+  });
 
   /**
    * Lets the rows of a group go when they are further above or below what one can see than that is
    * high, and brings them back in time.
    */
   const follow = (g: number) => (group: HTMLElement) => {
+    untrack(() => {
+      // Before anybody sees the first group, all others get their room.
+      heights ??= {
+        perRow: group.getBoundingClientRect().height / itemsOf(g).length,
+        ofGroups: [undefined],
+      };
+    });
     let waiting = new AbortController();
     const scroller = scrollerOf(group);
     const observer = new IntersectionObserver(
       async (changes) => {
         const { isIntersecting: isClose, boundingClientRect: box } = changes.at(-1)!;
         waiting.abort();
-        if (!heights) heights = guess(box.height);
-        else if (isClose) {
+        const setHeight = (height?: number) =>
+          (heights = { ...heights!, ofGroups: groups.with(g, height) });
+        if (isClose) {
           const { signal } = (waiting = new AbortController());
+          if (prepare) await untilSlower(scroller, signal);
           await prepareGroup(g, signal);
-          if (!signal.aborted) heights = groups.with(g, undefined);
-        } else if (!group.matches(IN_USE)) heights = groups.with(g, box.height);
+          if (!signal.aborted) setHeight();
+        } else if (!group.matches(IN_USE)) setHeight(box.height);
       },
       {
         root: scroller === document.documentElement ? null : scroller,
@@ -77,12 +94,14 @@
   const ready = untrack(() => (heights ? undefined : prepareGroup(0, left.signal)));
 
   /**
-   * As long as nobody has clicked anywhere, keys such as End lead to what has the focus, and
-   * otherwise to the window. So where that does not scroll, the body gets it.
+   * Where the body scrolls instead of the window, it begins at its top. Browsers remember how far
+   * down it was when the last list went away. And as long as nobody has clicked anywhere, keys such
+   * as End lead to what has the focus, and otherwise to the window. So it gets that as well.
    */
-  function takeKeys(list: HTMLElement) {
+  function beginBody(list: HTMLElement) {
     const { body } = document;
     if (scrollerOf(list) !== body) return;
+    body.scrollTop = 0;
     body.tabIndex = -1;
     if (document.activeElement === body) body.focus();
     return () => body.removeAttribute('tabindex');
@@ -91,7 +110,7 @@
 
 {#await ready then}
   <!-- Whoever has the list read out hears how many there are, although most of them are not here. -->
-  <div role="list" class="long-list" {@attach takeKeys}>
+  <div role="list" class="long-list" {@attach beginBody}>
     {#each groups as height, g (g)}
       {const from = g * SIZE}
       <div style:height={height === undefined ? undefined : `${height}px`} {@attach follow(g)}>

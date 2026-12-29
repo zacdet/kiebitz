@@ -277,22 +277,46 @@ for (const { name, frame, withoutEngine: limits } of windows) {
     await app.click('Choose a file');
     await app.shows('Games in this file: 1000');
     const seconds = (performance.now() - begin) / 1000;
-    // Whoever looks for the oldest one goes past all others, here within about ten seconds.
-    await app.evaluate(async () => {
-      while (!document.querySelector('[aria-posinset="1000"]')) {
-        document.body.scrollBy(0, 100);
-        await new Promise((next) => requestAnimationFrame(next));
-      }
-    });
+    // Whoever looks for the oldest one flies past all others, and none of these has to be there. On
+    // the way back they are slower, and every one of them appears.
+    await app.evaluate(goThrough, 8);
     await app.shows('InventedRook – Made up № 1000');
+    const lines = await app.evaluate(goThrough, -2.5);
 
     console.log(`    With 1,000 games from a file, in a window ${name}:`);
-    console.log(`      Read in ${seconds.toFixed(1)} s`);
+    console.log(
+      `      Read in ${seconds.toFixed(1)} s, and ${lines} lines appeared on the way back`,
+    );
     const needs = await needsSoFar(app);
+    expect(lines).toBeGreaterThan(900);
     expect(needs.atMost).toBeLessThan(limits.atMost);
     expect(needs.atRest).toBeLessThan(limits.atRest);
     expect(needs.processor).toBeLessThan(processor);
   });
+}
+
+/**
+ * Runs in the page: goes to the end of a long list, so many windows per second, or back to its
+ * beginning if there is a minus. Returns how many of its lines were there meanwhile.
+ */
+async function goThrough(speed: number): Promise<number> {
+  const { body } = document;
+  const seen = new Set<string | null>();
+  const observer = new MutationObserver(() => {
+    for (const line of document.querySelectorAll('[role=listitem]')) seen.add(line.ariaPosInSet);
+  });
+  observer.observe(body, { childList: true, subtree: true });
+  const { scrollTop: from, scrollHeight, clientHeight } = body;
+  const way = speed < 0 ? -from : scrollHeight - clientHeight - from;
+  const begin = performance.now();
+  for (let share = 0; share < 1;) {
+    await new Promise((next) => requestAnimationFrame(next));
+    const windows = (speed * (performance.now() - begin)) / 1000;
+    share = Math.min((windows * clientHeight) / way, 1);
+    body.scrollTo(0, from + share * way);
+  }
+  observer.disconnect();
+  return seen.size;
 }
 
 test('no opponent thinks for long', async ({ mac }) => {

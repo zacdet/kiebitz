@@ -1,6 +1,7 @@
 <script lang="ts" module>
   import { dialogs, progress } from '../progress';
   import { GameFile } from './game-file';
+  import type { Heights } from './LongList.svelte';
 
   // All of this is there as long as the app is open. So whoever comes back from one of the games can
   // go on with the others.
@@ -8,9 +9,10 @@
   let latest: Blob | undefined;
   /** Its games or, if there are none, what there is to say about it. */
   let found = $state.raw<GameFile | 'reading' | 'noGames' | 'notRead'>();
-  /** How high the parts of the list are, and where the page was when the player opened a game. */
-  let heights = $state.raw<readonly (number | undefined)[]>();
-  let top = 0;
+  /** How high its list is */
+  let heights = $state.raw<Heights>();
+  /** The game that the player has opened last, and how far down in the window it was then */
+  let opened: { i: number; top: number } | undefined;
 
   async function chooseFile() {
     // This has to come first. Browsers only open the dialog right after a click.
@@ -18,8 +20,7 @@
     if (!chosen) return;
     latest = chosen;
     found = 'reading';
-    heights = undefined;
-    top = 0;
+    heights = opened = undefined;
     const file = await GameFile.open(chosen, progress.rest).catch(() => 'notRead' as const);
     // By now, they may have chosen another one.
     if (latest === chosen) found = file === 'notRead' || file.count > 0 ? file : 'noGames';
@@ -58,9 +59,9 @@
   onMount(() => {
     // Many games take a lot of memory, and so does the engine. Nobody needs it here.
     engine.unload();
-    // Whoever comes back from a game goes on where they have opened it.
-    scrollerOf(document.body).scrollTo(0, top);
-    top = 0;
+    // Whoever comes back from a game finds it where they have opened it.
+    if (opened) scrollerOf(document.body).scrollBy(0, topOf(opened.i) - opened.top);
+    opened = undefined;
     return () => (isThere = false);
   });
 
@@ -72,6 +73,10 @@
     names = namesIn(games);
     return { strength: suitableFor(results, games).strength, isAll };
   }
+
+  /** How far down in the window a game is, as long as the list has a line for it. */
+  const topOf = (i: number) =>
+    document.querySelector(`[aria-posinset="${i + 1}"]`)?.getBoundingClientRect().top ?? 0;
 
   /** Finds out what the list says about some of the games. */
   const lookAt = (file: GameFile, games: readonly number[], signal: AbortSignal) =>
@@ -87,7 +92,7 @@
     const id = idOf(game);
     await progress.games.keep(id, entriesFrom(game, side, player.strength));
     if (!isThere) return;
-    top = scrollerOf(document.body).scrollTop;
+    opened = { i, top: topOf(i) };
     location.hash = `#games/${id}`;
   }
 </script>

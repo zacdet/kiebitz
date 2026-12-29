@@ -70,6 +70,13 @@ test('a file with 1,000 games shows all of them, and meanwhile the page never st
   // It reads them in turn. So by then, it is through with all of those above.
   const line = lineOf(page, 500);
   await expect(line).toContainText('Made up № 500');
+  // What it has left out on the way comes as soon as somebody goes back there.
+  const goTo = (share: number) =>
+    page.evaluate((share) => document.body.scrollTo(0, document.body.scrollHeight * share), share);
+  await goTo(1 / 4);
+  await expect(lineOf(page, 250)).toContainText('Made up № 250');
+  await goTo(1 / 2);
+  await expect(line).toContainText('Made up № 500');
   // All of them at once would take too much memory. But nobody takes the question away.
   await expect.poll(() => games(page).count()).toBeLessThan(100);
   await expect(question).toBeVisible();
@@ -79,15 +86,20 @@ test('a file with 1,000 games shows all of them, and meanwhile the page never st
   // Whoever comes back from one of them goes on with the next one.
   await line.getByRole('button').click();
   await line.getByRole('button', { name: 'InventedRook White' }).click();
-  await line.getByRole('button', { name: 'Open the game' }).click();
+  const open = line.getByRole('button', { name: 'Open the game' });
+  await open.scrollIntoViewIfNeeded();
+  const top = (await line.boundingBox())!.y;
+  await open.click();
   await expect(status(page)).toHaveText('Checkmate, you have won');
   // To analyse a position in between changes nothing about that.
   await page.getByRole('link', { name: 'Analyse' }).click();
   await expect(page.getByRole('link', { name: 'Freibauer' })).toBeVisible();
   await page.goBack();
   await link.click();
-  await expect(line).toBeInViewport();
   await expect(line).toContainText('Made up № 500');
+  // It is where it was, although the question further up is no longer there.
+  await expect(question).toBeHidden();
+  expect(Math.abs((await line.boundingBox())!.y - top)).toBeLessThan(2);
 });
 
 test.describe('on a phone', () => {
@@ -227,4 +239,15 @@ test('if a file has no games, or nobody can read it any more, the player hears s
   await expect(status(page)).toHaveText('The file could not be read');
   await expect(button(page, 'Open the game')).toBeHidden();
   await expect(help).toBeVisible();
+
+  // This may happen far down in the list, where the next one does not begin.
+  writeFileSync(path, manyGames(200));
+  utimesSync(path, longAgo, longAgo);
+  await chooseGames(page, { path });
+  await expect(lineOf(page, 1)).toBeInViewport();
+  appendFileSync(path, '\n');
+  await page.keyboard.press('End');
+  await expect(status(page)).toHaveText('The file could not be read');
+  await chooseGames(page, manyGames(200));
+  await expect(lineOf(page, 1)).toBeInViewport();
 });
