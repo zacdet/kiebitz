@@ -357,19 +357,23 @@ describe('of two blunders', () => {
     expect(scenes.some(({ blunders: [one, other] }) => !one?.why && other?.why)).toBe(true);
   });
 
-  test('that reason does not even wait while the memory of the engine is cleared up', async () => {
+  test('even that reason waits until the memory of the engine is cleared up', async () => {
     const { kept } = await reviewed(twice, finds);
     const reasons = kept.at(-1);
     expect(reasons).toMatchObject({ nodes: 2_000_000 });
     const known = await reopened(twice, kept.slice(0, -1));
-    const { asked, latest, reviewing } = open(known, finds, { rest: () => new Promise(() => {}) });
+    let clearUp = () => {};
+    const rest = () => new Promise<void>((done) => (clearUp = done));
+    const { asked, latest, reviewing } = open(known, finds, { rest });
     reviewing.start();
     await settle();
-    expect(asked, 'the first one has time').toEqual([]);
     reviewing.explain(latest().blunders[1]!);
     await settle();
-    expect(asked).toEqual(['!8 2000', '!9 2000']);
-    expect(latest().blunders.map(({ why }) => !!why)).toEqual([false, true]);
+    expect(asked).toEqual([]);
+    clearUp();
+    await settle();
+    expect(asked.slice(0, 2)).toEqual(['4 2000', '!8 2000']);
+    expect(latest().blunders.every(({ why }) => why)).toBe(true);
   });
 });
 

@@ -73,6 +73,8 @@ export class Reviewing {
   private readonly own: ReturnType<typeof checking>[];
   /** How many positions the engine has looked at since it started. Before the review, nobody knows. */
   private worked = Infinity;
+  /** Over as soon as WebKit has cleared up what the engine has left behind. */
+  private clearing: Promise<void> = Promise.resolve();
 
   constructor(
     private game: Game,
@@ -193,7 +195,9 @@ export class Reviewing {
     const { ask, nodes } = question;
     const known = this.known(ask, nodes);
     if (known) return known;
-    if (engine !== this.engine) await this.makeRoom(START + nodes);
+    // There is only time to start it anew while nobody waits for what it finds.
+    if (engine !== this.engine) this.makeRoom(START + nodes);
+    await this.clearing;
     this.worked += START + nodes;
     const [finding] = await engine.bestMoves(ask, 1, nodes, signal);
     if (signal.aborted || !finding) return undefined;
@@ -204,11 +208,11 @@ export class Reviewing {
     return finding;
   }
 
-  /** Before the engine works for longer than it should, it starts anew. Nobody waits meanwhile. */
-  private async makeRoom(positions: number): Promise<void> {
+  /** Has the engine start anew before it works for longer than it should. */
+  private makeRoom(positions: number): void {
     if (this.worked + positions <= STRETCH) return;
     this.worked = 0;
-    if (this.engine.unload()) await this.rest(CLEARING);
+    if (this.engine.unload()) this.clearing = this.rest(CLEARING);
   }
 
   private readonly known: Known = (line, nodes) =>
