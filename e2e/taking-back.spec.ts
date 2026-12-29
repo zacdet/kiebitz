@@ -108,8 +108,8 @@ test('a game out of a file, which has never stopped, says it as well', async ({ 
   const [{ id, looks, moves, ply }] = exampleGames as [(typeof exampleGames)[0]];
   const upTo = (count: number) => moves.split(' ', count).join(' ');
   // At any other move, the engine has nothing to say against it.
-  const { before, after } = looks.at(-1)!;
-  const known = goodMoves([moves], { [upTo(ply - 1)]: before, [upTo(ply)]: after });
+  const look = looks.at(-1)!;
+  const known = goodMoves([moves], { [upTo(ply - 1)]: look.before, [upTo(ply)]: look.after });
   await page.clock.install();
   await replaceEngine(page, known);
   await page.goto('./#progress');
@@ -120,6 +120,10 @@ test('a game out of a file, which has never stopped, says it as well', async ({ 
   // Whoever takes back this time has not done so in the game.
   await board.play('e8f7');
   await expect(status(page)).toHaveText('Solved');
+  // The board goes back to show why, and then on again.
+  const [asked, solved] = [upTo(ply - 1), `${upTo(ply - 1)} e8f7`].map(after);
+  await board.watchUntil((seen) => seen.includes(asked!) && seen.at(-1) === solved);
+  await button(page, 'Back').click();
   await expect.poll(() => board.drawings()).toEqual(marks('e8f7'));
   await says(page, page.locator('.why p'), notInGame);
 });
