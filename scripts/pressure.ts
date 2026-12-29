@@ -52,32 +52,38 @@ for (const { name, condition, review } of drawn) {
   const chances = review.chances.slice(from, to + 1).map((chance) => chance!);
   const [lowest, highest] = [Math.min(...chances), Math.max(...chances)].map(Math.round);
   console.log(
-    `${name}: from half-move ${from} to ${to}, the curve is between ${lowest} and ${highest}.`,
+    `${name}: from half-move ${from} to ${to}, the curve is between ${lowest} and ${highest}.\n`,
   );
 }
-console.log(
-  'How often each side is beyond the band, and how many ordinary games or stretches would pass:\n',
-);
 
 type StrengthsIn = (game: Line, asked: Asked) => (number | undefined)[];
 
 const { squares, pieces, check } = WEIGHTS;
 const drafts = [
   {
+    name: 'A',
     heading: 'Entwurf A: Drohungen',
     explained:
       'Was die Seite, die gerade gezogen hat, mit einem zweiten Zug gewänne, in Punkten Gewinnchance.',
     strengthsIn: threatsIn,
   },
   {
+    name: 'B',
     heading: 'Entwurf B: Angriff',
     explained: `Ohne Engine gezählt: Angriffe auf Felder neben dem König (${squares}), mit Gewinn schlagbare Figuren (${pieces}), Schach (${check}).`,
     strengthsIn: attacksIn,
   },
-].map((draft) => ({ ...draft, ...tryOut(draft.heading, draft.strengthsIn) }));
-tryOut('Entwurf A without exchanges, only for comparison', (game, asked) =>
+].map((draft) => ({ ...draft, ...tryOut(draft.name, draft.strengthsIn) }));
+/** This one is not drawn, and its verdict does not count. It shows how much trades matter in draft A. */
+const comparison = tryOut('A, no trades', (game, asked) =>
   withoutTrades(game, threatsIn(game, asked)),
 );
+for (const what of Object.keys(comparison.facts)) {
+  console.log(
+    what.padEnd(48),
+    ...[...drafts, comparison].map(({ facts }) => facts[what]!.padStart(14)),
+  );
+}
 
 let size = 0;
 for (const [i, { game, asked, review, ...example }] of drawn.entries()) {
@@ -96,10 +102,10 @@ for (const [i, { game, asked, review, ...example }] of drawn.entries()) {
   writeFileSync(`docs/images/pressure-${example.name}.svg`, picture);
   size += picture.length;
 }
-console.log(`${Math.round(size / 1000)} kB in docs/images/pressure-*.svg`);
+console.log(`\n${Math.round(size / 1000)} kB in docs/images/pressure-*.svg`);
 
-/** Says whether a draft is of any use, and returns what it makes of the six games. */
-function tryOut(heading: string, strengthsIn: StrengthsIn) {
+/** What a draft makes of the six games, and whether it is of any use. All shares are in percent. */
+function tryOut(draft: string, strengthsIn: StrengthsIn) {
   const measured = usual.map(({ game, asked }) => ({
     pressure: fading(strengthsIn(game, asked)),
     chances: reviewOf(game, asked.played).chances,
@@ -107,24 +113,26 @@ function tryOut(heading: string, strengthsIn: StrengthsIn) {
   const inOrdinary = measured.map(({ pressure }) => pressure);
   const band = bandOf(inOrdinary);
   const pressures = drawn.map(({ game, asked }) => fading(strengthsIn(game, asked)));
-  console.log(`${heading} (band up to ${band.toFixed(1)})`);
+  const facts: Record<string, string> = {
+    'Half-moves beyond the band, in percent': draft,
+    'end of the band': band.toFixed(1),
+  };
   for (const [i, { name, condition }] of drawn.entries()) {
     if (!condition) continue;
     const { beyond, isMet } = judge(pressures[i]!, band, condition);
-    console.log(
-      `  ${name.padEnd(8)} ${isMet ? 'passes' : 'fails '} `,
-      `White ${percent(beyond.white)}, Black ${percent(beyond.black)}`,
-      ` ordinary: ${percent(shareOf(inOrdinary, band, condition))}`,
-    );
+    facts[name] = isMet ? 'passes' : 'fails';
+    facts[`${name}: White`] = percent(beyond.white);
+    facts[`${name}: Black`] = percent(beyond.black);
+    const others = condition === 'quiet' ? 'games' : 'stretches';
+    facts[`ordinary ${others} that would pass`] = percent(shareOf(inOrdinary, band, condition));
   }
   const { losing, open, winning } = whosePressure(measured, band);
-  console.log(
-    `  In ordinary games ${percent(losing)} while losing (chances below ${LOSING} %),`,
-    `${percent(winning)} while winning, ${percent(open)} in between\n`,
-  );
-  return { band, pressures };
+  facts[`ordinary games: while losing (chances below ${LOSING})`] = percent(losing);
+  facts['ordinary games: while winning'] = percent(winning);
+  facts['ordinary games: in between'] = percent(open);
+  return { band, facts, pressures };
 }
 
 function percent(share: number): string {
-  return `${Math.round(100 * share)} %`.padStart(4);
+  return `${Math.round(100 * share)}`;
 }
