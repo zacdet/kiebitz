@@ -1,8 +1,17 @@
 import type { Color } from 'chessops/types';
-import { GLANCE } from '../../src/blunder/examine';
+import { GLANCE, longestOf } from '../../src/blunder/examine';
 import { Line } from '../../src/board/line';
-import { ENGINE_VERSION, NODES, type ComparingEngine, type Finding } from '../../src/engine/engine';
-import { isSuspicious } from '../../src/review/review';
+import {
+  ENGINE_VERSION,
+  NODES,
+  type ComparingEngine,
+  type Finding,
+  type SharedEngine,
+} from '../../src/engine/engine';
+import type { Evaluation } from '../../src/game/entry';
+import { knownIn } from '../../src/game/evaluation';
+import { begin } from '../../src/game/game.test-support';
+import { Reviewing } from '../../src/review/reviewing';
 import { withStockfish } from '../stockfish';
 import { movedAgain } from './again';
 import type { Asked } from './threats';
@@ -35,7 +44,7 @@ export const ask = async (ordinary: Games, examples: Games): Promise<Found> => (
 
 async function askEach<Answer>(
   games: Games,
-  about: (game: Line, engine: Asking) => Promise<Answer>,
+  about: (game: Line, engine: SharedEngine) => Promise<Answer>,
 ): Promise<Record<string, Answer>> {
   const answers = await withStockfish(Object.values(games), about);
   return Object.fromEntries(Object.keys(games).map((name, i) => [name, answers[i]!]));
@@ -60,28 +69,30 @@ async function findIn(lines: (Line | undefined)[], engine: Asking): Promise<stri
   return found.join(' ');
 }
 
-/** Like the review itself, it takes a longer look wherever a move seems wrong. */
-export async function askForCurve(game: Line, engine: Asking): Promise<string> {
-  const lines = game.steps();
-  const found: (Finding | undefined)[] = [];
-  const look = async (ply: number, nodes: number) => {
-    [found[ply]] = await engine.bestMoves(lines[ply]!, 1, nodes);
-  };
-  for (const { ply } of lines) await look(ply, GLANCE);
-  const seenLonger = new Set<number>();
-  const next = () =>
-    lines
-      .filter((line) => isSuspicious(line, ({ ply }) => found[ply]))
-      .flatMap(({ ply }) => [ply - 1, ply])
-      .find((ply) => !seenLonger.has(ply));
-  for (let ply = next(); ply !== undefined; ply = next()) {
-    seenLonger.add(ply);
-    await look(ply, NODES);
-  }
-  return lines
-    .slice(1)
-    .map(({ ply, position }) => write(found[ply], position.turn))
-    .join(' ');
+/** What the review in the app finds out about a game, as if the player had White. */
+export async function askForCurve(game: Line, engine: SharedEngine): Promise<string> {
+  const played = game.first().rest.reduce((before, move) => before.play(move, 0), begin('white'));
+  const entries: Evaluation[] = [];
+  await new Promise<void>((done, fail) => {
+    const reviewing = new Reviewing(
+      played,
+      engine,
+      ({ hasFailed, isComplete }) => {
+        if (hasFailed) fail(new Error('The engine does not work'));
+        if (!isComplete) return;
+        // Otherwise it would go on with the reasons for the blunders.
+        reviewing.leave();
+        done();
+      },
+      (found) => entries.push(...found),
+      // Here, nobody has to clear up any memory.
+      async () => {},
+    );
+    reviewing.start();
+  });
+  const found = longestOf(knownIn(entries));
+  const lines = game.steps().slice(1);
+  return lines.map((line) => write(found(line), line.position.turn)).join(' ');
 }
 
 /** What the engine has found for the side to move, but for White, as in `src/review/cases.json`. */

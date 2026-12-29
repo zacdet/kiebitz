@@ -11,6 +11,8 @@ test('in ordinary games, both sides are within the band for five of six half-mov
   expect(bandOf(games)).toBe(7);
   // The position before the first move is no half-move.
   expect(bandOf([{ white: [9, 1, 1, 1], black: [9, 1, 1, 2] }])).toBe(1);
+  // Three of four would be too few.
+  expect(bandOf([{ white: [0, 1, 2], black: [0, 3, 4] }])).toBe(4);
 });
 
 /** From the first half-move on: a side is beyond a band of 2 where it has a `+`. */
@@ -60,9 +62,9 @@ describe('says how much of ordinary games is like that anyway', () => {
   });
 
   test('of everything in them that is as long, where one side has to press', () => {
-    // Two half-moves each: `++`, `+.` and `..` in the first game, and `..` in the other one.
-    const games = [pressure('++..', '....'), pressure('..', '.+')];
-    expect(shareOf(games, 2, { side: 'white', from: 11, to: 12 })).toBe(2 / 4);
-    expect(shareOf(games, 2, { side: 'black', from: 11, to: 12 })).toBe(1 / 4);
+    // Two half-moves each: `..`, `.+`, `+.` and `..` in the first game, and `..` in the other one.
+    const games = [pressure('..+..', '.....'), pressure('..', '.+')];
+    expect(shareOf(games, 2, { side: 'white', from: 11, to: 12 })).toBe(2 / 5);
+    expect(shareOf(games, 2, { side: 'black', from: 11, to: 12 })).toBe(1 / 5);
   });
 });

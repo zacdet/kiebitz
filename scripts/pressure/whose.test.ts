@@ -21,11 +21,9 @@ test('says how often a side is beyond the band while it is losing, winning or ne
   });
 });
 
-test('whoever is in the lowest quarter is losing', () => {
-  const at = (chances: number) =>
-    whosePressure([{ chances: [50, chances], pressure: { white: [0, 9], black: [0, 0] } }], 5);
-  expect(at(24)).toMatchObject({ losing: 1, winning: 0 });
-  expect(at(76)).toMatchObject({ losing: 0, winning: 1 });
-  expect(at(26)).toMatchObject({ open: 1 / 2 });
-  expect(at(74)).toMatchObject({ open: 1 / 2 });
+test('whoever is below a quarter is losing, and nobody else', () => {
+  // White only presses where it is right at the edge, with a quarter and with three of them.
+  const pressure = { white: [0, 0, 9, 0, 9, 0], black: [0, 0, 0, 0, 0, 0] };
+  const games = [{ chances: [50, 24, 25, 50, 75, 76], pressure }];
+  expect(whosePressure(games, 5)).toEqual({ losing: 0, open: 2 / 6, winning: 0 });
 });
