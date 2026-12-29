@@ -368,6 +368,12 @@ export class App {
     await expect.poll(isSlow, { message, timeout: 90_000 }).toBe(covered);
   }
 
+  /** From now on, the page takes its window for the one that the player works in. */
+  async focus(): Promise<void> {
+    await this.ask({ do: 'focus' });
+    await expect.poll(() => this.evaluate(() => document.hasFocus()), often).toBe(true);
+  }
+
   async photograph(file: string): Promise<void> {
     await this.ask({ do: 'photograph', file });
   }
@@ -466,7 +472,7 @@ type Command =
   | { do: 'move'; frame: string }
   | { do: 'answer'; button: string }
   | { do: 'cover'; covered: boolean }
-  | { do: 'hesitate' | 'look' | 'quit' | '⌘Q' | 'close' };
+  | { do: 'hesitate' | 'focus' | 'look' | 'quit' | '⌘Q' | 'close' };
 
 type Work<T, V extends unknown[]> = (...values: V) => T | Promise<T>;
 
