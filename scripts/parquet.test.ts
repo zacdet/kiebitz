@@ -109,21 +109,23 @@ test('reads what stands in every row, also where nothing does', () => {
 test('unpacks everything that Snappy does to a text', () => {
   const [abc, digits] = ['abcdefghijklmnopqrstuvwxyz', '0123456789'];
   const packed = Buffer.concat([
-    // 466 bytes. The first 316 come as they are, the length of the word and many letters. Their number
-    // takes two bytes.
-    bytes('d203 f43b01 ce010000'),
+    // 512 bytes, and the first byte of that number only says that there is another one. The first 316
+    // come as they are, the length of the word and many letters. Their number takes two bytes.
+    bytes('8004 f43b01 fc010000'),
     Buffer.from(abc.repeat(12)),
     // The next 70 as well. Here, one byte is enough.
     bytes('f045'),
     Buffer.from(digits.repeat(7)),
-    // Then 11 that are the same as 300 back, 64 as 350 back and 5 as 20 back. How far that is takes
+    // Then 11 that are the same as 300 back, 64 as 350 back and 51 as 20 back. How far that is takes
     // another number of bytes each time.
-    bytes('3d2c fe5e01 1314000000'),
+    bytes('3d2c fe5e01 cb14000000'),
   ]);
   const once = rows(1, bytes('09 20 02000000 0201 01 0200'));
   const [first] = readParquet(parquet({ title: [dictionary(1, packed), once] }));
   expect(first!.title).toBe(
-    `${abc.repeat(12)}${digits.repeat(7)}efghijklmno` + `rstuvwxyz${abc.repeat(2)}abc` + 'jklmn',
+    `${abc.repeat(12)}${digits.repeat(7)}efghijklmno` +
+      `rstuvwxyz${abc.repeat(2)}abc` +
+      `${'jklmnopqrstuvwxyzabc'.repeat(2)}jklmnopqrst`,
   );
 });
 
