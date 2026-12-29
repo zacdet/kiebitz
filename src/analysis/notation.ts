@@ -26,6 +26,14 @@ export function writeDown(line: Line): FullMove[] {
   return written;
 }
 
+/** The same moves, each with a number of its own. Those of Black get one like "3…". */
+export const oneByOne = (
+  written: readonly FullMove[],
+): { ply: number; san: string; number: string }[] =>
+  written.flatMap(({ number, moves }) =>
+    moves.map((move, i) => ({ ...move, number: i ? number.replace('.', '…') : number })),
+  );
+
 /** A move like "Nxf7+", in words. */
 export function spoken(san: string, t: typeof analysis, names: Record<Role, string>): string {
   const words: Record<string, string> = {

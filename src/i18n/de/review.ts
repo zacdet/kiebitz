@@ -1,9 +1,12 @@
 /** What the app says about a game that is over. */
 export default {
-  // The curve, and any position in it. {phase} is one like "Mittelspiel", and {chances} a percentage.
+  // The curve, and any position in it. {chances} stands for a percentage.
   chances: 'Deine Gewinnchance',
   beginning: 'Beginn der Partie',
-  stands: '{phase}, Gewinnchance {chances}',
+  stands: 'Gewinnchance {chances}',
+  afterOpening: 'nach der Eröffnung {chances}',
+  afterMiddlegame: 'nach dem Mittelspiel {chances}',
+  atEnd: 'am Ende {chances}',
 
   // The numbers of both sides
   you: 'Du',
@@ -20,7 +23,7 @@ export default {
 
   // The list of the player’s blunders
   yourBlunders: 'Deine Blunder',
-  yardsticks: 'Die Zähler gelten für alle gleich, diese Liste für deine Spielstärke.',
+  yardsticks: 'Die Zähler messen alle gleich streng, diese Liste nach deiner Spielstärke.',
   none: 'Keiner in dieser Partie',
   noneSoFar: 'Bisher keiner',
   takenBack: 'Zurückgenommen',

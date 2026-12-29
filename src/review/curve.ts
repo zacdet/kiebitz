@@ -26,7 +26,7 @@ export function drawCurve(
   for (const [ply, chance] of chances.entries()) {
     if (chance === undefined) continue;
     if (chances[ply - 1] === undefined) stretches.push([]);
-    stretches.at(-1)!.push({ x: xOf(ply, last), y: heightOf(chance, side) });
+    stretches.at(-1)!.push({ x: xOf(ply, last), y: 100 - chanceFor(side, chance) });
   }
   const begun: [Phase, number | undefined][] = [
     ['opening', 0],
@@ -47,9 +47,9 @@ export function drawCurve(
 /** Where a position stands from left to right, after so many of all half-moves. */
 export const xOf = (ply: number, last: number): number => (last ? (100 * ply) / last : 0);
 
-/** How far below the top these winning chances of White stand. */
-export const heightOf = (chance: number, side: Color): number =>
-  side === 'white' ? 100 - chance : chance;
+/** What the winning chances of White are for this side. */
+export const chanceFor = (side: Color, ofWhite: number): number =>
+  side === 'white' ? ofWhite : 100 - ofWhite;
 
 /** The position that is nearest to such a share of the whole width. */
 export const plyAt = (share: number, last: number): number =>

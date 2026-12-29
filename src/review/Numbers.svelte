@@ -1,0 +1,107 @@
+<script lang="ts">
+  import { opposite } from 'chessops/util';
+  import deGame from '../i18n/de/game';
+  import de from '../i18n/de/review';
+  import dePhases from '../i18n/de/why';
+  import enGame from '../i18n/en/game';
+  import en from '../i18n/en/review';
+  import enPhases from '../i18n/en/why';
+  import { texts } from '../i18n/language.svelte';
+  import type { Scene } from './reviewing';
+
+  interface Props {
+    scene: Scene;
+    /** How much of a hundred something is, in words. */
+    percent: (share: number) => string;
+  }
+
+  let { scene, percent }: Props = $props();
+
+  const t = $derived(texts({ de, en }));
+  const gameTexts = $derived(texts({ de: deGame, en: enGame }));
+  const phases = $derived(texts({ de: dePhases, en: enPhases }));
+
+  const { opponent, player } = $derived(scene.game.beginning);
+  const { accuracy, counters } = $derived(scene.review);
+  const sides = $derived([player, opposite(player)]);
+
+  const shares = $derived([
+    { part: 'game', name: t.accuracy },
+    { part: 'opening', name: phases.opening },
+    { part: 'middlegame', name: phases.middlegame },
+    { part: 'endgame', name: phases.endgame },
+  ] as const);
+  const counts = $derived([
+    { verdict: 'inaccuracy', name: t.inaccuracies },
+    { verdict: 'mistake', name: t.mistakes },
+    { verdict: 'blunder', name: t.blunders },
+  ] as const);
+</script>
+
+<table aria-busy={scene.isBusy}>
+  <thead>
+    <tr>
+      <td>{scene.isBusy ? t.busy : ''}</td>
+      <th scope="col">{t.you}</th>
+      <th scope="col">{gameTexts.opponent} {opponent.number}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {#each shares as { part, name } (part)}
+      <tr class={{ part: part !== 'game' }}>
+        <th scope="row">{name}</th>
+        {#each sides as side (side)}
+          {const share = $derived(accuracy[side][part])}
+          <td>{share === undefined ? '–' : percent(share)}</td>
+        {/each}
+      </tr>
+    {/each}
+  </tbody>
+  <tbody>
+    {#each counts as { verdict, name } (verdict)}
+      <tr>
+        <th scope="row">{name}</th>
+        {#each sides as side (side)}<td>{counters[side][verdict]}</td>{/each}
+      </tr>
+    {/each}
+  </tbody>
+</table>
+
+<style>
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th,
+  td {
+    padding: 0.125rem 0 0.125rem 0.75rem;
+    font-weight: 400;
+    text-align: right;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 0;
+    text-align: left;
+  }
+
+  thead,
+  .part {
+    color: var(--quiet);
+  }
+
+  .part th {
+    padding-left: 1rem;
+  }
+
+  tbody + tbody tr:first-child > * {
+    padding-top: 0.5rem;
+  }
+
+  /* As long as the engine is still looking at the game, all of them may change. */
+  [aria-busy='true'] td {
+    color: var(--quiet);
+  }
+</style>

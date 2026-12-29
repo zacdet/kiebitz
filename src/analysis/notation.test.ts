@@ -5,7 +5,7 @@ import deNames from '../i18n/de/why';
 import en from '../i18n/en/analysis';
 import enNames from '../i18n/en/why';
 import { play } from '../why/play.test-support';
-import { spoken, writeDown } from './notation';
+import { oneByOne, spoken, writeDown } from './notation';
 
 const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -44,6 +44,21 @@ test('if Black begins, dots stand for the move of White', () => {
   const afterThree = makeFen(play(start, 'f2f3 e7e5 g2g4').position.toSetup());
   expect(writeDown(play(afterThree, 'd8h4'))).toEqual([
     { number: '2…', moves: [{ ply: 1, san: 'Qh4#' }] },
+  ]);
+});
+
+test('on its own, every move has a number', () => {
+  const after = (fen: string, moves: string) => oneByOne(writeDown(play(fen, moves)));
+  expect(after(start, 'e2e4 e7e5 g1f3')).toEqual([
+    { ply: 1, number: '1.', san: 'e4' },
+    { ply: 2, number: '1…', san: 'e5' },
+    { ply: 3, number: '2.', san: 'Nf3' },
+  ]);
+  const afterThree = makeFen(play(start, 'f2f3 e7e5 g2g4').position.toSetup());
+  expect(after(afterThree, 'a7a6 a2a3 d8h4')).toEqual([
+    { ply: 1, number: '2…', san: 'a6' },
+    { ply: 2, number: '3.', san: 'a3' },
+    { ply: 3, number: '3…', san: 'Qh4#' },
   ]);
 });
 

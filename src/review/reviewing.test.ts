@@ -70,7 +70,7 @@ async function reviewed(game: Game, finds?: Finds) {
   const { asked, latest, reviewing } = open(game, finds);
   reviewing.start();
   await settle();
-  return { asked, ...latest() };
+  return { asked, reviewing, ...latest() };
 }
 
 let restarts = 0;
@@ -204,6 +204,21 @@ describe('the blunders of the player', () => {
     expect((await reviewed(again, findsKnight)).blunders).toMatchObject([{ isTakenBack: false }]);
   });
 
+  test('lead to a place in the game: to themselves, or to where it has gone another way', async () => {
+    const placeOf = async (game: Game) => {
+      const { at } = (await reviewed(game, findsKnight)).blunders[0]!;
+      return [movesOf(at), movesOf(at.last()) === movesOf(game.line)];
+    };
+    expect(await placeOf(game)).toEqual([knight, true]);
+    const once = play(begin('white'), knight).takeBack();
+    expect(await placeOf(play(once, 'f1b5 a7a6').resign())).toEqual(['e2e4 e7e5 g1f3 b8c6', true]);
+    // They may have taken back even more after that.
+    expect(await placeOf(play(once.takeBack(), 'g1h3 b8c6 f1b5').resign())).toEqual([
+      'e2e4 e7e5',
+      true,
+    ]);
+  });
+
   test('have the reason that the game has found when it has stopped there', async () => {
     const lost: Halt['lost'] = { kind: 'newSquare', says: 'newSquare', pieces: ['knight'] };
     const halt: Halt = { kind: 'halt', move: 'f3g5', cost: 'material' };
@@ -212,6 +227,8 @@ describe('the blunders of the player', () => {
       reviewed(play(play(begin('white'), knight).note(halt), 'd8g5 d2d4').resign(), findsKnight);
     const known = await after({ ...halt, lost });
     expect(known.blunders[0]!.why).toEqual({ lost });
+    known.reviewing.explain(known.blunders[0]!);
+    await settle();
     expect(known.asked.filter((one) => one.endsWith(' 2000'))).toEqual([]);
     // The player may have gone on before the game has found one.
     expect((await after(halt)).blunders[0]!.why?.lost?.says).toBe('newSquare');

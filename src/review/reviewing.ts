@@ -1,4 +1,4 @@
-import { makeUci } from 'chessops/util';
+import { makeUci, moveEquals } from 'chessops/util';
 import type { Blunder } from '../blunder/blunder';
 import { examine, GLANCE, type Known, type Question } from '../blunder/examine';
 import { Line } from '../board/line';
@@ -30,10 +30,14 @@ export interface Scene {
 }
 
 export interface OwnBlunder extends Blunder {
-  /** Why it was wrong. As long as it is not there, nobody has found out. */
-  why?: WhyBlunder;
+  /** All moves up to it. That tells it from every other one. */
+  id: string;
+  /** The game with this blunder on the board, or if it was taken back, before it went another way. */
+  at: Line;
   /** The player has taken it back, so it does not count anywhere else. */
   isTakenBack: boolean;
+  /** Why it was wrong. As long as it is not there, nobody has found out. */
+  why?: WhyBlunder;
 }
 
 /**
@@ -75,8 +79,8 @@ export class Reviewing {
   }
 
   /** The player looks at this blunder. Now they wait for the reason, so it comes first. */
-  explain({ line }: Blunder): void {
-    void this.findReason(line, this.engine, this.working.signal);
+  explain({ line, why }: OwnBlunder): void {
+    if (!why) void this.findReason(line, this.engine, this.working.signal);
   }
 
   private async work(signal: AbortSignal): Promise<void> {
@@ -187,10 +191,11 @@ export class Reviewing {
     const { game, known, reasons } = this;
     const all = new Map<string, OwnBlunder>();
     for (const { lost, missed, ...blunder } of blundersOf(game, known)) {
-      const moves = movesUpTo(blunder.line);
-      const why = lost || missed ? { lost, missed } : reasons.get(moves);
-      const isTakenBack = movesUpTo(game.line.at(blunder.line.ply)) !== moves;
-      all.set(moves, { ...blunder, isTakenBack, ...(why && { why }) });
+      const { line } = blunder;
+      const id = movesUpTo(line);
+      const at = lastShared(game.line, line);
+      const why = lost || missed ? { lost, missed } : reasons.get(id);
+      all.set(id, { ...blunder, id, at, isTakenBack: at.ply < line.ply, ...(why && { why }) });
     }
     return [...all.values()];
   }
@@ -215,6 +220,14 @@ export const longestOf =
   (known: Known): Found =>
   (line) =>
     known(line, NODES) ?? known(line, GLANCE);
+
+/** The game at the last position that comes up in this line as well, as far as that is played. */
+function lastShared(game: Line, line: Line): Line {
+  const { rest } = game.first();
+  const others = line.first().rest.slice(0, line.ply);
+  const parting = others.findIndex((move, i) => !rest[i] || !moveEquals(rest[i], move));
+  return game.at(parting < 0 ? line.ply : parting);
+}
 
 const movesUpTo = (line: Line): string =>
   line.first().rest.slice(0, line.ply).map(makeUci).join(' ');

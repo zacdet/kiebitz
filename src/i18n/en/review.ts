@@ -1,9 +1,12 @@
 /** What the app says about a game that is over. */
 export default {
-  // The curve, and any position in it. {phase} is one like "Middlegame", and {chances} a percentage.
+  // The curve, and any position in it. {chances} stands for a percentage.
   chances: 'Your winning chances',
   beginning: 'Start of the game',
-  stands: '{phase}, winning chances {chances}',
+  stands: 'Winning chances {chances}',
+  afterOpening: 'after the opening {chances}',
+  afterMiddlegame: 'after the middlegame {chances}',
+  atEnd: 'at the end {chances}',
 
   // The numbers of both sides
   you: 'You',
