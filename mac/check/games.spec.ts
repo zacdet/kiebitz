@@ -16,6 +16,7 @@ import {
 } from '../../e2e/support/game';
 import { readIn, save } from '../../e2e/support/progress';
 import type { KeptEntry } from '../../src/game/entry';
+import { manyGames } from '../../src/game/pgn.test-support';
 import { toFile } from '../../src/progress/file';
 import { byId } from '../../src/progress/storage.checks';
 import { expect, test, type App } from './app';
@@ -155,6 +156,37 @@ test('a file moves halts and attempts at blunders between the Mac app and the br
   const kinds = Object.groupBy(entries, ({ kind }) => kind);
   expect([kinds.halt?.length, kinds.attempt?.length]).toEqual([2, 2]);
   console.log(`    In both of them: ${entries.length} entries, with 2 halts and 2 attempts`);
+});
+
+test('a file with 1,000 games shows them, and one of them gets its review', async ({ mac }) => {
+  const file = join(mac.home, 'games.pgn');
+  writeFileSync(file, manyGames(1000));
+  const app = await mac.openStartPage();
+  await app.click('Play');
+  await app.click('Read in games');
+  await app.pickNext(file);
+  const begin = performance.now();
+  await app.click('Choose a file');
+  await app.shows('Games in this file: 1000');
+  await app.shows('InventedRook – Made up № 1');
+  const seconds = ((performance.now() - begin) / 1000).toFixed(1);
+  await app.click('InventedRook – Made up № 2');
+  await app.click('InventedRook White');
+  await app.click('Open the game');
+  // The review is there, and the engine has begun with it.
+  await app.shows('Checkmate, you have won');
+  await app.shows('Accuracy');
+  await app.click('Your games');
+  await expect.poll(() => app.evaluate(list)).toEqual([expect.stringMatching(/^Made up № 2 Won/)]);
+  await app.quit();
+
+  // Only that one has stayed.
+  const later = await mac.openStartPage();
+  await later.click('Play');
+  await later.click('Your games');
+  await expect.poll(() => later.evaluate(list)).toHaveLength(1);
+  console.log(`    The list of the file is there after ${seconds} s`);
+  console.log(`    In the app: ${(await later.evaluate(list))[0]}`);
 });
 
 async function saveAs(app: App, file: string): Promise<void> {

@@ -13,6 +13,7 @@ import type { Case } from '../../src/game/cases.test-support';
 import type { KeptEntry } from '../../src/game/entry';
 import type { Game } from '../../src/game/game';
 import { opponents } from '../../src/game/opponents';
+import { manyGames } from '../../src/game/pgn.test-support';
 import { knownMovesOf, type KnownMove } from '../../src/game/test-games.test-support';
 import aftermath from '../../src/i18n/en/aftermath';
 import board from '../../src/i18n/en/board';
@@ -258,6 +259,37 @@ for (const { name, frame, withEngine: limits } of windows) {
       expect(percent).toBeLessThan(processor);
     }
     expect(slowest).toBeLessThan(busy);
+  });
+}
+
+for (const { name, frame, withoutEngine: limits } of windows) {
+  test(`in a window ${name}, all of a file with 1,000 games needs little, too`, async ({ mac }) => {
+    const app = await mac.openStartPage();
+    if (frame) await app.move(frame);
+    const file = join(mac.home, 'games.pgn');
+    writeFileSync(file, manyGames(1000));
+    await app.click('Play');
+    await app.click('Read in games');
+    await app.pickNext(file);
+    const begin = performance.now();
+    await app.click('Choose a file');
+    await app.shows('Games in this file: 1000');
+    const seconds = (performance.now() - begin) / 1000;
+    // Whoever looks for the oldest one goes on until all of them are there.
+    await app.evaluate(async () => {
+      while (document.querySelectorAll('li').length < 1000) {
+        scrollTo(0, document.documentElement.scrollHeight);
+        await new Promise((next) => setTimeout(next, 50));
+      }
+    });
+    await app.shows('InventedRook – Made up № 1000');
+
+    console.log(`    With 1,000 games from a file, in a window ${name}:`);
+    console.log(`      Read in ${seconds.toFixed(1)} s`);
+    const needs = await needsSoFar(app);
+    expect(needs.atMost).toBeLessThan(limits.atMost);
+    expect(needs.atRest).toBeLessThan(limits.atRest);
+    expect(needs.processor).toBeLessThan(processor);
   });
 }
 
