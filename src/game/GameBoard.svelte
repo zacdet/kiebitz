@@ -16,6 +16,8 @@
   let colour = $state<Choice['colour']>('white');
   /** All games, as far as the app has found them. */
   let games: readonly Summary[] = [];
+  /** Whether the latest look at them has failed. */
+  let notRead = false;
   /** Who suits the player in the next one, as far as the app has found out. */
   let suitable = $state.raw(suitableFor([], games));
   /** The player wants to end the game, and still has to say that they are sure. */
@@ -43,11 +45,14 @@
     notKept = progress.games.notKept;
   }
 
-  async function assessPlayer(list: Promise<readonly Summary[]>) {
+  async function assessPlayer(list: ReturnType<typeof progress.games.list>) {
     const results = await progress.resultsKeptOrNot();
     // The games may take longer. Until they come, those from the last look have to do.
     suitable = suitableFor(results, games);
-    games = await list;
+    const latest = await list;
+    notRead = !latest.isAll;
+    // If some are missing, those from the last look still say more about the player.
+    if (latest.isAll) games = latest.games;
     suitable = suitableFor(results, games);
   }
 
@@ -154,8 +159,10 @@
     const lot = newId();
     // Whoever else turns out to suit the player meanwhile, this is what they have seen.
     const choice = { opponent, colour, halts };
-    // If the storage hangs, what the last look has found out about the player has to do.
-    await answerOr(looking, undefined);
+    // If the last look has failed, the next one may not. But if the storage hangs, what the app has
+    // found out about the player by now has to do.
+    const lookedAgain = looking.then(() => (notRead ? look() : undefined));
+    await answerOr(lookedAgain, undefined);
     isBeginning = false;
     // The player may have left, or there is a game that is not over yet.
     if (view || !isThere) return;

@@ -40,9 +40,9 @@
 
   /** Has a new look at the results and games. Meanwhile, more may have come from another window. */
   async function refresh() {
-    const listing = progress.games.list().then((games) => {
+    const listing = progress.games.list().then(({ games, isAll }) => {
       elo = eloOf(games);
-      ({ notRead } = progress.games);
+      notRead = !isAll;
     });
     const results = await progress.resultsKeptOrNot();
     // The Elo comes together with the rest, so that nothing moves. If the games hang, it comes later.

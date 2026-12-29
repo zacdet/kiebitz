@@ -30,8 +30,8 @@
 
   /** What there is to know about games, unless there may be some that nobody can read right now. */
   async function look() {
-    const games = await progress.games.list();
-    if (progress.games.notRead) return undefined;
+    const { games, isAll } = await progress.games.list();
+    if (!isAll) return undefined;
     const attempts = await progress.games.attempts();
     return progress.games.notRead ? undefined : { games, attempts };
   }

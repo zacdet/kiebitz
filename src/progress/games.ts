@@ -126,10 +126,12 @@ export class Games {
 
   /**
    * A summary of every game, the latest first. There may be more halts than everything else that it
-   * comes from. So they are only read for whoever wants to say why a game does not count.
+   * comes from. So they are only read for whoever wants to say why a game does not count. If the
+   * storage does not answer, there is only what was recorded here, and so it may not be all.
    */
-  async list({ withHalts = false } = {}): Promise<Summary[]> {
-    return summarize((await this.read(withHalts ? summarized : withoutHalts)).entries);
+  async list({ withHalts = false } = {}): Promise<{ games: Summary[]; isAll: boolean }> {
+    const { entries, isAll } = await this.read(withHalts ? summarized : withoutHalts);
+    return { games: summarize(entries), isAll };
   }
 
   /**

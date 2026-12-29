@@ -76,7 +76,7 @@ test('without room for what the engine has found, as many moves are kept as if i
     for (const entry of game.filter(which)) await games.record('two', [entry]);
     await games.record('one', next.filter(which));
     const afterRestart = new Progress(storage, noDialogs).games;
-    for (const { id, end } of await afterRestart.list()) {
+    for (const { id, end } of (await afterRestart.list()).games) {
       const { end: onBoard } = (await keptGame(afterRestart, id))!;
       expect(onBoard?.by, 'the list and the board say the same').toBe(end?.by);
     }
@@ -124,12 +124,15 @@ test('whatever was played here is still there when nothing can be read any more'
   vi.spyOn(storage, 'device').mockRejectedValue(blocked);
   await progress.games.record('one', game.slice(2), 2);
   expect(await progress.games.entriesOf('one')).toMatchObject(game);
-  expect(await progress.games.list()).toMatchObject([{ id: 'one', end: game.at(-1) }]);
+  expect(await progress.games.list()).toMatchObject({
+    games: [{ id: 'one', end: game.at(-1) }],
+    isAll: false,
+  });
   expect(progress.games.notRead, 'there may be more than these').toBe(true);
   // But nobody saves a file and believes that everything is in it.
   await expect(progress.save()).rejects.toThrow('blocked');
   vi.restoreAllMocks();
-  await progress.games.list();
+  expect(await progress.games.list()).toMatchObject({ games: [{ id: 'one' }], isAll: true });
   expect(progress.games.notRead).toBe(false);
   expect(progress.notKept, 'whoever asks for games gives them another chance').toBe(false);
 });
@@ -137,7 +140,8 @@ test('whatever was played here is still there when nothing can be read any more'
 test('only whoever wants to know why a game does not count has the halts read as well', async () => {
   const { games } = new Progress(new BrowserStorage('halts'), noDialogs);
   await games.add([gamesWithHalts]);
-  const [list, exact] = [await games.list(), await games.list({ withHalts: true })];
+  const { games: list } = await games.list();
+  const { games: exact } = await games.list({ withHalts: true });
   const helps = (all: typeof list) => all.map(({ id, help }) => [id, help]);
   expect(helps(list)).toEqual([
     ['h3', undefined],
@@ -267,11 +271,11 @@ test('whoever plays while a large file is read in does not wait for all of it', 
   expect(isDone).toBe(false);
   expect((await everything(storage.games)).length).toBeGreaterThan(game.length);
   // Of every game that counts by now, all of it is there.
-  for (const { id } of await games.list()) {
+  for (const { id } of (await games.list()).games) {
     expect(await games.entriesOf(id)).toHaveLength(id.startsWith('g2') ? 3 : game.length);
   }
   expect(await reading).toBe(200);
-  expect(await games.list()).toHaveLength(201);
+  expect((await games.list()).games).toHaveLength(201);
 });
 
 test('to catch up, a file that is being read in has to be there as well', async () => {

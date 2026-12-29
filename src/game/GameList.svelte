@@ -25,8 +25,10 @@
 
   /** Has a new look at the games. Meanwhile, there may be more from another window. */
   async function refresh() {
-    games = await progress.games.list({ withHalts: true });
-    ({ notKept, notRead } = progress.games);
+    const list = await progress.games.list({ withHalts: true });
+    games = list.games;
+    notRead = !list.isAll;
+    ({ notKept } = progress.games);
   }
 
   void refresh();

@@ -234,6 +234,47 @@ test('as long as the games do not come, the rating has to do', async ({ page }) 
   expect(entries[0]).toMatchObject({ halts: true, strength: Number(strength) });
 });
 
+/** Runs in the page: so many times, nobody can look through all games. */
+function failToList(times: number): void {
+  const { getAll } = IDBIndex.prototype;
+  IDBIndex.prototype.getAll = function (kind, ...rest) {
+    // It asks for several kinds of entries every time, and this is one of them.
+    if (kind === 'beginning' && times-- > 0) throw new DOMException('It is broken', 'UnknownError');
+    return getAll.call(this, kind, ...rest);
+  };
+}
+
+test('how strong the player is does not change when the games cannot be read', async ({ page }) => {
+  await page.goto('./#progress');
+  const games = countedGames(Date.now() - 9 * HOUR, [6, true], [6, true], [6, true]);
+  await readIn(page, toFile([], games));
+  await expect(status(page)).toHaveText('New or continued games: 3');
+  await page.evaluate(failToList, 1);
+  await page.goto('./#play');
+  await isChosen(page, 'Opponent 1');
+  // Before a game begins, the app looks once more.
+  await button(page, 'Stop at blunders').click();
+  await button(page, 'Resign').click();
+  await button(page, 'Yes, resign').click();
+  await expect(status(page)).toHaveText('You have resigned');
+  // Now that does not help, but it still knows what it has found before.
+  await page.evaluate(failToList, Infinity);
+  await button(page, 'Another game').click();
+  await isChosen(page, 'Opponent 6');
+  await button(page, 'Stop at blunders').click();
+  await expect(status(page)).toHaveText('It is your turn');
+  await page.goto('./#progress');
+  const { entries } = JSON.parse((await save(page)).content);
+  const begun: (Beginning & { time: number })[] = entries.filter(
+    ({ halts }: Partial<Beginning>) => halts,
+  );
+  // The same program as above has found these numbers.
+  expect(begun.sort((a, b) => a.time - b.time)).toMatchObject([
+    { opponent: { number: 1 }, strength: 2089 },
+    { opponent: { number: 6 }, strength: 1874 },
+  ]);
+});
+
 test('the next opponent is known right after a game, not only when the player asks', async ({
   page,
 }) => {

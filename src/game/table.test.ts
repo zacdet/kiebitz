@@ -77,7 +77,7 @@ test('after a restart, a game waits until the player goes on with it', async () 
   });
   await after.games.catchUp();
   expect((await open('restart')).sees, 'it is over').toBe(undefined);
-  expect(await after.games.list()).toMatchObject([{ id: 'one', end: { by: 'checkmate' } }]);
+  expect((await after.games.list()).games).toMatchObject([{ id: 'one', end: { by: 'checkmate' } }]);
   const kinds = (await after.games.entriesOf('one')).map(({ kind }) => kind);
   expect(kinds, 'each of them once').toEqual(['beginning', ...Array(4).fill('move'), 'end']);
 });
@@ -128,7 +128,7 @@ async function stopAtDraw(name: string) {
   expect(window.halt).toBeDefined();
   window.table.leave();
   await window.games.catchUp();
-  expect(await window.games.list()).toMatchObject([{ id: 'one', end: undefined }]);
+  expect((await window.games.list()).games).toMatchObject([{ id: 'one', end: undefined }]);
 }
 
 test('a draw at which the game has stopped is the end only once the player stays with it', async () => {
@@ -143,7 +143,9 @@ test('a draw at which the game has stopped is the end only once the player stays
   await second.table.look();
   await vi.advanceTimersByTimeAsync(1000);
   expect(second.halt, 'the player has decided in the other window').toBeUndefined();
-  expect(await second.games.list()).toMatchObject([{ id: 'one', end: { by: 'stalemate' } }]);
+  expect((await second.games.list()).games).toMatchObject([
+    { id: 'one', end: { by: 'stalemate' } },
+  ]);
   expect((await open('draw', findsMate)).sees).toBe(undefined);
 });
 
@@ -155,7 +157,7 @@ test('whoever wants another game instead of such a draw has not abandoned this o
   await after.games.catchUp();
   // The list does not know the board, and still says the same as the game.
   const end = { by: 'stalemate' };
-  expect(await after.games.list()).toMatchObject([{ id: 'one', end }]);
+  expect((await after.games.list()).games).toMatchObject([{ id: 'one', end }]);
   expect(await keptGame(after.games, 'one')).toMatchObject({ isOver: true, end });
   expect((await open('another instead', findsMate)).sees).toBe(undefined);
 });
@@ -169,7 +171,7 @@ test('at a halt, the player can stay with their move', async () => {
   await vi.advanceTimersByTimeAsync(10_000);
   table.stay();
   await vi.advanceTimersByTimeAsync(1000);
-  expect((await window.games.list()).map(({ end }) => end?.by)).toEqual(['checkmate']);
+  expect((await window.games.list()).games.map(({ end }) => end?.by)).toEqual(['checkmate']);
 });
 
 test('whoever wants another game instead has abandoned the one before', async () => {
@@ -183,7 +185,7 @@ test('whoever wants another game instead has abandoned the one before', async ()
   expect(after.sees, 'there is room for another one').toBe(undefined);
   after.table.begin('two', begin('white'));
   await after.games.catchUp();
-  expect(await after.games.list()).toMatchObject([
+  expect((await after.games.list()).games).toMatchObject([
     { id: 'two', end: undefined },
     { id: 'one', end: { kind: 'end', by: 'abandoned' } },
   ]);
@@ -213,7 +215,7 @@ test('of several games that are not over, the latest one waits, and at most one 
     isWaiting: true,
   });
   await window.games.catchUp();
-  expect(await window.games.list()).toMatchObject([
+  expect((await window.games.list()).games).toMatchObject([
     { id: '3', end: undefined },
     { id: '2', end: undefined },
     { id: '1', end: { by: 'abandoned' } },

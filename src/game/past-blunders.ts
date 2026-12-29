@@ -52,7 +52,7 @@ export class PastBlunders {
    */
   async look(played?: Played): Promise<FromGames> {
     const { games, attempts } = played ?? {
-      games: await this.games.list(),
+      games: (await this.games.list()).games,
       attempts: await this.games.attempts(),
     };
     const over = games.filter(({ end }) => end).map(({ id }) => id);

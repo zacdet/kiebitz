@@ -40,7 +40,7 @@ export class Table {
    * none here, it looks for the games that are not over yet, and the latest one waits. Whoever has
    * just asked for the list of all games hands it over, so that nobody has to ask twice.
    */
-  async look(list?: Promise<readonly Summary[]>): Promise<void> {
+  async look(list?: Promise<{ games: readonly Summary[] }>): Promise<void> {
     const { id, playing, unfinished } = this;
     if (playing) {
       const game = await keptGame(this.games, id);
@@ -50,7 +50,8 @@ export class Table {
         return;
       }
     } else {
-      const found = await this.findUnfinished(await (list ?? this.games.list()));
+      const { games } = await (list ?? this.games.list());
+      const found = await this.findUnfinished(games);
       if (!this.playing && this.unfinished === unfinished) {
         this.wait(found);
         return;

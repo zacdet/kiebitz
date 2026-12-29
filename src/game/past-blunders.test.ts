@@ -79,7 +79,8 @@ test('whoever has asked for all games before hands them over, so that nobody ask
   const here = browser('handed over');
   await here.add(gameWithBlunder('one', 0));
   const { games, past } = here.start();
-  const played = { games: await games.list(), attempts: await games.attempts() };
+  const { games: all } = await games.list();
+  const played = { games: all, attempts: await games.attempts() };
   const asking = [vi.spyOn(games, 'list'), vi.spyOn(games, 'attempts')];
   expect(await past.look(played)).toMatchObject({ blunders: [{ game: 'one' }], attempts: [] });
   for (const ask of asking) expect(ask).not.toHaveBeenCalled();

@@ -220,10 +220,10 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
 
   'all games can be listed, the latest first, with how each of them has ended': async (open) => {
     const here = start(open('here'), new Drawer(firstFileWithGames));
-    equal(await here.games.list(), []);
+    equal((await here.games.list()).games, []);
     await here.readIn();
     await here.games.record('new', played('g1').slice(0, 2), 1798450000000);
-    const list = await start(open('here')).games.list();
+    const { games: list } = await start(open('here')).games.list();
     equal(
       list.map(({ id, time, end }) => [id, time, end?.by, end?.winner]),
       [
@@ -393,7 +393,7 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
         () => false,
       );
       const here = start(open(device));
-      const list = await here.games.list({ withHalts: true });
+      const { games: list } = await here.games.list({ withHalts: true });
       const missing: string[] = [];
       for (const [id, game] of Map.groupBy(all, ({ game }) => game)) {
         const kept = await here.games.entriesOf(id);
@@ -418,11 +418,11 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     await open('here').games.add(left);
     const drawer = new Drawer();
     const [here, there] = [start(open('here'), drawer), start(open('there'), drawer)];
-    equal(await here.games.list(), []);
+    equal((await here.games.list()).games, []);
     await here.save();
     equal(JSON.parse(drawer.file ?? '').entries.toSorted(byId), left.toSorted(byId));
     equal(await there.readIn(), { results: 0, games: 0 });
-    equal(await there.games.list(), []);
+    equal((await there.games.list()).games, []);
 
     // The rest may still come, and in any order.
     drawer.file = firstFileWithGames;
@@ -443,7 +443,7 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
           const kept = await here.games.entriesOf(whole[0]!.game);
           equal(kept, whole.slice(0, Math.max(kept.length, length)));
           // The list does not look at the board, but it says the same about the end.
-          const list = await here.games.list({ withHalts: true });
+          const { games: list } = await here.games.list({ withHalts: true });
           equal([list[0]?.end?.by], [Game.of(kept).end?.by]);
           equal(list, summarize(kept));
         }

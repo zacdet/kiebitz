@@ -59,7 +59,7 @@ test('however many games there are, they never come or go in one piece', async (
 test('whoever makes a list of games does not get to read their moves', async () => {
   const mac = new Mac();
   await new Games(mac.storage()).add([copiesOf('g1', 25)]);
-  expect(await new Games(mac.storage()).list()).toHaveLength(25);
+  expect((await new Games(mac.storage()).list()).games).toHaveLength(25);
   expect(mac.handedOut).toContain('"kind":"beginning"');
   expect(mac.handedOut).not.toContain('"kind":"move"');
 });
@@ -72,7 +72,7 @@ test('whoever asks for the attempts at blunders gets nothing else, and nobody el
   expect(await new Games(mac.storage()).attempts()).toEqual(attempts);
   expect(mac.handedOut).not.toMatch(/"kind":"(beginning|move|end)"/);
   mac.handedOut = '';
-  expect(await new Games(mac.storage()).list()).toHaveLength(1);
+  expect((await new Games(mac.storage()).list()).games).toHaveLength(1);
   expect(mac.handedOut).not.toContain('"kind":"attempt"');
 });
 
@@ -80,7 +80,7 @@ test('nor where the games have stopped, unless somebody asks for it', async () =
   const mac = new Mac();
   await new Games(mac.storage()).add([gamesWithHalts]);
   mac.handedOut = '';
-  const list = await new Games(mac.storage()).list();
+  const { games: list } = await new Games(mac.storage()).list();
   expect(list.map(({ id, help }) => [id, help])).toEqual([
     ['h3', undefined],
     ['h2', 'solution'],
@@ -98,7 +98,7 @@ test('nor what the engine has found, if the games stop after blunders', async ()
     await here.record(`${entry.game} played`, [entry]);
   }
   mac.handedOut = '';
-  const list = await new Games(mac.storage()).list({ withHalts: true });
+  const { games: list } = await new Games(mac.storage()).list({ withHalts: true });
   expect(Object.fromEntries(list.map(({ id, help }) => [id, help]))).toEqual({
     h1: 'replaced',
     h2: 'solution',
@@ -168,7 +168,7 @@ test.each([
     const seen = new Set<string>();
     for (let end = 0; end < file.length; end++) {
       mac.files.set('games.jsonl', file.slice(0, end));
-      const list = await new Games(mac.storage()).list();
+      const { games: list } = await new Games(mac.storage()).list();
       for (const { id } of list) {
         expect(await new Games(mac.storage()).entriesOf(id)).toEqual(entriesOf(id));
       }
