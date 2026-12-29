@@ -34,7 +34,7 @@ const blunderIn = (
   start = INITIAL_FEN,
 ): PastBlunder => {
   const game = looked(play(begin('white', { start }), moves), before, after);
-  return pastBlundersIn(kept(game, { id: 'a game', from: 0 }))[0]!;
+  return pastBlundersIn(kept('a game', game.entries))[0]!;
 };
 
 /** White puts a knight where the queen can take it. It is what the real engine finds. */

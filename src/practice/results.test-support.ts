@@ -49,8 +49,8 @@ export function gameWithBlunder(
   const [answer] = allMoves(blundered.line.position);
   const look = (game: Game) => looked(game, { cp: 30, moves: best! }, { cp: 420, moves: answer! });
   const game = isFoundLater ? look(blundered.resign()) : look(blundered).resign();
-  // It comes half a minute after the beginning.
-  return kept(game, { id, from: START + days * DAY - 30_000 });
+  // It comes three seconds after the beginning.
+  return kept(id, game.entries, START + days * DAY - 3000);
 }
 
 /** The blunder in such a game. */

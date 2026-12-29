@@ -147,7 +147,7 @@ test('a blunder stays there, however many games come after it', async () => {
   const here = browser('sixty games later');
   const without = play(begin('white'), 'e2e4 e7e5').resign();
   const later = Array.from({ length: 60 }, (_, i) =>
-    kept(without, { id: `later ${i}`, from: START + (i + 1) * DAY }),
+    kept(`later ${i}`, without.entries, START + (i + 1) * DAY),
   );
   await here.add(gameWithBlunder('one', 0), ...later);
   const { found } = here.start();
@@ -229,7 +229,7 @@ test.each(['g2g4', 'a2a3 a7a6 g2g4'])(
       { cp: 30, moves: 'e2e4' },
       { cp: 420, moves: 'b8c6' },
     );
-    const broken = kept(found.resign(), { id: 'broken', from: START + DAY }).map((entry) =>
+    const broken = kept('broken', found.resign().entries, START + DAY).map((entry) =>
       // Nobody can go there.
       entry.kind === 'evaluation'
         ? { ...entry, found: entry.found.map((one) => ({ ...one, moves: 'e2e5' })) }

@@ -78,7 +78,7 @@ export async function lastingStorage(page: Page, answer: boolean): Promise<void>
 
 /**
  * Runs in the page: the storage is there, but nobody else gets anything until it is released. That
- * goes for both of its databases or only for this one.
+ * goes for the results and the games, or only for one of these.
  */
 export async function keepStorageBusy(only: string | void): Promise<{ release: () => void }> {
   let busy = true;
@@ -103,9 +103,8 @@ export async function keepStorageBusy(only: string | void): Promise<{ release: (
       };
     });
   // Results and games have a database each. The one for games comes with the first page about them.
-  const names = only ? [only] : ['freibauer', 'freibauer.games'];
   const kept: boolean[] = [];
-  for (const name of names) kept.push(await keep(name));
+  for (const name of only ? [only] : ['freibauer', 'freibauer.games']) kept.push(await keep(name));
   if (!kept.includes(true)) throw new Error('There is no storage yet');
   return { release: () => (busy = false) };
 }

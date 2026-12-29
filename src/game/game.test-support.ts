@@ -4,7 +4,7 @@ import type { Color, NormalMove } from 'chessops/types';
 import { makeUci, parseUci } from 'chessops/util';
 import type { ComparingEngine, Finding, SharedEngine } from '../engine/engine';
 import { readFinding, type WrittenFinding } from '../why/cases.test-support';
-import { entryVersion, shortId, type Beginning, type Entry, type RecordedEntry } from './entry';
+import { shortId, type Beginning, type Entry, type RecordedEntry } from './entry';
 import { evaluationOf } from './evaluation';
 import { Game } from './game';
 
@@ -70,17 +70,17 @@ export const looked = (
 export const lookedAtKnight = (game: Game): Game =>
   looked(game, { cp: 30, moves: 'f1b5 a7a6' }, { cp: 420, moves: 'd8g5 d2d4 g5g6 b1c3 g8f6 d4d5' });
 
-/** The entries of a game the way they are kept. There are ten seconds between two of them. */
-export const kept = (game: Game, { id, from }: { id: string; from: number }): RecordedEntry[] =>
+/** The entries of a game the way they come out of the storage, one second after the other. */
+export function kept(game: string, entries: readonly Entry[], from = 0): RecordedEntry[] {
   // Like this, they lose whatever only the app itself could know.
-  (JSON.parse(JSON.stringify(game.entries)) as Entry[]).map(
-    (entry, i) =>
-      ({
-        ...entry,
-        version: entryVersion,
-        id: `${i} of ${id}`,
-        game: id,
-        time: from + i * 10_000,
-        ...(i > 0 && { after: shortId(`${i - 1} of ${id}`) }),
-      }) as RecordedEntry,
-  );
+  const written: Entry[] = JSON.parse(JSON.stringify(entries));
+  const id = (i: number) => `${i} of ${game}`;
+  return written.map((entry, i) => ({
+    ...entry,
+    version: 1,
+    id: id(i),
+    after: shortId(id(i - 1)),
+    game,
+    time: from + i * 1000,
+  }));
+}

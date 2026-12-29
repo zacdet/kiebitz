@@ -89,12 +89,12 @@ describe('in a game that is kept', () => {
 
   test('a blunder tells in which game it was, when, and against whom', () => {
     const game = play(knightHangs, 'd8g5 d2d4');
-    // Before it come the beginning and four moves, each of them ten seconds after the other.
-    const [blunder, ...others] = pastBlundersIn(kept(game, { id: 'one', from: BEGAN }));
+    // Before it come the beginning and four moves, each of them a second after the other.
+    const [blunder, ...others] = pastBlundersIn(kept('one', game.entries, BEGAN));
     expect(others).toEqual([]);
     expect(blunder).toMatchObject({
       game: 'one',
-      time: BEGAN + 50_000,
+      time: BEGAN + 5000,
       opponent: { number: 1 },
       strength: 1500,
       cost: 'material',
@@ -104,15 +104,14 @@ describe('in a game that is kept', () => {
   });
 
   test('every blunder has its own time, also one that was taken back and made again', () => {
-    const times = pastBlundersIn(kept(doneAgain(knightHangs), { id: 'one', from: BEGAN })).map(
-      ({ time }) => time,
-    );
+    const { entries } = doneAgain(knightHangs);
+    const times = pastBlundersIn(kept('one', entries, BEGAN)).map(({ time }) => time);
     // After the first one come its evaluation and that it was taken back.
-    expect(times).toEqual([BEGAN + 50_000, BEGAN + 80_000]);
+    expect(times).toEqual([BEGAN + 5000, BEGAN + 8000]);
   });
 
   test('it brings along what the engine has found in the game', () => {
-    const [blunder] = pastBlundersIn(kept(knightHangs, { id: 'one', from: BEGAN }));
+    const [blunder] = pastBlundersIn(kept('one', knightHangs.entries, BEGAN));
     const { better, known, line } = blunder!;
     expect(known(better, 1_000_000)?.score).toEqual({ cp: 30 });
     expect(known(line, 1_000_000)?.score).toEqual({ cp: 420 });
@@ -126,7 +125,7 @@ describe('in a game that is kept', () => {
       { cp: 420, moves: 'd8g5 d2d4 g5g6 b1c3 g8f6 d4d5' },
       100_000,
     );
-    expect(pastBlundersIn(kept(short, { id: 'one', from: BEGAN }))).toEqual([]);
+    expect(pastBlundersIn(kept('one', short.entries, BEGAN))).toEqual([]);
   });
 });
 

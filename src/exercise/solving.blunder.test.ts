@@ -76,7 +76,7 @@ function engineThatWorks() {
 function sitDown(engine: ComparingEngine) {
   const [before, blunder] = [found['e1g1']![0]!, found['e1g1 b4c2']![0]!];
   const game = looked(play(begin('black', { start }), 'e1g1 b4c2'), before, blunder);
-  const [past] = pastBlundersIn(kept(game, { id: 'a game', from: 0 }));
+  const [past] = pastBlundersIn(kept('a game', game.entries));
   const made: Made[] = [];
   const player = new Solving(Attempt.atBlunder(past!), askInstead(past!, engine), {
     onchange: () => {},

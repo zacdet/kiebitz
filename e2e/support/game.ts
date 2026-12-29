@@ -224,7 +224,7 @@ export function stoppedGame(
     .takeBack();
   const over = play(halted, better.split(' ')[0]!).resign();
   const from = now - days * 24 * 60 * 60_000;
-  return kept(over, { id: `game with ${wrong}`, from }).map((entry) => ({
+  return kept(`game with ${wrong}`, over.entries, from).map((entry) => ({
     ...entry,
     device: 'another one',
   }));
