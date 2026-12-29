@@ -180,6 +180,10 @@ test('a game from a file gets its review, and its blunder comes again after thre
   await expect(games(page)).toHaveCount(2);
   await expect(games(page).first()).toContainText('NobodysBishop');
   await expect(games(page).last()).toContainText('MadeUpPawn');
+  // So it is among those that the player has opened with, too.
+  await page.goto('./#profile/white/King%27s%20Pawn%20Game');
+  await expect(games(page)).toHaveCount(1);
+  await expect(games(page)).toContainText('MadeUpPawn');
 
   const due = page.getByText('Due: 1');
   await page.goto('./#practice');
