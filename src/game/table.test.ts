@@ -421,6 +421,33 @@ test('a game that begins while the app makes room for it stays', async () => {
   expect(window.sees).toEqual({ moves: '', isWaiting: false, end: undefined });
 });
 
+test('a game that the player takes up again while the app makes room for it stays', async () => {
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+  const window = await open('taken up again');
+  const { table } = window;
+  table.begin('one', begin('white'));
+  /** The player gives up and practises. When they come back at this time, the app makes room. */
+  const comeBack = async (now: number, meanwhile: () => void) => {
+    table.play(move('f2f3'));
+    table.resign();
+    clock.mockReturnValue(now);
+    const making = table.makeRoom([{ time: now - 1000 }]);
+    meanwhile();
+    await making;
+  };
+  await comeBack(3000, () => table.takeBack());
+  expect(window.sees).toEqual({ moves: '', isWaiting: false, end: undefined });
+  await comeBack(6000, () => {
+    table.takeBack();
+    table.resign();
+  });
+  expect(window.sees, 'nobody has practised since this end').toEqual({
+    moves: '',
+    isWaiting: false,
+    end: 'resignation',
+  });
+});
+
 test('nothing takes the place of a game that has begun meanwhile', async () => {
   const before = await open('meanwhile');
   before.table.begin('one', begin('white'));

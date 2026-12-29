@@ -67,10 +67,12 @@ export class Table {
   async makeRoom(practised: readonly { time: number }[]): Promise<void> {
     const { id, playing } = this;
     if (!playing?.game.isOver) return;
+    const { end } = playing.game;
     const [here] = summarize(await this.games.entriesOf(id));
     const now = Date.now();
     const isDone = here && practised.some(({ time }) => time > here.latest && time <= now);
-    if (isDone && this.playing === playing) this.clear();
+    // Meanwhile, the player may have begun another one, or taken this one up again.
+    if (isDone && this.playing === playing && playing.game.end === end) this.clear();
   }
 
   /** The player is there from now on, until `leave`. */
