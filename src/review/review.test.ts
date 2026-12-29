@@ -79,15 +79,17 @@ describe('a move counts', () => {
 
 describe('the curve', () => {
   test('shows the winning chances of White, and nothing where nobody knows them', () => {
-    const { chances } = reviewed('e2e4 e7e5 g1f3 b8c6', '100 ? -100 #7');
+    const { chances } = reviewed('e2e4 e7e5 g1f3 b8c6 f1b5 a7a6', '100 ? -100 1200 #7 #-7');
     // The first one is what Lichess takes for the start of a game.
     expect(chances.map((chance) => chance?.toFixed(1))).toEqual([
       '51.4',
       '59.1',
       undefined,
       '40.9',
-      // As much as ten pawns.
-      '97.5',
+      // For the accuracy, this counts like ten pawns, and so does a mate. That would be 97.5.
+      '98.8',
+      '100.0',
+      '0.0',
     ]);
   });
 

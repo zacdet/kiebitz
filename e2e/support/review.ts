@@ -1,0 +1,65 @@
+import { readFileSync } from 'node:fs';
+import { expect, type Page } from '@playwright/test';
+import type { Color } from 'chessops/types';
+import { makeUci } from 'chessops/util';
+import { NODES } from '../../src/engine/engine';
+import { shortId, type KeptEntry } from '../../src/game/entry';
+import { evaluationsOf } from '../../src/game/evaluation';
+import type { Game } from '../../src/game/game';
+import { allMoves, begin, move, play } from '../../src/game/game.test-support';
+import { toFile } from '../../src/progress/file';
+import { foundIn, lineOf, type Case } from '../../src/review/cases.test-support';
+import { TWICE } from '../../src/why/ask';
+import { readIn } from './progress';
+
+const cases: Case[] = JSON.parse(readFileSync('src/review/cases.json', 'utf8'));
+
+/** A game from Lichess that gets as far as the endgame, with blunders of both sides. */
+const fromLichess = cases.find(({ game }) => game === 'd8FcsQWQ')!;
+
+/**
+ * The same as it is kept once somebody has looked at its review: nobody has to ask the engine about it
+ * any more. In every position, it has found the score that Lichess names, but some move or other.
+ */
+export function reviewedGame(player: Color): Game {
+  const found = foundIn(fromLichess);
+  const line = lineOf(fromLichess);
+  const all = Array.from({ length: line.last().ply + 1 }, (_, ply) => {
+    const ask = line.at(ply);
+    const played = ask.rest[0] && makeUci(ask.rest[0]);
+    const other = allMoves(ask.position).find((one) => one !== played)!;
+    return { ask, finding: { score: { cp: 0 }, ...found(ask), moves: [move(other)] } };
+  });
+  return [NODES, TWICE].reduce(
+    (game, nodes) =>
+      evaluationsOf(all.map((one) => ({ ...one, nodes }))).reduce(
+        (game, evaluation) => game.note(evaluation),
+        game,
+      ),
+    play(begin(player), fromLichess.moves).resign(),
+  );
+}
+
+/** Brings this game in a file, as the only one, and opens its page. */
+export async function openGame(page: Page, game: Game): Promise<void> {
+  await page.goto('./#progress');
+  await readIn(page, toFile([], keptAs('one', game)));
+  // In every language, the number comes last.
+  await expect(page.getByRole('status')).toHaveText(/: 1$/);
+  await page.goto('./#games/one');
+}
+
+/** The entries of a game the way they are kept, one every second. */
+export function keptAs(id: string, { entries }: Game): KeptEntry[] {
+  const idOf = (i: number) => `${i} of ${id}`;
+  const began = Date.parse('2026-01-01T12:00:00Z');
+  return entries.map((entry, i) => ({
+    ...entry,
+    ...(i > 0 && { after: shortId(idOf(i - 1)) }),
+    version: 1 as const,
+    id: idOf(i),
+    game: id,
+    device: 'another one',
+    time: began + i * 1000,
+  })) as KeptEntry[];
+}

@@ -1,6 +1,7 @@
 import { INITIAL_FEN, makeFen } from 'chessops/fen';
 import type { Color } from 'chessops/types';
 import { moveEquals } from 'chessops/util';
+import { whiteChances } from '../analysis/wording';
 import { SUSPICIOUS } from '../blunder/examine';
 import type { Line } from '../board/line';
 import { chance } from '../engine/chance';
@@ -13,8 +14,8 @@ import { phasesOf, type Phase, type Phases } from './phases';
 export interface Review {
   phases: Phases;
   /**
-   * The winning chances of White after so many half-moves, from 0 to 100. As long as the engine has
-   * not looked at a position, there are none.
+   * The winning chances of White after so many half-moves, from 0 to 100, as on the analysis board. As
+   * long as the engine has not looked at a position, there are none.
    */
   chances: (number | undefined)[];
   /** How the move counts that has led there, if it counts at all. */
@@ -64,10 +65,9 @@ export function review(game: Line, found: Found): Review {
   });
   return {
     phases,
-    chances: lines.map(({ position }, ply) => {
-      if (position.isCheckmate()) return position.turn === 'white' ? 0 : 100;
-      return chanceOfWhite(scores[ply], position.turn);
-    }),
+    chances: lines.map(({ position }, ply) =>
+      scores[ply] || position.isCheckmate() ? whiteChances(position, scores[ply]) : undefined,
+    ),
     verdicts,
     counters: { white: countersOf('white'), black: countersOf('black') },
     accuracy: accuracyIn(lines, scores, phases),

@@ -26,10 +26,14 @@ export function writeDown(line: Line): FullMove[] {
   return written;
 }
 
-/** The same moves, each with a number of its own. Those of Black get one like "3…". */
-export const oneByOne = (
-  written: readonly FullMove[],
-): { ply: number; san: string; number: string }[] =>
+/** A move on its own. If Black has made it, its number is like "3…". */
+export interface Move {
+  ply: number;
+  san: string;
+  number: string;
+}
+
+export const oneByOne = (written: readonly FullMove[]): Move[] =>
   written.flatMap(({ number, moves }) =>
     moves.map((move, i) => ({ ...move, number: i ? number.replace('.', '…') : number })),
   );

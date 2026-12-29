@@ -3,7 +3,7 @@
   import { addressOf } from '../analysis/address';
   import MoveList from '../analysis/MoveList.svelte';
   import Notation from '../analysis/Notation.svelte';
-  import { oneByOne, spoken, writeDown } from '../analysis/notation';
+  import { oneByOne, spoken, writeDown, type Move } from '../analysis/notation';
   import Board from '../board/Board.svelte';
   import Controls from '../board/Controls.svelte';
   import type { Line } from '../board/line';
@@ -123,16 +123,18 @@
   const shownPly = $derived(pointed ?? line.ply);
   const shownMove = $derived(moves[shownPly - 1]);
 
-  /** Which move has led to a position, and what there is to say about that, in words. */
+  /** For screen readers, which know nothing about the pieces in front of the moves */
+  const inWords = (move: Move, ...more: (string | false | undefined)[]) =>
+    [`${move.number} ${spoken(move.san, analysisTexts, names)}`, ...more]
+      .filter(Boolean)
+      .join(', ');
+
+  /** Which move has led to a position, and what there is to say about that. */
   function describe(ply: number): string {
     const move = moves[ply - 1];
     const verdict = scene.review.verdicts[ply];
-    const parts = [
-      move ? `${move.number} ${spoken(move.san, analysisTexts, names)}` : t.beginning,
-      verdict && t[verdict],
-      describePosition(scene.review, ply, side, words),
-    ];
-    return parts.filter(Boolean).join(', ');
+    const position = describePosition(scene.review, ply, side, words);
+    return move ? inWords(move, verdict && t[verdict], position) : `${t.beginning}, ${position}`;
   }
 
   function remark(ply: number) {
@@ -222,7 +224,8 @@
             onpointerleave={() => (pointed = undefined)}
           />
         </div>
-        <p class="caption">
+        <!-- A screen reader gets this from the curve. -->
+        <p class="caption" aria-hidden="true">
           {#if shownMove}
             <span>
               {shownMove.number}
@@ -240,12 +243,17 @@
       {#if scene.blunders.length}
         <ol class="blunders" aria-labelledby="blunders">
           {#each scene.blunders as blunder (blunder.id)}
-            {const { number, san } = $derived(nameOf(blunder))}
+            {const move = $derived(nameOf(blunder))}
+            {const cost = $derived(describeCost(blunder.cost, haltTexts))}
             {const isChosen = $derived(blunder.id === chosen)}
             <li {@attach isChosen && keepInSight}>
-              <button aria-pressed={isChosen} onclick={(event) => toggle(blunder, event)}>
-                <span>{number} <Notation {san} /></span>
-                <span>{describeCost(blunder.cost, haltTexts)}</span>
+              <button
+                aria-label={inWords(move, cost, blunder.isTakenBack && t.takenBack)}
+                aria-pressed={isChosen}
+                onclick={(event) => toggle(blunder, event)}
+              >
+                <span>{move.number} <Notation san={move.san} /></span>
+                <span>{cost}</span>
                 {#if blunder.isTakenBack}<span class="quiet">{t.takenBack}</span>{/if}
               </button>
               {#if isChosen}

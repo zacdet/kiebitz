@@ -1,0 +1,224 @@
+import { expect, test, type Page } from '@playwright/test';
+import { INITIAL_FEN, makeBoardFen } from 'chessops/fen';
+import { begin, play } from '../src/game/game.test-support';
+import type { WrittenFinding } from '../src/why/cases.test-support';
+import { play as playLine } from '../src/why/play.test-support';
+import { ScreenBoard, START } from './support/board';
+import { blockEngine, replaceEngine } from './support/engine';
+import {
+  afterTwo,
+  beginGame,
+  findingsFor,
+  foolsMate,
+  goodMoves,
+  mated,
+  sensible,
+} from './support/game';
+import { openGame, reviewedGame } from './support/review';
+
+const wide = { width: 1280, height: 720 };
+
+// Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
+test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
+
+const status = (page: Page) => page.getByRole('status');
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+/** Whoever cannot use a mouse goes through the game with this. It lies on the curve. */
+const slider = (page: Page) => page.getByRole('slider');
+/** Which move the board or the mouse is at. */
+const caption = (page: Page) => page.locator('.caption');
+const numbers = (page: Page) => page.locator('tbody').getByRole('row');
+const blunders = (page: Page) => page.locator('.blunders').getByRole('button');
+
+/** The pieces after these moves. */
+const after = (moves: string) => makeBoardFen(playLine(INITIAL_FEN, moves).last().position.board);
+
+/** The one sentence about why a blunder was wrong. */
+const reason = (page: Page) => page.locator('.blunders p');
+
+/** Where on the screen such a share of the curve is, from left to right. */
+async function onCurve(page: Page, share: number): Promise<[x: number, y: number]> {
+  const { x, y, width, height } = (await slider(page).boundingBox())!;
+  return [x + share * width, y + height / 2];
+}
+
+/** In this game, White gives away a knight, and then a bishop, which hardly matters any more. */
+const twoBlunders = 'e2e4 e7e5 g1f3 b8c6 f3g5 d8g5 d2d4 g5g6 c1f4 e5f4';
+
+/** What the real engine finds after one of its moves, after two of them, and so on. */
+const found = inOrder(twoBlunders, [
+  { cp: -31, moves: 'e7e5 g1f3 b8c6 d2d4 e5d4 f3d4' },
+  { cp: 37, moves: 'g1f3 b8c6 d2d4 e5d4 f3d4 g8f6' },
+  { cp: -30, moves: 'b8c6 d2d4 e5d4 f3d4 g8f6 d4c6' },
+  { cp: 23, moves: 'd2d4 e5d4 f3d4 g8f6 d4c6 b7c6' },
+  { cp: 593, moves: 'd8g5 b1c3 g5d8 c3d5 d7d6 f1c4 g8f6 d5f6' },
+  { cp: -607, moves: 'd2d4 g5g6 b1c3 e5d4 c3b5 f8d6' },
+  { cp: 609, moves: 'g5g6 b1c3 e5d4 c3b5 f8b4 c1d2' },
+  { cp: -592, moves: 'b1c3 c6d4 c1e3 f8b4 d1d2 d4c6' },
+  { cp: 939, moves: 'e5f4 b1d2 c6d4 f1c4 f8e7 e1g1 g8h6 f1e1' },
+  { cp: -891, moves: 'b1c3 f8b4 d1d2 e8f8 e1c1 b4a5' },
+]);
+
+function inOrder(moves: string, found: WrittenFinding[]): Record<string, WrittenFinding> {
+  return Object.fromEntries(found.map((one, i) => [moves.split(' ', i + 1).join(' '), one]));
+}
+
+test('after a game, the player sees on a curve where it has turned', async ({ page }) => {
+  await page.setViewportSize(wide);
+  const known = goodMoves([foolsMate], {
+    f2f3: { cp: 72, moves: 'e7e5 e2e4' },
+    'f2f3 e7e5': { cp: -65, moves: 'e2e3 d7d5' },
+    'f2f3 e7e5 g2g4': { mate: 1, moves: 'd8h4' },
+  });
+  await replaceEngine(page, known, ...findingsFor(foolsMate, 'black'));
+  const { board, play } = await beginGame(page, sensible, 'white');
+  await play(foolsMate);
+  await page.getByRole('link', { name: 'Review' }).click();
+
+  // It opens where the game has begun.
+  await board.shows(START);
+  await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
+  await expect(caption(page)).toHaveText('Start of the game Winning chances 51%');
+  const description = 'Your winning chances: at the end 0%';
+  await expect(page.getByRole('img', { name: description })).toBeVisible();
+
+  // The mouse only says which move it was.
+  await page.mouse.move(...(await onCurve(page, 0.75)));
+  await expect(caption(page)).toHaveText('2. g4?? Winning chances 0%');
+  await board.shows(START);
+  await page.mouse.move(...(await onCurve(page, 0.52)));
+  await expect(caption(page)).toHaveText('1… e5 Winning chances 44%');
+  // A click goes there.
+  await page.mouse.down();
+  await page.mouse.up();
+  await board.shows(afterTwo);
+  await page.mouse.move(0, 0);
+  await expect(caption(page)).toHaveText('1… e5 Winning chances 44%');
+  for (const [key, position, says] of [
+    ['ArrowRight', after('f2f3 e7e5 g2g4'), '2. g4?? Winning chances 0%'],
+    ['ArrowRight', mated, '2… h4# Winning chances 0%'],
+    ['ArrowLeft', after('f2f3 e7e5 g2g4'), '2. g4?? Winning chances 0%'],
+  ] as const) {
+    await page.keyboard.press(key);
+    await board.shows(position);
+    await expect(caption(page)).toHaveText(says);
+  }
+});
+
+test('the counters are as strict with everybody, and the list knows the reasons', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await replaceEngine(page, goodMoves([twoBlunders], found));
+  await openGame(page, play(begin('white'), twoBlunders).resign());
+  // Worked out by hand, from the formulas of Lichess.
+  await expect(numbers(page)).toHaveText(
+    [
+      'Accuracy 40% 99%',
+      'Opening – –',
+      'Middlegame – –',
+      'Endgame – –',
+      'Inaccuracies 1 0',
+      'Mistakes 0 0',
+      'Blunders 1 0',
+    ],
+    { useInnerText: true },
+  );
+  const [knight, bishop] = await blunders(page).all();
+  await expect(knight!).toHaveAccessibleName('3. knight g5, This costs material');
+  await expect(bishop!).toHaveAccessibleName('5. bishop f4, This costs material');
+
+  // The board shows it as when a game stops there, and at the end the better move by itself.
+  const board = new ScreenBoard(page);
+  const before = 'e2e4 e7e5 g1f3 b8c6';
+  await knight!.click();
+  await expect(status(page)).toHaveText('That was a blunder');
+  await board.shows(after(`${before} f3g5`));
+  expect(await board.drawings()).toEqual(['g5✗']);
+  await page.clock.runFor(1000);
+  await expect(status(page)).toHaveText('The opponent’s reply');
+  expect(await board.drawings('red')).toEqual(['d8g5']);
+  await page.clock.runFor(1200);
+  await expect(status(page)).toHaveText('This costs material The opponent’s reply');
+  await expect(reason(page)).toHaveText('Your knight gets taken on its new square.');
+  const better = 'This costs material\nThe better move';
+  await board.watchUntil(async () => (await status(page).innerText()) === better);
+  await board.shows(after(before));
+  expect(await board.drawings('blue')).toEqual(['d2d4']);
+  await expect(reason(page)).toHaveText('Your knight gets taken on its new square.');
+  await page.clock.runFor(60_000);
+  await expect(status(page), 'it stays').toHaveText(better);
+
+  // The same button ends it, and the game goes on from there.
+  await knight!.click();
+  await expect(status(page)).toHaveText('You have resigned');
+  await board.shows(after(`${before} f3g5`));
+  expect(await board.drawings()).toEqual([]);
+  await expect(reason(page)).toBeHidden();
+});
+
+test('a game from Lichess gets the same numbers, and once they are there, nobody needs the engine', async ({
+  page,
+}) => {
+  await blockEngine(page);
+  await openGame(page, reviewedGame('black'));
+  await expect(numbers(page)).toHaveText(
+    [
+      'Accuracy 78% 61%',
+      'Opening 94% 95%',
+      'Middlegame 59% 38%',
+      'Endgame 95% 92%',
+      'Inaccuracies 2 2',
+      'Mistakes 0 0',
+      'Blunders 2 2',
+    ],
+    { useInnerText: true },
+  );
+  // After 15, 33 and 40 half-moves, White was at +0.22, −4.82 and −5.55.
+  const description =
+    'Your winning chances: after the opening 48%, after the middlegame 86%, at the end 89%';
+  await expect(page.getByRole('img', { name: description })).toBeVisible();
+  await expect(page.getByText('Still calculating')).toBeHidden();
+  await expect(page.getByRole('alert')).toBeHidden();
+});
+
+test('from the list of games, the keyboard is enough for everything', async ({
+  browserName,
+  page,
+}) => {
+  await page.clock.install();
+  await replaceEngine(page, goodMoves([twoBlunders], found));
+  await openGame(page, play(begin('white'), twoBlunders).resign());
+  await page.goto('./#games');
+  await page.getByRole('link', { name: 'Lost' }).press('Enter');
+
+  // Only on a Mac, WebKit passes over the buttons without this other key.
+  const isOnMac = process.platform === 'darwin';
+  const tab = browserName === 'webkit' && isOnMac ? 'Alt+Tab' : 'Tab';
+  await page.getByRole('link', { name: 'Analyse' }).focus();
+  await page.keyboard.press(tab);
+  await expect(slider(page)).toBeFocused();
+  const valueText = (words: string) =>
+    expect(slider(page)).toHaveAttribute('aria-valuetext', words);
+  await valueText('Start of the game, Opening, Winning chances 51%');
+  const board = new ScreenBoard(page);
+  await page.keyboard.press('ArrowRight');
+  await board.shows(after('e2e4'));
+  await valueText('1. e4, Opening, Winning chances 53%');
+  await page.keyboard.press('ArrowDown');
+  await board.shows(after(twoBlunders));
+  await page.keyboard.press('Home');
+  await board.shows(START);
+
+  await page.keyboard.press(tab);
+  await page.keyboard.press(tab);
+  await expect(blunders(page).last()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(status(page)).toHaveText('That was a blunder');
+  await board.shows(after('e2e4 e7e5 g1f3 b8c6 f3g5 d8g5 d2d4 g5g6 c1f4'));
+  await page.keyboard.press(tab);
+  await expect(button(page, 'e4')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await board.shows(after('e2e4'));
+  await expect(status(page)).toHaveText('You have resigned');
+});
