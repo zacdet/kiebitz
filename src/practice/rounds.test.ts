@@ -3,12 +3,23 @@ import { puzzles } from '../../content/packs.test-support';
 import type { Puzzle } from '../exercise/puzzle';
 import { Supply } from '../exercise/supply';
 import { filesOf, supplyOf } from '../exercise/supply.test-support';
+import type { FoundBlunder, PastBlunder } from '../game/blunders';
+import type { Attempt } from '../game/entry';
 import type { Area, NewResult } from '../progress/result';
 import { assess } from '../rating/rating';
 import { randomNumbers, solves } from '../rating/simulated-player';
-import { ids, play, share, fullSupply, strength, upTo } from '../session/play.test-support';
-import { mixedRound } from '../session/round';
+import {
+  fullSupply,
+  ids,
+  play,
+  resultOf,
+  share,
+  strength,
+  upTo,
+} from '../session/play.test-support';
+import { following, mixedRound, type Round, type Step } from '../session/round';
 import { belongsTo, exercises, type Exercise } from './exercises';
+import { blunder, tried } from './results.test-support';
 import { exerciseRound, mistakesRound } from './rounds';
 
 const byId = new Map(puzzles.map((puzzle) => [puzzle.id, puzzle]));
@@ -125,7 +136,7 @@ test('strategy has a scale of its own, so there the rating makes no difference',
 test('practice changes no rating, whatever comes of it', async () => {
   const mixed = await play(mixedRound('before'), upTo(1500), strength(1400));
   const before = [...strength(1400), ...mixed];
-  const list = mixed.filter(({ solved }) => !solved).map(({ puzzle }) => puzzle);
+  const list = mixed.filter(({ solved }) => !solved).map(({ puzzle }) => ({ puzzle, time: 0 }));
   expect(list.length).toBeGreaterThan(0);
   for (const solved of [true, false]) {
     const rounds = [
@@ -145,7 +156,17 @@ describe('a round of mistakes', () => {
   const some = puzzles.slice(0, 15);
   const unknown = (count: number) =>
     Array.from({ length: count }, (_, i) => ({ ...some[i]!, id: `from a newer version ${i}` }));
-  const round = (due: readonly NewResult['puzzle'][]) => mistakesRound(due, 'a', fullSupply);
+  const listOf = (due: readonly NewResult['puzzle'][], blunders: PastBlunder[]) => [
+    ...blunders.map((blunder) => ({ blunder, time: 0 })),
+    ...due.map((puzzle) => ({ puzzle, time: 0 })),
+  ];
+  /** The games in which all of these are still there. */
+  const gamesWith = (blunders: PastBlunder[]) => ({
+    recall: async (some: readonly FoundBlunder[]) =>
+      some.map(({ game }) => blunders.find((one) => one.game === game)),
+  });
+  const round = (due: readonly NewResult['puzzle'][], ...blunders: PastBlunder[]) =>
+    mistakesRound(listOf(due, blunders), 'a', fullSupply, gamesWith(blunders));
 
   test('has the puzzles of the list in their order, ten at most', async () => {
     const played = await play((await round(some))!, () => true);
@@ -169,6 +190,71 @@ describe('a round of mistakes', () => {
   test('there is none if the app does not know any of them', async () => {
     expect(await round(unknown(3))).toBeUndefined();
     expect(await round([])).toBeUndefined();
+  });
+
+  /** What comes up in a round, one after the other: the ids of the puzzles and of the games. */
+  async function through(round: Round, supply = fullSupply): Promise<string[]> {
+    const results: NewResult[] = [];
+    const attempts: Attempt[] = [];
+    const names: string[] = [];
+    let step: Step | undefined;
+    while ((step = await following(round, results, supply, attempts))) {
+      expect(step.place).toBe(names.length + 1);
+      if ('puzzle' in step) results.push(resultOf(round, step.puzzle, true));
+      else attempts.push(tried(step.blunder, false, 9, 'a'));
+      names.push('puzzle' in step ? step.puzzle.id : step.blunder.game);
+    }
+    expect(names).toHaveLength(round.length);
+    return names;
+  }
+
+  test('begins with the blunders, and the puzzles have the places that are left', async () => {
+    const [first, second] = [blunder('first', 0), blunder('second', 0, 1)];
+    expect(await through((await round(some, first, second))!)).toEqual([
+      'first',
+      'second',
+      ...some.slice(0, 8).map(({ id }) => id),
+    ]);
+    expect(await through((await round([], first))!)).toEqual(['first']);
+  });
+
+  describe('without the internet', () => {
+    const load = () => Promise.reject(new Error('There is no internet'));
+    const areas = new Set(some.map(({ area }) => area));
+    const offline = new Supply([...areas].map((area) => ({ area, from: 0, load })));
+    const blunders = Array.from({ length: 12 }, (_, i) => blunder(`${i}`, 0, i));
+
+    test.each([12, 9, 1])('has up to ten blunders and no puzzle: %i', async (count) => {
+      const all = blunders.slice(0, count);
+      const list = listOf(some, all);
+      const only = (await mistakesRound(list, 'a', offline, gamesWith(all)))!;
+      expect(await through(only, offline)).toEqual(all.slice(0, 10).map(({ game }) => game));
+    });
+
+    test('says so if there are only puzzles', async () => {
+      await expect(mistakesRound(listOf(some, []), 'a', offline)).rejects.toThrow('no internet');
+    });
+  });
+
+  test('a blunder that is not in its game any more leaves its place to the next one', async () => {
+    const blunders = Array.from({ length: 12 }, (_, i) => blunder(`${i}`, 0, i));
+    const [, second, ...others] = blunders;
+    const known = gamesWith([second!, ...others]);
+    const ten = (await mistakesRound(listOf(some, blunders), 'a', fullSupply, known))!;
+    expect(await through(ten)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    const left = async (known: PastBlunder[]) =>
+      mistakesRound(listOf([], blunders), 'a', fullSupply, gamesWith(known));
+    expect(await through((await left(blunders.slice(-2)))!)).toEqual(['10', '11']);
+    expect(await left([])).toBeUndefined();
+  });
+
+  test('attempts from another round are none of this one', async () => {
+    const mine = (await round(some.slice(0, 2), blunder('one', 0)))!;
+    const before = [tried(blunder('one', 0), false, 3, 'another round')];
+    expect(await following(mine, [], fullSupply, before)).toMatchObject({
+      place: 1,
+      blunder: { game: 'one' },
+    });
   });
 
   test('goes on where it was interrupted', async () => {

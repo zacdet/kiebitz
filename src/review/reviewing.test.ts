@@ -9,6 +9,7 @@ import type { Entry, Evaluation, Halt } from '../game/entry';
 import { Game } from '../game/game';
 import { allMoves, begin, play } from '../game/game.test-support';
 import { keptGame } from '../game/kept';
+import { PastBlunders } from '../game/past-blunders';
 import { BrowserStorage } from '../progress/browser-storage';
 import { Progress } from '../progress/progress';
 import type { Rest } from '../progress/rests';
@@ -425,6 +426,18 @@ describe('of two blunders', () => {
     expect(asked.slice(0, 2)).toEqual(['4 2000', '!8 2000']);
     expect(latest().blunders.every(({ why }) => why)).toBe(true);
   });
+});
+
+test('a blunder that nobody knew of before the review comes again with the other mistakes', async () => {
+  const { games } = new Progress(new BrowserStorage('found in the review'), noDialogs);
+  const game = play(begin('white'), knight).resign();
+  await games.record('one', game.entries);
+  const past = new PastBlunders(games);
+  expect((await past.look()).blunders).toEqual([]);
+  const { kept } = await reviewed(game, findsKnight);
+  await games.record('one', kept);
+  const position = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+  expect((await past.look()).blunders).toMatchObject([{ game: 'one', position }]);
 });
 
 describe('the engine is unloaded', () => {

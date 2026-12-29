@@ -4,10 +4,12 @@ import {
   shortId,
   type Entry,
   type KeptEntry,
+  type RecordedAttempt,
   type RecordedEntry,
 } from '../game/entry';
 import { summarize, summaryKinds, type Summary } from '../game/summary';
 import { newId } from './id';
+import { KnownBlunders } from './known-blunders';
 import { inOrder } from './order';
 import { isAmong, type Kept, type ProgressStorage, type Which } from './storage';
 import { Writer } from './writer';
@@ -20,20 +22,32 @@ export class Games {
    * least until the app starts again.
    */
   private readonly recorded: RecordedEntry[] = [];
-  /** The last entry of every game that was read or played here. */
-  private readonly latest = new Map<string, RecordedEntry>();
+  /**
+   * The last entry of every game that was read or played here, and only what the next one needs from
+   * it. Somebody may go through hundreds of games, and all that the engine has found may be in one.
+   */
+  private readonly latest = new Map<string, Last>();
   private hasFailed = false;
 
-  constructor(private readonly storage: ProgressStorage) {
+  constructor(
+    private readonly storage: ProgressStorage,
+    /** What somebody has found in the games. When something is added to one, it is forgotten. */
+    readonly knownBlunders = new KnownBlunders(),
+  ) {
     this.writer = new Writer(
       () => storage.device(),
-      (entries) => storage.games.add(entries),
+      (entries) => this.write(entries),
     );
   }
 
   /** Whether there are entries that could not be written so far. */
   get notKept(): boolean {
     return this.writer.unwritten.length > 0;
+  }
+
+  /** Whether everything that was recorded in a game is written by now. */
+  isWritten(game: string): boolean {
+    return !this.writer.unwritten.some((entry) => entry.game === game);
   }
 
   /** Whether the storage did not answer the latest question, so that there may be more games. */
@@ -54,15 +68,25 @@ export class Games {
     for (const entry of entries) {
       const time = last ? Math.max(now, last.time + 1) : now;
       const link = last && { after: shortId(last.id) };
-      last = { ...entry, ...link, version: entryVersion, id: newId(), game, time } as RecordedEntry;
+      const next = {
+        ...entry,
+        ...link,
+        version: entryVersion,
+        id: newId(),
+        game,
+        time,
+      } as RecordedEntry;
       // It would lie there for good, but never count.
-      if (flawOfEntry({ ...last, device: 'any' })) {
-        throw new Error(`This is not an entry: ${JSON.stringify(last)}`);
+      if (flawOfEntry({ ...next, device: 'any' })) {
+        throw new Error(`This is not an entry: ${JSON.stringify(next)}`);
       }
-      recorded.push(last);
+      recorded.push(next);
+      last = next;
     }
     this.goOnAfter(last);
     this.recorded.push(...recorded);
+    // It counts here from now on, even if nobody can write it.
+    this.forget(recorded);
     await this.writer.write(...recorded);
   }
 
@@ -72,21 +96,46 @@ export class Games {
    * left of a file that was not read in to its end lacks everything that was taken back.
    */
   async entriesOf(game: string): Promise<RecordedEntry[]> {
-    const { entries, others } = await this.read({ field: 'game', values: [game] });
+    const { entries } = await this.entriesOfEach([game]);
+    return entries[0]!;
+  }
+
+  /**
+   * The same for several games at once, which takes less time than one after the other. If the
+   * storage does not answer, this is only what was recorded here, and so it may not be all.
+   */
+  async entriesOfEach(
+    games: readonly string[],
+  ): Promise<{ entries: RecordedEntry[][]; isAll: boolean }> {
+    const { entries, others, isAll } = await this.read({ field: 'game', values: games });
+    const mine = Map.groupBy(entries, ({ game }) => game);
     // Nobody here can read these, but they are not missing.
-    const known = new Set(others.map(({ id }) => shortId(id)));
-    const counting = entries.sort(inOrder).filter((entry) => {
-      const counts = entry.kind === 'beginning' || known.has(entry.after);
-      if (counts) known.add(shortId(entry.id));
-      return counts;
+    const unread = Map.groupBy(others, (entry) => (entry as Partial<KeptEntry>).game);
+    const each = games.map((game) => {
+      const known = new Set(unread.get(game)?.map(({ id }) => shortId(id)));
+      const counting = (mine.get(game) ?? []).sort(inOrder).filter((entry) => {
+        const counts = entry.kind === 'beginning' || known.has(entry.after);
+        if (counts) known.add(shortId(entry.id));
+        return counts;
+      });
+      this.goOnAfter(counting.at(-1));
+      return counting;
     });
-    this.goOnAfter(counting.at(-1));
-    return counting;
+    return { entries: each, isAll };
   }
 
   /** A summary of every game, the latest first. */
   async list(): Promise<Summary[]> {
     return summarize((await this.read(forTheList)).entries);
+  }
+
+  /**
+   * All attempts at the blunders of all games, in the order in which they happened. They count even
+   * if something is missing before them: each of them says by itself what it was about.
+   */
+  async attempts(): Promise<RecordedAttempt[]> {
+    const { entries } = await this.read({ field: 'kind', values: ['attempt'] });
+    return entries.filter((entry) => entry.kind === 'attempt').sort(inOrder);
   }
 
   /**
@@ -111,9 +160,10 @@ export class Games {
    * many megabytes of them, so only some come at a time, and it goes through them twice.
    *
    * The moves of whole games come first. They are nearly all there is, and as long as a game has no
-   * beginning, it does not count. What the list of all games needs comes at the end. So does the
-   * last entry before the end of a game, or the board could show an end that the list does not know.
-   * What goes on in a game that is here already comes then as well, and all of it together.
+   * beginning, it does not count. What the list of all games needs comes at the end, together with
+   * the attempts at blunders. So does the last entry before the end of a game, or the board could
+   * show an end that the list does not know. What goes on in a game that is here already comes then
+   * as well, and all of it together.
    */
   async add(entries: Lots<KeptEntry>): Promise<number> {
     const known = await this.writer.inTurn(() => this.storage.games.ids());
@@ -129,19 +179,19 @@ export class Games {
       }
     }
     const others: KeptEntry[] = [];
-    const addSome = (some: KeptEntry[]) => this.writer.inTurn(() => this.storage.games.add(some));
+    const addSome = (some: KeptEntry[]) => this.writer.inTurn(() => this.write(some));
     // Whoever plays meanwhile waits for a few of them at most.
     for await (const some of entries) {
       const moves: KeptEntry[] = [];
       for (const entry of some) {
         if (known.has(entry.id)) continue;
-        const waits = isAmong(entry, forTheList) || beforeEnd.has(shortId(entry.id));
+        const waits = isAmong(entry, askedFor) || beforeEnd.has(shortId(entry.id));
         (whole.has(entry.game) && !waits ? moves : others).push(entry);
       }
       await addSome(moves);
     }
-    const games = [...Map.groupBy(others, ({ game }) => game).values()];
-    while (games.length > 0) await addSome(games.splice(0, 10).flat());
+    const games = [...Map.groupBy(others, ({ game }) => game)];
+    while (games.length > 0) await addSome(games.splice(0, 10).flatMap(([, entries]) => entries));
     // Of some games, there may only be what is left of a file that was not read in to its end.
     const beginnings = await this.storage.games.read({ field: 'kind', values: ['beginning'] });
     return beginnings.filter((entry) => isEntry(entry) && added.has(entry.game)).length;
@@ -152,17 +202,35 @@ export class Games {
     await this.writer.write();
   }
 
+  /** Adds entries to their games, and nobody relies any more on what was found there without them. */
+  private async write(entries: readonly KeptEntry[]): Promise<void> {
+    // Before, because the app may end meanwhile, and after, because another window may look meanwhile.
+    this.forget(entries);
+    await this.storage.games.add(entries);
+    this.forget(entries);
+  }
+
+  private forget(entries: readonly RecordedEntry[]): void {
+    // An attempt at a blunder changes nothing about the game.
+    const others = entries.filter(({ kind }) => kind !== 'attempt');
+    for (const game of new Set(others.map(({ game }) => game))) this.knownBlunders.forget(game);
+  }
+
   /** What happens next in this game comes after this entry, unless a later one is known already. */
-  private goOnAfter(last: RecordedEntry | undefined): void {
-    const known = last && this.latest.get(last.game);
-    if (last && (!known || inOrder(known, last) < 0)) this.latest.set(last.game, last);
+  private goOnAfter(last: Last | undefined): void {
+    if (!last) return;
+    const { id, game, time } = last;
+    const known = this.latest.get(game);
+    if (!known || inOrder(known, last) < 0) this.latest.set(game, { id, game, time });
   }
 
   /**
    * The entries, and besides them the others that this version cannot read. This never fails: if
-   * nothing can be read, there still is what was recorded here.
+   * nothing can be read, there still is what was recorded here, but then it may not be all.
    */
-  private async read(which: Which): Promise<{ entries: RecordedEntry[]; others: Kept[] }> {
+  private async read(
+    which: Which,
+  ): Promise<{ entries: RecordedEntry[]; others: Kept[]; isAll: boolean }> {
     await this.catchUp();
     const kept = await this.storage.games.read(which).catch(() => undefined);
     this.hasFailed = !kept;
@@ -173,12 +241,20 @@ export class Games {
       if (isEntry(entry)) entries.set(entry.id, entry);
       else others.push(entry);
     }
-    return { entries: [...entries.values()], others };
+    return { entries: [...entries.values()], others, isAll: !!kept };
   }
 }
 
+type Last = Pick<RecordedEntry, 'id' | 'game' | 'time'>;
+
 /** What a list of all games is made of. */
 const forTheList: Which = { field: 'kind', values: summaryKinds };
+
+/**
+ * The kinds that somebody asks for without the moves around them. On a Mac, whatever shares a line
+ * with one of these comes along.
+ */
+const askedFor: Which = { field: 'kind', values: [...summaryKinds, 'attempt'] };
 
 /** Many of something, but only some at a time, and all of them again whenever somebody asks. */
 type Lots<T> = Iterable<readonly T[]> | AsyncIterable<readonly T[]>;

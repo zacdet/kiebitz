@@ -9,8 +9,7 @@ export default {
   search: 'Finde einen besseren Zug',
   yourTurn: 'Du bist am Zug',
 
-  // What the blunder costs, and why it was wrong
-  draw: 'Das führt zum Remis',
+  // Why it was wrong
   missed: 'Du hast etwas verpasst.',
   open: 'Grund wird noch geprüft',
 

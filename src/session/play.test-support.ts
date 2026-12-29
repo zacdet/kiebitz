@@ -1,9 +1,10 @@
 // For tests: players who play whole rounds.
 import { puzzles } from '../../content/packs.test-support';
 import type { Puzzle } from '../exercise/puzzle';
+import type { Supply } from '../exercise/supply';
 import { supplyOf } from '../exercise/supply.test-support';
 import type { NewResult } from '../progress/result';
-import { following, type Round, type Step } from './round';
+import { following, type Round } from './round';
 
 /** The puzzles that come with the app. */
 export const fullSupply = supplyOf(puzzles);
@@ -27,11 +28,22 @@ export async function play(
   supply = fullSupply,
 ): Promise<NewResult[]> {
   const all = [...results];
-  let step: Step | undefined;
-  while ((step = await following(round, all, supply))) {
-    all.push(resultOf(round, step.puzzle, solved(step.puzzle)));
+  let puzzle: Puzzle | undefined;
+  while ((puzzle = await nextPuzzle(round, all, supply))) {
+    all.push(resultOf(round, puzzle, solved(puzzle)));
   }
   return all.slice(results.length);
+}
+
+/** The next one of a round that has no blunders. */
+export async function nextPuzzle(
+  round: Round,
+  results: readonly NewResult[],
+  supply: Supply,
+): Promise<Puzzle | undefined> {
+  const step = await following(round, results, supply);
+  if (step && 'blunder' in step) throw new Error('This round is not only about puzzles');
+  return step?.puzzle;
 }
 
 /**
@@ -40,9 +52,9 @@ export async function play(
  */
 export async function playBefore(last: readonly NewResult[], round: Round): Promise<NewResult[]> {
   const own: NewResult[] = [];
-  let step: Step | undefined;
-  while ((step = await following(round, [...own, ...last], fullSupply))) {
-    own.push(resultOf(round, step.puzzle, upTo(1500)(step.puzzle)));
+  let puzzle: Puzzle | undefined;
+  while ((puzzle = await nextPuzzle(round, [...own, ...last], fullSupply))) {
+    own.push(resultOf(round, puzzle, upTo(1500)(puzzle)));
   }
   return own;
 }

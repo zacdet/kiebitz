@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { toFile } from '../src/progress/file';
 import { firstFileWithGames } from '../src/progress/storage.checks';
 import { replaceEngine } from './support/engine';
+import { bishopLost, stoppedGame } from './support/game';
 import { playerAfter } from './support/profile';
 import { fillStorage, keep, lastingStorage, readIn } from './support/progress';
 import { openGame, reviewedGame } from './support/review';
@@ -64,6 +65,13 @@ const visitors: Visitor[] = [
     // The first of these games is over, and the second one is not.
     visits: ['#play', '#games', '#games/g1', '#games/g2'],
     sees: 'is not over yet',
+  },
+  {
+    name: 'a player with a blunder to repeat',
+    prepare: (page) => keep(page, [], stoppedGame(4, bishopLost)),
+    // For all the others, that would be the same.
+    visits: ['#practice/mistakes'],
+    sees: 'From your game against opponent 3',
   },
   {
     name: 'a player who looks back at a long game',

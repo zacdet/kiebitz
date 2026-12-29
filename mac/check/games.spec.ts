@@ -1,16 +1,23 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { ScreenBoard } from '../../e2e/support/board';
 import {
   afterTwo,
+  bishopLost,
   byteOf,
   drawWithNextClick,
   foolsMate,
   games,
   mated,
   playGame,
+  queenLost,
+  stoppedGame,
 } from '../../e2e/support/game';
 import { readIn, save } from '../../e2e/support/progress';
+import type { KeptEntry } from '../../src/game/entry';
+import { toFile } from '../../src/progress/file';
+import { byId } from '../../src/progress/storage.checks';
 import { expect, test, type App } from './app';
 
 /** The player loses this one as fast as possible. With its lot, the opponent always plays that. */
@@ -52,10 +59,7 @@ test('a file moves games from the Mac app to the browser and back, and twice mak
   const app = await mac.openStartPage();
   await playFirstHalf(app);
   const fromMac = join(mac.home, 'from the Mac.json');
-  await app.toProgress();
-  await app.pickNext(fromMac);
-  await app.click('Save as a file');
-  await expect.poll(() => existsSync(fromMac)).toBe(true);
+  await saveAs(app, fromMac);
 
   await page.goto(`${website}#progress`);
   for (const answer of ['New or continued games: 1', 'Nothing new in this file']) {
@@ -86,6 +90,82 @@ test('a file moves games from the Mac app to the browser and back, and twice mak
   }
   await sameList(app, page, website, 2);
 });
+
+test('a file moves halts and attempts at blunders between the Mac app and the browser, and twice makes no difference', async ({
+  mac,
+  page,
+  website,
+}) => {
+  // The player has made two blunders, and first makes one of them again in the app.
+  const before = join(mac.home, 'before.json');
+  writeFileSync(before, toFile([], [...stoppedGame(5, bishopLost), ...stoppedGame(4, queenLost)]));
+  const app = await mac.start();
+  await app.toProgress();
+  await app.pickNext(before);
+  await app.click('Read in a file');
+  await app.shows('New or continued games: 2');
+  await app.click('Freibauer');
+  await app.click('Practise');
+  await app.shows('Due: 2');
+  await app.click('Repeat');
+  await app.shows('From your game against opponent 3, 5 days ago');
+  const player = app.playerOf('white');
+  await player.sees(bishopLost.pieces);
+  await player.move('f1', 'a6');
+  await app.shows('Not solved');
+  await app.quit();
+
+  const later = await mac.openStartPage();
+  await later.click('Practise');
+  await later.shows('Due: 1');
+  const fromMac = join(mac.home, 'from the Mac.json');
+  await saveAs(later, fromMac);
+  await page.goto(`${website}#progress`);
+  for (const answer of ['New or continued games: 2', 'Nothing new in this file']) {
+    await readIn(page, readFileSync(fromMac, 'utf8'));
+    await expect(page.getByRole('status')).toHaveText(answer);
+  }
+
+  // Then comes the other one, in the browser.
+  await page.goto(`${website}#practice`);
+  await expect(page.getByText('Due: 1')).toBeVisible();
+  await page.getByRole('link', { name: 'Repeat' }).click();
+  await expect(page.getByText('From your game against opponent 3, 4 days ago')).toBeVisible();
+  const board = new ScreenBoard(page);
+  await board.shows(queenLost.pieces);
+  await board.play('h5e5');
+  await expect(page.getByRole('status')).toHaveText('Not solved');
+  await page.goto(`${website}#progress`);
+  const fromBrowser = join(mac.home, 'from the browser.json');
+  writeFileSync(fromBrowser, (await save(page)).content);
+  await later.toProgress();
+  for (const answer of ['New or continued games: 1', 'Nothing new in this file']) {
+    await later.pickNext(fromBrowser);
+    await later.click('Read in a file');
+    await later.shows(answer);
+  }
+  await later.click('Freibauer');
+  await later.click('Practise');
+  await later.shows('Mistakes from rounds and games come again after three days.');
+
+  const back = join(mac.home, 'back again.json');
+  await saveAs(later, back);
+  const entries = entriesIn(back);
+  expect(entries).toEqual(entriesIn(fromBrowser));
+  const kinds = Object.groupBy(entries, ({ kind }) => kind);
+  expect([kinds.halt?.length, kinds.attempt?.length]).toEqual([2, 2]);
+  console.log(`    In both of them: ${entries.length} entries, with 2 halts and 2 attempts`);
+});
+
+async function saveAs(app: App, file: string): Promise<void> {
+  await app.toProgress();
+  await app.pickNext(file);
+  await app.click('Save as a file');
+  await expect.poll(() => existsSync(file)).toBe(true);
+}
+
+const entriesIn = (file: string): KeptEntry[] =>
+  JSON.parse(readFileSync(file, 'utf8')).entries.sort(byId);
 
 /** Begins a game on the start page. After two moves, it is the turn of the player again. */
 async function playFirstHalf(app: App): Promise<void> {

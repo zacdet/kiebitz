@@ -1,9 +1,8 @@
 import type { NormalMove } from 'chessops/types';
 import type { Line } from '../board/line';
-import type { Engine } from '../engine/engine';
 import type { AttemptMade } from '../progress/result';
 import { pauses as aftermathPauses } from '../why/aftermath';
-import { askAbout, isWorthTheWait, PATIENCE, type Question } from '../why/ask';
+import { isWorthTheWait, PATIENCE, type Ask, type Question } from '../why/ask';
 import type { Attempt } from './attempt';
 
 /** How long the board waits before it goes on by itself, in milliseconds. */
@@ -18,19 +17,21 @@ const pauses: Partial<Record<Attempt['pause'], number>> = {
   deciding: PATIENCE,
 };
 
+/** What there is to keep about an attempt, apart from what it was at. */
+export type Made = Omit<AttemptMade, 'puzzle'>;
+
 interface Listeners {
   /** Something has changed: the player has done something, the board has gone on, or both. */
   onchange: (attempt: Attempt) => void;
   /**
-   * It is clear whether the puzzle is solved. That comes only once, whatever happens later, with all
-   * there is to keep about the attempt, apart from the puzzle.
+   * It is clear whether the puzzle is solved. That comes only once, whatever happens later.
    */
-  onresult: (made: Omit<AttemptMade, 'puzzle'>) => void;
+  onresult: (made: Made) => void;
 }
 
 /**
- * Somebody at a puzzle. The attempt says what comes next, and this sees to it that it happens: after
- * a pause, or once the engine has found something.
+ * Somebody at a puzzle, or at a blunder of theirs. The attempt says what comes next, and this sees
+ * to it that it happens: after a pause, or once the engine has found something.
  */
 export class Solving {
   private pause: number | undefined;
@@ -38,12 +39,15 @@ export class Solving {
   private asked: { question: Question; nobodyWaits: AbortController } | undefined;
   /** When it became the player's turn for the first time. */
   private began: number | undefined;
+  /** When they have made their last move. The engine may take a while to say how good it is. */
+  private moved: number | undefined;
   /** Since when the player has been looking at something else. */
   private away: number | undefined;
 
   constructor(
     private current: Attempt,
-    private readonly engine: Engine,
+    /** The way to ask the engine about a move. */
+    private readonly askEngine: Ask,
     private readonly listeners: Listeners,
   ) {}
 
@@ -62,7 +66,9 @@ export class Solving {
   }
 
   play(move: NormalMove): void {
-    this.change(this.current.play(move), true);
+    const next = this.current.play(move);
+    if (next !== this.current) this.moved = performance.now();
+    this.change(next, true);
   }
 
   hint(): void {
@@ -107,7 +113,7 @@ export class Solving {
     if (solved === undefined && next.solved !== undefined) {
       this.listeners.onresult({
         solved: next.solved,
-        duration: Math.round(performance.now() - this.began!),
+        duration: Math.round(this.moved! - this.began!),
         ...(next.wrongMove && { wrongMove: next.wrongMove }),
       });
     }
@@ -141,7 +147,7 @@ export class Solving {
 
   private ask(question: Question) {
     const nobodyWaits = new AbortController();
-    void askAbout(question, this.engine, nobodyWaits.signal, (answer) =>
+    void this.askEngine(question, nobodyWaits.signal, (answer) =>
       this.change(this.current.answer(answer)),
     );
     return { question, nobodyWaits };

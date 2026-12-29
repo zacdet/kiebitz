@@ -13,7 +13,7 @@ export default {
   play: 'Play',
 
   mistakes: 'Your mistakes',
-  comesAgain: 'What you miss in a round comes again after three days.',
+  comesAgain: 'Mistakes from rounds and games come again after three days.',
   due: 'Due',
   repeat: 'Repeat',
   newer: 'Only a newer version of Freibauer knows these puzzles.',

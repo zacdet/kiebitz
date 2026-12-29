@@ -2,6 +2,7 @@
   import TryOutBoard from '../board/TryOutBoard.svelte';
   import { openSupply } from '../exercise/load';
   import { Supply } from '../exercise/supply';
+  import { pastBlunders } from '../game';
   import de from '../i18n/de/home';
   import dePractice from '../i18n/de/practice';
   import en from '../i18n/en/home';
@@ -22,8 +23,8 @@
   let notKept = $state(false);
 
   /**
-   * How long the app looks for the mistakes that are due, in milliseconds. If the internet is that
-   * slow, nobody waits for them, and the next suggestion comes.
+   * How long the app looks for the mistakes that are due, in milliseconds. If the storage or the
+   * internet is that slow, nobody waits for them, and the next suggestion comes.
    */
   const PATIENCE = 2000;
 
@@ -35,9 +36,9 @@
     void progress.games.catchUp().then(() => (notKept = progress.notKept));
     const now = Date.now();
     const tooLate = new Promise<undefined>((done) => setTimeout(done, PATIENCE));
+    const found = suggest(latest, now, openSupply(), () => pastBlunders.look());
     const next =
-      (await Promise.race([suggest(latest, now, openSupply()), tooLate])) ??
-      (await suggest(latest, now, new Supply([])));
+      (await Promise.race([found, tooLate])) ?? (await suggest(latest, now, new Supply([])));
     if (results === latest) suggestion = next;
   }
 

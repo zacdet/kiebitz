@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
+import type { KeptEntry } from '../../src/game/entry';
 import { toFile } from '../../src/progress/file';
 import type { Result } from '../../src/progress/result';
 
@@ -18,10 +19,17 @@ export async function readIn(page: Page, content: string): Promise<void> {
 }
 
 /** Reads a file with these results in, on a device that has none of them yet. */
-export async function keep(page: Page, results: Result[]): Promise<void> {
+export async function keep(page: Page, results: Result[], games: KeptEntry[] = []): Promise<void> {
   await page.goto('./#progress');
-  await readIn(page, toFile(results));
-  await expect(page.getByRole('status')).toHaveText(`New results: ${results.length}`);
+  await readIn(page, toFile(results, games));
+  const counts = {
+    'New results': results.length,
+    'New or continued games': new Set(games.map(({ game }) => game)).size,
+  };
+  const said = Object.entries(counts).flatMap(([what, count]) =>
+    count > 0 ? [`${what}: ${count}`] : [],
+  );
+  await expect(page.getByRole('status')).toHaveText(said.join(' '));
 }
 
 /** What happens when the player has the browser forget this website. */
@@ -68,8 +76,11 @@ export async function lastingStorage(page: Page, answer: boolean): Promise<void>
   }, answer);
 }
 
-/** Runs in the page: the storage is there, but nobody else gets anything until it is released. */
-export async function keepStorageBusy(): Promise<{ release: () => void }> {
+/**
+ * Runs in the page: the storage is there, but nobody else gets anything until it is released. That
+ * goes for the results and the games, or only for one of these.
+ */
+export async function keepStorageBusy(only: string | void): Promise<{ release: () => void }> {
   let busy = true;
   /** Waits for a database that the app is just creating. Says whether there is one at all. */
   const keep = (name: string) =>
@@ -92,7 +103,8 @@ export async function keepStorageBusy(): Promise<{ release: () => void }> {
       };
     });
   // Results and games have a database each. The one for games comes with the first page about them.
-  const kept = [await keep('freibauer'), await keep('freibauer.games')];
+  const kept: boolean[] = [];
+  for (const name of only ? [only] : ['freibauer', 'freibauer.games']) kept.push(await keep(name));
   if (!kept.includes(true)) throw new Error('There is no storage yet');
   return { release: () => (busy = false) };
 }

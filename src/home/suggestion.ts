@@ -1,5 +1,6 @@
 import { measuredAreas } from '../exercise/puzzle';
 import type { Supply } from '../exercise/supply';
+import type { FromGames } from '../game/past-blunders';
 import { exercises, type ExerciseKey } from '../practice/exercises';
 import { dueNow, mistakes, type Mistake } from '../practice/mistakes';
 import { expectedShare, mistakesRound } from '../practice/rounds';
@@ -9,7 +10,7 @@ import type { Recorded } from '../progress/progress';
 import type { Area } from '../progress/result';
 import { assess, type Profile } from '../rating/rating';
 import { isTestDue, testSoFar } from '../session/placement';
-import { playedRounds } from '../session/played';
+import { playedRounds, type PlayedRound } from '../session/played';
 import { strategyMisfit } from '../session/round';
 
 /** The single next round the start page offers, and why. */
@@ -18,7 +19,7 @@ export type Suggestion =
   | { kind: 'test'; left?: number }
   /** A mixed round, because the last round was practice. */
   | { kind: 'mixed' }
-  /** What the player has missed, because so many of these puzzles are due. */
+  /** What the player has missed, because so much of that is due, from rounds and from games. */
   | { kind: 'mistakes'; due: number }
   | ({ kind: 'exercise'; exercise: ExerciseKey } & Focus);
 
@@ -64,10 +65,15 @@ const ENOUGH = 6;
  */
 const EXTRA = 2;
 
+/**
+ * What is next. `lookThrough` finds the blunders in the games of the player. As that may take longer
+ * than all the rest, it only does so when the last round was no practice.
+ */
 export async function suggest(
   results: readonly Recorded[],
   now: number,
   supply: Supply,
+  lookThrough: () => Promise<FromGames> = async () => ({ blunders: [], attempts: [] }),
 ): Promise<Suggestion> {
   if (isTestDue(results)) {
     const test = testSoFar(results);
@@ -76,9 +82,14 @@ export async function suggest(
   // The last one played is the one with the latest result, whichever began last.
   const rounds = playedRounds(results).toSorted((a, b) => a.end - b.end);
   if (rounds.at(-1)!.kind === 'exercise') return { kind: 'mixed' };
+  // A round of mistakes that had nothing but blunders has left no result, but it was practice as well.
+  const fromGames = await lookThrough();
+  const last = fromGames.attempts.at(-1)?.time ?? 0;
+  const isOlder = (round?: PlayedRound<Recorded>) => (round?.results.at(-1)!.time ?? 0) < last;
+  if (isOlder(rounds.at(-1))) return { kind: 'mixed' };
   const practised = rounds.filter((round) => round.kind === 'exercise');
-  if (practised.at(-1)?.exercise !== 'mistakes') {
-    const due = dueNow(mistakes(results), now);
+  if (practised.at(-1)?.exercise !== 'mistakes' && !isOlder(practised.at(-1))) {
+    const due = dueNow(mistakes(results, fromGames), now);
     if (due.length >= WORTHWHILE && (await canRepeat(due, supply))) {
       return { kind: 'mistakes', due: due.length };
     }
@@ -96,10 +107,12 @@ export async function suggest(
 }
 
 /**
- * Whether there is a round of these mistakes. Maybe only a newer version of the app knows them, or
- * they cannot be loaded without the internet.
+ * Whether there is a round of these mistakes. A blunder is enough for one. If there are only puzzles,
+ * maybe a newer version of the app knows them and this one does not, or they cannot be loaded without
+ * the internet.
  */
-const canRepeat = (due: readonly Mistake['puzzle'][], supply: Supply): Promise<boolean> =>
+const canRepeat = async (due: readonly Mistake[], supply: Supply): Promise<boolean> =>
+  due.some((mistake) => 'blunder' in mistake) ||
   mistakesRound(due, 'any', supply).then(Boolean, () => false);
 
 function focusFor(profile: Profile, practised: readonly Practised[]): Focus {

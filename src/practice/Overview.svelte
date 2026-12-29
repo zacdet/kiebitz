@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { pastBlunders } from '../game';
+  import type { FromGames } from '../game/past-blunders';
   import de from '../i18n/de/practice';
   import en from '../i18n/en/practice';
   import { texts } from '../i18n/language.svelte';
@@ -24,14 +26,18 @@
   const areas = Map.groupBy(exercises, ({ area }) => area);
 
   let results = $state.raw<Recorded[]>();
+  let fromGames = $state.raw<FromGames>();
   let now = $state.raw(new Date());
   let notKept = $state(false);
 
-  /** Has a new look at the results. Meanwhile, more may have come from another window. */
+  /** Has a new look at everything. Meanwhile, more may have come from another window. */
   async function refresh() {
+    const looking = pastBlunders.look();
     results = await progress.resultsKeptOrNot();
     now = new Date();
     notKept = progress.notKept;
+    // Only the mistakes have to wait for the games.
+    fromGames = await looking;
   }
 
   void refresh();
@@ -44,7 +50,7 @@
 <h2>{t.practise}</h2>
 <p>{t.changesNothing}</p>
 {#if results}
-  {const due = $derived(dueNow(mistakes(results), now.getTime()).length)}
+  {const due = $derived(fromGames && dueNow(mistakes(results, fromGames), now.getTime()).length)}
   {const misfit = $derived(strategyMisfit(assess(results).overall.rating))}
   {const test = $derived(testSoFar(results))}
   {#if notKept}
@@ -69,11 +75,12 @@
   </section>
   <section class="offer">
     <h3>{t.mistakes}</h3>
-    {#if due > 0}
-      <p>{t.due}: {due}</p>
+    {#if due}
+      <p class="due">{t.due}: {due}</p>
       <a class="primary" href="#practice/mistakes">{t.repeat}</a>
     {:else}
-      <p>{t.comesAgain}</p>
+      <!-- As long as nobody knows whether anything is due, this only keeps the place. -->
+      <p class={{ due: true, open: due === undefined }}>{t.comesAgain}</p>
     {/if}
   </section>
   {#each areas as [area, exercises] (area)}
@@ -139,6 +146,17 @@
     .offer a {
       grid-area: auto;
       justify-self: start;
+    }
+  }
+
+  .open {
+    visibility: hidden;
+  }
+
+  /* On a phone, the longer text needs two lines. So nothing moves when the other one comes. */
+  @container (width < 30rem) {
+    .due {
+      min-height: 2lh;
     }
   }
 

@@ -1,23 +1,11 @@
 import { makeUci } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
 import type { Line } from '../board/line';
-import type { Finding } from '../engine/engine';
-import { readFinding, type WrittenFinding } from '../why/cases.test-support';
-import { blundersIn } from './blunders';
-import type { Entry, Halt } from './entry';
+import { blundersIn, pastBlundersIn } from './blunders';
+import type { Entry, Halt, RecordedEntry } from './entry';
 import { evaluationOf } from './evaluation';
 import { Game } from './game';
-import { begin, play } from './game.test-support';
-
-const read = (written?: WrittenFinding): Finding | undefined => written && readFinding(written);
-
-/** The engine has looked at the last move of the game, and found this before and after it. */
-const looked = (
-  game: Game,
-  before: WrittenFinding,
-  after: WrittenFinding | undefined,
-  nodes = 1_000_000,
-): Game => game.note(evaluationOf(game.line, { before: read(before)!, after: read(after) }, nodes));
+import { begin, kept, looked, lookedAtKnight, play, read } from './game.test-support';
 
 /** The blunders in a game, by the moves up to them. */
 const found = (game: Game) =>
@@ -28,10 +16,8 @@ const found = (game: Game) =>
 
 const movesOf = (line: Line) => line.first().rest.slice(0, line.ply).map(makeUci).join(' ');
 
-/** White gives away a knight, and Black takes it. */
+/** White gives away a knight, and Black can take it. */
 const upToTheBlunder = play(begin('white'), 'e2e4 e7e5 g1f3 b8c6 f3g5');
-const lookedAtKnight = (game: Game) =>
-  looked(game, { cp: 30, moves: 'f1b5 a7a6' }, { cp: 420, moves: 'd8g5 d2d4 g5g6 b1c3 g8f6 d4d5' });
 const knightHangs = lookedAtKnight(upToTheBlunder);
 
 /** The player takes that back, only to do it once more. */
@@ -96,6 +82,86 @@ test('an evaluation may come later, together with those of other moves', () => {
     'e2e4 e7e5 g1f3 b8c6 f3g5',
     'e2e4 e7e5 g1f3 b8c6 f3g5 d8g5 a2a3',
   ]);
+});
+
+describe('in a game that is kept', () => {
+  const BEGAN = Date.UTC(2026, 11, 1, 20);
+
+  test('a blunder tells in which game it was, when, and against whom', () => {
+    const game = play(knightHangs, 'd8g5 d2d4');
+    // Before it come the beginning and four moves, each of them a second after the other.
+    const [blunder, ...others] = pastBlundersIn(kept('one', game.entries, BEGAN));
+    expect(others).toEqual([]);
+    expect(blunder).toMatchObject({
+      game: 'one',
+      time: BEGAN + 5000,
+      opponent: { number: 1 },
+      strength: 1500,
+      cost: 'material',
+    });
+    expect(movesOf(blunder!.line)).toBe('e2e4 e7e5 g1f3 b8c6 f3g5');
+    expect(blunder!.better.rest.map(makeUci)).toEqual(['f1b5']);
+  });
+
+  test('every blunder has its own time, also one that was taken back and made again', () => {
+    const { entries } = doneAgain(knightHangs);
+    const times = pastBlundersIn(kept('one', entries, BEGAN)).map(({ time }) => time);
+    // After the first one come its evaluation and that it was taken back.
+    expect(times).toEqual([BEGAN + 5000, BEGAN + 8000]);
+  });
+
+  test('it brings along what the engine has found in the game', () => {
+    const [blunder] = pastBlundersIn(kept('one', knightHangs.entries, BEGAN));
+    const { better, known, line } = blunder!;
+    expect(known(better, 1_000_000)?.score).toEqual({ cp: 30 });
+    expect(known(line, 1_000_000)?.score).toEqual({ cp: 420 });
+    expect(known(line, 100_000)).toBeUndefined();
+  });
+
+  test('without a long look, nothing in it is a blunder', () => {
+    const short = looked(
+      upToTheBlunder,
+      { cp: 30, moves: 'f1b5 a7a6' },
+      { cp: 420, moves: 'd8g5 d2d4 g5g6 b1c3 g8f6 d4d5' },
+      100_000,
+    );
+    expect(pastBlundersIn(kept('one', short.entries, BEGAN))).toEqual([]);
+  });
+
+  describe('if somebody has changed the file that it comes from', () => {
+    /** One of the evaluations says something else now. */
+    const changed = (game: Game, at: number, change: (moves: string) => string): RecordedEntry[] =>
+      kept('one', game.entries, BEGAN).map((entry) =>
+        entry.kind !== 'evaluation'
+          ? entry
+          : {
+              ...entry,
+              found: entry.found.map((one, i) =>
+                i === at ? { ...one, moves: change(one.moves) } : one,
+              ),
+            },
+      );
+
+    test.each([
+      ['the best move', 0, /^\S+/],
+      ['what may follow it', 0, /\S+$/],
+      ['the reply to the blunder', 1, /^\S+/],
+      ['what may follow that', 1, /\S+$/],
+    ])('an evaluation with an impossible move does not count: %s', (_, at, which) => {
+      const entries = changed(knightHangs, at, (moves) => moves.replace(which, 'b5b3'));
+      expect(pastBlundersIn(entries)).toEqual([]);
+    });
+
+    test('nor does it before the first move of the game', () => {
+      const first = looked(
+        play(begin('white'), 'g2g4'),
+        { cp: 30, moves: 'e2e4 e7e5' },
+        { cp: 420, moves: 'e7e5 b1c3' },
+      );
+      expect(pastBlundersIn(kept('one', first.entries, BEGAN))).toHaveLength(1);
+      expect(pastBlundersIn(changed(first, 0, () => 'b5b3'))).toEqual([]);
+    });
+  });
 });
 
 describe('at a halt', () => {

@@ -76,8 +76,8 @@ test.each<[Suggestion, string, string]>([
   ],
   [
     { kind: 'mistakes', due: 7 },
-    '7 Aufgaben, die du nicht gelöst hast, sind wieder dran.',
-    '7 puzzles that you have missed are due again.',
+    '7 deiner Fehler sind wieder dran.',
+    '7 of your mistakes are due again.',
   ],
 ])('why it is $0', (suggestion, inGerman, inEnglish) => {
   expect(german(suggestion).why).toBe(inGerman);
