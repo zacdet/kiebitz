@@ -21,8 +21,9 @@ export interface Shell extends Pick<Dialogs, 'save'> {
    */
   append(file: string, text: string): Promise<void>;
   /**
-   * How the page rests in the Mac app. To go through a large file, it may need nothing else from
-   * the app for many seconds. Like this, the app still knows that the page does not hang.
+   * How the page rests in the Mac app while it goes through a large file. It may need nothing else
+   * from the app for many seconds. Like this, the app still knows that the page does not hang, and
+   * WebKit clears away what nobody needs any more.
    */
   rest: Rest;
 }
@@ -74,7 +75,10 @@ export function shellBehind(ask: (request: Request) => Promise<unknown>): Shell 
       (await inTime(ask({ do: 'read', file, from, count }))) as string | undefined,
     find: async (file, texts) => (await inTime(ask({ do: 'find', file, texts }))) as string,
     append: async (file, text) => void (await inTime(ask({ do: 'append', file, text }))),
-    rest: async (milliseconds) => void (await inTime(ask({ do: 'rest', milliseconds }))),
+    rest: async (milliseconds) => {
+      haveWebKitClearAway();
+      await inTime(ask({ do: 'rest', milliseconds }));
+    },
     // Otherwise the pieces of the next file would come in between.
     save: (name, content) =>
       saves.inTurn(async () => {
@@ -84,6 +88,29 @@ export function shellBehind(ask: (request: Request) => Promise<unknown>): Shell 
         await ask({ do: 'save', name });
       }),
   };
+}
+
+/** So much memory the page asks for at once, and it does so twice before it rests. */
+const BLOCK = 64 << 20;
+
+/**
+ * Has WebKit clear away at about every second rest. By itself, it may put that off for seconds,
+ * however long the page rests, once it has cleared away twice in a short time. Only a page that has
+ * asked for 256 MB since then does not have to wait. Nobody ever writes into these blocks, so they
+ * take no memory, but WebKit counts them.
+ *
+ * With a single block of 128 MB, it might still wait: it does nothing as long as the last one makes
+ * up more than a third of everything that the page has asked for. Smaller ones cost time where WebKit
+ * puts nothing off, such as on a Mac with less than 16 GB of memory. There, it would clear away
+ * several times before every rest.
+ */
+function haveWebKitClearAway(): void {
+  // A block that may grow gets pages of its own, even if this is the size that it already has. Older
+  // versions of WebKit may write zeros into any other one, and then it does take memory.
+  const growing = { maxByteLength: BLOCK };
+  let asked = 0;
+  // Without the sum, all of this could get lost when the app is built, because nobody needs it.
+  while (asked < 2 * BLOCK) asked += new ArrayBuffer(BLOCK, growing).byteLength;
 }
 
 /** The answer, or an error if there is none for too long. Otherwise all that follows would wait. */
