@@ -338,6 +338,7 @@ test('the list always shows the move on the board, and the curve stays in front 
   await page.setViewportSize(wide);
   await blockEngine(page);
   await openGame(page, reviewedGame('black'));
+  await expect(caption(page)).toContainText('Start of the game');
   // As long as nobody looks at the moves, the numbers stay where they are.
   await page.keyboard.press('ArrowRight');
   await expect(caption(page)).toContainText('1. ');
