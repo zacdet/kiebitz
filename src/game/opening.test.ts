@@ -87,7 +87,6 @@ test('the moves lead through the same positions once more', () => {
 
 test.each([
   ['', 0],
-  ['e2e4 e7e5 e4e5 g1f3', 2],
   ['e2e4 nonsense', 1],
 ])('whatever is no move ends it: %s', (moves, count) => {
   expect([...stepsOf(moves)]).toHaveLength(count + 1);

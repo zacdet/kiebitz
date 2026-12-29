@@ -49,8 +49,9 @@ export function openingIn({
 }
 
 /**
- * Goes through these moves once more, up to one that is against the rules. It is the same position
- * all the time, and it changes.
+ * Goes through these moves once more. It is the same position all the time, and it changes. The app
+ * has written them down itself, so nobody asks for the rules again. For hundreds of games, that would
+ * take more memory than all the rest.
  */
 export function* stepsOf(
   moves: string,
@@ -59,7 +60,7 @@ export function* stepsOf(
   yield { position };
   for (const uci of moves.split(' ')) {
     const move = parseUci(uci);
-    if (!move || !position.isLegal(move)) return;
+    if (!move) return;
     const lastMove = normalizeMove(position, move) as NormalMove;
     position.play(lastMove);
     yield { position, lastMove };

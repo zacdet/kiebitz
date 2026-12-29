@@ -1,5 +1,6 @@
 import type { Chess } from 'chessops/chess';
 import { makeFen } from 'chessops/fen';
+import { SquareSet } from 'chessops/squareSet';
 import type { NormalMove } from 'chessops/types';
 import type { Language } from '../i18n/language.svelte';
 
@@ -36,12 +37,19 @@ interface Step {
 
 /** The names of openings. A position has one, and by which moves a game gets there does not matter. */
 export class Openings {
-  constructor(private readonly file: OpeningsFile) {}
+  /** Which squares are taken wherever a position has a name. */
+  private readonly taken: ReadonlySet<string>;
+
+  constructor(private readonly file: OpeningsFile) {
+    this.taken = new Set(Object.keys(file.names).map((key) => asText(takenIn(key))));
+  }
 
   /** The opening of a game, from all of its positions: the last one that has a name decides. */
   of(game: Iterable<Step>): Opening | undefined {
     let opening: Opening | undefined;
     for (const { position, lastMove } of game) {
+      // That rules out most of them. For 500 games, the keys of all would take another 80 MB.
+      if (!this.taken.has(asText(position.board.occupied))) continue;
       const key = keyOf(position);
       const name = this.file.names[key];
       if (!name) continue;
@@ -72,6 +80,18 @@ const links = /(: |, )/;
  * whether a pawn can be taken in passing. By which moves the game has got there makes no difference.
  */
 export const keyOf = (position: Chess): string => makeFen(position.toSetup(), { epd: true });
+
+/** Which squares are taken in the position with this key. It begins at a8 and ends at h1. */
+function takenIn(key: string): SquareSet {
+  let [taken, i] = [SquareSet.empty(), 0];
+  for (const sign of key.slice(0, key.indexOf(' ')).replaceAll('/', '')) {
+    if (Number(sign)) i += Number(sign);
+    else taken = taken.with(i++ ^ 56);
+  }
+  return taken;
+}
+
+const asText = ({ lo, hi }: SquareSet): string => `${lo} ${hi}`;
 
 /** A name without the variations: “Sicilian Defense”, and “London System” of “London System, with Bd3”. */
 const familyOf = (name: string): string => name.replace(/(: |, with ).*/, '');

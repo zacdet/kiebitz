@@ -140,6 +140,7 @@ test('every name belongs to a position that the rules allow', () => {
     const position = Chess.fromSetup(parseFen(key).unwrap()).unwrap();
     // Written in any other way, no game would ever find it.
     expect(keyOf(position)).toBe(key);
+    expect(openings.of([{ position }])?.name).toBe(file.names[key]);
   }
 });
 
