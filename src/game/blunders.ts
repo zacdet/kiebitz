@@ -14,7 +14,8 @@ export interface FoundBlunder {
   game: string;
   /**
    * When the player has made the move, in milliseconds since 1970. In a game that was played elsewhere,
-   * it counts as if they had made all of them, one after the other, when they first opened it.
+   * it counts as if they had made all of them, one after the other, right before they first opened it.
+   * Like this, whatever they do about a blunder later comes after it, even if the clock was wrong.
    */
   time: number;
   /** The position before it, as a FEN. */
@@ -50,12 +51,14 @@ export function pastBlundersIn(entries: readonly RecordedEntry[], played?: Game)
   const suspects = own.filter(({ line }) => isBlunder(line, beginning.strength, written));
   if (suspects.length === 0) return [];
   const known = knownIn(entries);
+  // All that comes from a file stands before the first beginning.
+  const fromFile = entries.findIndex(({ kind }) => kind === 'beginning');
   return suspects.flatMap((move) => {
     const [blunder] = blundersOf({ beginning, own: [move] }, known);
     if (!blunder) return [];
     const { game, time } = entries[move.at]!;
     const position = makeFen(blunder.better.position.toSetup());
-    const madeAt = beginning.source ? beginning.time + move.at : time;
+    const madeAt = beginning.source ? beginning.time - fromFile + move.at : time;
     return [{ ...blunder, game, time: madeAt, position, beginning, known }];
   });
 }

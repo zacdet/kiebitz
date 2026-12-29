@@ -9,6 +9,7 @@ import { evaluationOf } from './evaluation';
 import { Game } from './game';
 import { OPPONENTS_VERSION } from './opponents';
 import { readGame, type ReadableGame } from './pgn';
+import { inFile } from './pgn.test-support';
 import { entriesFrom } from './read-in';
 
 export const move = (uci: string) => parseUci(uci) as NormalMove;
@@ -84,6 +85,18 @@ export const finished = (number: number, isWon: boolean, version = OPPONENTS_VER
 /** What is kept of a game from a file, for somebody who has played this side. */
 export const readIn = (file: string, player: Color, strength = 1500) =>
   entriesFrom(readGame(file) as ReadableGame, player, strength);
+
+/** A game from a file in which White lets a knight be taken twice, and what the engine finds there. */
+export function knightHangsTwice(movesBefore = '') {
+  const openedAs = (player: Color, moves = 'Nf3 e5 Ng5 h6 e4 0-1') =>
+    readIn(inFile({}, movesBefore + moves), player);
+  const [first, second] = [openedAs('white', 'Nf3 e5 Ng5 0-1'), openedAs('white')].map(Game.of);
+  const evaluations = [
+    looked(first!, { cp: 30, moves: 'e2e4' }, { cp: 420, moves: 'd8g5' }),
+    looked(second!, { cp: 30, moves: 'g5f3' }, { cp: 420, moves: 'h6g5' }),
+  ].map(({ entries }) => entries.at(-1)!);
+  return { openedAs, evaluations };
+}
 
 /** The entries of a game the way they come out of the storage, one second after the other. */
 export function kept(game: string, entries: readonly Entry[], from = 0): RecordedEntry[] {

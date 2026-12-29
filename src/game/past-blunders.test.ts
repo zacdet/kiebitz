@@ -1,14 +1,14 @@
 import type { Color } from 'chessops/types';
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { mistakes } from '../practice/mistakes';
+import { dueNow, mistakes } from '../practice/mistakes';
 import { blunder, DAY, gameWithBlunder, START, tried } from '../practice/results.test-support';
 import { BrowserStorage } from '../progress/browser-storage';
 import { Games } from '../progress/games';
 import { KnownBlunders } from '../progress/known-blunders';
 import type { Entry, KeptEntry, RecordedEntry } from './entry';
 import { Game } from './game';
-import { begin, kept, looked, play, readIn } from './game.test-support';
+import { begin, kept, knightHangsTwice, looked, play, readIn } from './game.test-support';
 import { PastBlunders } from './past-blunders';
 import { inFile } from './pgn.test-support';
 import type { Summary } from './summary';
@@ -106,27 +106,24 @@ test('whoever has asked for all games before hands them over, so that nobody ask
 });
 
 test('what somebody has solved stays solved, also if they open the game on another device', async () => {
-  const [short, whole] = ['1. Nf3 e5 2. Ng5 0-1', '1. Nf3 e5 2. Ng5 h6 3. e4 0-1'].map((moves) =>
-    readIn(inFile({}, moves), 'white'),
-  );
-  // White lets the knight be taken twice.
-  const evaluations = [
-    looked(Game.of(short!), { cp: 30, moves: 'e2e4' }, { cp: 420, moves: 'd8g5' }),
-    looked(Game.of(whole!), { cp: 30, moves: 'g5f3' }, { cp: 420, moves: 'h6g5' }),
-  ].map(({ entries }) => entries.at(-1)!);
+  const { openedAs, evaluations } = knightHangsTwice();
   const [first, other] = [browser('first device'), browser('other device')];
   const [here, there] = [first.start(), other.start()];
   for (const [{ games }, day] of [
     [here, 0],
     [there, 5],
   ] as const) {
-    await games.keep('one', whole!, START + day * DAY);
+    await games.keep('one', openedAs('white'), START + day * DAY);
     await games.record('one', evaluations);
   }
   const { blunders } = await here.past.look();
-  // Nobody has made these moves here. So they count from the moment on when the game was opened.
-  expect(blunders.map(({ time }) => time - START)).toEqual([3, 5]);
+  // Nobody has made these moves here. They count as if that was right before the game was opened.
+  for (const { time } of blunders) expect(time).toBeCloseTo(START, -2);
   const [knight, pawn] = blunders;
+  expect(
+    [knight, pawn].map((one) => one!.position.at(-1)),
+    'number of the move',
+  ).toEqual(['2', '3']);
   await here.games.record('one', [told(tried(knight!, true, 3))], START + 3 * DAY);
   await there.games.record('one', [told(tried(pawn!, true, 8))], START + 8 * DAY);
   const [ours, theirs] = [await here.games.entriesOf('one'), await there.games.entriesOf('one')];
@@ -164,7 +161,8 @@ test('if two devices disagree about the side, both have the mistakes of the one 
   }
   const [knight] = (await here.past.look()).blunders;
   const [pawn] = (await there.past.look()).blunders;
-  expect([knight!.time - START, pawn!.time - START]).toEqual([3, 2 * DAY + 2]);
+  expect(knight!.time).toBeCloseTo(START, -2);
+  expect(pawn!.time).toBeCloseTo(START + 2 * DAY, -2);
   await here.games.record('one', [told(tried(knight!, true, 3))], START + 3 * DAY);
 
   const [ours, theirs] = [await here.games.entriesOf('one'), await there.games.entriesOf('one')];
@@ -179,6 +177,50 @@ test('if two devices disagree about the side, both have the mistakes of the one 
   const { blunders, attempts } = await other.start().past.look();
   expect(blunders).toEqual([knight]);
   expect(mistakes([], { blunders, attempts })).toEqual([]);
+});
+
+describe('if the clock was weeks ahead when somebody has opened a game, it is enough to solve a blunder once', () => {
+  const AHEAD = START + 30 * DAY;
+
+  /** The clock is right again. The player solves whatever is due, and this is what is left then. */
+  async function solveOnce({ games, past }: ReturnType<ReturnType<typeof browser>['start']>) {
+    const due = dueNow(mistakes([], await past.look()), START);
+    const blunders = await past.recall(
+      due.flatMap((mistake) => ('blunder' in mistake ? mistake.blunder : [])),
+    );
+    for (const blunder of blunders) {
+      await games.record('one', [told(tried(blunder!, true, 0))], START);
+    }
+    return { solved: blunders.length, left: mistakes([], await past.look()) };
+  }
+
+  test('and it is right before the engine looks at the game', async () => {
+    const { openedAs, evaluations } = knightHangsTwice();
+    const here = browser('ahead').start();
+    await here.games.keep('one', openedAs('white'), AHEAD);
+    await here.games.record('one', evaluations, START);
+    expect(await solveOnce(here)).toEqual({ solved: 2, left: [] });
+  });
+
+  test('and they have been wrong about their side by then', async () => {
+    const { openedAs, evaluations } = knightHangsTwice();
+    const here = browser('wrong side').start();
+    await here.games.keep('one', openedAs('black'), AHEAD);
+    await here.games.keep('one', openedAs('white'), START);
+    await here.games.record('one', evaluations, START);
+    expect(await solveOnce(here)).toEqual({ solved: 2, left: [] });
+  });
+
+  test('and they only correct their side on another device', async () => {
+    const { openedAs, evaluations } = knightHangsTwice();
+    const [first, other] = [browser('wrong clock'), browser('right clock')];
+    const [here, there] = [first.start(), other.start()];
+    await here.games.keep('one', openedAs('black'), AHEAD);
+    await other.add(await here.games.entriesOf('one'));
+    await there.games.keep('one', openedAs('white'), START);
+    await there.games.record('one', evaluations, START);
+    expect(await solveOnce(there)).toEqual({ solved: 2, left: [] });
+  });
 });
 
 test('as long as a game goes on, nobody hears about its blunders', async () => {
