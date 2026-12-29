@@ -36,9 +36,15 @@ test('asks after every half-move, and then as if the same side could move again,
 
 describe('for the curve, the engine looks as in the app', () => {
   /** An engine that finds these scores for White, from the start on, for each number of positions. */
-  function finding(finds: Record<number, number[]>, best: Record<number, string> = {}) {
-    const bestMoves: ComparingEngine['bestMoves'] = async (asked, _, nodes) => {
-      const { ply, position } = asked as Line;
+  function finding(
+    finds: Record<number, number[]>,
+    best: Record<number, string> = {},
+    asked: number[] = [],
+  ) {
+    const bestMoves: ComparingEngine['bestMoves'] = async (line, _, nodes, signal) => {
+      if (signal?.aborted) return [];
+      asked.push(nodes);
+      const { ply, position } = line as Line;
       const cp = finds[nodes]?.[ply];
       // At a single position there is nothing to find. That only loads the engine.
       if (cp === undefined) return [];
@@ -78,6 +84,15 @@ describe('for the curve, the engine looks as in the app', () => {
       { 3: 'd8h4' },
     );
     expect(await askForCurve(game, black)).toBe('30 30 30 800 800');
+  });
+
+  test('but not for why a move was a blunder', async () => {
+    const asked: number[] = [];
+    const finds = { 100000: [30, 30, 30, 30, 800, 0], 1000000: [31, 32, 33, 34, 790, 5] };
+    // At the end, White could have taken the queen. To say so, it would have to look even longer.
+    await askForCurve(game, finding(finds, { 4: 'f3h4' }, asked));
+    await new Promise((later) => setTimeout(later));
+    expect(Math.max(...asked)).toBe(1000000);
   });
 
   test('and gives up if it does not work', async () => {

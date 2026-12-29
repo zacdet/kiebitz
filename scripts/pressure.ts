@@ -3,7 +3,7 @@
  * the review? `node scripts/run.ts scripts/pressure.ts` draws six games into docs/images/, each with
  * the curve and two drafts of such a line, and says whether these are of any use. That takes neither
  * the network nor the engine: what the engine has found is in scripts/pressure/found.json. With
- * `--ask` at the end, the command asks it anew first, which takes a quarter of an hour.
+ * `--ask` at the end, the command asks it anew first, which took 25 minutes on a busy Mac.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
