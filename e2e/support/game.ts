@@ -4,12 +4,15 @@ import { INITIAL_FEN, makeBoardFen, makeFen } from 'chessops/fen';
 import type { Color } from 'chessops/types';
 import { GLANCE } from '../../src/blunder/examine';
 import { Line } from '../../src/board/line';
+import { NODES } from '../../src/engine/engine';
 import type { Case } from '../../src/game/cases.test-support';
 import { shortId, type Entry, type KeptEntry } from '../../src/game/entry';
-import { evaluationOf } from '../../src/game/evaluation';
+import { evaluationOf, evaluationsOf } from '../../src/game/evaluation';
 import { allMoves, begin, move } from '../../src/game/game.test-support';
+import de from '../../src/i18n/de/why';
 import { newId } from '../../src/progress/id';
 import type { WrittenFinding } from '../../src/why/cases.test-support';
+import { sentence } from '../../src/why/sentence';
 import { ScreenBoard } from './board';
 import { knows } from './engine';
 import type { Player } from './own-puzzles';
@@ -25,6 +28,12 @@ export const foolsMate = 'f2f3 e7e5 g2g4 d8h4';
 /** What it looks like after the first two of these moves, and at the end. */
 export const afterTwo = 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR';
 export const mated = 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR';
+
+/** No other reason for a blunder needs more room, in German where most are longer. */
+export const longestReason = sentence(
+  { says: 'wouldClearTheWay', pieces: ['knight', 'bishop', 'queen'] },
+  de,
+);
 
 /** A lot of theirs is the same byte again and again. */
 export const byteOf = (lot: string): number => parseInt(lot.slice(0, 2), 16);
@@ -134,10 +143,11 @@ export function goodMoves(games: string[], except: Record<string, WrittenFinding
 /**
  * So many games of 40 moves for each side, as somebody has played them one after the other. In none
  * of them there is any plan, and in the end the player resigns. What the engine has found is more
- * than half of a real game, but few tests need it.
+ * than half of a real game, once somebody has looked at its review. But few tests need it.
  */
 export function longGames(count: number, { areEvaluated = false } = {}): KeptEntry[] {
   let game = begin('white');
+  let review: Entry[] = [];
   for (let i = 0; game.line.ply < 80; i++) {
     const moves = allMoves(game.line.position);
     const next = game.play(move(moves[i % moves.length]!), 2500);
@@ -145,16 +155,21 @@ export function longGames(count: number, { areEvaluated = false } = {}): KeptEnt
   }
   if (areEvaluated) {
     const { line, own } = game;
-    const found = (ply: number) => ({
+    const found = (ply: number, moves = 16) => ({
       score: { cp: 35 },
-      moves: line.at(ply).rest.slice(0, 16),
+      moves: line.at(ply).rest.slice(0, moves),
     });
     for (const { line: move } of own) {
       const look = { before: found(move.ply - 1), after: found(move.ply) };
       game = game.note(evaluationOf(move, look, GLANCE));
     }
+    // About as many moves of a game look wrong. After more positions, the lines are longer.
+    const longer = Array.from({ length: 30 }, (_, i) => 10 + i);
+    review = evaluationsOf(
+      longer.map((ply) => ({ ask: line.at(ply), nodes: NODES, finding: found(ply, 20) })),
+    );
   }
-  const entries: Entry[] = [...game.resign().entries];
+  const entries: Entry[] = [...game.resign().entries, ...review];
   const device = newId();
   return Array.from({ length: count }, (_, i) => {
     const id = newId();

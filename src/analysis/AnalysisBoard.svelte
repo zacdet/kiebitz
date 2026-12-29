@@ -28,8 +28,9 @@
   import { Analyst, MOVES, type Analysis } from './analyst';
   import FromPicture from './FromPicture.svelte';
   import Layout from './Layout.svelte';
+  import MoveList from './MoveList.svelte';
   import Notation from './Notation.svelte';
-  import { spoken, writeDown } from './notation';
+  import { spoken } from './notation';
   import SetUp from './SetUp.svelte';
   import { Study } from './study';
   import { asNumber, ending, whiteChances, whoIsBetter } from './wording';
@@ -121,8 +122,6 @@
     const timer = setInterval(() => (study = study.proceed()), PAUSE);
     return () => clearInterval(timer);
   });
-
-  const written = $derived(writeDown(study.line));
 
   /**
    * Keeps the last of these moves that is on the board in sight. Only the list scrolls for that, not
@@ -258,23 +257,8 @@
         </ol>
       </div>
       <div class="moves" {@attach follow}>
-        {#if written.length}
-          <ol aria-label={t.moves}>
-            {#each written as { number, moves } (number)}
-              <li>
-                {number}
-                {#each moves as { ply, san } (ply)}
-                  <button
-                    aria-label={spoken(san, t, names)}
-                    aria-current={ply === study.line.ply || undefined}
-                    onclick={() => (study = study.goTo(ply))}
-                  >
-                    <Notation {san} />
-                  </button>
-                {/each}
-              </li>
-            {/each}
-          </ol>
+        {#if study.line.last().ply > 0}
+          <MoveList line={study.line} onchoose={(ply) => (study = study.goTo(ply))} />
         {:else}
           {t.noMoves}
           <button onclick={() => input.click()}>{pictureTexts.open}</button>
@@ -403,12 +387,6 @@
     color: var(--quiet);
   }
 
-  .moves li {
-    display: inline-block;
-    margin-right: 0.5rem;
-    white-space: nowrap;
-  }
-
   .moves button {
     min-height: 1.75rem;
     padding: 0 0.25rem;
@@ -416,8 +394,7 @@
   }
 
   /* In the colour in which the board shows the last move */
-  .best [aria-pressed='true'],
-  .moves [aria-current] {
+  .best [aria-pressed='true'] {
     background: var(--range);
   }
 
@@ -429,8 +406,7 @@
       border: 1px solid;
     }
 
-    .best [aria-pressed='true'],
-    .moves [aria-current] {
+    .best [aria-pressed='true'] {
       color: Canvas;
       background: CanvasText;
       outline-color: Canvas;

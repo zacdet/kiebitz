@@ -22,6 +22,8 @@ export interface Finding {
 
 /** Finds the best moves. */
 export interface Engine {
+  /** The next search takes longer than others, because the engine has to be loaded for it. */
+  readonly hasToLoad?: boolean;
   /**
    * Looks at so many positions that can follow this one. The same position and number always lead
    * to the same finding, on every device. There is none if the game is over, if the search was
@@ -61,6 +63,11 @@ export interface SharedEngine extends ComparingEngine {
    * they have already begun. Then they begin anew, so they find the same as if nobody had come.
    */
   readonly inBackground: ComparingEngine;
+  /**
+   * Gives back all the memory that the engine takes. The next search loads it again. If it is in the
+   * middle of one, that one begins anew.
+   */
+  unload(): void;
 }
 
 /**

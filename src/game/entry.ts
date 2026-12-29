@@ -141,7 +141,8 @@ interface Link {
   /**
    * The `shortId` of the last entry of the game that the window knew by then. If two entries name
    * the same one, they come from two places that did not know of each other. Neither the time nor
-   * the device can tell that.
+   * the device can tell that. Only evaluations are left out if there was no room for them at first:
+   * what comes next names the entry before them.
    */
   after: string;
 }

@@ -20,6 +20,7 @@
   .layout {
     display: grid;
     grid-template: var(--places);
+    min-height: var(--height, 0);
   }
 
   .board {

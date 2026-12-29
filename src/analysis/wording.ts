@@ -1,7 +1,7 @@
 import type { Chess } from 'chessops/chess';
 import type { Color, Piece, Square } from 'chessops/types';
 import { opposite, squareFile, squareRank } from 'chessops/util';
-import { chance } from '../engine/chance';
+import { chance, forSide } from '../engine/chance';
 import type { Score } from '../engine/engine';
 import type analysis from '../i18n/en/analysis';
 import type picture from '../i18n/en/picture';
@@ -77,7 +77,7 @@ export function whiteChances(position: Chess, score?: Score): number {
   const outcome = position.outcome();
   if (outcome?.winner) return outcome.winner === 'white' ? 100 : 0;
   if (outcome || !score) return 50;
-  return position.turn === 'white' ? chance(score) : 100 - chance(score);
+  return forSide(position.turn, chance(score));
 }
 
 function favours(score: Score, turn: Color): Color {

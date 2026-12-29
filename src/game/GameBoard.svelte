@@ -48,7 +48,6 @@
 
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { addressOf } from '../analysis/address';
   import Board from '../board/Board.svelte';
   import { Line } from '../board/line';
   import deAftermath from '../i18n/de/aftermath';
@@ -227,7 +226,7 @@
             </button>
           {/if}
           {#if view.game.isOver}
-            <a href={addressOf(line.position)}>{t.analyse}</a>
+            <a href="#games/{view.id}">{t.review}</a>
           {:else}
             <!-- A draw on the board may have ended the game, but it can still go on. -->
             <button class={{ none: view.game.end }} onclick={toggleQuestion}>

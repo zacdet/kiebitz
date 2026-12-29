@@ -80,7 +80,9 @@ test('a move can be taken back even after the end, and then the opponent plays t
   await expect(takeBack).toBeDisabled();
 });
 
-test('whoever resigns is asked once, and can analyse the position after that', async ({ page }) => {
+test('whoever resigns is asked once, and can analyse the last position after that', async ({
+  page,
+}) => {
   await replaceEngine(page, ...findingsFor('f2f3 e7e5 g2g3 d7d5', 'black'));
   const { board, play } = await beginGame(page, sensible, 'white');
   await play('f2f3 e7e5');
@@ -101,11 +103,17 @@ test('whoever resigns is asked once, and can analyse the position after that', a
   await button(page, 'Yes, resign').click();
   await expect(status(page)).toHaveText('You have resigned');
 
+  // The review starts the engine anew, and what the opponent needed is of no use to it.
+  await replaceEngine(page);
+  await page.getByRole('link', { name: 'Review' }).click();
+  await button(page, 'To the end').click();
+  await board.shows(afterFour);
   await page.getByRole('link', { name: 'Analyse' }).click();
   await expect(page.getByRole('heading', { name: 'Best moves for White' })).toBeVisible();
   await board.shows(afterFour);
   await page.goBack();
   await expect(status(page)).toHaveText('You have resigned');
+  await page.goBack();
   await button(page, 'Another game').click();
   await board.shows(START);
   await expect(button(page, `Opponent ${sensible}`)).toHaveAttribute('aria-pressed', 'true');

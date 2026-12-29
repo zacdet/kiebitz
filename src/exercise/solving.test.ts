@@ -304,9 +304,15 @@ describe('nobody waits for ever', () => {
 
   test('on a slow device, where the engine never makes it in time', async () => {
     // It says nothing until it is called off.
-    const slow: Engine = {
+    const slow: Engine & { hasToLoad: boolean } = {
+      hasToLoad: true,
       search: (_, __, signal) =>
-        new Promise((resolve) => signal!.addEventListener('abort', () => resolve(undefined))),
+        new Promise((resolve) =>
+          signal!.addEventListener('abort', () => {
+            slow.hasToLoad = false;
+            resolve(undefined);
+          }),
+        ),
     };
     vi.resetModules();
     const { Attempt } = await import('./attempt');
@@ -329,7 +335,7 @@ describe('nobody waits for ever', () => {
       return times;
     };
     expect(await times()).toEqual([5000, 5000]);
-    expect(await times(), 'perhaps the engine had to be loaded').toEqual([5000, 5000]);
+    expect(await times(), 'the engine had to be loaded').toEqual([5000, 5000]);
     // Where one pause follows another, the clock of the tests needs a millisecond for none at all.
     expect(await times()).toEqual([1001, 0]);
 

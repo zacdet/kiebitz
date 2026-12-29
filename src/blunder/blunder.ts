@@ -1,8 +1,7 @@
 import { Line } from '../board/line';
-import { NODES } from '../engine/engine';
 import { aftermath, type Cost } from '../why/aftermath';
 import type { Look } from '../why/game';
-import { GLANCE, type Known } from './examine';
+import { longestOf, type Known } from './examine';
 
 /** What there is to say about a blunder, apart from the reason. */
 export interface Blunder {
@@ -27,7 +26,7 @@ export function blunderOf(move: Line, { before, after }: Look, known: Known): Bl
   const better = line.back().withoutRest().followedBy(before.moves.slice(0, 1));
   if (!after) return { line, cost: 'draw', better };
   const earlier = line.ply >= 2 ? line.at(line.ply - 2) : undefined;
-  const found = earlier && (known(earlier, NODES) ?? known(earlier, GLANCE));
+  const found = earlier && longestOf(known)(earlier);
   const [from, start] = found ? [earlier, found] : [line.back(), before];
   const wrong = Line.from(from.position).followedBy(from.rest).last();
   const { line: follows, cost } = aftermath(wrong, after, start);

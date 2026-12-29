@@ -2,7 +2,7 @@ import { makeFen } from 'chessops/fen';
 import type { NormalMove } from 'chessops/types';
 import { parseUci } from 'chessops/util';
 import { examine, GLANCE, type Examined, type Known, type Question } from '../blunder/examine';
-import type { Line } from '../board/line';
+import { once, type Line } from '../board/line';
 import { NODES, type Finding } from '../engine/engine';
 import { writeMove } from '../engine/uci';
 import type { Look } from '../why/game';
@@ -71,6 +71,15 @@ export function evaluationOf(move: Line, { before, after }: Look, nodes: number)
   return { kind: 'evaluation', nodes, found };
 }
 
+/** All of this was found at once, so there is only one entry for each number of positions. */
+export function evaluationsOf(found: Iterable<Question & { finding: Finding }>): Evaluation[] {
+  return [...Map.groupBy(found, ({ nodes }) => nodes)].map(([nodes, some]) => ({
+    kind: 'evaluation',
+    nodes,
+    found: some.map(({ ask, finding }) => written(ask, finding)),
+  }));
+}
+
 function written(line: Line, { score, moves }: Finding): Evaluated {
   let at = line.withoutRest().followedBy(moves);
   const words: string[] = [];
@@ -83,18 +92,42 @@ function written(line: Line, { score, moves }: Finding): Evaluated {
 
 /** What these entries say about any position that the engine has looked at. */
 export function knownIn(entries: readonly Entry[]): Known {
-  const known = new Map<string, Finding>();
+  const known = new Map<string, Evaluated>();
   for (const entry of entries) {
     if (entry.kind !== 'evaluation') continue;
-    for (const { position, moves, ...score } of entry.found) {
-      known.set(`${entry.nodes} ${position}`, { score, moves: moves.split(' ').map(read) });
-    }
+    for (const one of entry.found) known.set(`${entry.nodes} ${one.position}`, one);
   }
-  return (line, nodes) => known.get(keyOf(line, nodes));
+  return (line, nodes) => {
+    const evaluated = known.get(keyOf(line, nodes));
+    return evaluated && findingIn(evaluated, line);
+  };
 }
 
-const keyOf = (line: Line, nodes: number): string => `${nodes} ${fenOf(line)}`;
+/** What was read from evaluations so far. A review asks for the same ones over and over again. */
+const findings = new WeakMap<Evaluated, { finding: Finding | undefined }>();
 
-const read = (uci: string) => parseUci(uci) as NormalMove;
+function findingIn(evaluated: Evaluated, line: Line): Finding | undefined {
+  let read = findings.get(evaluated);
+  if (!read) findings.set(evaluated, (read = { finding: readFinding(evaluated, line) }));
+  return read.finding;
+}
 
-const fenOf = ({ position }: Line): string => makeFen(position.toSetup());
+/**
+ * What an evaluation says about the position on the board. If one of its moves is against the rules,
+ * somebody has changed the file that it comes from. Then it says nothing, and the engine looks again.
+ */
+function readFinding(evaluated: Evaluated, line: Line): Finding | undefined {
+  const { position, moves: words, ...score } = evaluated;
+  const moves = words.split(' ').map((uci) => parseUci(uci) as NormalMove);
+  const at = line.position.clone();
+  for (const move of moves) {
+    if (!at.isLegal(move)) return undefined;
+    at.play(move);
+  }
+  return { score, moves };
+}
+
+/** The same for every search that finds the same. */
+export const keyOf = (line: Line, nodes: number): string => `${nodes} ${fenOf(line)}`;
+
+const fenOf = once(({ position }) => makeFen(position.toSetup()));

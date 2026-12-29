@@ -37,13 +37,15 @@ export class Stockfish implements SharedEngine {
       this.queue({ position, count, nodes, signal, depth, inBackground: true }),
   };
 
-  /** There is none before the first search, and none after it broke down. */
+  hasToLoad = true;
+  /** There is none before the first search, nor after it broke down or was unloaded. */
   private program: Connection | undefined;
   /** How many moves the program looks for. */
   private count = 1;
-  /** What the running search does with a line, and if the program breaks down. */
+  /** What the running search does with a line, if the program breaks down, and if it is unloaded. */
   private hear: (line: string) => void = () => {};
   private giveUp: () => void = () => {};
+  private beginAnew: () => void = () => {};
   /** All searches that are not over yet, in the order in which they came. */
   private readonly searches: Search[] = [];
   private running: Search | undefined;
@@ -65,6 +67,11 @@ export class Stockfish implements SharedEngine {
     return this.queue({ position, count, nodes, signal, depth, inBackground: false });
   }
 
+  unload(): void {
+    this.close();
+    this.beginAnew();
+  }
+
   private queue(search: Omit<Search, 'tell'>): Promise<Finding[]> {
     return new Promise((tell) => {
       this.searches.push({ ...search, tell });
@@ -82,14 +89,16 @@ export class Stockfish implements SharedEngine {
     while ((this.running = this.next())) {
       const search = this.running;
       const findings = await this.run(search);
-      // It had to stop for another one.
-      if (search !== this.next()) continue;
+      // It had to stop for another one, or the program was unloaded in the middle of it.
+      if (!findings || search !== this.next()) continue;
       this.searches.splice(this.searches.indexOf(search), 1);
       search.tell(findings);
     }
   }
 
-  private async run({ position: asked, count, nodes, signal, depth }: Search): Promise<Finding[]> {
+  /** Returns nothing if the search has to begin anew. */
+  private async run(search: Search): Promise<Finding[] | undefined> {
+    const { position: asked, count, nodes, signal, depth } = search;
     const line = asked instanceof Line ? asked : Line.from(asked);
     const { position } = line;
     if (signal?.aborted || position.isEnd()) return [];
@@ -99,7 +108,7 @@ export class Stockfish implements SharedEngine {
     const stop = () => program.send('stop');
     signal?.addEventListener('abort', stop);
     const wanted = Math.min(count, numberOfMoves(position));
-    const findings = await new Promise<Finding[]>((done) => {
+    const findings = await new Promise<Finding[] | undefined>((done) => {
       // It goes one half-move deeper with every round, and has a line for every move then.
       const rounds: Judgement[][] = [];
       // When it has seen enough positions, it says once more how far it has got. With one move, that
@@ -111,12 +120,14 @@ export class Stockfish implements SharedEngine {
         if (judgement?.place === 1) rounds.push([]);
         if (judgement) rounds.at(-1)!.push(judgement);
         if (line.startsWith('bestmove')) {
+          this.hasToLoad = false;
           const isGood = (round: Judgement[]) =>
             round.length === wanted && isOver(round) && isSettled(round);
           done(rounds.findLast(isGood) ?? []);
         }
       };
       this.giveUp = () => done([]);
+      this.beginAnew = () => done(undefined);
       if (wanted !== this.count) program.send(`setoption name MultiPV value ${wanted}`);
       this.count = wanted;
       // Without this, what it knows from the search before would change what it finds.
@@ -125,23 +136,24 @@ export class Stockfish implements SharedEngine {
       program.send(depth ? `go depth ${depth} nodes ${nodes}` : `go nodes ${nodes}`);
     });
     signal?.removeEventListener('abort', stop);
-    return signal?.aborted ? [] : findings.map(({ score, moves }) => ({ score, moves }));
+    return signal?.aborted ? [] : findings?.map(({ score, moves }) => ({ score, moves }));
   }
 
   private start(): Connection | undefined {
     let program: Connection | undefined;
+    // Whatever comes after its end does not concern the one that follows.
+    const isClosed = () => !program || program !== this.program;
     const breakDown = () => {
-      // Whatever comes after its end does not concern the one that follows.
-      if (!program || program !== this.program) return;
-      program.close();
-      this.program = undefined;
+      if (isClosed()) return;
+      this.close();
       this.giveUp();
     };
+    const hear = (line: string) => {
+      if (line.includes('CRITICAL ERROR')) breakDown();
+      else if (!isClosed()) this.hear(line);
+    };
     try {
-      program = this.connect(
-        (line) => (line.includes('CRITICAL ERROR') ? breakDown() : this.hear(line)),
-        breakDown,
-      );
+      program = this.connect(hear, breakDown);
     } catch {
       return undefined;
     }
@@ -149,6 +161,12 @@ export class Stockfish implements SharedEngine {
     program.send('uci');
     program.send('setoption name Hash value 16');
     return program;
+  }
+
+  private close(): void {
+    this.program?.close();
+    this.program = undefined;
+    this.hasToLoad = true;
   }
 }
 

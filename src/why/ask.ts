@@ -14,9 +14,6 @@ export const PATIENCE = 5000;
 /** How many positions the engine looks at to find out whether a reason is certain. */
 export const TWICE = 2 * NODES;
 
-/** The first search has to wait for the engine as well, so it does not tell how long others take. */
-let isLoaded = false;
-
 /** Whether the engine needed longer than that, the last time that anybody could tell. */
 let tooSlow = false;
 
@@ -54,11 +51,12 @@ export async function askAbout(
   signal: AbortSignal,
   tell: (known?: Answer) => void,
 ): Promise<void> {
+  // A search that has to wait until the engine is loaded does not tell how long others take.
+  const { hasToLoad } = engine;
   const asked = performance.now();
   const after = await engine.search(wrong.position, NODES, signal);
   const time = performance.now() - asked;
-  if (isLoaded && (time > PATIENCE || !signal.aborted)) tooSlow = time > PATIENCE;
-  isLoaded = true;
+  if (!hasToLoad && (time > PATIENCE || !signal.aborted)) tooSlow = time > PATIENCE;
   if (signal.aborted) return;
   if (!after) return tell();
   const stands = reason && holds(reason, wrong, after);

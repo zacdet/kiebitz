@@ -38,6 +38,7 @@ export default {
   over: 'Partie zu Ende',
   again: 'Noch eine Partie',
   analyse: 'Analysieren',
+  review: 'Rückblick',
 
   // All games
   yourGames: 'Deine Partien',

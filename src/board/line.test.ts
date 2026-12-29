@@ -3,7 +3,7 @@ import { makeFen, parseFen } from 'chessops/fen';
 import type { NormalMove } from 'chessops/types';
 import { makeUci, parseUci } from 'chessops/util';
 import { expect, test } from 'vitest';
-import { Line } from './line';
+import { Line, once } from './line';
 
 /** Plays moves like "e2e4 e7e5" from the start position. */
 function lineOf(moves: string): Line {
@@ -123,4 +123,24 @@ test('the board can go to any point in the line, and nowhere else', () => {
   expect(line.at(1).lastMove).toEqual(move('e2e4'));
   expect(line.at(1).at(3).lastMove).toEqual(move('g1f3'));
   for (const ply of [-1, 3, 4]) expect(line.at(ply)).toBe(line);
+});
+
+test('what there is to say about a point in a line is worked out only once', () => {
+  let times = 0;
+  const count = once((line) => `${++times}: ${line.ply}`);
+  const line = lineOf('e2e4 e7e5');
+  expect(count(line)).toBe('1: 2');
+  expect(count(line)).toBe('1: 2');
+  expect(count(line.back()), 'another point').toBe('2: 1');
+  expect(count(line.first().last()), 'the same point, on another way').toBe('1: 2');
+  // Whether a position has come up before depends on the moves, and two lines can lead to the same one.
+  expect(count(lineOf('e2e4 e7e5')), 'another line').toBe('3: 2');
+});
+
+test('that nothing is to be said is worked out only once as well', () => {
+  let times = 0;
+  const count = once(() => void times++);
+  const line = lineOf('e2e4');
+  expect([count(line), count(line)]).toEqual([undefined, undefined]);
+  expect(times).toBe(1);
 });
