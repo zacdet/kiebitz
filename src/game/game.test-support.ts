@@ -4,15 +4,17 @@ import type { Color, NormalMove } from 'chessops/types';
 import { makeUci, parseUci } from 'chessops/util';
 import type { ComparingEngine, Finding, SharedEngine } from '../engine/engine';
 import { readFinding, type WrittenFinding } from '../why/cases.test-support';
-import { shortId, type Beginning, type Entry, type RecordedEntry } from './entry';
+import { shortId, versionOf, type BeginningHere, type Entry, type RecordedEntry } from './entry';
 import { evaluationOf } from './evaluation';
 import { Game } from './game';
 import { OPPONENTS_VERSION } from './opponents';
+import { readGame, type ReadableGame } from './pgn';
+import { entriesFrom } from './read-in';
 
 export const move = (uci: string) => parseUci(uci) as NormalMove;
 
 /** A game that has just begun. */
-export const begin = (player: Color, more: Partial<Beginning> = {}): Game =>
+export const begin = (player: Color, more: Partial<BeginningHere> = {}): Game =>
   Game.begin({
     player,
     opponent: { number: 1, version: 0 },
@@ -79,6 +81,10 @@ export const foolsMate = 'f2f3 e7e5 g2g4 d8h4';
 export const finished = (number: number, isWon: boolean, version = OPPONENTS_VERSION): Game =>
   play(begin(isWon ? 'black' : 'white', { opponent: { number, version } }), foolsMate);
 
+/** What is kept of a game from a file, for somebody who has played this side. */
+export const readIn = (file: string, player: Color, strength = 1500): Entry[] =>
+  entriesFrom(readGame(file) as ReadableGame, player, strength);
+
 /** The entries of a game the way they come out of the storage, one second after the other. */
 export function kept(game: string, entries: readonly Entry[], from = 0): RecordedEntry[] {
   // Like this, they lose whatever only the app itself could know.
@@ -86,7 +92,7 @@ export function kept(game: string, entries: readonly Entry[], from = 0): Recorde
   const id = (i: number) => `${i} of ${game}`;
   return written.map((entry, i) => ({
     ...entry,
-    version: 1,
+    version: versionOf(entry),
     id: id(i),
     after: shortId(id(i - 1)),
     game,

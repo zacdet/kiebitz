@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { engine } from '../engine';
+  import { describeDate } from '../i18n/date';
   import deElo from '../i18n/de/elo';
   import de from '../i18n/de/game';
   import enElo from '../i18n/en/elo';
@@ -9,7 +10,7 @@
   import { progress } from '../progress';
   import { describeCounting } from '../rating/elo-wording';
   import type { Summary } from './summary';
-  import { describeEnd } from './wording';
+  import { describeEnd, describeOpponent } from './wording';
 
   const t = $derived(texts({ de, en }));
   const eloTexts = $derived(texts({ de: deElo, en: enElo }));
@@ -64,15 +65,19 @@
     <!-- Whoever has the list read out hears how many there are, although most of them are not here
          yet. -->
     {#each games.slice(0, shown) as game, i (game.id)}
-      {const { opponent, player } = $derived(game.beginning)}
+      {const { player, source } = $derived(game.beginning)}
       <li aria-setsize={games.length} aria-posinset={i + 1} {@attach i === shown - 1 && goOn}>
         <a href="#games/{game.id}">
           <span class="line">
-            <span>{t.opponent} {opponent.number}</span>
+            <span>{describeOpponent(game.beginning, t)}</span>
             <span>{describeEnd(game, t)}</span>
           </span>
           <span class="line">
-            <span class="quiet">{when.format(game.time)}</span>
+            <span class="quiet">
+              {source
+                ? source.date && describeDate(source.date, language.current)
+                : when.format(game.time)}
+            </span>
             <span class="quiet">{t[player]}</span>
           </span>
           <span class="quiet">{counting[i]}</span>

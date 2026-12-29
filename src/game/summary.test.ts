@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
 import type { End, Entry, Halt, TakenBack } from './entry';
 import { Game } from './game';
-import { begin, kept, move, play } from './game.test-support';
-import { haltKinds, summarize, summaryKinds, updated } from './summary';
+import { begin, kept, move, play, readIn } from './game.test-support';
+import { fromLichess } from './pgn.test-support';
+import { haltKinds, isUnfinished, summarize, summaryKinds, updated } from './summary';
 
 const abandoned: End = { kind: 'end', by: 'abandoned' };
 const draw: End = { kind: 'end', by: 'repetition' };
@@ -121,4 +122,19 @@ test.each<[string, Entry[], string | undefined]>([
   );
   expect(listed.length).toBeLessThan(all.length);
   expect(summarize(listed)).toEqual(summarize(all));
+});
+
+test('in a game from a file, the player has the side that they have chosen last', () => {
+  const entries = readIn(fromLichess, 'white');
+  const [other] = readIn(fromLichess, 'black');
+  const [summary] = summarize(kept('one', [...entries, other!], 1000));
+  expect(summary).toMatchObject({ time: 1000, beginning: other!, end: { by: 'checkmate' } });
+  // It ended when the player read it in.
+  expect(summary!.latest).toBe(6000);
+});
+
+test('nobody can go on with a game from a file, even if its end is missing', () => {
+  const entries = readIn(fromLichess, 'white');
+  const [summary] = summarize(kept('one', entries.slice(0, -1)));
+  expect([summary!.end, isUnfinished(summary!)]).toEqual([undefined, false]);
 });

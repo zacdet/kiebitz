@@ -36,6 +36,11 @@ export default {
   fiftyMoves: 'Draw: 50 moves without a capture or a pawn move',
   abandoned: 'The game was abandoned',
   over: 'The game is over',
+  // The same for a game from a file, which may not say why. {name} is whoever has played against you.
+  elsewhere: 'Draw',
+  wonElsewhere: 'You have won',
+  wonBy: '{name} has won',
+  matedBy: 'Checkmate, {name} has won',
   again: 'Another game',
   analyse: 'Analyse',
   review: 'Review',

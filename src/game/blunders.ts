@@ -20,10 +20,8 @@ export interface FoundBlunder {
 
 /** The same with all that it takes to look for a better move later. */
 export interface PastBlunder extends FoundBlunder, Blunder, WhyBlunder {
-  /** Whom they were playing against. */
-  opponent: Beginning['opponent'];
-  /** How strong they were by then. It says which other moves are good enough. */
-  strength: number;
+  /** How the game began: against whom, and how strong the player was by then. */
+  beginning: Beginning;
   /** What the engine has found in the game. */
   known: Known;
 }
@@ -42,11 +40,10 @@ export function pastBlundersIn(entries: readonly RecordedEntry[]): PastBlunder[]
   // Without a long look, there is no blunder. To see that takes a fraction of the time.
   if (!entries.some((entry) => entry.kind === 'evaluation' && entry.nodes === NODES)) return [];
   const { beginning, own } = Game.of(entries);
-  const { opponent, strength } = beginning;
   // Most games have hardly any. To check everything that the engine has found in one of them takes
   // more memory than all the rest, so only what looks like a blunder is worth that.
   const written = writtenIn(entries);
-  const suspects = own.filter(({ line }) => isBlunder(line, strength, written));
+  const suspects = own.filter(({ line }) => isBlunder(line, beginning.strength, written));
   if (suspects.length === 0) return [];
   const known = knownIn(entries);
   return suspects.flatMap((move) => {
@@ -54,7 +51,7 @@ export function pastBlundersIn(entries: readonly RecordedEntry[]): PastBlunder[]
     if (!blunder) return [];
     const { game, time } = entries[move.at]!;
     const position = makeFen(blunder.better.position.toSetup());
-    return [{ ...blunder, game, time, position, opponent, strength, known }];
+    return [{ ...blunder, game, time, position, beginning, known }];
   });
 }
 

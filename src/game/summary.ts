@@ -38,10 +38,10 @@ export const haltKinds = ['halt', 'hint'] as const satisfies Entry['kind'][];
 
 /**
  * Whether the player can still go on with a game. A newer version of the app may have more opponents
- * than this one.
+ * than this one, and in a game from a file, there is none.
  */
-export const isUnfinished = ({ beginning, end }: Summary): boolean =>
-  !end && beginning.opponent.number <= strengths.length;
+export const isUnfinished = ({ beginning: { opponent }, end }: Summary): boolean =>
+  !end && !!opponent && opponent.number <= strengths.length;
 
 /** A summary of every game whose beginning is among these entries, the latest game first. */
 export function summarize(entries: readonly RecordedEntry[]): Summary[] {
@@ -56,6 +56,7 @@ export function summarize(entries: readonly RecordedEntry[]): Summary[] {
       const end = endAfter(game.end, entry);
       if (end !== game.end) game.latest = end ? time : game.time;
       game.end = end;
+      if (entry.kind === 'beginning') game.beginning = entry;
       if (entry.kind === 'halt' || entry.kind === 'hint') halts.add(shortId(entry.id));
       if (entry.kind === 'solution') game.help ??= 'solution';
       // Whoever stays with their move leaves another entry in between.

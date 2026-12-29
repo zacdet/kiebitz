@@ -199,8 +199,8 @@ test('entries that only another version of the app can read are no reason to ref
   const { entries, ...file } = JSON.parse(firstFileWithGames);
   const [beginning, move, , , , , , , end] = entries;
   const others = [
-    { version: 2, id: 'h1' },
-    { ...beginning, id: 'h2', version: 2, opponent: 'somebody from far away' },
+    { version: 3, id: 'h1' },
+    { ...beginning, id: 'h2', version: 3, opponent: 'somebody from far away' },
     { ...move, id: 'h3', kind: 'offer', of: 'draw' },
     // A word that every object knows is not a kind either.
     { ...move, id: 'h4', kind: 'constructor' },

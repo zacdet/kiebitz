@@ -5,7 +5,7 @@ import { opposite, parseUci } from 'chessops/util';
 import { Line } from '../board/line';
 import { writeMove } from '../engine/uci';
 import { endOnBoard } from './end';
-import type { Beginning, End, Entry, Halt, Note } from './entry';
+import type { Beginning, BeginningHere, End, Entry, Halt, Note } from './entry';
 import { endAfter } from './summary';
 
 /** A move of the player. They may have taken it back later. */
@@ -18,7 +18,7 @@ export interface OwnMove {
   halt?: Halt;
 }
 
-/** A game against an opponent. It never changes; every step makes a new one with more entries. */
+/** A game of the player. It never changes; every step makes a new one with more entries. */
 export class Game {
   private constructor(
     readonly entries: readonly Entry[],
@@ -31,18 +31,20 @@ export class Game {
     readonly end?: End,
   ) {}
 
-  static begin(beginning: Omit<Beginning, 'kind'>): Game {
-    const start = Chess.fromSetup(parseFen(beginning.start).unwrap()).unwrap();
-    const entry: Beginning = { kind: 'beginning', ...beginning };
-    return new Game([entry], entry, Line.from(start), []);
+  /** A new game against one of the opponents. */
+  static begin(beginning: Omit<BeginningHere, 'kind'>): Game {
+    return Game.from({ kind: 'beginning', ...beginning });
   }
 
-  /** The game that these entries tell. The first one is its beginning. */
-  static of([beginning, ...others]: readonly Entry[]): Game {
-    return others.reduce<Game>(
-      (game, entry) => game.with(entry),
-      Game.begin(beginning as Beginning),
-    );
+  /** The game that these entries tell. The first one is its beginning, and the last beginning counts. */
+  static of(entries: readonly Entry[]): Game {
+    const beginning = entries.findLast(({ kind }) => kind === 'beginning') as Beginning;
+    return entries.slice(1).reduce((game, entry) => game.with(entry), Game.from(beginning));
+  }
+
+  private static from(beginning: Beginning): Game {
+    const start = Chess.fromSetup(parseFen(beginning.start).unwrap()).unwrap();
+    return new Game([beginning], beginning, Line.from(start), []);
   }
 
   /** Whose turn it is, as long as the game is not over. */
@@ -62,7 +64,7 @@ export class Game {
    */
   get mayHalt(): boolean {
     const { beginning, end, isEndKept, line, own } = this;
-    return beginning.halts && line === own.at(-1)?.line && !end?.winner && !isEndKept;
+    return !!beginning.halts && line === own.at(-1)?.line && !end?.winner && !isEndKept;
   }
 
   /** Whether the player has made a move that they could take back. */
@@ -128,7 +130,9 @@ export class Game {
       // when it is the turn of the player.
       const isOwn = line.position.turn === beginning.player && next !== line;
       const all = isOwn ? [...own, { line: next, at: this.entries.length }] : own;
-      return new Game(entries, beginning, next, all, endOnBoard(next) ?? end);
+      // Elsewhere, a game may go on after a draw that nobody has claimed.
+      const ended = beginning.source ? undefined : endOnBoard(next);
+      return new Game(entries, beginning, next, all, ended ?? end);
     }
     if (entry.kind === 'halt') {
       // Two windows may stop at the same move. If the game goes on in one of them before the other

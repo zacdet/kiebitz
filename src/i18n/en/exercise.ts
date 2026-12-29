@@ -12,6 +12,8 @@ export default {
   checksReason: 'Checking the reason',
   // Where a blunder comes from: against which opponent, and how long ago.
   fromGame: 'From your game against opponent {n}, {ago}',
+  // The same for a game from a file. The app only adds how long ago it was if the file says that.
+  fromGameWith: 'From your game against {name}',
   solution: 'Solution',
   mate: 'Mate',
   newQueen: 'The pawn becomes a queen',

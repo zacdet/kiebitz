@@ -1,13 +1,14 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import deElo from '../i18n/de/elo';
 import de from '../i18n/de/game';
 import enElo from '../i18n/en/elo';
 import en from '../i18n/en/game';
-import { begin, kept, play } from './game.test-support';
+import { begin, kept, play, readIn } from './game.test-support';
 import { Game } from './game';
 import type { End } from './entry';
+import { inFile } from './pgn.test-support';
 import { summarize } from './summary';
-import { describeEnd, describeGame, describeOpponents } from './wording';
+import { describeEnd, describeGame, describeOpponent, describeOpponents } from './wording';
 
 const opponent = { number: 3, version: 0 };
 const mateByBlack = 'f2f3 e7e5 g2g4 d8h4';
@@ -63,4 +64,44 @@ test.each([
 ])('in a list, it says what has come of the game for the player: %#', (game, words) => {
   const [summary] = summarize(kept('any', game.entries));
   expect(describeEnd(summary!, de)).toBe(words);
+});
+
+describe('a game from a file', () => {
+  // Nobody has to spell out what a dollar sign could mean.
+  const players = { White: 'MadeUpPawn', Black: 'Ca$$h $&' };
+  const mate = '1. f3 e5 2. g4 Qh4# 0-1';
+
+  test.each([
+    [mate, 'white', 'Schachmatt, Ca$$h $& hat gewonnen', 'Verloren'],
+    [mate, 'black', 'Schachmatt, du hast gewonnen', 'Gewonnen'],
+    // The file does not say why: they may have resigned, or run out of time.
+    ['1. e4 e5 0-1', 'white', 'Ca$$h $& hat gewonnen', 'Verloren'],
+    ['1. e4 e5 0-1', 'black', 'Du hast gewonnen', 'Gewonnen'],
+    ['1. e4 e5 1-0', 'black', 'MadeUpPawn hat gewonnen', 'Verloren'],
+    ['1. e4 e5 1/2-1/2', 'white', 'Remis', 'Remis'],
+    ['1. e4 e5 *', 'white', 'Partie abgebrochen', 'Abgebrochen'],
+  ] as const)('%s for %s: %s', (moves, player, words, inList) => {
+    const entries = readIn(inFile(players, moves), player);
+    expect(describeGame(Game.of(entries), de)).toBe(words);
+    expect(describeEnd(summarize(kept('any', entries))[0]!, de)).toBe(inList);
+  });
+
+  test('names whoever has won by their colour if the file does not say who they are', () => {
+    const game = Game.of(readIn(inFile({ White: 'MadeUpPawn' }, mate), 'white'));
+    expect(describeGame(game, de)).toBe('Schachmatt, Schwarz hat gewonnen');
+    expect(describeGame(game, en)).toBe('Checkmate, Black has won');
+  });
+
+  test('that lacks its end is not over', () => {
+    const game = Game.of(readIn(inFile(players, mate), 'white').slice(0, -1));
+    expect(describeGame(game, de)).toBe('Noch nicht zu Ende');
+  });
+});
+
+test('whoever plays against the player has a number, a name or at least a colour', () => {
+  expect(describeOpponent(begin('white', { opponent }).beginning, de)).toBe('Gegner 3');
+  const against = (headers: Record<string, string>) =>
+    describeOpponent(Game.of(readIn(inFile(headers, '1. e4 1-0'), 'black')).beginning, de);
+  expect(against({ White: 'MadeUpPawn', Black: 'NobodysBishop' })).toBe('MadeUpPawn');
+  expect(against({ Black: 'NobodysBishop' })).toBe('Weiß');
 });

@@ -6,6 +6,7 @@ import type { Score } from '../engine/engine';
 import {
   flawOfVersion,
   isCount,
+  isDate,
   isNumber,
   isRecord,
   isText,
@@ -27,10 +28,24 @@ export type Entry = Beginning | Move | TakenBack | End | Note;
 export type Note = Evaluation | Halt | Hint | Solution | Attempt;
 
 /** Everything that has to be known about a game from the start on. */
-export interface Beginning {
+export type Beginning = BeginningHere | BeginningElsewhere;
+
+interface AnyBeginning {
   kind: 'beginning';
   /** The side that the player has. */
   player: Color;
+  /** The position that the game begins with, as a FEN. */
+  start: string;
+  /**
+   * How strong the player was at the beginning, or when they read the game in: the Elo or, as long
+   * as there is none, the rating. What a blunder is depends on that, so it has to stay the same when
+   * the player gets better.
+   */
+  strength: number;
+}
+
+/** The beginning of a game against one of the opponents. */
+export interface BeginningHere extends AnyBeginning {
   /**
    * Whom they play against. The same number may stand for somebody else in another version of the
    * opponents.
@@ -38,17 +53,32 @@ export interface Beginning {
   opponent: { number: number; version: number };
   /** The version of the engine that the opponent asks. */
   engine: string;
-  /** The position that the game begins with, as a FEN. */
-  start: string;
   /** With the same lot, an opponent always plays the same after the same moves. */
   lot: string;
   /** Whether the game stops after a blunder. */
   halts: boolean;
-  /**
-   * How strong the player was at the beginning: the Elo or, as long as there is none, the rating.
-   * What a blunder is depends on that, so it has to stay the same when the player gets better.
-   */
-  strength: number;
+  source?: undefined;
+}
+
+/**
+ * The beginning of a game that was played elsewhere and read in from a file. If the player opens the
+ * game again and chooses the other side, there is another one, and the last one counts.
+ */
+export interface BeginningElsewhere extends AnyBeginning {
+  source: Source;
+  opponent?: undefined;
+  halts?: undefined;
+}
+
+/** Where a game was played, by whom and when, as far as the file says so. */
+export interface Source {
+  /** The names of the players, or what they call themselves there. */
+  white?: string;
+  black?: string;
+  /** The day, such as 2026-11-12, or the moment, such as 2026-11-12T18:03:11Z. */
+  date?: string;
+  /** Mostly the address of the game on a website. */
+  site?: string;
 }
 
 export interface Move {
@@ -75,6 +105,8 @@ export interface End {
     | 'repetition'
     | 'fiftyMoves'
     | 'resignation'
+    /** Where a game was played that comes from a file: on time, for example. The file does not say. */
+    | 'elsewhere'
     /** The player wants another game instead. */
     | 'abandoned';
   /** The side that has won. There is none if it is a draw, or if the game was abandoned. */
@@ -170,7 +202,7 @@ interface Link {
 
 /** What every entry has, whatever it tells about the game. */
 export interface Envelope {
-  version: typeof entryVersion;
+  version: EntryVersion;
   id: string;
   /** The id of the game that it belongs to. */
   game: string;
@@ -184,10 +216,18 @@ export interface Envelope {
 }
 
 /**
- * The version of entries. It only goes up when older versions of the app would get something wrong.
- * A new kind is no reason for that, because they pass over it.
+ * It only goes up when older versions of the app would get something wrong. A new kind of entry is no
+ * reason for that, because they pass over it.
  */
-export const entryVersion = 1;
+type EntryVersion = 1 | typeof latestVersion;
+const latestVersion = 2;
+
+/**
+ * The first version that can read an entry. For the one before, a beginning without an opponent
+ * would be damaged. Like this, it passes over the game and keeps it for later.
+ */
+export const versionOf = (entry: Entry): EntryVersion =>
+  entry.kind === 'beginning' && entry.source ? 2 : 1;
 
 /**
  * So much of an id is enough to find an entry among the others of its game, as long as the ids
@@ -202,7 +242,7 @@ export const shortId = (id: string): string => id.slice(0, 8);
 export function flawOfEntry(value: unknown): Flaw | undefined {
   // Without an id, nobody could keep it, not even for a newer version.
   if (!isRecord(value) || !isText(value.id)) return 'broken';
-  return flawOfVersion(value.version, entryVersion) ?? (isComplete(value) ? undefined : 'broken');
+  return flawOfVersion(value.version, latestVersion) ?? (isComplete(value) ? undefined : 'broken');
 }
 
 function isComplete(fields: Fields): boolean {
@@ -214,18 +254,12 @@ function isComplete(fields: Fields): boolean {
 
 /** Whether an entry of this kind says everything that it has to. */
 const says: Record<Entry['kind'], (fields: Fields) => boolean> = {
-  beginning: ({ player, opponent, engine, start, lot, halts, strength }) =>
+  beginning: ({ player, start, strength, version, ...others }) =>
     isColour(player) &&
-    isRecord(opponent) &&
-    isCount(opponent.number) &&
-    opponent.number > 0 &&
-    isCount(opponent.version) &&
-    isText(engine) &&
     isText(start) &&
     isPosition(start) &&
-    isText(lot) &&
-    typeof halts === 'boolean' &&
-    isNumber(strength),
+    isNumber(strength) &&
+    (version === 1 ? isAgainstOpponent(others) : isSource(others.source)),
   move: ({ move, duration }) => isMove(move) && isNumber(duration) && duration >= 0,
   takenBack: ({ ply }) => isCount(ply),
   // Another version of the app may know more ways to end a game.
@@ -246,6 +280,20 @@ const says: Record<Entry['kind'], (fields: Fields) => boolean> = {
     duration >= 0 &&
     (wrongMove === undefined || isMove(wrongMove)),
 };
+
+const isAgainstOpponent = ({ opponent, engine, lot, halts }: Fields): boolean =>
+  isRecord(opponent) &&
+  isCount(opponent.number) &&
+  opponent.number > 0 &&
+  isCount(opponent.version) &&
+  isText(engine) &&
+  isText(lot) &&
+  typeof halts === 'boolean';
+
+const isSource = (value: unknown): boolean =>
+  isRecord(value) &&
+  [value.white, value.black, value.site].every((text) => text === undefined || isText(text)) &&
+  (value.date === undefined || isDate(value.date));
 
 const isEvaluated = (value: unknown): boolean =>
   isRecord(value) &&

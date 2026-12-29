@@ -426,7 +426,7 @@ async function lookBack(mac: Mac, app: App, { beginning, line }: Game): Promise<
     return expect.poll(ask, { intervals: [20], timeout: 180_000 }).toBe(true);
   };
   console.log(`    The review of a game of ${line.ply / 2} moves for each side:`);
-  await app.click(`Opponent ${beginning.opponent.number}`);
+  await app.click(`Opponent ${beginning.opponent!.number}`);
   await app.click(board.last);
   await app.playerOf('white').sees(makeBoardFen(line.position.board));
   say('The last position is on the board');

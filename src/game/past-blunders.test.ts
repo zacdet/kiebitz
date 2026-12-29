@@ -491,7 +491,10 @@ test('for a round, a blunder comes with all that it takes to look for a better m
   const [two, one] = await past.recall(blunders.toReversed());
   expect(read().toSorted()).toEqual(['one', 'two']);
   const expected = blunder('two', 1, 1);
-  expect(two).toMatchObject({ game: 'two', opponent: { number: 3 }, strength: 1500 });
+  expect(two).toMatchObject({
+    game: 'two',
+    beginning: { opponent: { number: 3 }, strength: 1500 },
+  });
   expect(two!.better.rest).toEqual(expected.better.rest);
   expect(two!.position).toBe(expected.position);
   expect(one).toMatchObject({ game: 'one', time: START });

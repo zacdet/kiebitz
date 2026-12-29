@@ -572,6 +572,23 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     equal((await start(open('there')).games.entriesOf('g1')).slice(-added.length), added);
   },
 
+  'a game that was played elsewhere gets to another device, and twice changes nothing': async (
+    open,
+  ) => {
+    const { entries, ...file } = JSON.parse(firstFileWithGames);
+    const readIn = JSON.parse(firstReadIn);
+    const drawer = new Drawer(JSON.stringify({ ...file, entries: [...entries, ...readIn] }));
+    const [here, there] = [start(open('here'), drawer), start(open('there'), drawer)];
+    equal(await here.readIn(), { results: 1, games: 3 });
+    drawer.file = undefined;
+    await here.save();
+    equal(await there.readIn(), { results: 1, games: 3 });
+    equal(await there.readIn(), { results: 0, games: 0 });
+    equal(await start(open('there')).games.entriesOf('r1'), readIn);
+    const [listed] = (await there.games.list()).games;
+    equal([listed!.id, listed!.beginning, listed!.end], ['r1', readIn[0], readIn.at(-1)]);
+  },
+
   'what this version cannot read does not count, and is only saved if a newer one can': async (
     open,
   ) => {
@@ -595,8 +612,8 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     // The one that it comes after is there, although only a newer version can read that one.
     const unknown = { ...move, id: 'h1', after: 'h3', kind: 'offer', of: 'draw' };
     const newer = [
-      { version: 2, id: 'h2' },
-      { ...move, id: 'h3', version: 2, move: ['f2f3', 'e7e5'] },
+      { version: 3, id: 'h2' },
+      { ...move, id: 'h3', version: 3, move: ['f2f3', 'e7e5'] },
     ];
     const drawer = new Drawer(
       JSON.stringify({ ...file, entries: [...newer, unknown, ...entries] }),
@@ -681,6 +698,17 @@ export const firstAttempts = `[
 {"version":1,"id":"m2","game":"g1","device":"d1","time":1798962200000,"after":"m1","kind":"attempt","position":"rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2","round":"r5","solved":true,"duration":5200}
 ]`;
 
+/**
+ * What the first version that reads in games from other places keeps of one. As its beginning names
+ * no opponent, versions before that one pass over the whole game. This is never to be changed either.
+ */
+export const firstReadIn = `[
+{"version":2,"id":"n1","game":"r1","device":"d1","time":1798962300000,"kind":"beginning","player":"white","source":{"white":"InventedRook","black":"MadeUpPawn","date":"2026-11-12T18:03:11Z","site":"https://lichess.org/madeup01"},"start":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","strength":1480},
+{"version":1,"id":"n2","game":"r1","device":"d1","time":1798962300001,"after":"n1","kind":"move","move":"f2f3","duration":0},
+{"version":1,"id":"n3","game":"r1","device":"d1","time":1798962300002,"after":"n2","kind":"move","move":"e7e5","duration":0},
+{"version":1,"id":"n4","game":"r1","device":"d1","time":1798962300003,"after":"n3","kind":"end","by":"elsewhere","winner":"black"}
+]`;
+
 function* newerFiles(): Generator<string> {
   const newer = { version: 2, id: 'a6' };
   for (const file of [firstFile, firstFileWithGames].map((file) => JSON.parse(file))) {
@@ -743,6 +771,8 @@ function* brokenFiles(): Generator<string> {
   const [evaluation, { lost, missed, ...halt }] = JSON.parse(firstHalt);
   const [withMate, withPawns] = evaluation.found;
   const [, solved] = JSON.parse(firstAttempts);
+  const [readIn] = JSON.parse(firstReadIn);
+  const from = (source: object) => ({ ...readIn, source: { ...readIn.source, ...source } });
   const damagedEntries = [
     null,
     [],
@@ -780,8 +810,20 @@ function* brokenFiles(): Generator<string> {
     { ...solved, solved: 'yes' },
     { ...solved, duration: -1 },
     ...[null, 'Na3'].map((wrongMove) => ({ ...solved, wrongMove })),
+    ...without(readIn),
+    { ...readIn, player: 'both' },
+    { ...readIn, start: 'somewhere' },
+    { ...readIn, strength: '1500' },
+    // The first version knows no beginning without an opponent.
+    { ...readIn, version: 1 },
+    { ...beginning, version: 2 },
+    ...['white', 'black', 'date', 'site'].flatMap((field) =>
+      [null, '', 7].map((no) => from({ [field]: no })),
+    ),
+    // The second one is in no calendar.
+    ...['2026.11.12', '2026-02-30', '2026-11-12T18:03'].map((date) => from({ date })),
     // Not even a newer version could do anything with it.
-    { ...move, version: 2, id: undefined },
+    { ...move, version: 3, id: undefined },
   ];
   for (const entry of damagedEntries) {
     yield JSON.stringify({ ...both, entries: [...both.entries, entry] });

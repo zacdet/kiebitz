@@ -95,8 +95,7 @@ describe('in a game that is kept', () => {
     expect(blunder).toMatchObject({
       game: 'one',
       time: BEGAN + 5000,
-      opponent: { number: 1 },
-      strength: 1500,
+      beginning: { opponent: { number: 1 }, strength: 1500 },
       cost: 'material',
     });
     expect(movesOf(blunder!.line)).toBe('e2e4 e7e5 g1f3 b8c6 f3g5');

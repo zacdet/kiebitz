@@ -1,7 +1,7 @@
 // For tests: results, blunders and attempts at them, each with a time.
 import { Chess } from 'chessops/chess';
 import { pastBlundersIn, type FoundBlunder, type PastBlunder } from '../game/blunders';
-import { entryVersion, type RecordedAttempt, type RecordedEntry } from '../game/entry';
+import type { RecordedAttempt, RecordedEntry } from '../game/entry';
 import type { Game } from '../game/game';
 import { allMoves, begin, kept, looked, play } from '../game/game.test-support';
 import type { Recorded } from '../progress/progress';
@@ -65,7 +65,7 @@ export const tried = (
   round = 'a',
 ): RecordedAttempt => ({
   kind: 'attempt',
-  version: entryVersion,
+  version: 1,
   id: `${game} after ${days} days`,
   game,
   after: 'whatever',

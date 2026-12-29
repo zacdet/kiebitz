@@ -3,7 +3,8 @@ import type { Color } from 'chessops/types';
 import { describe, expect, test } from 'vitest';
 import type { End, Entry } from './entry';
 import { Game } from './game';
-import { begin, move, play } from './game.test-support';
+import { begin, move, play, readIn } from './game.test-support';
+import { inFile } from './pgn.test-support';
 
 /** What there is to see of a game. */
 const seen = ({ beginning, end, line, turn }: Game) => ({
@@ -211,5 +212,31 @@ describe('the entries are all there is to a game', () => {
   test('a game that was cut off right after the last move is over all the same', () => {
     const { entries: all, end } = play(begin('white'), 'f2f3 e7e5 g2g4 d8h4');
     expect(Game.of(all.slice(0, -1)).end).toEqual(end);
+  });
+});
+
+describe('a game from a file', () => {
+  /** The same position comes up three times, but nobody claims a draw. */
+  const file = inFile({}, '1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. e4 1-0');
+
+  test('goes on until the file says that it is over', () => {
+    const entries = readIn(file, 'black');
+    const last = Game.of(entries.slice(0, -1));
+    expect([last.line.ply, last.end]).toEqual([9, undefined]);
+    const game = Game.of(entries);
+    expect(game.end).toEqual({ kind: 'end', by: 'elsewhere', winner: 'white' });
+    expect([game.isOver, game.turn]).toEqual([true, undefined]);
+    expect(game.own.map(({ at }) => entries[at])).toMatchObject(
+      ['g8f6', 'f6g8', 'g8f6', 'f6g8'].map((move) => ({ move })),
+    );
+  });
+
+  test('has the side that the player has chosen last', () => {
+    const entries = readIn(file, 'white');
+    const [other] = readIn(file, 'black');
+    expect(Game.of(entries).own).toHaveLength(5);
+    const game = Game.of([...entries, other!]);
+    expect(game.beginning).toBe(other);
+    expect(game.own.map(({ at }) => at)).toEqual([2, 4, 6, 8]);
   });
 });

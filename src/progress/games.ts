@@ -1,7 +1,7 @@
 import {
-  entryVersion,
   flawOfEntry,
   shortId,
+  versionOf,
   type Entry,
   type KeptEntry,
   type RecordedAttempt,
@@ -71,7 +71,7 @@ export class Games {
       const next = {
         ...entry,
         ...link,
-        version: entryVersion,
+        version: versionOf(entry),
         id: newId(),
         game,
         time,

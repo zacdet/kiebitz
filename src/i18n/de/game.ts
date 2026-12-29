@@ -36,6 +36,11 @@ export default {
   fiftyMoves: 'Remis: 50 Züge ohne Schlagen und Bauernzug',
   abandoned: 'Partie abgebrochen',
   over: 'Partie zu Ende',
+  // The same for a game from a file, which may not say why. {name} is whoever has played against you.
+  elsewhere: 'Remis',
+  wonElsewhere: 'Du hast gewonnen',
+  wonBy: '{name} hat gewonnen',
+  matedBy: 'Schachmatt, {name} hat gewonnen',
   again: 'Noch eine Partie',
   analyse: 'Analysieren',
   review: 'Rückblick',
