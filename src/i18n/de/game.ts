@@ -37,11 +37,10 @@ export default {
   abandoned: 'Partie abgebrochen',
   over: 'Partie zu Ende',
   // The same for a game from a file. All that it says may be that it was a draw, or who has won.
-  // {name} is whoever has played against you.
   elsewhere: 'Remis',
   wonElsewhere: 'Du hast gewonnen',
-  wonBy: '{name} hat gewonnen',
-  matedBy: 'Schachmatt, {name} hat gewonnen',
+  lostElsewhere: 'Du hast verloren',
+  mated: 'Schachmatt, du hast verloren',
   again: 'Noch eine Partie',
   analyse: 'Analysieren',
   review: 'Rückblick',

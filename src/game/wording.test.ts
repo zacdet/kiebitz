@@ -87,29 +87,23 @@ test('in a list, it says when a game was played, which is not when it came out o
 });
 
 describe('a game from a file', () => {
-  // Nobody has to spell out what a dollar sign could mean.
-  const players = { White: 'MadeUpPawn', Black: 'Ca$$h $&' };
+  const players = { White: 'MadeUpPawn', Black: 'NobodysBishop' };
   const mate = '1. f3 e5 2. g4 Qh4# 0-1';
 
+  // Next to the board, there is no room for a name of which nobody knows how long it is.
   test.each([
-    [mate, 'white', 'Schachmatt, Ca$$h $& hat gewonnen', 'Verloren'],
+    [mate, 'white', 'Schachmatt, du hast verloren', 'Verloren'],
     [mate, 'black', 'Schachmatt, du hast gewonnen', 'Gewonnen'],
     // The file does not say why: they may have resigned, or run out of time.
-    ['1. e4 e5 0-1', 'white', 'Ca$$h $& hat gewonnen', 'Verloren'],
+    ['1. e4 e5 0-1', 'white', 'Du hast verloren', 'Verloren'],
     ['1. e4 e5 0-1', 'black', 'Du hast gewonnen', 'Gewonnen'],
-    ['1. e4 e5 1-0', 'black', 'MadeUpPawn hat gewonnen', 'Verloren'],
+    ['1. e4 e5 1-0', 'black', 'Du hast verloren', 'Verloren'],
     ['1. e4 e5 1/2-1/2', 'white', 'Remis', 'Remis'],
     ['1. e4 e5 *', 'white', 'Partie abgebrochen', 'Abgebrochen'],
   ] as const)('%s for %s: %s', (moves, player, words, inList) => {
     const entries = readIn(inFile(players, moves), player);
     expect(describeGame(Game.of(entries), de)).toBe(words);
     expect(describeEnd(summarize(kept('any', entries))[0]!, de)).toBe(inList);
-  });
-
-  test('names whoever has won by their colour if the file does not say who they are', () => {
-    const game = Game.of(readIn(inFile({ White: 'MadeUpPawn' }, mate), 'white'));
-    expect(describeGame(game, de)).toBe('Schachmatt, Schwarz hat gewonnen');
-    expect(describeGame(game, en)).toBe('Checkmate, Black has won');
   });
 
   test('that lacks its end is not over', () => {

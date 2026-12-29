@@ -79,7 +79,7 @@ test('a game from a file gets its review, and its blunder comes again after thre
   await button(page, 'InventedRook White').click();
   await open.click();
   await skipRest(page);
-  await expect(status(page)).toHaveText('MadeUpPawn has won');
+  await expect(status(page)).toHaveText('You have lost');
   const blunder = page.locator('.blunders').getByRole('button');
   await expect(blunder).toHaveCount(1);
   await expect(blunder).toContainText('This costs material');

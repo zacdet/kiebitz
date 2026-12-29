@@ -30,11 +30,11 @@ export function describeGame({ beginning, end, isOver, turn }: Game, t: typeof t
 }
 
 /** The same for a game from a file. All that it says may be who has won. */
-function describeEndElsewhere(beginning: Beginning, { by, winner }: End, t: typeof texts): string {
+function describeEndElsewhere({ player }: Beginning, { by, winner }: End, t: typeof texts): string {
   const isMate = by === 'checkmate';
   if (!isMate && !winner) return t[by] ?? t.over;
-  if (winner === beginning.player) return isMate ? t.won : t.wonElsewhere;
-  return (isMate ? t.matedBy : t.wonBy).replace('{name}', () => describeOpponent(beginning, t));
+  if (winner === player) return isMate ? t.won : t.wonElsewhere;
+  return isMate ? t.mated : t.lostElsewhere;
 }
 
 /**

@@ -37,11 +37,10 @@ export default {
   abandoned: 'The game was abandoned',
   over: 'The game is over',
   // The same for a game from a file. All that it says may be that it was a draw, or who has won.
-  // {name} is whoever has played against you.
   elsewhere: 'Draw',
   wonElsewhere: 'You have won',
-  wonBy: '{name} has won',
-  matedBy: 'Checkmate, {name} has won',
+  lostElsewhere: 'You have lost',
+  mated: 'Checkmate, you have lost',
   again: 'Another game',
   analyse: 'Analyse',
   review: 'Review',
