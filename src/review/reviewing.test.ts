@@ -11,6 +11,7 @@ import { allMoves, begin, play } from '../game/game.test-support';
 import { keptGame } from '../game/kept';
 import { BrowserStorage } from '../progress/browser-storage';
 import { Progress } from '../progress/progress';
+import type { Rest } from '../progress/rests';
 import { readFinding, type WrittenFinding } from '../why/cases.test-support';
 import { Reviewing, type Scene } from './reviewing';
 
@@ -31,11 +32,20 @@ const countIn = (moves: string) => (moves ? moves.split(' ').length : 0);
 
 const movesOf = (line: Line) => line.first().rest.slice(0, line.ply).map(makeUci).join(' ');
 
-/**
- * Somebody looks at a game that is over. Where nobody says what the engine finds, all is equal. It
- * breaks down when it has to look at more than so many positions.
- */
-function open(game: Game, finds: Finds = () => undefined, most = Infinity) {
+interface Options {
+  /** The engine breaks down when it has to look at more positions than that. */
+  most?: number;
+  /** It has worked for something else before. */
+  isLoaded?: boolean;
+  rest?: Rest;
+}
+
+/** Somebody looks at a game that is over. Where nobody says what the engine finds, all is equal. */
+function open(
+  game: Game,
+  finds: Finds = () => undefined,
+  { most = Infinity, isLoaded = true, rest = async () => {} }: Options = {},
+) {
   /** What the engine was asked: after how many moves, and how many thousands of positions. */
   const asked: string[] = [];
   const engineOf = (sign: string): ComparingEngine => {
@@ -57,7 +67,13 @@ function open(game: Game, finds: Finds = () => undefined, most = Infinity) {
       .map((line) => [makeFen(line.position.toSetup()), line]),
   );
   const lineAt = (position: Chess) => lines.get(makeFen(position.toSetup()))!;
-  const engine: SharedEngine = { ...engineOf('!'), inBackground: engineOf('') };
+  /** After how many searches the engine was unloaded. */
+  const unloads: number[] = [];
+  const unload = () => {
+    unloads.push(asked.length);
+    return isLoaded || asked.length > 0;
+  };
+  const engine: SharedEngine = { ...engineOf('!'), inBackground: engineOf(''), unload };
   const scenes: Scene[] = [];
   const kept: Entry[] = [];
   const reviewing = new Reviewing(
@@ -65,18 +81,19 @@ function open(game: Game, finds: Finds = () => undefined, most = Infinity) {
     engine,
     (scene) => scenes.push(scene),
     (entries) => kept.push(...entries),
+    rest,
   );
-  return { asked, kept, reviewing, scenes, latest: () => scenes.at(-1)! };
+  return { asked, kept, reviewing, scenes, unloads, latest: () => scenes.at(-1)! };
 }
 
 const settle = () => new Promise((done) => setTimeout(done));
 
 /** Somebody looks at this game until nothing is open any more. */
 async function reviewed(game: Game, finds?: Finds) {
-  const { asked, kept, latest, reviewing } = open(game, finds);
+  const { asked, kept, latest, reviewing, unloads } = open(game, finds);
   reviewing.start();
   await settle();
-  return { asked, kept, reviewing, ...latest() };
+  return { asked, kept, reviewing, unloads, ...latest() };
 }
 
 let restarts = 0;
@@ -283,6 +300,7 @@ describe('the next time', () => {
     expect(second.review).toEqual(first.review);
     expect(second.blunders).toEqual(first.blunders);
     expect(second.kept).toEqual([]);
+    expect(second.unloads, 'somebody else may still need it').toEqual([]);
   });
 
   test('there is something to go on with even if the app has just been closed', async () => {
@@ -313,7 +331,7 @@ describe('the next time', () => {
   });
 });
 
-test('the reason for the blunder that the player looks at comes before anything else', async () => {
+describe('of two blunders', () => {
   // Later on, White gives away the queen as well.
   const before = `${knight} d8g5 d2d4 g5g6`;
   const twice = play(begin('white'), `${before} d1h5 g6h5`).resign();
@@ -323,23 +341,75 @@ test('the reason for the blunder that the player looks at comes before anything 
       [`${before} d1h5`]: { cp: 1400, moves: 'g6h5 b1c3 g8f6 c1e3 f8e7 a2a3' },
       [`${before} d1h5 g6h5`]: { cp: -1400, moves: 'b1c3 g8f6' },
     })[moves] ?? findsKnight(moves, nodes);
-  const { asked, latest, reviewing, scenes } = open(twice, finds);
-  reviewing.start();
-  while (!latest().blunders[1]) await Promise.resolve();
-  reviewing.explain(latest().blunders[1]!);
-  reviewing.explain(latest().blunders[1]!);
-  await settle();
-  // The mark stands for a search that somebody waits for. The engine lets it go first.
-  const reasons = asked.filter((one) => one.endsWith(' 2000'));
-  expect(reasons.sort()).toEqual(['!8 2000', '!9 2000', '4 2000', '5 2000']);
-  expect(latest().blunders.every(({ why }) => why)).toBe(true);
-  // Nobody has to wait for the other one.
-  expect(scenes.some(({ blunders: [one, other] }) => !one?.why && other?.why)).toBe(true);
+
+  test('the reason for the one that the player looks at comes before anything else', async () => {
+    const { asked, latest, reviewing, scenes } = open(twice, finds);
+    reviewing.start();
+    while (!latest().blunders[1]) await Promise.resolve();
+    reviewing.explain(latest().blunders[1]!);
+    reviewing.explain(latest().blunders[1]!);
+    await settle();
+    // The mark stands for a search that somebody waits for. The engine lets it go first.
+    const reasons = asked.filter((one) => one.endsWith(' 2000'));
+    expect(reasons.sort()).toEqual(['!8 2000', '!9 2000', '4 2000', '5 2000']);
+    expect(latest().blunders.every(({ why }) => why)).toBe(true);
+    // Nobody has to wait for the other one.
+    expect(scenes.some(({ blunders: [one, other] }) => !one?.why && other?.why)).toBe(true);
+  });
+
+  test('that reason does not even wait while the memory of the engine is cleared up', async () => {
+    const { kept } = await reviewed(twice, finds);
+    const reasons = kept.at(-1);
+    expect(reasons).toMatchObject({ nodes: 2_000_000 });
+    const known = await reopened(twice, kept.slice(0, -1));
+    const { asked, latest, reviewing } = open(known, finds, { rest: () => new Promise(() => {}) });
+    reviewing.start();
+    await settle();
+    expect(asked, 'the first one has time').toEqual([]);
+    reviewing.explain(latest().blunders[1]!);
+    await settle();
+    expect(asked).toEqual(['!8 2000', '!9 2000']);
+    expect(latest().blunders.map(({ why }) => !!why)).toEqual([false, true]);
+  });
+});
+
+describe('the engine is unloaded', () => {
+  /** Every move is a blunder, and the pawns on the left could always move instead. */
+  const moves =
+    'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6 ' +
+    'h2h3 h7h6 b1d2 c8e6 c4b3 d8d7 d2f1 a8d8 f1g3 e6b3';
+  const wild = play(begin('white'), moves).resign();
+  const finds: Finds = (moves) => ({ cp: 150, moves: ['a2a3', 'a7a6'][countIn(moves) % 2]! });
+
+  test('first, before it has worked for long, and at the end', async () => {
+    const { asked, unloads } = await reviewed(wild, finds);
+    expect(asked.filter((one) => one.endsWith(' 100'))).toHaveLength(21);
+    expect(asked.filter((one) => one.endsWith(' 1000'))).toHaveLength(21);
+    // The start of a search counts as a quarter of a million. So these are 7.35 and 12.5 million.
+    expect(unloads.slice(0, 2)).toEqual([0, 21 + 10]);
+    expect(unloads.at(-1)).toBe(asked.length);
+  });
+
+  test('and has a second then until its memory is cleared up, if there was any', async () => {
+    for (const isLoaded of [true, false]) {
+      const rests: number[] = [];
+      const rest = (milliseconds: number) => {
+        rests.push(milliseconds);
+        return new Promise<void>(() => {});
+      };
+      const { asked, reviewing } = open(wild, finds, { isLoaded, rest });
+      reviewing.start();
+      await settle();
+      expect(rests[0]).toBe(1000);
+      expect(asked).toHaveLength(isLoaded ? 0 : 31);
+    }
+  });
 });
 
 describe('the review says so', () => {
   test('if the engine does not work', async () => {
-    const { latest, reviewing } = open(play(begin('white'), 'e2e4 e7e5').resign(), undefined, 0);
+    const game = play(begin('white'), 'e2e4 e7e5').resign();
+    const { latest, reviewing } = open(game, undefined, { most: 0 });
     reviewing.start();
     await settle();
     expect(latest()).toMatchObject({ isComplete: false, hasFailed: true });
@@ -347,7 +417,7 @@ describe('the review says so', () => {
 
   test('if it breaks down before there is a reason', async () => {
     const game = play(begin('white'), `${knight} d8g5 d2d4`).resign();
-    const { latest, reviewing } = open(game, findsKnight, 1_000_000);
+    const { latest, reviewing } = open(game, findsKnight, { most: 1_000_000 });
     reviewing.start();
     await settle();
     expect(latest()).toMatchObject({ isComplete: true, hasFailed: true });

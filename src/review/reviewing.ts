@@ -14,9 +14,23 @@ import { endOnBoard } from '../game/end';
 import type { Evaluation } from '../game/entry';
 import { evaluationsOf, keyOf, knownIn } from '../game/evaluation';
 import type { Game, OwnMove } from '../game/game';
+import { byTimer, type Rest } from '../progress/rests';
 import { askInGame, type WhyBlunder } from '../why/game';
 import { namedInGame } from '../why/kinds';
 import { isSuspicious, review, type Review } from './review';
+
+/**
+ * After so many positions, the review unloads the engine, and it starts anew. Otherwise WebKit comes
+ * to translate its largest function a second time, and that takes up to 90 MB for a moment. On a fast
+ * Mac as on a slow one, that never happened before 32 million.
+ */
+const STRETCH = 20_000_000;
+
+/** Many short searches bring that nearer as well. So each of them counts as so many positions more. */
+const START = 250_000;
+
+/** So long, in milliseconds, WebKit takes at most to clear up what the engine has left behind. */
+const CLEARING = 1000;
 
 /** What there is to see of a review. */
 export interface Scene {
@@ -57,6 +71,8 @@ export class Reviewing {
   private readonly explaining = new Map<string, Promise<boolean>>();
   /** What is clear about every move of the player, also about those that they have taken back. */
   private readonly own: ReturnType<typeof checking>[];
+  /** How many positions the engine has looked at since it started. Before the review, nobody knows. */
+  private worked = Infinity;
 
   constructor(
     private game: Game,
@@ -64,6 +80,7 @@ export class Reviewing {
     private readonly onchange: (scene: Scene) => void,
     /** Keeps what belongs to the game from now on. */
     private readonly onfound: (entries: Evaluation[]) => void,
+    private readonly rest: Rest = byTimer,
   ) {
     this.recorded = knownIn(game.entries);
     this.own = game.own.map((move) => checking(game, move));
@@ -96,6 +113,8 @@ export class Reviewing {
     if (signal.aborted) return;
     this.keep();
     this.show();
+    // From now on, nobody needs it here.
+    if (this.worked < Infinity) this.engine.unload();
   }
 
   /** Returns whether everything is clear by now, apart from the reasons. */
@@ -174,6 +193,8 @@ export class Reviewing {
     const { ask, nodes } = question;
     const known = this.known(ask, nodes);
     if (known) return known;
+    if (engine !== this.engine) await this.makeRoom(START + nodes);
+    this.worked += START + nodes;
     const [finding] = await engine.bestMoves(ask, 1, nodes, signal);
     if (signal.aborted || !finding) return undefined;
     // An entry is about one number of positions. So what came before is complete now.
@@ -181,6 +202,13 @@ export class Reviewing {
     if (other && other.nodes !== nodes) this.keep();
     this.loose.set(keyOf(ask, nodes), { ...question, finding });
     return finding;
+  }
+
+  /** Before the engine works for longer than it should, it starts anew. Nobody waits meanwhile. */
+  private async makeRoom(positions: number): Promise<void> {
+    if (this.worked + positions <= STRETCH) return;
+    this.worked = 0;
+    if (this.engine.unload()) await this.rest(CLEARING);
   }
 
   private readonly known: Known = (line, nodes) =>
