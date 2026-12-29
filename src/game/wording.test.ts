@@ -54,6 +54,9 @@ test('as long as a draw may still lead to a halt, it does not say how the game h
 test('if only another version of the app knows how a game has ended, it says no more than that', () => {
   const end = { kind: 'end', by: 'time', winner: 'black' } as unknown as End;
   expect(describeGame(Game.of([...begin('white').entries, end]), de)).toBe('Partie zu Ende');
+  const inFileOnly = readIn(inFile({}, '1. e4 *'), 'white').filter(({ kind }) => kind !== 'end');
+  const drawn = { kind: 'end', by: 'agreement' } as unknown as End;
+  expect(describeGame(Game.of([...inFileOnly, drawn]), de)).toBe('Partie zu Ende');
 });
 
 test('above the opponents, it says which one is easy and who suits the player', () => {
@@ -107,7 +110,8 @@ describe('a game from a file', () => {
   });
 
   test('that lacks its end is not over', () => {
-    const game = Game.of(readIn(inFile(players, mate), 'white').slice(0, -1));
+    const entries = readIn(inFile(players, mate), 'white');
+    const game = Game.of(entries.filter(({ kind }) => kind !== 'end'));
     expect(describeGame(game, de)).toBe('Noch nicht zu Ende');
   });
 });

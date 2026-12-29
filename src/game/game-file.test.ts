@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { GameFile } from './game-file';
+import { readGame } from './pgn';
 import { fromChessCom, fromLichess, inFile, manyGames } from './pgn.test-support';
 
 /** Who has played with Black in each game of a file. */
@@ -18,6 +19,40 @@ test('the games of a file come one after the other, whatever is between them', a
   expect(await namesIn(onWindows)).toEqual(names);
 });
 
+test('a mark at the beginning of a file, or of one that somebody has added to it, does no harm', async () => {
+  // It says that the file is UTF-8.
+  const [first, second] = [fromChessCom, inFile({ Black: 'MadeUpPawn' }, '1. e4 1-0')].map(
+    (game) => `\ufeff${game}`,
+  ) as [string, string];
+  expect(await namesIn(second)).toEqual(['MadeUpPawn']);
+  const file = await GameFile.open(new Blob([first, second]));
+  for (const [i, black] of ['NobodysBishop', 'MadeUpPawn'].entries()) {
+    const game = await file.read(i);
+    expect([game.source.black, game.failed]).toEqual([black, undefined]);
+  }
+});
+
+test.each(['[Site "Chess.com]', '[Site Chess.com"]', '[Site', '['])(
+  'if one line above the moves is damaged, the others still count: %s',
+  async (damaged) => {
+    const games = fromChessCom.replace('[Site "Chess.com"]', damaged) + fromLichess;
+    expect(games).not.toContain('[Site "Chess.com"]');
+    const file = await GameFile.open(new Blob([games]));
+    expect(file.count).toBe(2);
+    expect(await file.read(0)).toEqual(readGame(fromChessCom));
+  },
+);
+
+test('wherever a download stops, all games before that place are complete', async () => {
+  for (let length = 0; length < fromLichess.length; length += length < 40 ? 1 : 40) {
+    const file = await GameFile.open(new Blob([fromChessCom, '\n', fromLichess.slice(0, length)]));
+    const games = await Promise.all(Array.from({ length: file.count }, (_, i) => file.read(i)));
+    const [first, ...others] = games.toSorted((a, b) => (a.failed ? 1 : 0) - (b.failed ? 1 : 0));
+    expect([first!.source.black, first!.failed], `${length}`).toEqual(['NobodysBishop', undefined]);
+    for (const { failed } of others) expect(failed).toEqual({ kind: 'cutOff' });
+  }
+});
+
 test('it finds every one of a thousand games, in whatever language the names are', async () => {
   const file = await GameFile.open(new Blob([manyGames(1000)]), async () => {});
   expect(file.count).toBe(1000);
@@ -27,6 +62,30 @@ test('it finds every one of a thousand games, in whatever language the names are
       end: { by: 'checkmate', winner: 'white' },
     });
   }
+});
+
+test('a list has at hand what it has come past, and nothing of the moves', async () => {
+  const file = await GameFile.open(new Blob([fromChessCom, fromLichess]));
+  const { source, result } = readGame(fromLichess);
+  expect(file.seen(1)).toBeUndefined();
+  expect(await file.look(1, new AbortController().signal)).toStrictEqual(file.seen(1));
+  expect(file.seen(1)).toStrictEqual({ source, result, failed: undefined });
+  expect(file.seen(0)).toBeUndefined();
+});
+
+test('whoever goes past many games only reads those that are left, and not without a rest', async () => {
+  const rests: number[] = [];
+  const file = await GameFile.open(new Blob([manyGames(100)]), async (milliseconds) => {
+    rests.push(milliseconds);
+  });
+  const [past, here] = [new AbortController(), new AbortController()];
+  const looks = Array.from({ length: 100 }, (_, i) => file.look(i, (i < 80 ? past : here).signal));
+  past.abort();
+  const seen = (await Promise.all(looks)).map((look) => look?.source.black);
+  const names = Array.from({ length: 20 }, (_, i) => `Made up № ${81 + i}`);
+  expect(seen).toEqual([...Array<undefined>(80).fill(undefined), ...names]);
+  // Those that are gone need none, and these 20 leave about four megabytes behind.
+  expect(rests).toEqual([50, 50, 50]);
 });
 
 test.each(['', '\n', '1. e4 e5 1-0', '{"app":"freibauer","version":1,"results":[]}'])(
@@ -43,6 +102,8 @@ test('the latest game comes first, whichever way round the file has them', async
   ] as const;
   expect(await namesIn(first, second, third)).toEqual(['third', 'second', 'first']);
   expect(await namesIn(third, second, first)).toEqual(['third', 'second', 'first']);
+  expect(await namesIn(first, second)).toEqual(['second', 'first']);
+  expect(await namesIn(second, on('2026.11.13', 'same day'))).toEqual(['second', 'same day']);
   // If nobody knows when they were, they stay the way they are.
   expect(await namesIn(inFile({ Black: 'one' }, '1. e4 1-0'), first)).toEqual(['one', 'first']);
   expect(await namesIn(first, inFile({ Black: 'one' }, '1. e4 1-0'))).toEqual(['first', 'one']);

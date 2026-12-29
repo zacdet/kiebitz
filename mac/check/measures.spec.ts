@@ -248,7 +248,7 @@ for (const { name, frame, withEngine: limits } of windows) {
     await app.click(halt.stay);
     await app.click('Your games');
     // Only a few of them have a line so far, but each of those says how many there are.
-    const count = () => app.evaluate(() => document.querySelector('li')?.ariaSetSize);
+    const count = () => app.evaluate(() => document.querySelector('[role=listitem]')?.ariaSetSize);
     await expect.poll(count).toBe('503');
     const slowest = await lookBack(mac, app, unseen);
     console.log('    After a look at all games and at the review of one of them:');
@@ -264,10 +264,12 @@ for (const { name, frame, withEngine: limits } of windows) {
 
 for (const { name, frame, withoutEngine: limits } of windows) {
   test(`in a window ${name}, all of a file with 1,000 games needs little, too`, async ({ mac }) => {
-    const app = await mac.openStartPage();
+    const app = await mac.start();
+    // A click right before that would get lost.
     if (frame) await app.move(frame);
     const file = join(mac.home, 'games.pgn');
     writeFileSync(file, manyGames(1000));
+    await app.click('Freibauer');
     await app.click('Play');
     await app.click('Read in games');
     await app.pickNext(file);
@@ -275,9 +277,9 @@ for (const { name, frame, withoutEngine: limits } of windows) {
     await app.click('Choose a file');
     await app.shows('Games in this file: 1000');
     const seconds = (performance.now() - begin) / 1000;
-    // Whoever looks for the oldest one goes on until all of them are there.
+    // Whoever looks for the oldest one goes past all others.
     await app.evaluate(async () => {
-      while (document.querySelectorAll('li').length < 1000) {
+      while (!document.querySelector('[aria-posinset="1000"]')) {
         scrollTo(0, document.documentElement.scrollHeight);
         await new Promise((next) => setTimeout(next, 50));
       }

@@ -49,7 +49,14 @@ test.each([
 test.each([
   { tags: {}, source: {} },
   { tags: { White: '?', Black: '', Date: '????.??.??', Site: '?' }, source: {} },
-  { tags: { White: ' MadeUpPawn ' }, source: { white: 'MadeUpPawn' } },
+  {
+    tags: { White: ' MadeUpPawn ', Black: 'Who?' },
+    source: { white: 'MadeUpPawn', black: 'Who?' },
+  },
+  {
+    tags: { White: 'The \\"Rook\\"', Black: 'A "Pawn"' },
+    source: { white: 'The "Rook"', black: 'A "Pawn"' },
+  },
   // Without the time, nobody knows more than the day.
   { tags: { Date: '2026.11.12' }, source: { date: '2026-11-12' } },
   { tags: { UTCDate: '2026.11.12', UTCTime: '?' }, source: { date: '2026-11-12' } },
@@ -66,6 +73,10 @@ test.each([
     source: { date: '2026-11-12' },
   },
   { tags: { Site: 'Nowhere' }, source: { site: 'Nowhere' } },
+  {
+    tags: { Link: 'https://example.org/?game=1' },
+    source: { site: 'https://example.org/?game=1' },
+  },
 ])('of $tags, the app takes over $source', ({ tags, source }) => {
   expect(readGame(inFile(tags, '1. e4 1-0')).source).toEqual(source);
 });
@@ -129,12 +140,38 @@ test.each([
   { moves: '1. e4 e5 2. Ke3 Nf6 1-0', number: 2 },
   { moves: '1. e4 Ke6 1-0', number: 1 },
   { moves: '1. e4 -- 2. d4 1-0', number: 1 },
+  // Nobody can go there. chessops passes over such moves, and then the game would just be shorter.
+  { moves: '1. e4 e5 2. Nf3 Nc9 1-0', number: 2 },
+  { moves: '1. e4 e5 2. i4 1-0', number: 2 },
+  { moves: '1. e4 -- 1-0', number: 1 },
   // After mate, there is nothing left to play.
   { moves: '1. f3 e5 2. g4 Qh4# 3. a3 0-1', number: 3 },
   { FEN: 'r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 3 20', moves: '20... O-O 21. Kg3 1-0', number: 21 },
 ])('$moves breaks the rules at move $number', ({ moves, number, ...tags }) => {
   expect(failed(tags, moves)).toEqual({ kind: 'move', number });
 });
+
+test.each([
+  '1. e4! $1 e5?! $6 2. Nf3 N 2... Nc6 += 3. Bc4 Nf6?? 4. O-O $16 1-0',
+  '1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.0-0 1-0',
+  '1 e4 e5 2 Nf3 Nc6 3. ... 3. Bc4 ... Nf6 4. O-O 1-0',
+])('what stands next to the moves does not matter: %s', (moves) => {
+  const expected = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'g8f6', 'e1g1'];
+  expect(readGame(inFile({}, moves))).toMatchObject({ moves: expected });
+});
+
+test.each(['{ Well played }', '2. Nf3', '[', '[Eve', '[Event', '[Event Live Chess"]'])(
+  'nor does what comes after the result: %s',
+  (rest) => {
+    const game = `${inFile({}, '1. e4 e5 1-0').trimEnd()}\n${rest}\n`;
+    expect(readGame(game)).toMatchObject({ moves: ['e2e4', 'e7e5'], result: '1-0' });
+  },
+);
+
+test.each(['1. e4 { A line 1... e5 1-0', '1. e4 (1. d4 d5 1... e5 1-0', '1. e4 e5 {1-0}'])(
+  'in %s, the end is missing',
+  (moves) => expect(failed({}, moves)).toEqual({ kind: 'cutOff' }),
+);
 
 test.each([fromLichess, fromChessCom])('the app notices wherever a file breaks off', (whole) => {
   const text = whole.trimEnd();

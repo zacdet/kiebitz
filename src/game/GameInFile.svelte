@@ -6,7 +6,9 @@
   import en from '../i18n/en/read-in';
   import { language, texts } from '../i18n/language.svelte';
   import { beginClicks } from '../page';
-  import { linesFor, type Listed } from './file-wording';
+  import { answerOr } from '../progress/patience';
+  import { linesFor } from './file-wording';
+  import type { Listed } from './game-file';
   import { sideOf } from './read-in';
   import Row from './Row.svelte';
 
@@ -29,6 +31,7 @@
   let isAsking = $state(false);
   let answer = $state<Color>();
   let isOpening = $state(false);
+  let notKept = $state(false);
 
   /** Until the player answers, it is the one with a name of theirs. */
   const side = $derived(answer ?? sideOf(game.source, names));
@@ -39,12 +42,18 @@
     beginClicks();
   }
 
+  /** As long as the storage does not answer, the game stays closed, and the player hears about it. */
   async function open() {
     isOpening = true;
+    const opening = onopen(side!);
     try {
-      await onopen(side!);
+      notKept = await answerOr(
+        opening.then(() => false),
+        true,
+      );
+      await opening;
     } finally {
-      isOpening = false;
+      isOpening = notKept = false;
     }
   }
 </script>
@@ -66,6 +75,7 @@
       {/each}
     </div>
     <button class="primary" disabled={!side || isOpening} onclick={open}>{t.file.open}</button>
+    {#if notKept}<p role="alert">{t.game.notKept}</p>{/if}
   </div>
 {/if}
 

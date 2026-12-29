@@ -1,6 +1,6 @@
 import { Chess } from 'chessops/chess';
 import { makeFen } from 'chessops/fen';
-import { parseOutcome, parsePgn } from 'chessops/pgn';
+import { makeOutcome, parseOutcome } from 'chessops/pgn';
 import { parseSan } from 'chessops/san';
 import { SquareSet } from 'chessops/squareSet';
 import type { NormalMove } from 'chessops/types';
@@ -50,20 +50,50 @@ export type FileFlaw =
 
 /** Reads a game from what a file says about it, which is written as PGN. */
 export function readGame(text: string): FileGame {
-  // For chessops, a blank line would be the end of the game.
-  const [game] = parsePgn(text.replace(/\n\s*\n/g, '\n'));
-  const { headers: tags, moves } = game!;
-  const result = tags.get('Result')!;
+  const [, head, body] = /^((?:\s*\[(?!%).*)*)([^]*)/.exec(text)!;
+  const tags = new Map(
+    [...head!.matchAll(TAG)].map(([, name, value]) => [name!, value!.replace(/\\(["\\])/g, '$1')]),
+  );
+  const played = playedIn(body!);
+  const result = makeOutcome(parseOutcome(played?.result) ?? parseOutcome(tags.get('Result')));
   const named = { source: sourceIn(tags), result };
   const start = startIn(tags);
   if (!(start instanceof Chess)) return { ...named, failed: start };
-  if (!WHOLE.test(text)) return { ...named, failed: { kind: 'cutOff' } };
-  const sans = [...moves.mainline()].map(({ san }) => san);
-  return { ...named, ...courseOf(start, sans, result) };
+  if (!played) return { ...named, failed: { kind: 'cutOff' } };
+  return { ...named, ...courseOf(start, played.sans, result) };
 }
 
-/** After the last move, every file repeats the result. It is one of the tags as well. */
-const WHOLE = /\n(?!\[\w).*(1-0|0-1|1\/2-1\/2|\*)\s*$/;
+/** What stands above the moves, such as [White "MadeUpPawn"]. The last quote in the line ends it. */
+const TAG = /\[(\w+)\s+"((?:[^"\\\r\n]|\\.|"(?![ \t]*(?:\]|$)))*)"/gm;
+
+/**
+ * The moves of a game, the way chess players write them, such as Nf3, and the result, which every
+ * file repeats after the last one. If it is not there, the file breaks off before that.
+ *
+ * chessops could read all of this as well. But it passes over what it does not know, and then a game
+ * with a damaged move would just be shorter, and nobody would hear about it.
+ */
+function playedIn(body: string): { sans: string[]; result: string } | undefined {
+  const sans: string[] = [];
+  /** How many brackets are open. Between them are moves that somebody has only thought about. */
+  let depth = 0;
+  for (const [, word] of body.matchAll(WORD)) {
+    if (word === '(') depth++;
+    if (word === ')') depth--;
+    if (!word || depth > 0) continue;
+    if (word === '*' || parseOutcome(word)) return { sans, result: word };
+    // Its number may stand right before it, and what somebody thinks of it right after it.
+    const san = word.replace(/^\d*\.+|[+#!?]+$/g, '');
+    if (MOVE.test(san)) sans.push(san.replace(/[0o]/g, 'O'));
+  }
+  return undefined;
+}
+
+/** A comment, a number that stands for one, or whatever else there is between two spaces. */
+const WORD = /\{[^}]*\}?|;.*|^%.*|\$\d+|([()]|[^\s(){};[$]+)/gm;
+
+/** This is meant to be a move, unlike numbers and signs such as += or N, which is for a new idea. */
+const MOVE = /[a-z].*\d|^[o0]-[o0]|^--/i;
 
 /** What websites call the usual chess. The rules are the same from a position of its own. */
 const USUAL = /^(standard|chess|from position)$/i;
@@ -106,8 +136,12 @@ function courseOf(
 }
 
 function sourceIn(tags: Map<string, string>): Source {
-  // Files write a question mark where nobody knows something.
-  const known = (name: string) => tags.get(name)?.replaceAll('?', '').trim() || undefined;
+  // Files write a question mark or a dash where nobody knows something.
+  const known = (name: string) =>
+    tags
+      .get(name)
+      ?.replace(/^[?.\-\s]+$/, '')
+      .trim() || undefined;
   const white = known('White');
   const black = known('Black');
   const date = dateIn(tags);

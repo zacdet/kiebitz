@@ -8,10 +8,10 @@ import { play as playLine } from '../src/why/play.test-support';
 import { ScreenBoard } from './support/board';
 import { replaceEngine } from './support/engine';
 import { bishopLost, countedGames, goodMoves } from './support/game';
-import { failToList, readIn, save } from './support/progress';
+import { failToList, keepStorageBusy, readIn, save } from './support/progress';
 import { chooseGames } from './support/read-in';
 import { skipRest } from './support/review';
-import { goOnTo } from './support/window';
+import { goOnTo, lineOf } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -37,8 +37,10 @@ function watchPauses() {
 test('a file with 1,000 games shows all of them, and meanwhile the page never stands still', async ({
   page,
 }) => {
+  await replaceEngine(page);
   await page.goto('./#play');
-  await page.getByRole('link', { name: 'Read in games' }).click();
+  const link = page.getByRole('link', { name: 'Read in games' });
+  await link.click();
   await expect(button(page, 'Choose a file')).toBeVisible();
   const pauses = await page.evaluateHandle(watchPauses);
   await chooseGames(page, manyGames(1000));
@@ -46,11 +48,25 @@ test('a file with 1,000 games shows all of them, and meanwhile the page never st
   await expect(games(page).first()).toContainText('InventedRook – Made up № 1');
   // Whoever wants to can open one of them at once. The second click of a double click does nothing.
   await games(page).nth(2).getByRole('button').dblclick();
-  await expect(page.getByRole('group', { name: 'Which side were you?' })).toBeVisible();
+  const question = page.getByRole('group', { name: 'Which side were you?' });
+  await expect(question).toBeVisible();
   await goOnTo(page, 1000);
   await expect(games(page).last()).toContainText('InventedRook – Made up № 1000');
+  // All of them at once would take too much memory. But nobody takes the question away.
+  await expect.poll(() => games(page).count()).toBeLessThan(100);
+  await expect(question).toBeVisible();
   // On GitHub, these are up to 0.3 seconds.
   expect(await pauses.evaluate(({ longest }) => longest)).toBeLessThan(1000);
+
+  // Whoever comes back from one of them goes on with the next one.
+  const line = lineOf(page, 990);
+  await line.getByRole('button').click();
+  await line.getByRole('button', { name: 'InventedRook White' }).click();
+  await line.getByRole('button', { name: 'Open the game' }).click();
+  await expect(status(page)).toHaveText('Checkmate, you have won');
+  await link.click();
+  await expect(line).toBeInViewport();
+  await expect(line).toContainText('Made up № 990');
 });
 
 test('a game from a file gets its review, and its blunder comes again after three days', async ({
@@ -77,7 +93,10 @@ test('a game from a file gets its review, and its blunder comes again after thre
   const open = button(page, 'Open the game');
   await expect(open).toBeDisabled();
   await button(page, 'InventedRook White').click();
+  const storage = await page.evaluateHandle(keepStorageBusy);
   await open.click();
+  await expect(page.getByRole('alert')).toHaveText('Not saved');
+  await storage.evaluate(({ release }) => release());
   await skipRest(page);
   await expect(status(page)).toHaveText('You have lost');
   const blunder = page.locator('.blunders').getByRole('button');

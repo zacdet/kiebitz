@@ -25,7 +25,7 @@ import {
   readIn,
   save,
 } from './support/progress';
-import { enlargeLetters, everythingFits, goOnTo, largeLettersFit } from './support/window';
+import { enlargeLetters, everythingFits, goOnTo, largeLettersFit, lineOf } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -421,6 +421,7 @@ test('500 games hardly delay the start page, and their list goes on to the last 
   expect(await games(page).count()).toBeLessThan(50);
   await expect(games(page).first()).toHaveAttribute('aria-setsize', '500');
   await goOnTo(page, 500);
+  await expect.poll(() => games(page).count()).toBeLessThan(100);
   await expect(games(page).last()).toHaveAttribute('aria-posinset', '500');
   await expect(games(page).last()).toContainText('Jan 1, 2026');
   await games(page).last().getByRole('link').click();
@@ -440,17 +441,16 @@ test('whoever goes through the list by keyboard gets to the last game, also with
   await keep(page, [], longGames(50));
   await page.goto('./#games');
   await enlargeLetters(page);
-  const lines = games(page);
-  await expect(lines.last()).not.toBeInViewport();
-  await lines.first().getByRole('link').focus();
+  await expect(games(page).last()).not.toBeInViewport();
+  await lineOf(page, 1).getByRole('link').focus();
   // Only on a Mac, WebKit passes over the links without this other key.
   const isOnMac = process.platform === 'darwin';
   const tab = browserName === 'webkit' && isOnMac ? 'Alt+Tab' : 'Tab';
-  for (let i = 1; i < 50; i++) {
+  for (let number = 2; number <= 50; number++) {
     // On a busy machine, it takes a moment until there are more.
-    await expect(lines.nth(i)).toBeAttached();
+    await expect(lineOf(page, number)).toBeAttached();
     await page.keyboard.press(tab);
-    await expect(lines.nth(i).getByRole('link')).toBeFocused();
+    await expect(lineOf(page, number).getByRole('link')).toBeFocused();
   }
   await page.keyboard.press('Enter');
   await expect(status(page)).toHaveText('You have resigned');
@@ -462,28 +462,25 @@ test('the list stays where it is when it goes on, and when somebody comes back t
 }) => {
   await keep(page, [], longGames(100));
   await page.goto('./#games');
-  const lines = games(page);
-  await expect(lines.first()).toHaveAttribute('aria-setsize', '100');
-  const goDown = async () => {
-    const count = await lines.count();
-    const lowest = lines.nth(count - 4);
-    await lowest.evaluate((line) => line.scrollIntoView({ block: 'end' }));
-    // There are more before anybody sees the last one of these.
-    await expect.poll(() => lines.count()).toBeGreaterThan(count);
-    await expect(lowest).toBeInViewport();
-    return lowest;
-  };
-  await goDown();
-  // If the list begins anew from here on, WebKit does not get back to the same place by itself.
-  const lowest = await goDown();
+  await expect(lineOf(page, 1)).toHaveAttribute('aria-setsize', '100');
+  const topOf = async (number: number) => (await lineOf(page, number).boundingBox())!.y;
+  for (const number of [17, 37, 57]) {
+    await lineOf(page, number).evaluate((line) => line.scrollIntoView({ block: 'end' }));
+    const top = await topOf(number);
+    // There are more before anybody sees the last one of these, and those far above go.
+    await expect(lineOf(page, number + 4)).toBeAttached();
+    if (number > 40) await expect(lineOf(page, 1)).toBeHidden();
+    expect(await topOf(number)).toBeCloseTo(top, 0);
+  }
 
-  const more = await lines.count();
+  const top = await topOf(57);
   const other = await context.newPage();
   await keep(other, [], longGames(1));
   await page.evaluate(() => dispatchEvent(new Event('focus')));
-  await expect(lines.first()).toHaveAttribute('aria-setsize', '101');
-  expect(await lines.count()).toBe(more);
-  await expect(lowest).toBeInViewport();
+  await expect(lineOf(page, 57)).toHaveAttribute('aria-setsize', '101');
+  expect(await topOf(57)).toBeCloseTo(top, 0);
+  await page.keyboard.press('Home');
+  await expect(lineOf(page, 1)).toBeInViewport();
 });
 
 test.describe('in German', () => {

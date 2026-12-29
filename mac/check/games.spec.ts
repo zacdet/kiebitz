@@ -231,6 +231,6 @@ async function sameList(app: App, page: Page, website: string, count: number): P
 
 /** Runs in the page: every line of the list. Every browser joins a date and a time in its own way. */
 const list = () =>
-  [...document.querySelectorAll('li')].map((one) =>
+  [...document.querySelectorAll<HTMLElement>('[role=listitem]')].map((one) =>
     one.innerText.replace(/\s+/g, ' ').replace(' at ', ', '),
   );

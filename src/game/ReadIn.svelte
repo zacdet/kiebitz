@@ -8,6 +8,9 @@
   let latest: Blob | undefined;
   /** Its games or, if there are none, what there is to say about it. */
   let found = $state.raw<GameFile | 'reading' | 'noGames' | 'notRead'>();
+  /** How far the player has got in the list, and where the page was when they opened a game. */
+  let heights = $state.raw<readonly (number | undefined)[]>([undefined]);
+  let top = 0;
 
   async function chooseFile() {
     // This has to come first. Browsers only open the dialog right after a click.
@@ -15,27 +18,29 @@
     if (!chosen) return;
     latest = chosen;
     found = 'reading';
+    heights = [undefined];
+    top = 0;
     const file = await GameFile.open(chosen, progress.rest).catch(() => 'notRead' as const);
     // By now, they may have chosen another one.
     if (latest === chosen) found = file === 'notRead' || file.count > 0 ? file : 'noGames';
   }
 
-  /** Reads one of the games. If that fails, somebody has moved or changed the file meanwhile. */
-  async function read(file: GameFile, i: number) {
-    const game = await file.read(i).catch(() => undefined);
-    if (!game && found === file) found = 'notRead';
-    return game;
+  /** If that fails, somebody has moved or changed the file meanwhile. */
+  function readOr<T>(file: GameFile, reading: Promise<T>): Promise<T | undefined> {
+    return reading.catch(() => {
+      if (found === file) found = 'notRead';
+      return undefined;
+    });
   }
 </script>
 
 <script lang="ts">
   import type { Color } from 'chessops/types';
-  import { onMount } from 'svelte';
+  import { getAbortSignal, onMount } from 'svelte';
   import { engine } from '../engine';
   import de from '../i18n/de/read-in';
   import en from '../i18n/en/read-in';
   import { texts } from '../i18n/language.svelte';
-  import type { Listed } from './file-wording';
   import GameInFile from './GameInFile.svelte';
   import LongList from './LongList.svelte';
   import { entriesFrom, idOf, namesIn } from './read-in';
@@ -53,6 +58,9 @@
   onMount(() => {
     // Many games take a lot of memory, and so does the engine. Nobody needs it here.
     engine.unload();
+    // Whoever comes back from a game goes on where they have opened it.
+    scrollTo(0, top);
+    top = 0;
     return () => (isThere = false);
   });
 
@@ -65,22 +73,22 @@
     return { strength: suitableFor(results, games).strength, isAll };
   }
 
-  /** What the list says about a game. There may be thousands, so it does without the moves. */
-  async function look(file: GameFile, i: number): Promise<Listed | undefined> {
-    const game = await read(file, i);
-    return game && { source: game.source, result: game.result, failed: game.failed };
-  }
+  /** What the list says about a game. As soon as its row is gone, nobody needs to know any more. */
+  const look = (file: GameFile, i: number) =>
+    file.seen(i) ?? readOr(file, file.look(i, getAbortSignal()));
 
   /** From now on, this is one of the games of the player, and they have been this side in it. */
   async function open(file: GameFile, i: number, side: Color) {
-    const game = await read(file, i);
+    const game = await readOr(file, file.read(i));
     if (!game || game.failed) return;
     let player = await looking;
     // If the app could not read all of their games, it may be able to now.
     if (!player.isAll) player = await lookAtPlayer();
     const id = idOf(game);
     await progress.games.keep(id, entriesFrom(game, side, player.strength));
-    if (isThere) location.hash = `#games/${id}`;
+    if (!isThere) return;
+    top = scrollY;
+    location.hash = `#games/${id}`;
   }
 </script>
 
@@ -104,7 +112,7 @@
 </p>
 {#if file}
   {#key file}
-    <LongList items={[...Array(file.count).keys()]} key={(i) => i}>
+    <LongList items={[...Array(file.count).keys()]} key={(i) => i} bind:heights>
       {#snippet row(i)}
         {#await look(file, i)}
           <Row lines={[['…'], ['\u00a0']]} />
