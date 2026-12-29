@@ -184,6 +184,8 @@ for (const { locale, exercise, aftermath, why } of [
       await board.drag('f4', 'h5');
       const { failed, solution, mate, newQueen, material, advantage, equality } = exercise;
       const { findBetter, found, comes, checksReason } = exercise;
+      // What only stands there when a blunder from a game has come again
+      const { checking, noEngine, blunder } = exercise;
       const status = page.getByRole('status');
       await expect(status).toHaveText(failed);
       await expect(status).toHaveText(findBetter);
@@ -195,7 +197,8 @@ for (const { locale, exercise, aftermath, why } of [
       // The sign in front of it is not there any more.
       const { reply, continuation, ...costs } = aftermath;
       const losses = Object.values(costs).map((cost) => `✗ ${cost}`);
-      const messages = [...gains, ...losses, findBetter, `✓ ${found}`, comes];
+      const others = [findBetter, `✓ ${found}`, comes, checking, noEngine, blunder];
+      const messages = [...gains, ...losses, ...others];
       // On a phone, and where it has just enough room to share its row with all buttons
       for (const width of [360, 33 * 16 + 16]) {
         await page.setViewportSize({ width, height: 1000 });
@@ -224,13 +227,18 @@ for (const { locale, exercise, aftermath, why } of [
 /** Every sentence with every piece in it, and the name of every theme. */
 function allReasons(t: typeof enWhy): string[] {
   const pieces = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'] as const;
+  // What a blunder has lost in a game also stands next to the best move, and says where that was.
+  const lost = ['opponentMates', 'mateThreatened', 'threatened', 'newSquare'];
   const texts = Object.entries(t).flatMap(([key, text]) => {
     // Only the sentences end with a full stop.
     if (!text.endsWith('.')) return `${t.theme}: ${text}`;
     const says = key as (Motif | Reason)['says'];
-    return pieces.flatMap((a) =>
+    const sentences = pieces.flatMap((a) =>
       pieces.flatMap((b) => pieces.map((c) => sentence({ says, pieces: [a, b, c], moves: 5 }, t))),
     );
+    return lost.includes(key)
+      ? sentences.flatMap((one) => [one, `${t.inGame}: ${one}`])
+      : sentences;
   });
   return [...new Set(texts)];
 }
