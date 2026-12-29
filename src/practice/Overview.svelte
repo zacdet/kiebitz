@@ -8,7 +8,7 @@
   import { testSoFar } from '../session/placement';
   import { strategyMisfit } from '../session/round';
   import { exercises } from './exercises';
-  import { dueNow, mistakes } from './mistakes';
+  import { dueNow, lookThrough, mistakes, type FromGames } from './mistakes';
   import { standing } from './standing';
   import Standing from './Standing.svelte';
 
@@ -24,12 +24,16 @@
   const areas = Map.groupBy(exercises, ({ area }) => area);
 
   let results = $state.raw<Recorded[]>();
+  let fromGames = $state.raw<FromGames>();
   let now = $state.raw(new Date());
   let notKept = $state(false);
 
-  /** Has a new look at the results. Meanwhile, more may have come from another window. */
+  /** Has a new look at everything. Meanwhile, more may have come from another window. */
   async function refresh() {
-    results = await progress.resultsKeptOrNot();
+    [results, fromGames] = await Promise.all([
+      progress.resultsKeptOrNot(),
+      lookThrough(progress.games),
+    ]);
     now = new Date();
     notKept = progress.notKept;
   }
@@ -44,7 +48,7 @@
 <h2>{t.practise}</h2>
 <p>{t.changesNothing}</p>
 {#if results}
-  {const due = $derived(dueNow(mistakes(results), now.getTime()).length)}
+  {const due = $derived(dueNow(mistakes(results, fromGames), now.getTime()).length)}
   {const misfit = $derived(strategyMisfit(assess(results).overall.rating))}
   {const test = $derived(testSoFar(results))}
   {#if notKept}

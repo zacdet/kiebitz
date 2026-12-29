@@ -23,7 +23,7 @@ export function describeHalt(halting: Halting, { halt, aftermath }: HaltTexts): 
     nothing: choices.solution ? halt.search : halt.yourTurn,
   }[shows];
   if (!cost) return what;
-  return `${cost === 'draw' ? halt.draw : aftermath[cost]}\n${what}`;
+  return `${aftermath[cost]}\n${what}`;
 }
 
 /** The one sentence about why it was wrong. */

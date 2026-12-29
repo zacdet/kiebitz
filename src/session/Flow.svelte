@@ -1,13 +1,15 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import BlunderBoard from '../exercise/BlunderBoard.svelte';
   import type { Demo } from '../exercise/demo';
   import { openSupply } from '../exercise/load';
   import Loaded from '../exercise/Loaded.svelte';
   import PuzzleBoard from '../exercise/PuzzleBoard.svelte';
+  import type { Attempt } from '../game/entry';
   import { progress } from '../progress';
   import type { Recorded } from '../progress/progress';
   import { Recorder } from '../progress/recorder.svelte';
-  import type { AttemptMade, NewResult } from '../progress/result';
+  import type { NewResult } from '../progress/result';
   import { counter } from './counter.svelte';
   import { following, type Round, type Step } from './round';
 
@@ -37,6 +39,8 @@
 
   /** All results so far, even those that could not be kept. */
   let results: NewResult[] | undefined;
+  /** What the player has done in this round at blunders from their games. These are no results. */
+  const atBlunders: Attempt[] = [];
 
   /** What is on the board. */
   let current = $state.raw<Step>();
@@ -54,10 +58,10 @@
     // The test may have gone on in another window. Every other round belongs to this one alone, so
     // nobody has to wait there until the last result is written.
     if (!results || round.occasion.kind === 'test') results = await progress.resultsKeptOrNot();
-    return following(round, results, supply);
+    return following(round, results, supply, atBlunders);
   }
 
-  /** Puts the next puzzle on the board. If that fails, the player can have it tried again. */
+  /** Puts the next one on the board. If that fails, the player can have it tried again. */
   async function show() {
     const looking = next ?? look();
     next = undefined;
@@ -65,10 +69,20 @@
     if (!current) await end();
   }
 
-  function record(attempt: AttemptMade) {
-    const result = { ...round.occasion, ...attempt };
+  function record(result: NewResult) {
     results = [...results!, result];
     void recorder.record(result);
+    lookAhead();
+  }
+
+  function recordAttempt(game: string, attempt: Attempt) {
+    atBlunders.push(attempt);
+    void recorder.recordAttempt(game, attempt);
+    lookAhead();
+  }
+
+  /** What is on the board has its result, so something else can come. */
+  function lookAhead() {
     const { place } = current!;
     if (place === round.length) {
       closeAfter(place);
@@ -112,7 +126,17 @@
 
 {#key turn}
   <Loaded load={show}>
-    {#if current}
+    {#if current && 'blunder' in current}
+      {const { blunder } = $derived(current)}
+      <BlunderBoard
+        {blunder}
+        notKept={recorder.notKept}
+        {last}
+        onresult={(made) =>
+          recordAttempt(blunder.game, { kind: 'attempt', round: round.occasion.round, ...made })}
+        onnext={goOn}
+      />
+    {:else if current}
       <PuzzleBoard
         puzzle={current.puzzle}
         after={round.occasion.kind === 'test' ? 'solution' : 'search'}
@@ -121,7 +145,7 @@
         practised={round.practised}
         notKept={recorder.notKept}
         {last}
-        onresult={record}
+        onresult={(made) => record({ ...round.occasion, ...made })}
         onnext={goOn}
       />
     {/if}

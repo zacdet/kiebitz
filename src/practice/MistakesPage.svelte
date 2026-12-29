@@ -6,7 +6,7 @@
   import { progress } from '../progress';
   import Onward from '../session/Onward.svelte';
   import RoundPage from '../session/RoundPage.svelte';
-  import { dueNow, mistakes } from './mistakes';
+  import { dueNow, lookThrough, mistakes } from './mistakes';
   import PracticeOutcome from './PracticeOutcome.svelte';
   import { mistakesRound } from './rounds';
 
@@ -15,17 +15,20 @@
   /** Whether anything was due when the player came here, even if the app does not know it. */
   let waiting = $state(false);
 
+  const lookThroughGames = () => lookThrough(progress.games);
+
   /** Those that are due now stay the same for the whole round. */
   async function begin(id: string) {
-    const due = dueNow(mistakes(await progress.resultsKeptOrNot()), Date.now());
+    const all = await Promise.all([progress.resultsKeptOrNot(), lookThroughGames()]);
+    const due = dueNow(mistakes(...all), Date.now());
     waiting = due.length > 0;
     return mistakesRound(due, id, openSupply());
   }
 </script>
 
-<RoundPage {begin} about={t.mistakes}>
+<RoundPage {begin} about={t.mistakes} lookThrough={lookThroughGames}>
   {#snippet children(over)}
-    {const due = $derived(dueNow(mistakes(over.results), Date.now()).length)}
+    {const due = $derived(dueNow(mistakes(over.results, over.fromGames), Date.now()).length)}
     <PracticeOutcome {over} more={due > 0}>
       {due > 0 ? `${t.due}: ${due}` : t.comesAgain}
     </PracticeOutcome>

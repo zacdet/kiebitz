@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import type { FromGames } from '../practice/mistakes';
   import type { Recorded } from '../progress/progress';
 
   /** A round that is over. */
@@ -6,13 +7,15 @@
     round: string;
     /** All results there are, not only its own. */
     results: Recorded[];
+    /** What the games say by then, if the round has to do with them. */
+    fromGames?: FromGames;
     /** Begins another one. */
     again: () => void;
   }
 </script>
 
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { onDestroy, untrack, type Snippet } from 'svelte';
   import type { Demo } from '../exercise/demo';
   import Loaded from '../exercise/Loaded.svelte';
   import { beginPage } from '../page';
@@ -29,13 +32,15 @@
     about?: string;
     /** An example of that. */
     demo?: Demo;
+    /** Looks through the games of the player. Only for rounds with blunders that come from there. */
+    lookThrough?: () => Promise<FromGames>;
     /** What to show when the round is over. */
     children: Snippet<[Over]>;
     /** What to show if there is nothing to play. */
     nothing?: Snippet;
   }
 
-  let { begin, about, demo, children, nothing }: Props = $props();
+  let { begin, about, demo, lookThrough, children, nothing }: Props = $props();
 
   let id = $state(newId());
   /** The results, as soon as the round is over. */
@@ -52,9 +57,10 @@
   async function lastOne(): Promise<Over | undefined> {
     const remembered: Remembered | null = history.state;
     if (!remembered) return undefined;
-    const results = await progress.resultsKeptOrNot();
+    const [results, fromGames] = await Promise.all([progress.resultsKeptOrNot(), lookThrough?.()]);
     const { round, count } = remembered;
-    return results.filter(isFrom(round)).length === count ? { round, results, again } : undefined;
+    const done = [...results, ...(fromGames?.attempts ?? [])].filter(isFrom(round));
+    return done.length === count ? { round, results, fromGames, again } : undefined;
   }
 
   /** As soon as the last result is there, and not only when the player goes on. */
@@ -62,8 +68,13 @@
     history.replaceState({ round: id, count } satisfies Remembered, '');
   }
 
-  function finish(results: Recorded[]) {
-    over = Promise.resolve({ round: id, results, again });
+  let left = false;
+  onDestroy(() => (left = true));
+
+  async function finish(results: Recorded[]) {
+    const fromGames = await lookThrough?.();
+    if (left) return;
+    over = Promise.resolve({ round: id, results, fromGames, again });
     beginPage();
   }
 

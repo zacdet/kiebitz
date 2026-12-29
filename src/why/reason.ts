@@ -96,7 +96,7 @@ const gist = ({ says, pieces, about, ...more }: Reason): string =>
 export type NoReason = 'opponentMates' | 'unsure';
 
 /** That the opponent gives mate, the board has just shown. It is no reason of its own. */
-export const withoutReason = (cost?: Cost): NoReason =>
+export const withoutReason = (cost?: Cost | 'draw'): NoReason =>
   cost === 'mate' ? 'opponentMates' : 'unsure';
 
 /** The solution gives mate. */

@@ -4,8 +4,9 @@ import { NODES, type Engine, type Finding } from '../engine/engine';
 import { mistakes } from '../practice/mistakes';
 import { standing } from '../practice/standing';
 import type { Recorded } from '../progress/progress';
-import type { AttemptMade, Occasion } from '../progress/result';
+import type { Occasion } from '../progress/result';
 import { assess } from '../rating/rating';
+import { askAbout, type Ask } from '../why/ask';
 import allCases from '../why/cases.json';
 import {
   gameUpTo,
@@ -17,7 +18,7 @@ import {
 import { Attempt } from './attempt';
 import { board, fork, move } from './attempt.test-support';
 import { areaByThemes } from './puzzle';
-import { Solving } from './solving';
+import { Solving, type Made } from './solving';
 
 const cases = allCases as Case[];
 
@@ -43,9 +44,14 @@ const engineFor = ({ after, start, deeper, ...example }: Case, speed: number): E
   };
 };
 
+const asking =
+  (engine: Engine, about = askAbout): Ask =>
+  (question, signal, tell) =>
+    about(question, engine, signal, tell);
+
 function begin(puzzle: Parameters<typeof Attempt.at>[0], engine = silent) {
-  const made: Omit<AttemptMade, 'puzzle'>[] = [];
-  const player = new Solving(Attempt.at(puzzle, undefined, 'search'), engine, {
+  const made: Made[] = [];
+  const player = new Solving(Attempt.at(puzzle, undefined, 'search'), asking(engine), {
     onchange: () => {},
     onresult: (result) => made.push(result),
   });
@@ -312,10 +318,14 @@ describe('nobody waits for ever', () => {
     vi.resetModules();
     const { Attempt } = await import('./attempt');
     const { Solving } = await import('./solving');
+    const { askAbout } = await import('../why/ask');
     /** How long it takes until the board is back after the wrong move, and then to the solution. */
     const times = async () => {
       const attempt = Attempt.at(puzzleOf(example), undefined, 'search');
-      const player = new Solving(attempt, slow, { onchange: () => {}, onresult: () => {} });
+      const player = new Solving(attempt, asking(slow, askAbout), {
+        onchange: () => {},
+        onresult: () => {},
+      });
       player.start();
       await moves(player, failing(example));
       const until = async (phase: string) => {
@@ -336,7 +346,10 @@ describe('nobody waits for ever', () => {
 
     // But a move that is found stays on the board for as long as any other.
     const attempt = Attempt.at(fork, undefined, 'search');
-    const player = new Solving(attempt, slow, { onchange: () => {}, onresult: () => {} });
+    const player = new Solving(attempt, asking(slow, askAbout), {
+      onchange: () => {},
+      onresult: () => {},
+    });
     player.start();
     await moves(player, ['f4h5', 'f4e2']);
     await after(599);

@@ -5,15 +5,7 @@ import { supplyOf } from '../exercise/supply.test-support';
 import type { NewResult, Occasion } from '../progress/result';
 import { randomNumbers } from '../rating/simulated-player';
 import { isTestDue, placementTest, testSoFar } from './placement';
-import {
-  fullSupply,
-  ids,
-  nextPuzzle,
-  play,
-  playBefore,
-  resultOf,
-  upTo,
-} from './play.test-support';
+import { fullSupply, ids, nextPuzzle, play, playBefore, resultOf, upTo } from './play.test-support';
 import { following } from './round';
 
 test('the test has 20 puzzles: tactics, calculation and endgame take turns', async () => {

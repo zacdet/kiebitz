@@ -1,6 +1,6 @@
 import type { Line } from '../board/line';
 import { NODES, type Engine, type Finding } from '../engine/engine';
-import { aftermath, type Aftermath } from './aftermath';
+import { aftermath, type Aftermath, type Cost } from './aftermath';
 import { named } from './kinds';
 import { lostBy, type Lost } from './lost';
 import { agreed, holds, isProven, type Missed } from './reason';
@@ -23,7 +23,7 @@ let tooSlow = false;
 /** Whether to wait for the reply at all. On slow devices, players would wait in vain every time. */
 export const isWorthTheWait = () => !tooSlow;
 
-/** What the app wants to know about a wrong move. */
+/** What the app wants to know about a wrong move, or about one that may be wrong. */
 export interface Question {
   /** The game up to that move. */
   wrong: Line;
@@ -34,12 +34,28 @@ export interface Question {
 }
 
 /** What the engine has said about it so far. */
-export interface Answer extends Aftermath {
+export interface Answer extends Omit<Aftermath, 'cost'> {
+  /** What the move costs. Open if only the start of the puzzle can tell. */
+  cost?: Cost | 'draw';
+  /** Whether the move is good enough. Only there if no solution can tell. */
+  isGood?: boolean;
   /** Whether the reason is certain. Open as long as the engine has not looked twice. */
   isSure?: boolean;
   /** What the wrong move loses, if that is certain. */
   lost?: Lost | 'open';
+  /** What the player has missed. Only there if it is certain, and if the solution cannot tell. */
+  missed?: Missed;
 }
+
+/**
+ * Asks the engine, and tells what it says as often as there is something new to know. If there is
+ * nothing more to come, it tells that by saying nothing.
+ */
+export type Ask = (
+  question: Question,
+  signal: AbortSignal,
+  tell: (known?: Answer) => void,
+) => Promise<void>;
 
 /**
  * Asks the engine what follows a wrong move, and tells it as soon as the board can show it. If only

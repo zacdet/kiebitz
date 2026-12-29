@@ -20,7 +20,9 @@
 
   const t = $derived(texts({ de, en }));
 
-  const mine = $derived(over.results.filter(isFrom(over.round)));
+  const mine = $derived(
+    [...over.results, ...(over.fromGames?.attempts ?? [])].filter(isFrom(over.round)),
+  );
   const solved = $derived(mine.filter(({ solved }) => solved).length);
 </script>
 

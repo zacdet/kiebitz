@@ -7,7 +7,6 @@ import type { Engine } from '../src/engine/engine';
 import { Attempt } from '../src/exercise/attempt';
 import type { Puzzle } from '../src/exercise/puzzle';
 import de from '../src/i18n/de/why';
-import type { Cost } from '../src/why/aftermath';
 import { askAbout } from '../src/why/ask';
 import { askInGame } from '../src/why/game';
 import type { Lost } from '../src/why/lost';
@@ -23,7 +22,7 @@ export interface Said {
   wrong: string;
   /** What follows the wrong move on the board. */
   reply?: string;
-  cost?: Cost;
+  cost?: Attempt['cost'];
   /** What the wrong move loses, if that is certain, and the sentence next to the reply, in German. */
   lost?: Lost['kind'];
   loses?: string;
@@ -50,7 +49,7 @@ export async function whatTheAppSays(puzzle: Puzzle, wrong: Line, engine: Engine
     });
   }
   let reply: string | undefined;
-  let cost: Cost | undefined;
+  let cost: Attempt['cost'];
   let next: Reason | NoReason | undefined;
   while (attempt.phase !== 'player') {
     attempt = attempt.proceed();

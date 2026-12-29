@@ -1,5 +1,4 @@
-import { makeFen } from 'chessops/fen';
-import { pastBlundersIn, type PastBlunder } from '../game/blunders';
+import { pastBlundersIn, positionBefore, type PastBlunder } from '../game/blunders';
 import type { RecordedAttempt } from '../game/entry';
 import type { Games } from '../progress/games';
 import type { Recorded } from '../progress/progress';
@@ -85,9 +84,7 @@ function inTurn(
   return [...steps, ...fromGames].sort((a, b) => a.mistake.time - b.mistake.time);
 }
 
-/** The position before a blunder. */
-const placeOf = ({ better }: PastBlunder): string =>
-  withoutCounters(makeFen(better.position.toSetup()));
+const placeOf = (blunder: PastBlunder): string => withoutCounters(positionBefore(blunder));
 
 /** The same position may come up later in another game, so the number of the move does not count. */
 const withoutCounters = (fen: string): string => fen.split(' ').slice(0, 4).join(' ');

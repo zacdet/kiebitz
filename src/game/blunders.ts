@@ -1,3 +1,4 @@
+import { makeFen } from 'chessops/fen';
 import { blunderOf, type Blunder } from '../blunder/blunder';
 import { examine, type Known } from '../blunder/examine';
 import { NODES } from '../engine/engine';
@@ -41,6 +42,10 @@ export function pastBlundersIn(entries: readonly RecordedEntry[]): PastBlunder[]
     return { ...blunder, game, time, opponent, strength, known };
   });
 }
+
+/** The position before a blunder, as a FEN. */
+export const positionBefore = ({ better }: Pick<Blunder, 'better'>): string =>
+  makeFen(better.position.toSetup());
 
 /** The blunders, and which of the entries each of them is. */
 function found(
