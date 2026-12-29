@@ -26,6 +26,7 @@
   import en from '../i18n/en/review';
   import enWhy from '../i18n/en/why';
   import { language, texts } from '../i18n/language.svelte';
+  import type { Openings } from '../openings/openings';
   import { progress } from '../progress';
   import Curve from './Curve.svelte';
   import { plyAt } from './curve';
@@ -37,9 +38,11 @@
     id: string;
     /** A game that is over. */
     game: Game;
+    /** The names of openings, unless they could not be loaded. */
+    openings?: Openings;
   }
 
-  let { id, game }: Props = $props();
+  let { id, game, openings }: Props = $props();
 
   const t = $derived(texts({ de, en }));
   const gameTexts = $derived(texts({ de: deGame, en: enGame }));
@@ -54,6 +57,7 @@
   });
 
   const side = untrack(() => game.beginning.player);
+  const opening = untrack(() => openings?.of(game.line.steps()));
 
   let scene = $state.raw<Scene>()!;
   let notKept = $state(progress.games.notKept);
@@ -261,6 +265,7 @@
         <p>{scene.isComplete ? t.none : t.noneSoFar}</p>
       {/if}
       <h2>{analysisTexts.moves}</h2>
+      {#if opening}<p>{openings?.translate(opening.name, language.current)}</p>{/if}
       <div {@attach follow}>
         <MoveList {line} onchoose={(ply) => goTo(line.at(ply))} {remark} />
       </div>
