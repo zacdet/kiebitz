@@ -18,6 +18,8 @@ Whether a reason is certain, the engine finds out while the player searches on. 
 
 After five seconds a game goes on as well, even if it is not clear by then whether the last move was a blunder. So on a slow device, a game may not stop where it would on a faster one. Once the device has had the time, the same moves were blunders on both. If a game has stopped, there is no such limit for the reason: nobody waits for it, because the player can go on at any time.
 
+When a blunder comes again later, only the engine can tell whether another move is good enough. There the app waits as long as it takes, because the move has to count for the same on every device. If the engine does not work, the move does not count at all.
+
 There is one engine for everything, and it does one search at a time. What somebody waits for comes first: a search in the background stops for it and later begins anew. So what that finds does not depend on whether anything came in between.
 
 One million positions are enough to say what a wrong move costs, but not how it has to go on. So only the first move is called the reply. Everything after it is shown as one way it can go on. We drew 300 wrong moves by chance, only from puzzles that had no part in making the rules, and looked again at ten times as many positions: mate still followed in 13 of 13 cases, and material was still lost in 78 of 83. `pnpm why:measure` does the same with a new sample.

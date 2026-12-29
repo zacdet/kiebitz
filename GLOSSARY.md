@@ -235,7 +235,7 @@ What happened in one attempt at one puzzle. Never changes once recorded.
 _Avoid_: Event, log entry
 
 **Entry** (Eintrag):
-One step in what is kept of a game, such as its beginning, a move, an evaluation, a halt, a hint or its end. Says which one it comes after, and never changes once recorded.
+One step in what is kept of a game, such as its beginning, a move, an evaluation, a halt, its end, or an attempt when one of its blunders has come again. Says which one it comes after, and never changes once recorded.
 _Avoid_: Event, log entry
 
 **Occasion** (Art):

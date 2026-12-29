@@ -9,7 +9,7 @@ If you run into a trap that is not in here yet, add it in the same pull request.
 These are the times on a fast Mac and on GitHub, in December 2026.
 
 - `pnpm check`: 7 seconds, on GitHub 20
-- `pnpm e2e`: on GitHub up to 13 minutes in Chromium, 6 for one half of WebKit and 13 for the other, side by side. Leave the whole run to GitHub. Before you push, run only the files that your change could break, such as `pnpm e2e demo --project=webkit`
+- `pnpm e2e`: on GitHub up to 15 minutes in Chromium, and between 6 and 13 for each half of WebKit, side by side. Leave the whole run to GitHub. Before you push, run only the files that your change could break, such as `pnpm e2e demo --project=webkit`
 - `pnpm mac:check`: 17 minutes, 15 of them for the measurements at the end, which need a quiet Mac. `pnpm mac:check --project=measures --no-deps` repeats only those
 - `pnpm proof`: between 2 and 5 minutes for 100 faults. After 5 it stops and says what is missing
 - `pnpm size`: 10 seconds
@@ -54,6 +54,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Pasting and dropping in browser tests:** Playwright can do neither with a file. `hand` in `e2e/screenshot.spec.ts` gives the page the same events. A browser only lets go of a file where the page has cancelled `dragover` before, so a test has to look for that as well.
 - **Pictures of the board:** The squares of the last move get their colour before the piece is there, and `board.shows(…)` does not wait for its last few pixels. Where a test compares two pictures, finish the move first with `page.clock.runFor(1000)`.
 - **Preview left open:** There can be only one `vite preview` for each checkout. While yours is open, `pnpm e2e` and `pnpm size` stop with “Found another Vite preview process”. `pnpm dev` is not in their way.
+- **Quitting the Mac app:** It gives the page three seconds, and three more after every request. If the page works or rests for longer without asking for anything, the app ends, and what it was reading in is lost. So on a Mac, `macApp.rest` lets the app itself answer every rest, not a timer.
 - **Real engine in browser tests:** On the analysis board it looks at three million positions, which takes up to 18 seconds on GitHub, and opponent 8 at one million for every move. An `expect` gives up after five, so let it wait longer there, as with `board.patience` in `e2e/game.spec.ts`. Where it does not matter what it finds, take `replaceEngine` from `e2e/support/engine.ts`.
 - **Scroll bar in WebKit:** When the start page becomes higher than the window, `e2e/appearance.spec.ts` reports a wrong brightness on GitHub. WebKit paints a grey dot there. The colours are right, the page is too high.
 - **Service worker in browser tests:** `page.route` never sees the requests that it answers. Where one is running, use `replacePacks` from `e2e/support/packs.ts` instead of `servePacks`.
