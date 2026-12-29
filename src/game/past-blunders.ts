@@ -24,8 +24,11 @@ export interface FromGames {
 /** So many games are read at once. On a Mac, each time means to search all of them. */
 const AT_ONCE = 10;
 
-/** How long the page rests between two games, in milliseconds. */
-const REST = 50;
+/**
+ * How long the page rests between two games, in milliseconds. WebKit sometimes clears nothing away
+ * for five seconds. With half of this, the page has made 85 MB by then, which is too much on a Mac.
+ */
+const REST = 100;
 
 /**
  * All blunders of a player in games that are over, and how those games have begun. As long as a game

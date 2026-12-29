@@ -1,6 +1,6 @@
 import type { Chess } from 'chessops/chess';
 import { makeFen } from 'chessops/fen';
-import { SquareSet } from 'chessops/squareSet';
+import type { SquareSet } from 'chessops/squareSet';
 import type { NormalMove } from 'chessops/types';
 import type { Language } from '../i18n/language.svelte';
 
@@ -41,7 +41,7 @@ export class Openings {
   private readonly taken: ReadonlySet<string>;
 
   constructor(private readonly file: OpeningsFile) {
-    this.taken = new Set(Object.keys(file.names).map((key) => asText(takenIn(key))));
+    this.taken = new Set(Object.keys(file.names).map(takenIn));
   }
 
   /** The opening of a game, from all of its positions: the last one that has a name decides. */
@@ -81,17 +81,24 @@ const links = /(: |, )/;
  */
 export const keyOf = (position: Chess): string => makeFen(position.toSetup(), { epd: true });
 
-/** Which squares are taken in the position with this key. It begins at a8 and ends at h1. */
-function takenIn(key: string): SquareSet {
-  let [taken, i] = [SquareSet.empty(), 0];
+/**
+ * Which squares are taken in the position with this key, which begins at a8 and ends at h1. It counts
+ * in the two halves of a `SquareSet`, because a new one for every piece would take another 5 MB.
+ */
+function takenIn(key: string): string {
+  let [lo, hi, i] = [0, 0, 0];
   for (const sign of key.slice(0, key.indexOf(' ')).replaceAll('/', '')) {
     if (Number(sign)) i += Number(sign);
-    else taken = taken.with(i++ ^ 56);
+    else {
+      const square = i++ ^ 56;
+      if (square < 32) lo |= 1 << square;
+      else hi |= 1 << (square - 32);
+    }
   }
-  return taken;
+  return asText({ lo, hi });
 }
 
-const asText = ({ lo, hi }: SquareSet): string => `${lo} ${hi}`;
+const asText = ({ lo, hi }: Pick<SquareSet, 'lo' | 'hi'>): string => `${lo} ${hi}`;
 
 /** A name without the variations: “Sicilian Defense”, and “London System” of “London System, with Bd3”. */
 const familyOf = (name: string): string => name.replace(/(: |, with ).*/, '');
