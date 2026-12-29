@@ -372,7 +372,7 @@ What the net for screenshots has learned is in `src/image/recogniser.bin`. There
 
 Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the files with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
 
-It is meant to stay small: at most 150 MB of memory at rest and 250 MB while somebody plays, and 100 MB more once the chess engine has started, which happens with the first wrong move, on the analysis board or when a game begins. `mac/check/measures.spec.ts` has the exact limits, also for a larger window.
+It is meant to stay small: at most 150 MB of memory at rest and 250 MB while somebody plays, and 100 MB more once the chess engine has started, which happens with the first wrong move, on the analysis board, when a game begins or when you look back at one. `mac/check/measures.spec.ts` has the exact limits, also for a larger window.
 
 If something goes wrong in the window, Safari shows its console in the menu “Develop”.
 

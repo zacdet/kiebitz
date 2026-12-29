@@ -7,21 +7,24 @@
   import en from '../i18n/en/review';
   import enPhases from '../i18n/en/why';
   import { texts } from '../i18n/language.svelte';
+  import type { Beginning } from '../game/entry';
   import type { Scene } from './reviewing';
 
   interface Props {
+    /** Who has played. */
+    beginning: Pick<Beginning, 'opponent' | 'player'>;
     scene: Scene;
     /** How much of a hundred something is, in words. */
     percent: (share: number) => string;
   }
 
-  let { scene, percent }: Props = $props();
+  let { beginning, scene, percent }: Props = $props();
 
   const t = $derived(texts({ de, en }));
   const gameTexts = $derived(texts({ de: deGame, en: enGame }));
   const phases = $derived(texts({ de: dePhases, en: enPhases }));
 
-  const { opponent, player } = $derived(scene.game.beginning);
+  const { opponent, player } = $derived(beginning);
   const { accuracy, counters } = $derived(scene.review);
   const isBusy = $derived(!scene.isComplete && !scene.hasFailed);
   const sides = $derived([player, opposite(player)]);
@@ -33,9 +36,9 @@
     { part: 'endgame', name: phases.endgame },
   ] as const);
   const counts = $derived([
-    { verdict: 'inaccuracy', name: t.inaccuracies },
-    { verdict: 'mistake', name: t.mistakes },
-    { verdict: 'blunder', name: t.blunders },
+    { slip: 'inaccuracy', name: t.inaccuracies },
+    { slip: 'mistake', name: t.mistakes },
+    { slip: 'blunder', name: t.blunders },
   ] as const);
 </script>
 
@@ -59,10 +62,10 @@
     {/each}
   </tbody>
   <tbody>
-    {#each counts as { verdict, name } (verdict)}
+    {#each counts as { slip, name } (slip)}
       <tr>
         <th scope="row">{name}</th>
-        {#each sides as side (side)}<td>{counters[side][verdict]}</td>{/each}
+        {#each sides as side (side)}<td>{counters[side][slip]}</td>{/each}
       </tr>
     {/each}
   </tbody>

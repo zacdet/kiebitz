@@ -332,6 +332,45 @@ test('a blunder that was taken back is in the list as well, but does not count',
   await board.shows(after(`${before} f1b5`));
 });
 
+test('the list always shows the move on the board, and the curve stays in front of it', async ({
+  page,
+}) => {
+  await page.setViewportSize(wide);
+  await blockEngine(page);
+  await openGame(page, reviewedGame('black'));
+  // As long as nobody looks at the moves, the numbers stay where they are.
+  await page.keyboard.press('ArrowRight');
+  await expect(caption(page)).toContainText('1. ');
+  expect(await page.locator('.list').evaluate(({ scrollTop }) => scrollTop)).toBe(0);
+
+  const moves = page.getByRole('list', { name: 'Moves' }).getByRole('button');
+  await moves.last().scrollIntoViewIfNeeded();
+  for (const ply of [80, 3, 40]) {
+    await slider(page).fill(`${ply}`);
+    await expect(moves.nth(ply - 1)).toHaveAttribute('aria-current');
+    expect(await page.evaluate(coveredInList), `after ${ply} half-moves`).toEqual([]);
+  }
+});
+
+/** What there is of the move on the board that nobody sees, and what lies on the curve. */
+function coveredInList(): string[] {
+  const [list, head, move] = ['.list', '.head', '.list [aria-current]'].map((one) =>
+    document.querySelector(one)!,
+  );
+  const [around, covering, place] = [list!, head!, move!].map((one) => one.getBoundingClientRect());
+  const found: string[] = [];
+  if (place!.top < covering!.bottom - 1) found.push('the move is behind the curve');
+  if (place!.bottom > around!.bottom + 1) found.push('the move is below the end of the list');
+  // The small pieces of the moves have a layer of their own.
+  for (let x = covering!.left + 1; x < covering!.right; x += 4) {
+    for (let y = covering!.top + 1; y < covering!.bottom; y += 4) {
+      const inFront = document.elementFromPoint(x, y)!;
+      if (!head!.contains(inFront)) found.push(`${inFront.tagName} is in front of the curve`);
+    }
+  }
+  return [...new Set(found)];
+}
+
 test('there is a review even if nobody has made a move', async ({ page }) => {
   await replaceEngine(page, goodMoves(['e2e4']));
   await openGame(page, begin('black').resign());
@@ -378,16 +417,23 @@ test.describe('in German', () => {
     const all = page.locator('cg-board, .buttons :is(a, button), .list');
     const places = await placesOf(page, all);
 
-    await blunders(page).first().click();
+    await page.mouse.click(...(await onCurve(page, 0.5)));
+    const board = new ScreenBoard(page);
+    await board.shows(after('e2e4 e7e5 g1f3 b8c6 f3g5'));
+    await expect(caption(page)).toHaveText('3. g5?? Gewinnchance 10 %');
+
+    await blunders(page).last().click();
     await expect(status(page)).toHaveText('Das war ein Blunder');
+    // The list scrolls by itself as far as it takes to see what it says about this one.
+    await expect(reason(page)).toBeInViewport({ ratio: 1 });
     const heights = () =>
       page.locator('.blunders li').evaluateAll((all) => all.map((one) => one.clientHeight));
     const before = await heights();
-    await new ScreenBoard(page).watchUntil(
+    await board.watchUntil(
       async () => (await status(page).innerText()) === 'Das kostet Material\nDer bessere Zug',
     );
     // None of the sentences there is longer.
-    await expect(reason(page)).toHaveText('Dein Springer wird auf dem neuen Feld geschlagen.');
+    await expect(reason(page)).toHaveText('Dein Läufer wird auf dem neuen Feld geschlagen.');
     await reason(page).evaluate((one, text) => (one.textContent = text), longestReason);
     expect(await heights()).toEqual(before);
     expect(await placesOf(page, all)).toEqual(places);

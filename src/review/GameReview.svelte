@@ -58,18 +58,15 @@
   let scene = $state.raw<Scene>()!;
   let notKept = $state(progress.games.notKept);
 
-  /** So many entries of the game are kept already. */
-  let kept = untrack(() => game.entries.length);
-
   const reviewing = untrack(
     () =>
-      new Reviewing(game, engine, (latest) => {
-        scene = latest;
-        const added = latest.game.entries.slice(kept);
-        if (added.length === 0) return;
-        kept += added.length;
-        void progress.games.record(id, added).then(() => (notKept = progress.games.notKept));
-      }),
+      new Reviewing(
+        game,
+        engine,
+        (latest) => (scene = latest),
+        (entries) =>
+          void progress.games.record(id, entries).then(() => (notKept = progress.games.notKept)),
+      ),
   );
   reviewing.start();
   onDestroy(() => reviewing.leave());
@@ -132,14 +129,14 @@
   /** Which move has led to a position, and what there is to say about that. */
   function describe(ply: number): string {
     const move = moves[ply - 1];
-    const verdict = scene.review.verdicts[ply];
+    const slip = scene.review.slips[ply];
     const position = describePosition(scene.review, ply, side, words);
-    return move ? inWords(move, verdict && t[verdict], position) : `${t.beginning}, ${position}`;
+    return move ? inWords(move, slip && t[slip], position) : `${t.beginning}, ${position}`;
   }
 
   function remark(ply: number) {
-    const verdict = scene.review.verdicts[ply];
-    return verdict && { sign: signs[verdict], words: t[verdict] };
+    const slip = scene.review.slips[ply];
+    return slip && { sign: signs[slip], words: t[slip] };
   }
 
   const plyUnder = ({ clientX, currentTarget }: MouseEvent) => {
@@ -218,9 +215,7 @@
             aria-valuetext={describe(line.ply)}
             oninput={({ currentTarget }) => goTo(line.at(currentTarget.valueAsNumber))}
             onclick={(event) => goTo(line.at(plyUnder(event)))}
-            onpointermove={(event) => {
-              if (event.pointerType !== 'touch') pointed = plyUnder(event);
-            }}
+            onpointermove={(event) => (pointed = plyUnder(event))}
             onpointerleave={() => (pointed = undefined)}
           />
         </div>
@@ -237,7 +232,7 @@
           <span class="quiet">{describeChance(scene.review.chances[shownPly], side, words)}</span>
         </p>
       </div>
-      <Numbers {scene} percent={words.percent} />
+      <Numbers beginning={game.beginning} {scene} percent={words.percent} />
       <h2 id="blunders">{t.yourBlunders}</h2>
       <p class="quiet">{t.yardsticks}</p>
       {#if scene.blunders.length}

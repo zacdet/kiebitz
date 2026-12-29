@@ -24,7 +24,7 @@ export default {
 
   // The list of the player’s blunders
   yourBlunders: 'Deine Blunder',
-  yardsticks: 'Die Zähler messen alle gleich streng, diese Liste nach deiner Spielstärke.',
+  yardsticks: 'Die Zähler messen alle gleich streng, Halt und Liste nach deiner Spielstärke.',
   none: 'Keiner in dieser Partie',
   noneSoFar: 'Bisher keiner',
   takenBack: 'Zurückgenommen',

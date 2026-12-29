@@ -26,13 +26,13 @@ const fromLichess = caseOf('d8FcsQWQ');
  */
 export function reviewedGame(player: Color): Game {
   const found = foundIn(fromLichess);
-  const line = lineOf(fromLichess);
-  const all = Array.from({ length: line.last().ply + 1 }, (_, ply) => {
-    const ask = line.at(ply);
-    const played = ask.rest[0] && makeUci(ask.rest[0]);
-    const other = allMoves(ask.position).find((one) => one !== played)!;
-    return { ask, finding: { score: { cp: 0 }, ...found(ask), moves: [move(other)] } };
-  });
+  const all = lineOf(fromLichess)
+    .steps()
+    .map((ask) => {
+      const played = ask.rest[0] && makeUci(ask.rest[0]);
+      const other = allMoves(ask.position).find((one) => one !== played)!;
+      return { ask, finding: { score: { cp: 0 }, ...found(ask), moves: [move(other)] } };
+    });
   return [NODES, TWICE].reduce(
     (game, nodes) =>
       evaluationsOf(all.map((one) => ({ ...one, nodes }))).reduce(

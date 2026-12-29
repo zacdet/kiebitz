@@ -21,10 +21,7 @@ export type Phase = 'opening' | keyof Phases;
 export const phasesOf = (game: Line): Phases => phasesUpTo(game.last());
 
 const phasesUpTo = once((game): Phases => {
-  const boards = Array.from(
-    { length: game.last().ply + 1 },
-    (_, ply) => game.at(ply).position.board,
-  );
+  const boards = game.steps().map(({ position }) => position.board);
   const begin = (isThere: (board: Board) => boolean) => {
     const ply = boards.findIndex(isThere);
     return ply < 0 ? undefined : ply;

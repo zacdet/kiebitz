@@ -1,6 +1,6 @@
 import { makeUci, moveEquals } from 'chessops/util';
 import type { Blunder } from '../blunder/blunder';
-import { examine, GLANCE, type Known, type Question } from '../blunder/examine';
+import { examine, GLANCE, longestOf, type Known, type Question } from '../blunder/examine';
 import { Line } from '../board/line';
 import {
   NODES,
@@ -11,15 +11,15 @@ import {
 } from '../engine/engine';
 import { blundersOf } from '../game/blunders';
 import { endOnBoard } from '../game/end';
+import type { Evaluation } from '../game/entry';
 import { evaluationsOf, keyOf, knownIn } from '../game/evaluation';
 import type { Game, OwnMove } from '../game/game';
 import { askInGame, type WhyBlunder } from '../why/game';
-import { isSuspicious, review, type Found, type Review } from './review';
+import { namedInGame } from '../why/kinds';
+import { isSuspicious, review, type Review } from './review';
 
 /** What there is to see of a review. */
 export interface Scene {
-  /** The game with everything about it that is to be kept. */
-  game: Game;
   review: Review;
   /** All blunders of the player, in the order in which they have made them. */
   blunders: OwnBlunder[];
@@ -56,15 +56,17 @@ export class Reviewing {
   /** The engine is looking for these at the moment. */
   private readonly explaining = new Map<string, Promise<boolean>>();
   /** What is clear about every move of the player, also about those that they have taken back. */
-  private readonly own: ReturnType<typeof judging>[];
+  private readonly own: ReturnType<typeof checking>[];
 
   constructor(
     private game: Game,
     private readonly engine: SharedEngine,
     private readonly onchange: (scene: Scene) => void,
+    /** Keeps what belongs to the game from now on. */
+    private readonly onfound: (entries: Evaluation[]) => void,
   ) {
     this.recorded = knownIn(game.entries);
-    this.own = game.own.map((move) => judging(game, move));
+    this.own = game.own.map((move) => checking(game, move));
   }
 
   /** The engine works from now on, until `leave` or until nothing is open any more. */
@@ -77,7 +79,6 @@ export class Reviewing {
   leave(): void {
     this.working.abort();
     this.keep();
-    this.show();
   }
 
   /** The player looks at this blunder. Now they wait for the reason, so it comes first. */
@@ -123,7 +124,7 @@ export class Reviewing {
     const { game, known } = this;
     const found = longestOf(known);
     const last = game.line.last();
-    const lines = Array.from({ length: last.ply + 1 }, (_, ply) => last.at(ply));
+    const lines = last.steps();
     if (endOnBoard(last)) lines.pop();
     const open: Question[] = lines
       .filter((line) => !found(line))
@@ -188,9 +189,11 @@ export class Reviewing {
   /** What the engine has found becomes a part of the game. */
   private keep(): void {
     if (this.loose.size === 0) return;
-    for (const entry of evaluationsOf(this.loose.values())) this.game = this.game.note(entry);
+    const entries = evaluationsOf(this.loose.values());
+    for (const entry of entries) this.game = this.game.note(entry);
     this.recorded = knownIn(this.game.entries);
     this.loose.clear();
+    this.onfound(entries);
   }
 
   private get blunders(): OwnBlunder[] {
@@ -200,7 +203,10 @@ export class Reviewing {
       const { line } = blunder;
       const id = movesUpTo(line);
       const at = lastShared(game.line, line);
-      const why = lost || missed ? { lost, missed } : reasons.get(id);
+      const isKept = lost || missed;
+      const why = isKept
+        ? { lost: namedInGame(lost), missed: namedInGame(missed) }
+        : reasons.get(id);
       all.set(id, { ...blunder, id, at, isTakenBack: at.ply < line.ply, ...(why && { why }) });
     }
     return [...all.values()];
@@ -208,27 +214,13 @@ export class Reviewing {
 
   private show(): void {
     const { blunders, game, hasFailed, isComplete, known } = this;
-    this.onchange({
-      game,
-      review: review(game.line, longestOf(known)),
-      blunders,
-      isComplete,
-      hasFailed,
-    });
+    const found = longestOf(known);
+    this.onchange({ review: review(game.line, found), blunders, isComplete, hasFailed });
   }
 }
 
-/**
- * What is known about a position after the longest look at it. For the reason of a blunder, the engine
- * takes one that is even longer. But if that one counted here, the counters would change once more.
- */
-export const longestOf =
-  (known: Known): Found =>
-  (line) =>
-    known(line, NODES) ?? known(line, GLANCE);
-
 /** Says about a move of the player what the engine still has to look at, or whether it is a blunder. */
-const judging = ({ beginning }: Game, move: OwnMove) =>
+const checking = ({ beginning }: Game, move: OwnMove) =>
   unlessChanged((known) => {
     const examined = examine(move.line, beginning.strength, known);
     return {

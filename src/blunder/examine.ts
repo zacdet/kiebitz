@@ -13,6 +13,16 @@ export const SUSPICIOUS = 8;
 /** What the engine has found in the position on the board, if it has looked at that many already. */
 export type Known = (line: Line, nodes: number) => Finding | undefined;
 
+/**
+ * What is known about a position after the longest look that decides anything. For the reason of a
+ * blunder, the engine takes one that is even longer. If that one counted as well, the counters of a
+ * game would change once more after everything seemed to be there.
+ */
+export const longestOf =
+  (known: Known) =>
+  (line: Line): Finding | undefined =>
+    known(line, NODES) ?? known(line, GLANCE);
+
 /** What is clear about a move, with the look that has decided it. */
 export interface Examined {
   checked: Checked;

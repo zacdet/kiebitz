@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { play, position } from '../why/play.test-support';
 import { foundIn } from './cases.test-support';
 import { phaseAt } from './phases';
-import { review, type Verdict } from './review';
+import { review, type Slip } from './review';
 
 /** What the review says about these moves, if the engine finds this after them, for White. */
 const reviewed = (moves: string, found: string, firstChoices: number[] = []) =>
@@ -11,11 +11,11 @@ const reviewed = (moves: string, found: string, firstChoices: number[] = []) =>
 
 describe('a move counts', () => {
   /** How the second move of White counts. That is how good the position was before and after it. */
-  const verdict = (before: string, after: string, firstChoices: number[] = []) =>
-    reviewed('e2e4 e7e5 g1f3', `0 ${before} ${after}`, firstChoices).verdicts[3];
+  const slip = (before: string, after: string, firstChoices: number[] = []) =>
+    reviewed('e2e4 e7e5 g1f3', `0 ${before} ${after}`, firstChoices).slips[3];
 
   // Worked out by hand, from the formula for the winning chances.
-  test.each<[string, string, Verdict | undefined]>([
+  test.each<[string, string, Slip | undefined]>([
     ['0', '-54', undefined],
     ['0', '-55', 'inaccuracy'],
     ['0', '-110', 'inaccuracy'],
@@ -26,10 +26,10 @@ describe('a move counts', () => {
     // 6.8 points, and only 4.6 if ten pawns were the most that counts.
     ['1600', '700', 'inaccuracy'],
   ])('from 5, 10 and 15 points on: from %s to %s, it is %s', (before, after, expected) => {
-    expect(verdict(before, after)).toBe(expected);
+    expect(slip(before, after)).toBe(expected);
   });
 
-  test.each<[string, string, Verdict | undefined]>([
+  test.each<[string, string, Slip | undefined]>([
     ['300', '#-4', 'blunder'],
     ['-700', '#-4', 'blunder'],
     ['-701', '#-4', 'mistake'],
@@ -38,10 +38,10 @@ describe('a move counts', () => {
     ['#-6', '#-4', undefined],
   ])('for less if the position was bad before a mate: from %s to %s, it is %s', (...one) => {
     const [before, after, expected] = one;
-    expect(verdict(before, after)).toBe(expected);
+    expect(slip(before, after)).toBe(expected);
   });
 
-  test.each<[string, string, Verdict | undefined]>([
+  test.each<[string, string, Slip | undefined]>([
     ['#4', '-300', 'blunder'],
     ['#4', '700', 'blunder'],
     ['#4', '701', 'mistake'],
@@ -51,7 +51,7 @@ describe('a move counts', () => {
     ['#4', '#9', undefined],
   ])('for less if it wins without the mate as well: from %s to %s, it is %s', (...one) => {
     const [before, after, expected] = one;
-    expect(verdict(before, after)).toBe(expected);
+    expect(slip(before, after)).toBe(expected);
   });
 
   test.each([
@@ -59,21 +59,21 @@ describe('a move counts', () => {
     ['#-4', '-300'],
     ['#-4', '#4'],
   ])('for nothing if a mate makes it better: from %s to %s', (before, after) => {
-    expect(verdict(before, after)).toBeUndefined();
+    expect(slip(before, after)).toBeUndefined();
   });
 
   test('for nothing if the engine would have made it as well', () => {
-    expect(verdict('0', '-300', [2])).toBeUndefined();
-    expect(verdict('#4', '0', [2])).toBeUndefined();
+    expect(slip('0', '-300', [2])).toBeUndefined();
+    expect(slip('#4', '0', [2])).toBeUndefined();
   });
 
   test('for nothing as long as the engine has not looked at both positions', () => {
-    expect(verdict('0', '?')).toBeUndefined();
-    expect(verdict('?', '-300')).toBeUndefined();
+    expect(slip('0', '?')).toBeUndefined();
+    expect(slip('?', '-300')).toBeUndefined();
   });
 
   test('from the first one on', () => {
-    expect(reviewed('g2g4', '-200').verdicts).toEqual([undefined, 'blunder']);
+    expect(reviewed('g2g4', '-200').slips).toEqual([undefined, 'blunder']);
   });
 });
 

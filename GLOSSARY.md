@@ -195,7 +195,7 @@ How close the moves of a player come to the best ones, from 0 to 100, in a whole
 _Avoid_: Precision, score
 
 **Counters** (Zähler):
-How many inaccuracies, mistakes and blunders each side has made in a game. Here these are the words of Lichess, with its limits, which are the same for everybody. So a blunder in the counters need not be one for the blunder check.
+How many inaccuracies, mistakes and blunders each side has made in a game. Here these are the words of Lichess, with its limits, which are the same for everybody. So a blunder in the counters need not be one for the blunder check. The code calls all three of them slips.
 _Avoid_: Statistics
 
 ### Assessing

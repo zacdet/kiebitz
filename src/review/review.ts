@@ -4,7 +4,7 @@ import type { Color } from 'chessops/types';
 import { moveEquals } from 'chessops/util';
 import { SUSPICIOUS } from '../blunder/examine';
 import type { Line } from '../board/line';
-import { chance } from '../engine/chance';
+import { chance, forSide } from '../engine/chance';
 import type { Finding, Score } from '../engine/engine';
 import { endOnBoard } from '../game/end';
 import { accuracyOf } from './accuracy';
@@ -18,10 +18,10 @@ export interface Review {
    * long as the engine has not looked at a position, there are none.
    */
   chances: (number | undefined)[];
-  /** How the move counts that has led there, if it counts at all. */
-  verdicts: (Verdict | undefined)[];
+  /** What the move counts as that has led there, if it counts at all. */
+  slips: (Slip | undefined)[];
   /** How many moves of both sides count as what. */
-  counters: Record<Color, Record<Verdict, number>>;
+  counters: Record<Color, Record<Slip, number>>;
   /**
    * How accurate both sides were, from 0 to 100, in the whole game and in every phase. That is open
    * until the engine has looked at all positions. There is nothing to say about a single move, nor
@@ -30,10 +30,8 @@ export interface Review {
   accuracy: Record<Color, Partial<Record<'game' | Phase, number>>>;
 }
 
-/** From the least to the worst. */
-export const verdicts = ['inaccuracy', 'mistake', 'blunder'] as const;
-
-export type Verdict = (typeof verdicts)[number];
+/** What a wrong move counts as, from the least to the worst. */
+export type Slip = 'inaccuracy' | 'mistake' | 'blunder';
 
 /** What the engine has found in the position on the board, if it has looked at that. */
 export type Found = (line: Line) => Finding | undefined;
@@ -47,17 +45,17 @@ const FAR = 700;
 const FURTHEST = 1000;
 
 export function review(game: Line, found: Found): Review {
-  const lines = Array.from({ length: game.last().ply + 1 }, (_, ply) => game.at(ply));
+  const lines = game.steps();
   const scores = lines.map((line) => scoreOf(line, found));
   const phases = phasesOf(game);
-  const verdicts = lines.map((line, ply) => {
+  const slips = lines.map((line, ply) => {
     const [before, after] = [scores[ply - 1], scores[ply]];
     if (!before || !after || isFirstChoice(line, found)) return undefined;
-    return verdictOn(before, after);
+    return slipBetween(before, after);
   });
   /** White has moved last where Black is to move. */
-  const count = (side: Color, one: Verdict) =>
-    lines.filter(({ position }, ply) => verdicts[ply] === one && position.turn !== side).length;
+  const count = (side: Color, one: Slip) =>
+    lines.filter(({ position }, ply) => slips[ply] === one && position.turn !== side).length;
   const countersOf = (side: Color) => ({
     inaccuracy: count(side, 'inaccuracy'),
     mistake: count(side, 'mistake'),
@@ -66,7 +64,7 @@ export function review(game: Line, found: Found): Review {
   return {
     phases,
     chances: lines.map((line, ply) => chanceIn(line, scores[ply])),
-    verdicts,
+    slips,
     counters: { white: countersOf('white'), black: countersOf('black') },
     accuracy: accuracyIn(lines, scores, phases),
   };
@@ -77,7 +75,7 @@ export function isSuspicious(move: Line, found: Found): boolean {
   const [before, after] = [move.back(), move].map((line) => scoreOf(line, found));
   if (move.ply === 0 || !before || !after || isFirstChoice(move, found)) return false;
   if ('cp' in before && 'cp' in after) return pointsLost(before, after) >= SUSPICIOUS;
-  return !!verdictOn(before, after);
+  return !!slipBetween(before, after);
 }
 
 /** How good a position is for the side to move, as far as anybody knows. */
@@ -93,7 +91,7 @@ function scoreOf(line: Line, found: Found): Score | undefined {
 function chanceIn(line: Line, score: Score | undefined): number | undefined {
   if (!score && !endOnBoard(line)) return undefined;
   const own = score ? chance(score) : 0;
-  return line.position.turn === 'white' ? own : 100 - own;
+  return forSide(line.position.turn, own);
 }
 
 /** The way it counts for the accuracy: a mate is worth as much as the most that counts. */
@@ -101,7 +99,7 @@ function chanceOfWhite(score: Score | undefined, turn: Color): number | undefine
   if (!score) return undefined;
   const cp = 'cp' in score ? score.cp : score.mate > 0 ? FURTHEST : -FURTHEST;
   const own = chance({ cp: Math.min(FURTHEST, Math.max(-FURTHEST, cp)) });
-  return turn === 'white' ? own : 100 - own;
+  return forSide(turn, own);
 }
 
 /** Whether the engine would have made the last move as well. Castling can be written in two ways. */
@@ -111,8 +109,11 @@ function isFirstChoice(line: Line, found: Found): boolean {
   return !!best && moveEquals(normalizeMove(before.position, best), line.lastMove!);
 }
 
-/** How a move counts. It is the turn of the other side after it, so what is good then is bad. */
-function verdictOn(before: Score, after: Score): Verdict | undefined {
+/**
+ * What a move counts as, after how good the position was before and after it. It is the turn of the
+ * other side after it, so what is good then is bad.
+ */
+export function slipBetween(before: Score, after: Score): Slip | undefined {
   if ('cp' in before && 'cp' in after) {
     const lost = pointsLost(before, after);
     if (lost >= 15) return 'blunder';
@@ -130,7 +131,7 @@ function verdictOn(before: Score, after: Score): Verdict | undefined {
 /** How many of a hundred winning chances are gone after a move. */
 const pointsLost = (before: Score, after: Score): number => chance(before) + chance(after) - 100;
 
-const withoutMate = (ahead: number): Verdict =>
+const withoutMate = (ahead: number): Slip =>
   ahead >= FURTHEST ? 'inaccuracy' : ahead > FAR ? 'mistake' : 'blunder';
 
 function accuracyIn(

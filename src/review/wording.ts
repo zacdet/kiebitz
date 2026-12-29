@@ -1,9 +1,9 @@
 import type { Color } from 'chessops/types';
+import { forSide } from '../engine/chance';
 import type texts from '../i18n/en/review';
 import type { Language } from '../i18n/language.svelte';
-import { chanceFor } from './curve';
 import { phaseAt, type Phase } from './phases';
-import type { Review, Verdict } from './review';
+import type { Review, Slip } from './review';
 
 /** What it takes to say something about a review. */
 interface Words {
@@ -13,7 +13,7 @@ interface Words {
 }
 
 /** What stands behind a move that counts like this, as in books and at Lichess. */
-export const signs: Record<Verdict, string> = { inaccuracy: '?!', mistake: '?', blunder: '??' };
+export const signs: Record<Slip, string> = { inaccuracy: '?!', mistake: '?', blunder: '??' };
 
 /** Says how much of a hundred something is, in whole numbers. */
 export function asPercent(language: Language): (share: number) => string {
@@ -33,7 +33,7 @@ export function describeCurve(
   ];
   const at = (text: string, ply: number) => {
     const chance = chances[ply];
-    return chance === undefined ? [] : [fill(text, percent(chanceFor(side, chance)))];
+    return chance === undefined ? [] : [fill(text, percent(forSide(side, chance)))];
   };
   const points = [
     // Before the first half-move, no phase can have come to its end.
@@ -59,6 +59,6 @@ export const describeChance = (
   chance: number | undefined,
   side: Color,
   { t, percent }: Omit<Words, 'names'>,
-): string => (chance === undefined ? '' : fill(t.stands, percent(chanceFor(side, chance))));
+): string => (chance === undefined ? '' : fill(t.stands, percent(forSide(side, chance))));
 
 const fill = (text: string, chances: string): string => text.replace('{chances}', chances);

@@ -83,6 +83,11 @@ export class Line {
     return this.at(this.moves.length);
   }
 
+  /** The line at every point of it, from the position it begins with to its end. */
+  steps(): Line[] {
+    return this.positions.map((_, ply) => this.at(ply));
+  }
+
   /** The line with the board after so many moves. Nothing changes if there are not that many. */
   at(ply: number): Line {
     if (ply < 0 || ply > this.moves.length || ply === this.ply) return this;

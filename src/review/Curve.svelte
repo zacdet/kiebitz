@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Color } from 'chessops/types';
-  import { chanceFor, drawCurve, xOf } from './curve';
+  import { forSide } from '../engine/chance';
+  import { drawCurve, xOf } from './curve';
   import type { Phase } from './phases';
   import type { Review } from './review';
 
@@ -30,7 +31,7 @@
     ].flatMap(({ kind, ply }) => {
       if (ply === undefined) return [];
       const chance = review.chances[ply];
-      const top = chance === undefined ? undefined : 100 - chanceFor(side, chance);
+      const top = chance === undefined ? undefined : 100 - forSide(side, chance);
       return [{ kind, left: xOf(ply, last), top }];
     }),
   );
