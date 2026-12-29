@@ -77,16 +77,38 @@ actor DataFolder {
 private let newLine = UInt8(ascii: "\n")
 
 extension Data {
-  /// Those of its lines in which at least one of these texts is.
+  /// Those of its lines in which at least one of these texts is. A hundred of them may all begin
+  /// alike. So it looks for this beginning, and only then for the texts that go on like that: to go
+  /// through every line a hundred times would take seconds.
   fileprivate func lines(with texts: [String]) -> Data {
     let texts = texts.map { Array($0.utf8) }
+    let beginning = texts.dropFirst().reduce(texts.first ?? []) { beginning, text in
+      zip(beginning, text).prefix { $0 == $1 }.map { $0.0 }
+    }
+    func isAny(between start: UnsafeRawPointer, and end: UnsafeRawPointer) -> Bool {
+      var place = start
+      while place < end {
+        // If they have nothing in common, any place will do. `memmem` would find none then.
+        if !beginning.isEmpty {
+          let next = memmem(place, end - place, beginning, beginning.count)
+          guard let next else { return false }
+          place = UnsafeRawPointer(next)
+        }
+        let left = end - place
+        if texts.contains(where: { $0.count <= left && memcmp(place, $0, $0.count) == 0 }) {
+          return true
+        }
+        place += 1
+      }
+      return false
+    }
     var found = Data()
     withUnsafeBytes { bytes in
       guard var start = bytes.baseAddress else { return }
       let end = start + bytes.count
       while start < end {
         let next = memchr(start, Int32(newLine), end - start).map { UnsafeRawPointer($0) } ?? end
-        if texts.contains(where: { memmem(start, next - start, $0, $0.count) != nil }) {
+        if isAny(between: start, and: next) {
           found.append(contentsOf: UnsafeRawBufferPointer(start: start, count: next - start))
           found.append(newLine)
         }
