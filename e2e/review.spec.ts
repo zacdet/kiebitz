@@ -364,8 +364,10 @@ function coveredInList(): string[] {
   const found: string[] = [];
   if (place!.top < covering!.bottom - 1) found.push('the move is behind the curve');
   if (place!.bottom > around!.bottom + 1) found.push('the move is below the end of the list');
-  // The small pieces of the moves have a layer of their own.
-  for (let x = covering!.left + 1; x < covering!.right; x += 4) {
+  // The small pieces of the moves have a layer of their own. At the right edge, WebKit finds the
+  // scroll bar of the list instead, even if nobody sees it.
+  const withoutScrollBar = covering!.right - 24;
+  for (let x = covering!.left + 1; x < withoutScrollBar; x += 4) {
     for (let y = covering!.top + 1; y < covering!.bottom; y += 4) {
       const inFront = document.elementFromPoint(x, y)!;
       if (!head!.contains(inFront)) found.push(`${inFront.tagName} is in front of the curve`);
