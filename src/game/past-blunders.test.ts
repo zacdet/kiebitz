@@ -696,11 +696,11 @@ describe('how the games of a player have begun', () => {
   });
 
   describe('if some games cannot be read', () => {
-    /** So many times, the storage does not answer when somebody asks for this game. */
-    function fail({ games }: BrowserStorage, id: string, times = Infinity) {
+    /** So many times, the storage does not answer when somebody asks for one of these games. */
+    function fail({ games }: BrowserStorage, ids: string[], times = Infinity) {
       const { read } = games;
       vi.spyOn(games, 'read').mockImplementation((which) =>
-        which.values.includes(id) && times-- > 0
+        ids.some((id) => which.values.includes(id)) && times-- > 0
           ? Promise.reject(new Error('Busy'))
           : read.call(games, which),
       );
@@ -711,8 +711,23 @@ describe('how the games of a player have begun', () => {
       await here.add(...many(3));
       const { past, games } = here.start();
       const { games: list } = await games.list();
-      fail(here.storage, '11', 1);
+      fail(here.storage, ['11'], 1);
       expect(await said(past.openings(list))).toEqual([[idsOf(many(3)), undefined]]);
+    });
+
+    test('and if there are many of them, somebody can wait for the rest once more', async () => {
+      const here = browser('openings, busy with many');
+      await here.add(...many(25));
+      const { past, games } = here.start();
+      const { games: list } = await games.list();
+      // The app reads ten games at once, and gets none of them if one is broken.
+      fail(here.storage, ['30', '20'], 2);
+      const [oldest, latest] = [many(5), many(25).slice(-10)];
+      expect(await said(past.openings(list))).toEqual([
+        [[], 'toCome'],
+        [idsOf([...oldest, ...latest]), 'toCome'],
+        [idsOf(many(25)), undefined],
+      ]);
     });
 
     test('it says so in the end, and never asks again', async () => {
@@ -720,8 +735,7 @@ describe('how the games of a player have begun', () => {
       await here.add(...many(14));
       const { past, games, read } = here.start();
       const { games: list } = await games.list();
-      fail(here.storage, '20');
-      // The app reads ten games at once, and gets none of them if one is broken.
+      fail(here.storage, ['20']);
       const others = idsOf(many(4));
       expect(await said(past.openings(list))).toEqual([
         [[], 'toCome'],

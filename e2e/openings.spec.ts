@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { begin, play } from '../src/game/game.test-support';
 import { ScreenBoard } from './support/board';
 import { replaceEngine } from './support/engine';
-import { beginGame, goodMoves, sensible } from './support/game';
+import { beginGame, findingsFor, goodMoves, sensible } from './support/game';
 import { gamesAlike, manyGames, threeGames } from './support/openings';
 import { failToRead, keep } from './support/progress';
 import { bringGame, keptAs, openGame } from './support/review';
@@ -276,7 +276,7 @@ test('if some games cannot be read, no page claims that the others are all', asy
 });
 
 test('as long as the profile cannot read everything, it says so exactly once', async ({ page }) => {
-  await replaceEngine(page, goodMoves([najdorf]));
+  await replaceEngine(page, ...findingsFor('e2e4', 'white'));
   await keep(page, [], manyGames);
   // The app knows this one even if it cannot read anything.
   await beginGame(page, sensible, 'black');
