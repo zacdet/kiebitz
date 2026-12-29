@@ -33,6 +33,7 @@ test('the opponent moves first, then it is the player’s turn', () => {
   expect(start.player).toBe('black');
   expect(board(start)).toBe(before);
   expect(start.phase).toBe('opponent');
+  expect(start.marks).toEqual([]);
   expect(start.canMove).toBe(false);
 
   const ready = start.proceed();

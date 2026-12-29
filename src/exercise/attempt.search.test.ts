@@ -891,6 +891,7 @@ describe('the own move', () => {
     const found = start.play(move('f4e2'));
     const steps = watch(found.replay());
     expect(steps.slice(0, 2).map(shown)).toEqual(reply);
+    for (const step of steps.slice(0, 2)) expect(says(step), 'not at the reply').toBeUndefined();
     expect(shown(steps[2]!)).toEqual(shown(found));
     expect(says(steps[2]!)).toBe('wouldAttackBoth');
 
