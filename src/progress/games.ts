@@ -42,6 +42,11 @@ export class Games {
     return this.writer.unwritten.length > 0;
   }
 
+  /** Whether everything that was recorded in a game is written by now. */
+  isWritten(game: string): boolean {
+    return !this.writer.unwritten.some((entry) => entry.game === game);
+  }
+
   /** Whether the storage did not answer the latest question, so that there may be more games. */
   get notRead(): boolean {
     return this.hasFailed;

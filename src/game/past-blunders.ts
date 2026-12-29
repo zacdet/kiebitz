@@ -24,6 +24,11 @@ const REST = 50;
 export class PastBlunders {
   /** The look at the latest games. It is there until somebody has looked at the others as well. */
   private latest?: Promise<void>;
+  /**
+   * What was found in games that have changed meanwhile, or in which something could not be written.
+   * That may be lost when the app ends, so it only counts here.
+   */
+  private readonly notKept = new Map<string, FoundBlunder[]>();
 
   constructor(
     private readonly games: Games,
@@ -41,7 +46,9 @@ export class PastBlunders {
     this.latest ??= this.lookThrough(over);
     await this.latest;
     const { knownBlunders } = this.games;
-    const blunders = over.flatMap((game) => knownBlunders.of(game)?.blunders ?? []);
+    const blunders = over.flatMap(
+      (game) => knownBlunders.of(game)?.blunders ?? this.notKept.get(game) ?? [],
+    );
     return { blunders: blunders.sort((a, b) => a.time - b.time), attempts };
   }
 
@@ -80,7 +87,12 @@ export class PastBlunders {
     for (const [i, entries] of (await this.games.entriesOfEach(games)).entries()) {
       await rest?.();
       // Without its beginning, nobody can read it at the moment.
-      if (entries[0]?.kind === 'beginning') knownBlunders.keep(games[i]!, blundersOf(entries));
+      if (entries[0]?.kind !== 'beginning') continue;
+      const game = games[i]!;
+      // Everything else about them would take a lot of memory.
+      const found = blundersOf(entries).map(({ time, position }) => ({ game, time, position }));
+      const isKept = this.games.isWritten(game) && knownBlunders.keep(game, found);
+      if (!isKept) this.notKept.set(game, found);
     }
   }
 }

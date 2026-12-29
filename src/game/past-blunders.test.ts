@@ -333,17 +333,31 @@ test('what comes to a game while somebody looks through it is not lost', async (
   expect(await found()).toEqual(['one']);
 });
 
-test('what is new in a game counts even if nobody can write it', async () => {
-  const here = browser('blocked');
-  const steps = gameWithBlunder('one', 0, 0, { isFoundLater: true }).map(told);
-  const { found, games } = here.start();
-  await games.record('one', steps.slice(0, -1));
-  expect(await found()).toEqual([]);
-  vi.spyOn(here.storage, 'device').mockRejectedValue(new Error('Blocked'));
-  await games.record('one', steps.slice(-1));
-  expect(games.notKept).toBe(true);
-  expect(await found()).toEqual(['one']);
-});
+test.each<[string, (storage: BrowserStorage) => void]>([
+  ['is blocked', (storage) => vi.spyOn(storage, 'device').mockRejectedValue(new Error('Blocked'))],
+  ['has no room', (storage) => vi.spyOn(storage.games, 'add').mockRejectedValue(new Error('Full'))],
+])(
+  'if the storage %s, no blunder vanishes, and what is new counts as well',
+  async (name, limit) => {
+    const here = browser(`storage ${name}`);
+    await here.add(gameWithBlunder('one', 0));
+    const steps = gameWithBlunder('two', 1, 1, { isFoundLater: true }).map(told);
+    const { found, games } = here.start();
+    await games.record('two', steps.slice(0, -1), START + DAY);
+    expect(await found()).toEqual(['one']);
+    limit(here.storage);
+    await games.entriesOf('one');
+    for (const game of ['one', 'two']) await games.record(game, steps.slice(-1));
+    expect(games.notKept).toBe(true);
+    expect(await found()).toEqual(['one', 'two']);
+    expect(await found()).toEqual(['one', 'two']);
+    // If the app ends now, all of that is lost, and nobody believes in it any more.
+    expect(await here.start().found()).toEqual(['one']);
+    vi.restoreAllMocks();
+    expect(await found(), 'and if there is room again, it is kept').toEqual(['one', 'two']);
+    expect(await here.start().found()).toEqual(['one', 'two']);
+  },
+);
 
 describe('what another window adds to a game', () => {
   const steps = gameWithBlunder('one', 0, 0, { isFoundLater: true }).map(told);

@@ -42,11 +42,15 @@ export class KnownBlunders {
     for (const game of games) this.before.set(game, this.textOf(game));
   }
 
-  /** This is what they have found in one of them, unless something was added to it meanwhile. */
-  keep(game: string, found: readonly FoundBlunder[]): void {
-    if (this.before.get(game) !== this.textOf(game)) return;
+  /**
+   * This is what they have found in one of them. If something was added to it meanwhile, nobody keeps
+   * that, and the answer is no.
+   */
+  keep(game: string, found: readonly FoundBlunder[]): boolean {
+    if (this.before.get(game) !== this.textOf(game)) return false;
     const blunders = found.map(({ time, position }) => ({ time, position }));
     this.write(game, JSON.stringify({ by: this.version, blunders } satisfies Written));
+    return true;
   }
 
   /** Something was added to a game, so somebody has to look through it once more. */
