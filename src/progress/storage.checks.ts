@@ -270,7 +270,7 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     await open('here').games.add(left.filter(({ id }) => !id.startsWith(missing)));
     const here = start(open('here'));
     const ids = ['g1 of 1', 'g2', 'g1 of 11', 'g1 of 12', 'nowhere', 'g1'];
-    const games = await here.games.entriesOfEach(ids);
+    const { entries: games } = await here.games.entriesOfEach(ids);
     equal(
       games.map((game) => game.length),
       [9, 3, 9, 3, 0, 9],

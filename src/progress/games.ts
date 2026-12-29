@@ -85,17 +85,22 @@ export class Games {
    * left of a file that was not read in to its end lacks everything that was taken back.
    */
   async entriesOf(game: string): Promise<RecordedEntry[]> {
-    const [entries] = await this.entriesOfEach([game]);
-    return entries!;
+    const { entries } = await this.entriesOfEach([game]);
+    return entries[0]!;
   }
 
-  /** The same for several games at once, which takes less time than one after the other. */
-  async entriesOfEach(games: readonly string[]): Promise<RecordedEntry[][]> {
-    const { entries, others } = await this.read({ field: 'game', values: games });
+  /**
+   * The same for several games at once, which takes less time than one after the other. If the
+   * storage does not answer, this is only what was recorded here, and so it may not be all.
+   */
+  async entriesOfEach(
+    games: readonly string[],
+  ): Promise<{ entries: RecordedEntry[][]; isAll: boolean }> {
+    const { entries, others, isAll } = await this.read({ field: 'game', values: games });
     const mine = Map.groupBy(entries, ({ game }) => game);
     // Nobody here can read these, but they are not missing.
     const unread = Map.groupBy(others, (entry) => (entry as Partial<KeptEntry>).game);
-    return games.map((game) => {
+    const each = games.map((game) => {
       const known = new Set(unread.get(game)?.map(({ id }) => shortId(id)));
       const counting = (mine.get(game) ?? []).sort(inOrder).filter((entry) => {
         const counts = entry.kind === 'beginning' || known.has(entry.after);
@@ -105,6 +110,7 @@ export class Games {
       this.goOnAfter(counting.at(-1));
       return counting;
     });
+    return { entries: each, isAll };
   }
 
   /** A summary of every game, the latest first. */
@@ -207,9 +213,11 @@ export class Games {
 
   /**
    * The entries, and besides them the others that this version cannot read. This never fails: if
-   * nothing can be read, there still is what was recorded here.
+   * nothing can be read, there still is what was recorded here, but then it may not be all.
    */
-  private async read(which: Which): Promise<{ entries: RecordedEntry[]; others: Kept[] }> {
+  private async read(
+    which: Which,
+  ): Promise<{ entries: RecordedEntry[]; others: Kept[]; isAll: boolean }> {
     await this.catchUp();
     const kept = await this.storage.games.read(which).catch(() => undefined);
     this.hasFailed = !kept;
@@ -220,7 +228,7 @@ export class Games {
       if (isEntry(entry)) entries.set(entry.id, entry);
       else others.push(entry);
     }
-    return { entries: [...entries.values()], others };
+    return { entries: [...entries.values()], others, isAll: !!kept };
   }
 }
 

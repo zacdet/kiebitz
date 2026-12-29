@@ -25,8 +25,8 @@ export class PastBlunders {
   /** The look at the latest games. It is there until somebody has looked at the others as well. */
   private latest?: Promise<void>;
   /**
-   * What was found in games that have changed meanwhile, or in which something could not be written.
-   * That may be lost when the app ends, so it only counts here.
+   * What was found in games that have changed meanwhile, or of which something could not be read or
+   * written. The next time it may be something else, so it only counts here.
    */
   private readonly notKept = new Map<string, FoundBlunder[]>();
 
@@ -55,7 +55,8 @@ export class PastBlunders {
   /** All there is to know about these. Nothing comes for one that is not in its game any more. */
   async recall(some: readonly FoundBlunder[]): Promise<(PastBlunder | undefined)[]> {
     const games = [...new Set(some.map(({ game }) => game))];
-    const all = (await this.games.entriesOfEach(games)).flatMap(blundersOf);
+    const { entries } = await this.games.entriesOfEach(games);
+    const all = entries.flatMap(blundersOf);
     return some.map(({ game, time }) => {
       const blunder = all.find((one) => one.game === game && one.time === time);
       if (!blunder) this.games.knownBlunders.forget(game);
@@ -84,14 +85,15 @@ export class PastBlunders {
     if (games.length === 0) return;
     const { knownBlunders } = this.games;
     knownBlunders.begin(games);
-    for (const [i, entries] of (await this.games.entriesOfEach(games)).entries()) {
+    const { entries: each, isAll } = await this.games.entriesOfEach(games);
+    for (const [i, entries] of each.entries()) {
       await rest?.();
       // Without its beginning, nobody can read it at the moment.
       if (entries[0]?.kind !== 'beginning') continue;
       const game = games[i]!;
       // Everything else about them would take a lot of memory.
       const found = blundersOf(entries).map(({ time, position }) => ({ game, time, position }));
-      const isKept = this.games.isWritten(game) && knownBlunders.keep(game, found);
+      const isKept = isAll && this.games.isWritten(game) && knownBlunders.keep(game, found);
       if (!isKept) this.notKept.set(game, found);
     }
   }

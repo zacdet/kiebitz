@@ -47,6 +47,14 @@ function browser(name: string) {
   };
 }
 
+/** From now on, it still says which games there are, but not what has happened in them. */
+function silence({ games }: BrowserStorage) {
+  const { read } = games;
+  vi.spyOn(games, 'read').mockImplementation((which) =>
+    which.field === 'game' ? Promise.reject(new Error('Busy')) : read.call(games, which),
+  );
+}
+
 /** What a step in a game says, without anything that comes from where it is kept. */
 const told = ({ version, id, game, time, ...entry }: RecordedEntry) => {
   delete (entry as { after?: string }).after;
@@ -308,11 +316,7 @@ test('a storage that does not answer for a moment does not make blunders vanish'
   const here = browser('silent for a moment');
   await here.add(gameWithBlunder('one', 0));
   const { found } = here.start();
-  const { games } = here.storage;
-  const { read } = games;
-  vi.spyOn(games, 'read').mockImplementation((which) =>
-    which.field === 'game' ? Promise.reject(new Error('Busy')) : read.call(games, which),
-  );
+  silence(here.storage);
   expect(await found()).toEqual([]);
   vi.restoreAllMocks();
   expect(await found()).toEqual(['one']);
@@ -325,9 +329,9 @@ test('what comes to a game while somebody looks through it is not lost', async (
   await games.record('one', steps.slice(0, -1));
   const { entriesOfEach } = games;
   vi.spyOn(games, 'entriesOfEach').mockImplementationOnce(async (ids) => {
-    const entries = await entriesOfEach.call(games, ids);
+    const all = await entriesOfEach.call(games, ids);
     await games.record('one', steps.slice(-1));
-    return entries;
+    return all;
   });
   await found();
   expect(await found()).toEqual(['one']);
@@ -388,6 +392,18 @@ describe('what another window adds to a game', () => {
     expect(await other.found()).toEqual([]);
     await one.games.catchUp();
     expect(await other.found()).toEqual(['one']);
+  });
+
+  test('is not lost if the storage does not answer when somebody looks through the game', async () => {
+    const here = browser('silent and shared');
+    const [one, other] = [here.start(), here.start()];
+    await one.games.record('one', steps.slice(0, -2));
+    await other.games.entriesOf('one');
+    await other.games.record('one', steps.slice(-2));
+    silence(here.storage);
+    expect(await one.found(), 'it only knows how the game has begun').toEqual([]);
+    vi.restoreAllMocks();
+    expect(await one.found()).toEqual(['one']);
   });
 });
 
