@@ -103,6 +103,8 @@ test('whoever resigns is asked once, and can analyse the last position after tha
   await button(page, 'Yes, resign').click();
   await expect(status(page)).toHaveText('You have resigned');
 
+  // The review starts the engine anew, and what the opponent needed is of no use to it.
+  await replaceEngine(page);
   await page.getByRole('link', { name: 'Review' }).click();
   await button(page, 'To the end').click();
   await board.shows(afterFour);
