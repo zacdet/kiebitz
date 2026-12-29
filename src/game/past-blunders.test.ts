@@ -1,3 +1,4 @@
+import type { Color } from 'chessops/types';
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { mistakes } from '../practice/mistakes';
@@ -123,6 +124,46 @@ test('what somebody has solved stays solved, also if they open the game on anoth
   await first.add(theirs);
   expect(mistakes([], await first.start().past.look())).toEqual([]);
   expect(mistakes([], { blunders, attempts: [] })).toHaveLength(2);
+});
+
+test('if two devices disagree about the side, both have the mistakes of the one chosen last', async () => {
+  const opened = (player: Color, moves = '1. Nf3 g5 2. Nh4 0-1') =>
+    readIn(inFile({}, moves), player);
+  // Black lets a pawn be taken, and then White the knight.
+  const evaluations = {
+    white: looked(Game.of(opened('white')), { cp: 30, moves: 'f3g5' }, { cp: 420, moves: 'g5h4' }),
+    black: looked(
+      Game.of(opened('black', '1. Nf3 g5 0-1')),
+      { cp: 30, moves: 'e7e5' },
+      { cp: 420, moves: 'f3g5' },
+    ),
+  };
+  const [first, other] = [browser('for White'), browser('for Black')];
+  const [here, there] = [first.start(), other.start()];
+  for (const [{ games }, player, day] of [
+    [here, 'white', 0],
+    [there, 'black', 2],
+  ] as const) {
+    await games.keep('one', opened(player), START + day * DAY);
+    await games.record('one', [evaluations[player].entries.at(-1)!]);
+  }
+  const [knight] = (await here.past.look()).blunders;
+  const [pawn] = (await there.past.look()).blunders;
+  expect([knight!.time - START, pawn!.time - START]).toEqual([3, 2 * DAY + 2]);
+  await here.games.record('one', [told(tried(knight!, true, 3))], START + 3 * DAY);
+
+  const [ours, theirs] = [await here.games.entriesOf('one'), await there.games.entriesOf('one')];
+  await first.add(theirs);
+  await other.add(ours);
+  const [hereNow, thereNow] = [first.start(), other.start()];
+  for (const { past } of [hereNow, thereNow]) {
+    expect(mistakes([], await past.look())).toEqual([{ blunder: pawn, time: pawn!.time }]);
+  }
+  // Whoever goes back to the other side finds everything there as they have left it.
+  await thereNow.games.keep('one', opened('white'), START + 6 * DAY);
+  const { blunders, attempts } = await other.start().past.look();
+  expect(blunders).toEqual([knight]);
+  expect(mistakes([], { blunders, attempts })).toEqual([]);
 });
 
 test('as long as a game goes on, nobody hears about its blunders', async () => {
