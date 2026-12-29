@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { ago } from './ago';
-import { describeDate, timeOf } from './date';
+import { dateWriter, timeOf } from './date';
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -15,11 +15,12 @@ for (const [zone, german, english] of [
 ] as const) {
   test(`says when a game from a file was played, in ${zone}`, () => {
     vi.stubEnv('TZ', zone);
-    expect(spaced(describeDate('2026-11-12T18:03:11Z', 'de'))).toBe(german);
-    expect(spaced(describeDate('2026-11-12T18:03:11Z', 'en'))).toBe(english);
+    const [inGerman, inEnglish] = [dateWriter('de'), dateWriter('en')];
+    expect(spaced(inGerman('2026-11-12T18:03:11Z'))).toBe(german);
+    expect(spaced(inEnglish('2026-11-12T18:03:11Z'))).toBe(english);
     // It is that day everywhere, and nobody knows more.
-    expect(describeDate('2026-11-12', 'de')).toBe('12.11.2026');
-    expect(describeDate('2026-11-12', 'en')).toBe('Nov 12, 2026');
+    expect(inGerman('2026-11-12')).toBe('12.11.2026');
+    expect(inEnglish('2026-11-12')).toBe('Nov 12, 2026');
     expect(ago(timeOf('2026-11-12'), new Date(2026, 10, 13, 1), 'de')).toBe('gestern');
     expect(ago(timeOf('2026-11-12'), new Date(2026, 10, 12, 1), 'de')).toBe('heute');
   });

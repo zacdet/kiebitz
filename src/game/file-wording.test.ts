@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { dateWriter } from '../i18n/date';
 import deGame from '../i18n/de/game';
 import de from '../i18n/de/read-in';
 import enGame from '../i18n/en/game';
@@ -9,8 +10,10 @@ import { fromChessCom, inFile } from './pgn.test-support';
 
 afterEach(() => vi.unstubAllEnvs());
 
-const inGerman = (text: string) => linesFor(takeApart(text), { file: de, game: deGame }, 'de');
-const inEnglish = (text: string) => linesFor(takeApart(text), { file: en, game: enGame }, 'en');
+const inGerman = (text: string) =>
+  linesFor(takeApart(text), { file: de, game: deGame }, dateWriter('de'));
+const inEnglish = (text: string) =>
+  linesFor(takeApart(text), { file: en, game: enGame }, dateWriter('en'));
 
 test('a game in a file says who has played it, how it has ended, and when it was', () => {
   const file = inFile(

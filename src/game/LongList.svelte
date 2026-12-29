@@ -19,9 +19,9 @@
     key: (item: T) => string | number;
     row: Snippet<[item: T, i: number]>;
     /**
-     * What it takes before some of the rows can show. All of these appear at once then: with every
-     * single one, browsers would draw the others again. Once nobody waits for them any more, the
-     * signal says so.
+     * What it takes before some of the rows can show. It begins as soon as somebody is slow enough to
+     * read them, and then all of these appear at once: with every single one, browsers would draw the
+     * others again. Once nobody waits for them any more, the signal says so.
      */
     prepare?: (items: readonly T[], signal: AbortSignal) => Promise<unknown>;
     /** Once that is clear. Whoever keeps this can show the same list again later. */

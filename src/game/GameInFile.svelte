@@ -1,10 +1,11 @@
 <script lang="ts">
   import type { Color } from 'chessops/types';
+  import type { WriteDate } from '../i18n/date';
   import deGame from '../i18n/de/game';
   import de from '../i18n/de/read-in';
   import enGame from '../i18n/en/game';
   import en from '../i18n/en/read-in';
-  import { language, texts } from '../i18n/language.svelte';
+  import { texts } from '../i18n/language.svelte';
   import { beginClicks } from '../page';
   import { answerOr } from '../progress/patience';
   import { describeFlaw, linesFor } from './file-wording';
@@ -17,16 +18,17 @@
     game: Listed;
     /** What the player calls themselves elsewhere, as far as the app knows */
     names: ReadonlySet<string>;
+    writeDate: WriteDate;
     /** Reads all of it, also the moves. Nothing comes if nobody can read the file any more. */
     read: () => Promise<FileGame | undefined>;
     /** Opens the game for whoever was this side. */
     onopen: (game: ReadableGame, side: Color) => Promise<void>;
   }
 
-  let { game, names, read, onopen }: Props = $props();
+  let { game, names, writeDate, read, onopen }: Props = $props();
 
   const t = $derived(texts({ de: { file: de, game: deGame }, en: { file: en, game: enGame } }));
-  const lines = $derived(linesFor(game, t, language.current));
+  const lines = $derived(linesFor(game, t, writeDate));
   const sides = ['white', 'black'] as const;
   const id = $props.id();
 

@@ -6,7 +6,8 @@ const LOOK = 100;
 
 /**
  * Waits until somebody goes through a list slowly enough to read it. Whoever looks for something far
- * away flies past all that comes before.
+ * away flies past all that comes before. In the Mac app, rows that appear only for them would take
+ * about 30 MB.
  */
 export async function untilSlower(
   scroller: Pick<Element, 'scrollTop' | 'clientHeight'>,

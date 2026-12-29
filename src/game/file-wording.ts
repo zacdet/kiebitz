@@ -1,7 +1,6 @@
-import { describeDate } from '../i18n/date';
+import type { WriteDate } from '../i18n/date';
 import type gameTexts from '../i18n/en/game';
 import type texts from '../i18n/en/read-in';
-import type { Language } from '../i18n/language.svelte';
 import type { Listed } from './game-file';
 import type { FileFlaw } from './pgn';
 import type { RowLine } from './wording';
@@ -13,12 +12,12 @@ import type { RowLine } from './wording';
 export function linesFor(
   { source, result, failed }: Listed,
   t: { file: typeof texts; game: typeof gameTexts },
-  language: Language,
+  writeDate: WriteDate,
 ): RowLine[] {
   const { white = t.game.white, black = t.game.black, date } = source;
   return [
     [`${white} – ${black}`, result === '*' ? t.game.isAbandoned : written(result)],
-    ...(date ? [[describeDate(date, language)] satisfies RowLine] : []),
+    ...(date ? [[writeDate(date)] satisfies RowLine] : []),
     ...(failed ? [[describeFlaw(failed, t.file)] satisfies RowLine] : []),
   ];
 }

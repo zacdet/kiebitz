@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dateWriter } from '../i18n/date';
   import de from '../i18n/de/game';
   import en from '../i18n/en/game';
   import { language, texts } from '../i18n/language.svelte';
@@ -16,11 +17,12 @@
   let { games, notes }: Props = $props();
 
   const t = $derived(texts({ de, en }));
+  const writeDate = $derived(dateWriter(language.current));
 
   /** Against whom it was and how it has ended, when and with what, and what else there is to say. */
   const linesFor = (game: Summary, note?: string): RowLine[] => [
     [describeOpponent(game.beginning, t), describeEnd(game, t)],
-    [describeTime(game, language.current), t[game.beginning.player]],
+    [describeTime(game, writeDate), t[game.beginning.player]],
     ...(note ? [[note] satisfies RowLine] : []),
   ];
 </script>

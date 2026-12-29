@@ -39,9 +39,10 @@
   import type { Color } from 'chessops/types';
   import { onMount } from 'svelte';
   import { engine } from '../engine';
+  import { dateWriter } from '../i18n/date';
   import de from '../i18n/de/read-in';
   import en from '../i18n/en/read-in';
-  import { texts } from '../i18n/language.svelte';
+  import { language, texts } from '../i18n/language.svelte';
   import { scrollerOf } from '../page';
   import GameInFile from './GameInFile.svelte';
   import LongList from './LongList.svelte';
@@ -50,6 +51,7 @@
   import { suitableFor } from './suitable';
 
   const t = $derived(texts({ de, en }));
+  const writeDate = $derived(dateWriter(language.current));
 
   const file = $derived(typeof found === 'object' ? found : undefined);
   /** What the player calls themselves elsewhere, as far as the app has found out. */
@@ -128,6 +130,7 @@
           <GameInFile
             {game}
             {names}
+            {writeDate}
             read={() => readOr(file, file.read(i))}
             onopen={(whole, side) => open(i, whole, side)}
           />

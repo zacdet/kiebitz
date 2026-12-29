@@ -1,8 +1,7 @@
 import { opposite } from 'chessops/util';
-import { describeDate } from '../i18n/date';
+import type { WriteDate } from '../i18n/date';
 import type eloTexts from '../i18n/en/elo';
 import type texts from '../i18n/en/game';
-import type { Language } from '../i18n/language.svelte';
 import type { Beginning, End } from './entry';
 import type { Game } from './game';
 import { endForPlayer, type Summary } from './summary';
@@ -59,8 +58,8 @@ export function describeEnd(game: Summary, t: typeof texts): string {
 }
 
 /** When it was played. That is not when it came out of a file, which may not say so. */
-export function describeTime({ beginning, time }: Summary, language: Language): string {
+export function describeTime({ beginning, time }: Summary, writeDate: WriteDate): string {
   const { source } = beginning;
   const date = source ? source.date : new Date(time).toISOString();
-  return date ? describeDate(date, language) : '';
+  return date ? writeDate(date) : '';
 }

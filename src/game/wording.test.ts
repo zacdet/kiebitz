@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { dateWriter } from '../i18n/date';
 import deElo from '../i18n/de/elo';
 import de from '../i18n/de/game';
 import enElo from '../i18n/en/elo';
@@ -81,7 +82,7 @@ test('in a list, it says when a game was played, which is not when it came out o
   vi.stubEnv('TZ', 'Europe/Berlin');
   const inList = (entries: readonly Entry[]) => {
     const [summary] = summarize(kept('any', entries, Date.UTC(2026, 11, 29, 18, 3)));
-    return describeTime(summary!, 'de');
+    return describeTime(summary!, dateWriter('de'));
   };
   expect(inList(begin('white').entries)).toBe('29.12.2026, 19:03');
   const from = (tags: Record<string, string>) => inList(readIn(inFile(tags, '1. e4 1-0'), 'white'));
