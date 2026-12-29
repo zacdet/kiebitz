@@ -15,7 +15,7 @@ import {
   sensible,
   stoppedGame,
 } from './support/game';
-import { forget, keep, readIn, save } from './support/progress';
+import { fillStorage, forget, keep, readIn, save } from './support/progress';
 import { answer, servePuzzles } from './support/round';
 import { placesOf } from './support/window';
 
@@ -147,8 +147,12 @@ test('a round begins with the blunder and goes on with the puzzle, and a file ke
   await expect(page.getByText('From your game against opponent 3, 4 days ago')).toBeVisible();
   const board = new ScreenBoard(page);
   await board.shows(bishopLost.pieces);
+  const storage = await page.evaluateHandle(fillStorage);
   await board.play('f1a6');
   await expect(status(page)).toHaveText('Not solved');
+  await expect(page.getByRole('alert')).toHaveText('Not saved');
+  // Once there is room again, it is written after all.
+  await storage.evaluate(({ makeRoom }) => makeRoom());
   await button(page, 'Next puzzle').click();
   await expect(page.getByRole('banner')).toContainText('2 of 2');
   await answer(page, () => true);

@@ -34,7 +34,16 @@ const practised: Result[] = [
   ),
 ];
 
-for (const { name, results, games, suggestion, puzzles, title, isNew } of [
+for (const {
+  name,
+  results,
+  games,
+  suggestion,
+  puzzles,
+  title,
+  isNew,
+  asks = /^Find the best move/,
+} of [
   {
     name: 'after an exercise',
     results: practised,
@@ -64,6 +73,7 @@ for (const { name, results, games, suggestion, puzzles, title, isNew } of [
     suggestion: ['Your mistakes', '5 of your mistakes are due again.'],
     puzzles: 5,
     title: 'From your game against opponent 3, 4 days ago',
+    asks: 'Find a better move',
   },
 ] as const) {
   test(`${name}, the start page names exactly one round and says why, and its button starts it`, async ({
@@ -82,7 +92,7 @@ for (const { name, results, games, suggestion, puzzles, title, isNew } of [
     if (isNew) await skipDemo(page);
     await expect(page.getByRole('banner')).toContainText(`1 of ${puzzles}`);
     if (title) await expect(page.getByText(title, { exact: true })).toBeVisible();
-    await expect(page.getByRole('status')).toHaveText(/^Find (the best|a better) move/);
+    await expect(page.getByRole('status')).toHaveText(asks);
   });
 }
 
