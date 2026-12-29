@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
+import type { KeptEntry } from '../../src/game/entry';
 import { toFile } from '../../src/progress/file';
 import type { Result } from '../../src/progress/result';
 
@@ -18,10 +19,17 @@ export async function readIn(page: Page, content: string): Promise<void> {
 }
 
 /** Reads a file with these results in, on a device that has none of them yet. */
-export async function keep(page: Page, results: Result[]): Promise<void> {
+export async function keep(page: Page, results: Result[], games: KeptEntry[] = []): Promise<void> {
   await page.goto('./#progress');
-  await readIn(page, toFile(results));
-  await expect(page.getByRole('status')).toHaveText(`New results: ${results.length}`);
+  await readIn(page, toFile(results, games));
+  const counts = {
+    'New results': results.length,
+    'New or continued games': new Set(games.map(({ game }) => game)).size,
+  };
+  const said = Object.entries(counts).flatMap(([what, count]) =>
+    count > 0 ? [`${what}: ${count}`] : [],
+  );
+  await expect(page.getByRole('status')).toHaveText(said.join(' '));
 }
 
 /** What happens when the player has the browser forget this website. */

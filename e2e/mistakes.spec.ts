@@ -15,7 +15,7 @@ import {
   sensible,
   stoppedGame,
 } from './support/game';
-import { forget, readIn, save } from './support/progress';
+import { forget, keep, readIn, save } from './support/progress';
 import { answer, servePuzzles } from './support/round';
 import { placesOf } from './support/window';
 
@@ -127,9 +127,7 @@ test('a round begins with the blunder and goes on with the puzzle, and a file ke
     ...result,
     puzzle: { ...result.puzzle, id: 'measured-0' },
   }));
-  await page.goto('./#progress');
-  await readIn(page, toFile(missed, stoppedGame(4, bishopLost)));
-  await expect(status(page)).toHaveText('New results: 1 New or continued games: 1');
+  await keep(page, missed, stoppedGame(4, bishopLost));
 
   await page.goto('./#practice/mistakes');
   await expect(page.getByRole('banner')).toContainText('1 of 2');

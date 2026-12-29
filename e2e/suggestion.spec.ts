@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { playedAt } from '../src/home/played.test-support';
 import type { Result } from '../src/progress/result';
 import { skipDemo } from './support/demo';
-import { goodStart, missedAgain, missedAt, openHome, otherLinks, suggests } from './support/home';
+import { bishopLost, stoppedGame } from './support/game';
+import { goodStart, missedAt, openHome, otherLinks, suggests } from './support/home';
 import { packs } from './support/packs';
 import { blockStorage, lastingStorage } from './support/progress';
 import { answer, servePuzzles } from './support/round';
@@ -33,7 +34,7 @@ const practised: Result[] = [
   ),
 ];
 
-for (const { name, results, suggestion, puzzles, title, isNew } of [
+for (const { name, results, games, suggestion, puzzles, title, isNew } of [
   {
     name: 'after an exercise',
     results: practised,
@@ -57,10 +58,12 @@ for (const { name, results, suggestion, puzzles, title, isNew } of [
   },
   {
     name: 'with mistakes that are due',
-    results: missedAt(NOW - 4 * DAY),
-    suggestion: missedAgain,
-    puzzles: 6,
-    title: 'Your mistakes',
+    // Neither of these are enough without the other. The blunder comes first.
+    results: missedAt(NOW - 4 * DAY).slice(0, 4),
+    games: stoppedGame(4, bishopLost, NOW),
+    suggestion: ['Your mistakes', '5 of your mistakes are due again.'],
+    puzzles: 5,
+    title: 'From your game against opponent 3, 4 days ago',
   },
 ] as const) {
   test(`${name}, the start page names exactly one round and says why, and its button starts it`, async ({
@@ -69,7 +72,7 @@ for (const { name, results, suggestion, puzzles, title, isNew } of [
     // Without a reminder, which has a link as well
     await lastingStorage(page, true);
     await page.clock.install({ time: NOW });
-    await openHome(page, [...results]);
+    await openHome(page, [...results], games);
     const [round, why] = suggestion;
     const button = await suggests(page, round, why);
     // Everything else is one click away.
@@ -79,7 +82,7 @@ for (const { name, results, suggestion, puzzles, title, isNew } of [
     if (isNew) await skipDemo(page);
     await expect(page.getByRole('banner')).toContainText(`1 of ${puzzles}`);
     if (title) await expect(page.getByText(title, { exact: true })).toBeVisible();
-    await expect(page.getByRole('status')).toHaveText(/^Find the best move/);
+    await expect(page.getByRole('status')).toHaveText(/^Find (the best|a better) move/);
   });
 }
 

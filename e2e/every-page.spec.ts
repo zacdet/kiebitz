@@ -66,11 +66,7 @@ const visitors: Visitor[] = [
   },
   {
     name: 'a player with a blunder to repeat',
-    prepare: async (page) => {
-      await page.goto('./#progress');
-      await readIn(page, toFile([], stoppedGame(4, bishopLost)));
-      await expect(page.getByRole('status')).toHaveText('New or continued games: 1');
-    },
+    prepare: (page) => keep(page, [], stoppedGame(4, bishopLost)),
     // For all the others, that would be the same.
     visits: ['#practice/mistakes'],
     sees: 'From your game against opponent 3',

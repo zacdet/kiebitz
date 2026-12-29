@@ -205,14 +205,18 @@ export const queenLost: Slip = {
  * A game from so many days ago, as it comes out of a file. It has stopped at this blunder, so the
  * player has made a better move, and resigned after that.
  */
-export function stoppedGame(days: number, { moves, better, reply }: Slip): KeptEntry[] {
+export function stoppedGame(
+  days: number,
+  { moves, better, reply }: Slip,
+  now = Date.now(),
+): KeptEntry[] {
   const game = play(begin('white', { opponent: { number: 3, version: 1 }, halts: true }), moves);
   const wrong = moves.split(' ').at(-1)!;
   const halted = looked(game, { cp: 30, moves: better }, { cp: 900, moves: reply })
     .note({ kind: 'halt', move: wrong, cost: 'material' })
     .takeBack();
   const over = play(halted, better.split(' ')[0]!).resign();
-  const from = Date.now() - days * 24 * 60 * 60_000;
+  const from = now - days * 24 * 60 * 60_000;
   return kept(over, { id: `game with ${wrong}`, from }).map((entry) => ({
     ...entry,
     device: 'another one',
