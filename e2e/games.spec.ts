@@ -15,6 +15,7 @@ import {
   sensible,
   sitDown,
 } from './support/game';
+import { threeRounds } from './support/home';
 import {
   blockStorage,
   fillStorage,
@@ -24,7 +25,7 @@ import {
   readIn,
   save,
 } from './support/progress';
-import { enlargeLetters, everythingFits, largeLettersFit } from './support/window';
+import { enlargeLetters, everythingFits, goOnTo, largeLettersFit } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -237,9 +238,9 @@ test('while there is no room for a game, the player knows, and nothing is missin
   await page.evaluate(() => dispatchEvent(new Event('focus')));
   await expect(warning).toBeHidden();
 
-  await page.goto('./#play');
-  // After a look at the list, the engine starts anew.
+  // After a look at the list, the engine starts anew as soon as the game is there again.
   await replaceEngine(page, mate);
+  await page.goto('./#play');
   await new ScreenBoard(page).play('g2g4');
   await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
   await restart(page);
@@ -378,7 +379,9 @@ test('an address without a game says so, and leads back to the others', async ({
   await expect(page.getByText('You have not played a game yet')).toBeVisible();
 });
 
-test('500 games hardly delay the start page', async ({ page }) => {
+test('500 games hardly delay the start page, and their list goes on to the last one', async ({
+  page,
+}) => {
   // It is loaded many times, and it takes a while until all of them are there.
   test.slow();
   await page.addInitScript(() => {
@@ -400,23 +403,87 @@ test('500 games hardly delay the start page', async ({ page }) => {
     }
     return times.toSorted((a, b) => a - b)[2]!;
   };
-  // After a mixed round, it can be the turn of the mistakes. So the start page looks for blunders.
-  await keep(page, playedAt(Date.now(), { kind: 'mixed', round: 'mixed' }, { tactics: [1, 1] }));
+  // Since the last game there were four rounds, so it is no game that is next. Then the start page
+  // looks for all games first, and for the blunders in them after that.
+  await keep(page, [
+    ...threeRounds(),
+    ...playedAt(Date.now(), { kind: 'mixed', round: 'another' }, { tactics: [1, 1] }),
+  ]);
   const without = await seen();
   await page.goto('./#progress');
-  const file = toFile([], longGames(500));
+  const file = toFile([], longGames(500, { haveStopped: true }));
   await readIn(page, file);
   await expect(status(page)).toHaveText('New or continued games: 500', { timeout: 30_000 });
   const withThem = await seen();
   await page.goto('./#games');
-  const list = page.getByRole('listitem');
-  await expect(list).toHaveCount(500);
+  // In a large window, a long page takes a lot of memory. So there are only a few lines at first.
+  await expect(games(page).first()).toBeVisible();
+  expect(await games(page).count()).toBeLessThan(50);
+  await expect(games(page).first()).toHaveAttribute('aria-setsize', '500');
+  await goOnTo(page, 500);
+  await expect(games(page).last()).toHaveAttribute('aria-posinset', '500');
+  await expect(games(page).last()).toContainText('Jan 1, 2026');
+  await games(page).last().getByRole('link').click();
+  await expect(status(page)).toHaveText('You have resigned');
   const [before, after, megabytes] = [without, withThem, file.length / 1e6];
   console.log(
     `    Start page after ${before.toFixed(0)} ms, with 500 games after ${after.toFixed(0)} ms. ` +
       `They take ${megabytes.toFixed(2)} MB in a file.`,
   );
   expect(after - before).toBeLessThan(300);
+});
+
+test('whoever goes through the list by keyboard gets to the last game, also with large letters', async ({
+  browserName,
+  page,
+}) => {
+  await keep(page, [], longGames(50));
+  await page.goto('./#games');
+  await enlargeLetters(page);
+  const lines = games(page);
+  await expect(lines.last()).not.toBeInViewport();
+  await lines.first().getByRole('link').focus();
+  // Only on a Mac, WebKit passes over the links without this other key.
+  const isOnMac = process.platform === 'darwin';
+  const tab = browserName === 'webkit' && isOnMac ? 'Alt+Tab' : 'Tab';
+  for (let i = 1; i < 50; i++) {
+    // On a busy machine, it takes a moment until there are more.
+    await expect(lines.nth(i)).toBeAttached();
+    await page.keyboard.press(tab);
+    await expect(lines.nth(i).getByRole('link')).toBeFocused();
+  }
+  await page.keyboard.press('Enter');
+  await expect(status(page)).toHaveText('You have resigned');
+});
+
+test('the list stays where it is when it goes on, and when somebody comes back to the window', async ({
+  context,
+  page,
+}) => {
+  await keep(page, [], longGames(100));
+  await page.goto('./#games');
+  const lines = games(page);
+  await expect(lines.first()).toHaveAttribute('aria-setsize', '100');
+  const goDown = async () => {
+    const count = await lines.count();
+    const lowest = lines.nth(count - 4);
+    await lowest.evaluate((line) => line.scrollIntoView({ block: 'end' }));
+    // There are more before anybody sees the last one of these.
+    await expect.poll(() => lines.count()).toBeGreaterThan(count);
+    await expect(lowest).toBeInViewport();
+    return lowest;
+  };
+  await goDown();
+  // If the list begins anew from here on, WebKit does not get back to the same place by itself.
+  const lowest = await goDown();
+
+  const more = await lines.count();
+  const other = await context.newPage();
+  await keep(other, [], longGames(1));
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await expect(lines.first()).toHaveAttribute('aria-setsize', '101');
+  expect(await lines.count()).toBe(more);
+  await expect(lowest).toBeInViewport();
 });
 
 test.describe('in German', () => {
@@ -492,6 +559,8 @@ test.describe('in German', () => {
  */
 function widthsWithCommaAhead(): number[] {
   const place = document.querySelector<HTMLElement>('ul .quiet')!;
+  // Otherwise, it would make room for the colour next to it.
+  place.style.flexShrink = '0';
   const date = place.firstChild as Text;
   const comma = date.data.indexOf(',');
   const range = document.createRange();
@@ -505,6 +574,6 @@ function widthsWithCommaAhead(): number[] {
     place.style.width = `${width}px`;
     return topOf(comma) > topOf(comma - 1);
   });
-  place.style.width = '';
+  place.removeAttribute('style');
   return found;
 }

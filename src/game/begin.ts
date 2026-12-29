@@ -14,11 +14,11 @@ export interface Choice {
   halts?: boolean;
 }
 
-/** A new game with this lot, for a player who is that strong at puzzles. */
+/** A new game with this lot, for a player who is that strong. */
 export function beginGame(
   { opponent, colour, halts = false }: Choice,
   gameLot: string,
-  rating: number,
+  strength: number,
 ): Game {
   const drawn = lot(`${gameLot} colour`) < 0.5 ? 'white' : 'black';
   return Game.begin({
@@ -28,6 +28,6 @@ export function beginGame(
     start: INITIAL_FEN,
     lot: gameLot,
     halts,
-    strength: Math.round(rating),
+    strength: Math.round(strength),
   });
 }

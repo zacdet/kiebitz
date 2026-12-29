@@ -14,7 +14,7 @@
   const t = $derived(texts({ de, en }));
 
   const hasProgress = async (hasResults: boolean) =>
-    hasResults || (await progress.games.list()).length > 0;
+    hasResults || (await progress.games.list()).games.length > 0;
 </script>
 
 {#await hasProgress(hasResults).then(takeReminder) then reminder}

@@ -217,7 +217,7 @@ test('shows the same rating as the outcome, even without a place to keep results
   await page.getByRole('link', { name: 'Profile' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Profile');
   await expect(page.getByRole('definition').first()).toHaveText('1790 ± 627');
-  await expect(page.getByRole('alert')).toHaveText('Not saved');
+  await expect(page.getByRole('alert')).toHaveText(['Not saved', 'Your games could not be loaded']);
 });
 
 test('counts what another window has added, and shows the old numbers until then', async ({

@@ -1,9 +1,13 @@
 import { expect, test } from 'vitest';
+import deElo from '../i18n/de/elo';
 import de from '../i18n/de/game';
-import { begin, play } from './game.test-support';
+import enElo from '../i18n/en/elo';
+import en from '../i18n/en/game';
+import { begin, kept, play } from './game.test-support';
 import { Game } from './game';
 import type { End } from './entry';
-import { describeGame, describeEnd } from './wording';
+import { summarize } from './summary';
+import { describeEnd, describeGame, describeOpponents } from './wording';
 
 const opponent = { number: 3, version: 0 };
 const mateByBlack = 'f2f3 e7e5 g2g4 d8h4';
@@ -43,6 +47,12 @@ test('if only another version of the app knows how a game has ended, it says no 
   expect(describeGame(Game.of([...begin('white').entries, end]), de)).toBe('Partie zu Ende');
 });
 
+test('above the opponents, it says which one is easy and who suits the player', () => {
+  expect(describeOpponents(1, de, deElo)).toBe('Gegner: 1 ist ganz leicht, 8 sehr stark');
+  expect(describeOpponents(2, de, deElo)).toBe('Gegner: 1 ist ganz leicht, 2 passt zu dir');
+  expect(describeOpponents(8, en, enElo)).toBe('Opponent: 1 is very easy, 8 suits you');
+});
+
 test.each([
   [begin('white'), 'Noch nicht zu Ende'],
   [play(begin('black'), mateByBlack), 'Gewonnen'],
@@ -51,6 +61,6 @@ test.each([
   [play(begin('white'), thirdTime), 'Remis'],
   [Game.of([...begin('white').entries, { kind: 'end', by: 'abandoned' }]), 'Abgebrochen'],
 ])('in a list, it says what has come of the game for the player: %#', (game, words) => {
-  const { beginning, end } = game;
-  expect(describeEnd({ id: 'any', time: 0, beginning, end }, de)).toBe(words);
+  const [summary] = summarize(kept('any', game.entries));
+  expect(describeEnd(summary!, de)).toBe(words);
 });

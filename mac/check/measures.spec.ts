@@ -210,8 +210,9 @@ for (const { name, frame, withEngine: limits } of windows) {
     test.setTimeout(480_000);
     const unseen = unseenGame();
     await fillWithGames(mac, [
-      ...longGames(500, { areEvaluated: true }),
-      ...keptAs('unseen', unseen),
+      ...longGames(500, { areEvaluated: true, haveStopped: true }),
+      // The latest of them, so it is in sight at once. To get to the last one takes a while.
+      ...keptAs('unseen', unseen, Date.parse('2026-02-01T12:00:00Z')),
     ]);
     const app = await mac.start();
     // A click right before that would get lost.
@@ -245,12 +246,9 @@ for (const { name, frame, withEngine: limits } of windows) {
     // Then the player looks at the others, once this game is over.
     await app.click(halt.stay);
     await app.click('Your games');
-    const count = () => app.evaluate(() => document.querySelectorAll('li').length);
-    await expect.poll(count).toBe(503);
-    // The list has unloaded the engine, and WebKit takes 0.7 seconds to give back its memory. Without
-    // this rest, the test jumps to the last of all these games and opens it before that. Then the
-    // large window goes beyond its limit for a moment.
-    await wait(1_000);
+    // Only a few of them have a line so far, but each of those says how many there are.
+    const count = () => app.evaluate(() => document.querySelector('li')?.ariaSetSize);
+    await expect.poll(count).toBe('503');
     const slowest = await lookBack(mac, app, unseen);
     console.log('    After a look at all games and at the review of one of them:');
     const withReview = await needsSoFar(app);
@@ -286,7 +284,11 @@ test('no opponent thinks for long', async ({ mac }) => {
 test('500 games go into a file and come out of one', async ({ mac }) => {
   const { withoutEngine: limits } = windows[0]!;
   const file = join(mac.home, 'again.json');
-  await fillWithGames(mac, longGames(500, { areEvaluated: true }), limits.atMost);
+  await fillWithGames(
+    mac,
+    longGames(500, { areEvaluated: true, haveStopped: true }),
+    limits.atMost,
+  );
   const app = await mac.start();
   await app.toProgress();
   await app.pickNext(file);
@@ -307,7 +309,7 @@ test('the start page looks for blunders in 500 games, and nobody notices', async
   await first.solvePuzzle();
   const without = await secondsToSuggest(first);
   await first.quit();
-  await fillWithGames(mac, longGames(500, { areEvaluated: true }));
+  await fillWithGames(mac, longGames(500, { areEvaluated: true, haveStopped: true }));
   const start = async (games: string) => {
     const app = await mac.start();
     const begin = performance.now();

@@ -3,6 +3,7 @@ import { blunderOf } from '../blunder/blunder';
 import type { Examined, Question } from '../blunder/examine';
 import type { Line } from '../board/line';
 import type { ComparingEngine, SharedEngine } from '../engine/engine';
+import { writeMove } from '../engine/uci';
 import { PATIENCE } from '../why/ask';
 import { askInGame, type Look } from '../why/game';
 import { keptWhy } from '../why/kinds';
@@ -128,7 +129,9 @@ export class Playing {
 
   /** Whoever has the turn makes a move. At a halt, it is the player, instead of the blunder. */
   private go(move: NormalMove): void {
-    const { duration } = this;
+    const { duration, current } = this;
+    // Whoever plays the blunder once more has not played anything else. The game stops there again.
+    if (this.halt && isLastMove(current.line, move)) return this.goOnWith(current);
     this.change((game) => {
       const before = this.halt ? game.takeBack() : game;
       const next = before.play(move, duration);
@@ -286,6 +289,12 @@ export class Playing {
     if (pause === undefined) return;
     this.timer = setTimeout(() => this.turnTo(this.halt!.halting.proceed()), pause);
   }
+}
+
+/** Whether this is the move that has led to the end of the line. */
+function isLastMove(line: Line, move: NormalMove): boolean {
+  const { position } = line.back();
+  return writeMove(position, move) === writeMove(position, line.lastMove!);
 }
 
 /** What comes out of it, or nothing if that takes longer than so many milliseconds. */

@@ -166,6 +166,18 @@ export async function everythingInReach(page: Page): Promise<void> {
 }
 
 /**
+ * Goes to the end of the list of all games, again and again until it has so many lines. There are
+ * only a few of them at first.
+ */
+export async function goOnTo(page: Page, count: number): Promise<void> {
+  await expect(async () => {
+    await page.keyboard.press('End');
+    await expect(page.getByRole('listitem')).toHaveCount(count, { timeout: 100 });
+    // Otherwise it waits longer after every try, and most of the time would go into that.
+  }).toPass({ intervals: [50], timeout: 15_000 });
+}
+
+/**
  * Goes back as the button of the browser does. When a page has added a place to the history without a
  * click, that one passes over where the page was before, and `page.goBack` does not. This has to ask
  * Chromium, because Playwright cannot. It only lets go of the button: pressing it would count as a
