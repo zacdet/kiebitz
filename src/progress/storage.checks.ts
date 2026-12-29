@@ -549,7 +549,10 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     open,
   ) => {
     const { entries, ...file } = JSON.parse(firstFileWithGames);
-    const added = [...JSON.parse(firstHalt), ...JSON.parse(firstAttempts)];
+    const attempts = JSON.parse(firstAttempts);
+    // The clock of a browser is coarse, so a move may seem to take no time.
+    const atOnce = { ...attempts[1], id: 'm3', after: 'm2', duration: 0 };
+    const added = [...JSON.parse(firstHalt), ...attempts, atOnce];
     const drawer = new Drawer(JSON.stringify({ ...file, entries: [...entries, ...added] }));
     const [here, there] = [start(open('here'), drawer), start(open('there'), drawer)];
     equal(await here.readIn(), { results: 1, games: 2 });

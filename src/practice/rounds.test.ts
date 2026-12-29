@@ -242,8 +242,10 @@ describe('a round of mistakes', () => {
     const known = gamesWith([second!, ...others]);
     const ten = (await mistakesRound(listOf(some, blunders), 'a', fullSupply, known))!;
     expect(await through(ten)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
-    const none = await mistakesRound(listOf([], blunders), 'a', fullSupply, gamesWith([]));
-    expect(none).toBeUndefined();
+    const left = async (known: PastBlunder[]) =>
+      mistakesRound(listOf([], blunders), 'a', fullSupply, gamesWith(known));
+    expect(await through((await left(blunders.slice(-2)))!)).toEqual(['10', '11']);
+    expect(await left([])).toBeUndefined();
   });
 
   test('attempts from another round are none of this one', async () => {

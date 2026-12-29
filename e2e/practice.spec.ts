@@ -128,11 +128,14 @@ test('the list does not wait for the games, and nothing moves when it knows what
   await page.goto('./#practice');
   await shows(page, 'Fork and discovered attack');
   const parts = page.locator('h3, li a');
-  const places = await placesOnPage(page, parts);
+  // The heading leaves some room to the button that comes up beside it, but it stays where it is.
+  const cornersOf = async () =>
+    (await placesOnPage(page, parts)).map((places) => places.map((place) => [place?.x, place?.y]));
+  const corners = await cornersOf();
   await expect(page.getByText('come again after three days')).toBeHidden();
   await storage.evaluate(({ release }) => release());
   await expect(page.getByText('Due: 1')).toBeVisible();
-  expect(await placesOnPage(page, parts)).toEqual(places);
+  expect(await cornersOf()).toEqual(corners);
 });
 
 test('after a puzzle, an exercise names its own theme, and the repetition the one that says most', async ({
