@@ -88,25 +88,40 @@ describe('about a blunder from a game', () => {
   const best = 'd3b4 h7h6 h2h3 g8h7 g1h2';
   const reply = 'd6e5 h2h3 h7h6 g1f1 g8h7';
 
+  /** An engine that finds these scores after the blunder, first at a million positions, then at two. */
+  const engineThatFinds = (atFirst: number, later: number): Engine => ({
+    search: ({ turn }, nodes) => {
+      const after = { cp: nodes === NODES ? atFirst : later, moves: reply };
+      return Promise.resolve(readFinding(turn === 'white' ? { cp: 400, moves: best } : after));
+    },
+  });
+
   test('the list says what the move loses and what the engine expects', async () => {
-    const search: Engine['search'] = ({ turn }) =>
-      Promise.resolve(
-        readFinding(turn === 'white' ? { cp: 400, moves: best } : { cp: 150, moves: reply }),
-      );
-    expect(await whyItWasABlunder(play(fen, 'f8g8 d3e5'), { search })).toEqual({
+    const engine = engineThatFinds(150, 150);
+    expect(await whyItWasABlunder(play(fen, 'f8g8 d3e5'), engine, 1534)).toEqual({
       fen: '6k1/5ppp/3p4/8/8/3N4/5PPP/6K1 w - - 1 2',
       last: 'f8g8',
       blunder: 'd3e5',
       best,
       reply,
+      halts: true,
       lost: 'newSquare',
       loses: 'Dein Springer wird auf dem neuen Feld geschlagen.',
     });
   });
 
+  test('the app halts there if the first look is enough for it, as in a game', async () => {
+    const blunder = play(fen, 'f8g8 d3e5');
+    // After the move, White is still four pawns ahead.
+    const late = await whyItWasABlunder(blunder, engineThatFinds(-400, 150), 1534);
+    expect(late).toMatchObject({ halts: false, lost: 'newSquare' });
+    const early = await whyItWasABlunder(blunder, engineThatFinds(150, -400), 1534);
+    expect(early).toMatchObject({ halts: true, lost: 'newSquare' });
+  });
+
   test('there is no list if the engine does not work', async () => {
     const search = () => Promise.resolve(undefined);
     const blunder = play(fen, 'f8g8 d3e5');
-    await expect(whyItWasABlunder(blunder, { search })).rejects.toThrow('does not work');
+    await expect(whyItWasABlunder(blunder, { search }, 1534)).rejects.toThrow('does not work');
   });
 });

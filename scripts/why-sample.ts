@@ -3,6 +3,7 @@
  *
  *     pnpm why:sample --seed 21 [--count 100] [--from 0] [--out why-sample.jsonl]
  *     pnpm why:sample --seed 21 --games 2026-10
+ *     pnpm why:sample --seed 21 --games 2026-10 --count 5000 --evaluations evaluations.jsonl
  *
  * At puzzles it draws equally from all exercises without strategy. Every other round it only draws
  * from the five best moves after the solution, because most of the others nobody would play.
@@ -10,6 +11,11 @@
  * With a month, it draws blunders from the games of that month in the open database of Lichess,
  * equally from three groups of players: up to 1200, up to 1800 and above. It only downloads the
  * start of the file, 64 MB.
+ *
+ * Thousands of blunders take the engine hours. With --evaluations, everything that it finds goes
+ * into that file at once, and nobody asks it for the same again. So whoever has stopped the command
+ * goes on with the same one. Once everything is there, it counts all of them within seconds, also
+ * after a change to the reasons.
  *
  * No puzzle and no game is drawn that is in scripts/why-used.txt, and those that it draws are added
  * there: once somebody has looked at one to make the reasons better, it no longer tells how good
@@ -19,7 +25,8 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { puzzles } from '../content/packs.test-support';
 import type { Engine } from '../src/engine/engine';
-import { addDrawn, lineOf, draw, drawBlunders, usedBefore, wrongMoveFor } from './draw';
+import { addDrawn, draw, drawBlunders, eloAt, lineOf, usedBefore, wrongMoveFor } from './draw';
+import { KnownEvaluations } from './evaluations';
 import { gamesOf, readGames, type Game } from './games';
 import { whatTheAppSays, whyItWasABlunder } from './sample';
 import { withStockfish } from './stockfish';
@@ -36,12 +43,16 @@ const { values } = parseArgs({
     /** Leaves out so many at the start, to go on with an earlier draw. */
     from: { type: 'string', default: '0' },
     out: { type: 'string', default: 'why-sample.jsonl' },
+    /** What the engine has found so far, from any run before. Whatever is new goes in there, too. */
+    evaluations: { type: 'string' },
   },
 });
 const { seed, games: month, out } = values;
 if (!seed) throw new Error('It needs a seed: pnpm why:sample --seed 21');
 const count = Number(values.count);
 const used = usedBefore(readFileSync(list, 'utf8'), seed);
+
+const evaluations = new KnownEvaluations(values.evaluations);
 
 if (month) {
   const games: Game[] = [];
@@ -50,18 +61,29 @@ if (month) {
   const ids = draws.map(({ game }) => game.id);
   const rows = await writeDown(draws, ids, async (drawn, engine) => {
     const { game, ply, strength } = drawn;
+    const elo = eloAt(game, ply);
     // At Lichess, this is the address of the position after the blunder.
-    const id = `${game.id}#${ply + 1}`;
-    return { id, strength, ...(await whyItWasABlunder(lineOf(drawn), engine)) };
+    const blunder = { id: `${game.id}#${ply + 1}`, elo, strength };
+    const said = await evaluations.with(blunder, engine, (engine) =>
+      whyItWasABlunder(lineOf(drawn), engine, elo),
+    );
+    return { ...blunder, ...said };
   });
-  report(rows, ({ lost, missed }) => [lost, missed], 'strength');
+  const kindsOf = ({ lost, missed }: (typeof rows)[number]) => [lost, missed];
+  report(rows, kindsOf, 'strength');
+  console.log('\nOnly where the app would halt');
+  const halts = rows.filter((row) => row.halts);
+  report(halts, kindsOf, 'strength');
 } else {
   const draws = draw(puzzles, seed, count, used);
   const ids = draws.map(({ puzzle }) => puzzle.id);
   const rows = await writeDown(draws, ids, async (drawn, engine) => {
     const { puzzle, exercise, ply, plausible } = drawn;
-    const said = await whatTheAppSays(puzzle, await wrongMoveFor(drawn, engine), engine);
-    return { id: puzzle.id, exercise: exercise.key, ply, plausible, ...said };
+    const { id } = puzzle;
+    const said = await evaluations.with({ id }, engine, async (engine) =>
+      whatTheAppSays(puzzle, await wrongMoveFor(drawn, engine), engine),
+    );
+    return { id, exercise: exercise.key, ply, plausible, ...said };
   });
   report(rows, ({ lost, kind }) => [lost, kind], 'exercise');
 }
@@ -81,6 +103,7 @@ async function writeDown<Drawn, Row>(
   });
   // They were not done in the order in which they were drawn.
   writeFileSync(out, rows.map((row) => `${JSON.stringify(row)}\n`).join(''));
+  console.log(`The engine was asked about ${evaluations.asked} of ${rows.length}`);
   return rows;
 }
 

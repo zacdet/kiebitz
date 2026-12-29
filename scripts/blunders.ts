@@ -6,7 +6,7 @@ import { examineWith } from '../src/blunder/examine';
 import type { ComparingEngine, Score } from '../src/engine/engine';
 import { endOnBoard } from '../src/game/end';
 import type { Look } from '../src/why/game';
-import { lineOf, type DrawnMove } from './draw';
+import { eloAt, lineOf, type DrawnMove } from './draw';
 
 /** What there is to say about a move that was drawn. */
 export interface Row {
@@ -32,7 +32,7 @@ type Asked = Pick<ComparingEngine, 'bestMoves'>;
 export async function judge(drawn: DrawnMove, engine: Asked): Promise<Row> {
   const { game, ply, strength } = drawn;
   const move = lineOf(drawn);
-  const elo = game.elo[ply % 2 ? 'black' : 'white'];
+  const elo = eloAt(game, ply);
   const examined = await examineWith(engine, move, elo);
   if (!examined) throw new Error('The engine does not work');
   const { checked, look, nodes } = examined;

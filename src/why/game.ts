@@ -56,7 +56,7 @@ export async function askInGame(
 }
 
 /** Has the engine look at the positions before and after a move. */
-async function lookAt(
+export async function lookAt(
   move: Line,
   nodes: number,
   engine: Engine,
