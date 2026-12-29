@@ -24,5 +24,6 @@ export default {
   replaced: 'Zählt nicht: nach einem Halt anders gezogen',
   abandoned: 'Zählt nicht: abgebrochen',
   goesOn: 'Zählt erst, wenn sie zu Ende ist',
+  future: 'Zählt nicht: Datum liegt in der Zukunft',
   old: 'Zählt nicht mehr: nur die letzten {n} zählen',
 };

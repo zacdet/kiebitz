@@ -68,6 +68,13 @@ test('an abandoned game says so', () => {
   expect(describeCounting(games, de)).toEqual(['Zählt nicht: abgebrochen']);
 });
 
+test('a game whose date lies in the future says so', () => {
+  const { entries } = finished(1, true, 1);
+  const games = summarize(kept('any', entries, Date.now() + 60_000));
+  expect(describeCounting(games, de)).toEqual(['Zählt nicht: Datum liegt in der Zukunft']);
+  expect(describeCounting(games, en)).toEqual(['Does not count: its date lies in the future']);
+});
+
 test('a game that others have replaced says so', () => {
   const { entries } = finished(1, true, 1);
   const games = Array.from({ length: 51 }, (_, i) => summarize(kept(`g${i}`, entries))).flat();

@@ -161,6 +161,17 @@ test('only the latest 50 games that count do so, because players change', () => 
   expect(eloOf(summariesOf([...wins, ...losses]))).toEqual(eloOf(summariesOf(losses)));
 });
 
+test('a game whose date lies in the future does not count until then, and takes no place', () => {
+  const games = summariesOf([...times(50, [4, 1]).flat(), [1, 0]]);
+  const { time } = games[0]!;
+  expect(whyNotCounted(games, time - 1)).toEqual(['future', ...Array(50).fill(undefined)]);
+  expect(eloOf(games, time - 1)).toEqual(eloOf(games.slice(1)));
+  expect(whyNotCounted(games, time)).toEqual([...Array(50).fill(undefined), 'old']);
+  // Whatever else is wrong with a game still is by then.
+  const given = summarize(kept('x', followedBy(against(3), abandoned).entries, time));
+  expect(whyNotCounted(given, time - 1)).toEqual(['abandoned']);
+});
+
 test('the range contains the true strength of players whom the app gives their opponents', () => {
   const random = randomNumbers(7);
   const players = 2000;

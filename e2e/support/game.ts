@@ -279,9 +279,9 @@ export function blunderAgain(time: number): KeptEntry[] {
 }
 
 /** These games as they come out of a file, one every hour from this time on. */
-const oneEveryHour = (from: number, games: Game[]): KeptEntry[] =>
+const oneEveryHour = (from: number, games: Game[], name = 'g'): KeptEntry[] =>
   games.flatMap(({ entries }, i) =>
-    kept(`g${i}`, entries, from + i * 3_600_000).map((entry) => ({
+    kept(`${name}${i}`, entries, from + i * 3_600_000).map((entry) => ({
       ...entry,
       device: 'another one',
     })),
@@ -298,7 +298,7 @@ export const countedGames = (from: number, ...games: [opponent: number, isWon: b
 export function gamesOfEveryKind(from: number): KeptEntry[] {
   const game = begin('white', { opponent: { number: sensible, version: 1 }, halts: true });
   const stopped = play(game, 'f2f3 e7e5 g2g4').note({ kind: 'halt', move: 'g2g4', cost: 'mate' });
-  return oneEveryHour(from, [
+  const over = [
     play(game, foolsMate),
     // Nobody has measured the opponents of this version.
     play(begin('white'), foolsMate),
@@ -306,7 +306,10 @@ export function gamesOfEveryKind(from: number): KeptEntry[] {
     stopped.note({ kind: 'solution' }).resign(),
     stopped.takeBack().resign(),
     Game.of([...game.entries, { kind: 'end', by: 'abandoned' }]),
-  ]);
+  ];
+  // The clock was wrong when somebody played the last one.
+  const ahead = oneEveryHour(Date.now() + 24 * 3_600_000, over.slice(0, 1), 'ahead');
+  return [...oneEveryHour(from, over), ...ahead];
 }
 
 /** A game that has stopped at a draw. It is not over before the player has decided. */

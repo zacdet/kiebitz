@@ -557,7 +557,8 @@ describe('a game', () => {
     const played = game(9, 'a game');
     const nextAt = (day: number) =>
       suggest(threeRounds, START + day * DAY, supplyOf([]), found(played));
-    expect(await nextAt(2.5)).toMatchObject({ kind: 'game' });
+    // It says nothing about who suits the player, either.
+    expect(await nextAt(2.5)).toEqual(suitable);
     expect(await nextAt(9.5)).toMatchObject({ kind: 'exercise' });
   });
 

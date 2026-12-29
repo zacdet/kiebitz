@@ -135,7 +135,7 @@ A game that opponents play against each other, or against a program to compare t
 _Avoid_: Simulation, match
 
 **Counted game** (gezählte Partie):
-A game that goes into the Elo: one of the latest 50 that were won, lost or drawn against an opponent whose strength is known, and in which the player has not taken back a move, looked at the solution or played something else after a halt.
+A game that goes into the Elo: one of the latest 50 that were won, lost or drawn against an opponent whose strength is known, and in which the player has not taken back a move, looked at the solution or played something else after a halt. A game whose date lies in the future does not count until then.
 _Avoid_: Rated game, ranked game
 
 **Halt** (Halt):

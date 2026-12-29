@@ -86,7 +86,7 @@ const visitors: Visitor[] = [
       // Since the last of these games, there were twelve rounds.
       const games = gamesOfEveryKind(Date.UTC(2025, 11, 31));
       await readIn(page, toFile(playerAfter(11), games));
-      await expect(page.getByRole('status')).toHaveText(/New or continued games: 6$/);
+      await expect(page.getByRole('status')).toHaveText(/New or continued games: 7$/);
     },
     visits: ['#start', '#play', '#games', '#profile'],
     sees: 'After three rounds, a game is due: opponent',

@@ -41,7 +41,7 @@ export function nextGame(
   const unfinished = games.find(isUnfinished);
   return {
     kind: 'game',
-    opponent: unfinished?.beginning.opponent.number ?? suitableFor(results, games).opponent,
+    opponent: unfinished?.beginning.opponent.number ?? suitableFor(results, games, now).opponent,
     goesOn: !!unfinished,
   };
 }

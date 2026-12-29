@@ -24,8 +24,8 @@ export const LATEST = 50;
  * The Elo against the computer, from these games with the latest first: the strength for which it is
  * the most likely that they went the way they did. A draw is half a point.
  */
-export function eloOf(games: readonly Summary[]): Elo {
-  const reasons = whyNotCounted(games);
+export function eloOf(games: readonly Summary[], now = Date.now()): Elo {
+  const reasons = whyNotCounted(games, now);
   const counted = games.filter((_, i) => !reasons[i]);
   const trials = counted.map(({ beginning: { opponent, player }, end }) => {
     const { elo, error } = strengthOf(opponent)!;
@@ -43,19 +43,23 @@ export type WhyNot =
   | Help
   | 'abandoned'
   | 'goesOn'
+  /** Its date lies in the future, because the clock was wrong. */
+  | 'future'
   /** It did count, but by now there are enough others. */
   | 'old';
 
 /** For each of these games, with the latest first: why it does not count. Nothing, if it does. */
-export function whyNotCounted(games: readonly Summary[]): (WhyNot | undefined)[] {
+export function whyNotCounted(games: readonly Summary[], now = Date.now()): (WhyNot | undefined)[] {
   let count = 0;
-  return games.map((game) => flawOf(game) ?? (count++ < LATEST ? undefined : 'old'));
+  return games.map((game) => flawOf(game, now) ?? (count++ < LATEST ? undefined : 'old'));
 }
 
 /** Why a game says nothing about how strong the player is. Nothing, if it does. */
-function flawOf({ beginning, end, help }: Summary): WhyNot | undefined {
+function flawOf({ beginning, end, help, time }: Summary, now: number): WhyNot | undefined {
   if (!strengthOf(beginning.opponent)) return 'opponent';
   if (help) return help;
   if (!end) return 'goesOn';
-  return end.by === 'abandoned' ? 'abandoned' : undefined;
+  if (end.by === 'abandoned') return 'abandoned';
+  // Until that day, it would always be one of the latest.
+  return time > now ? 'future' : undefined;
 }

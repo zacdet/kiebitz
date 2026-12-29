@@ -24,5 +24,6 @@ export default {
   replaced: 'Does not count: a different move after a stop',
   abandoned: 'Does not count: abandoned',
   goesOn: 'Counts once it is over',
+  future: 'Does not count: its date lies in the future',
   old: 'No longer counts: only the latest {n} do',
 };

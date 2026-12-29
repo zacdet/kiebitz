@@ -22,8 +22,12 @@ const HIGHER_AT_PUZZLES = 240;
  * Against whom a player comes closest to half of the points, from their results and games. Without
  * an Elo, it is somebody who is rather too easy, and without a rating as well, the easiest one.
  */
-export function suitableFor(results: readonly NewResult[], games: readonly Summary[]): Suitable {
-  const { elo, count } = eloOf(games);
+export function suitableFor(
+  results: readonly NewResult[],
+  games: readonly Summary[],
+  now = Date.now(),
+): Suitable {
+  const { elo, count } = eloOf(games, now);
   if (count > 0) {
     const distances = strengths.map((one) => Math.abs(one.elo - elo));
     // If two of them are equally close, it is the easier one.

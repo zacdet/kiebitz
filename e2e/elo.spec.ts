@@ -112,14 +112,16 @@ test('only the latest 50 games count, and the list says so about those before', 
   page,
 }) => {
   await page.goto('./#progress');
-  const games = Array.from({ length: 51 }, (_, i): [number, boolean] => [4, i % 2 > 0]);
-  await readIn(page, toFile([], countedGames(Date.now() - 60 * HOUR, ...games)));
-  await expect(status(page)).toHaveText('New or continued games: 51');
+  const games = Array.from({ length: 52 }, (_, i): [number, boolean] => [4, i % 2 > 0]);
+  await readIn(page, toFile([], countedGames(Date.now() - 50 * HOUR, ...games)));
+  await expect(status(page)).toHaveText('New or continued games: 52');
   await page.goto('./#games');
   const list = page.getByRole('listitem');
-  await goOnTo(page, 51);
-  await expect(list.nth(49)).toContainText('Counts for the Elo');
-  await expect(list.nth(50)).toContainText('No longer counts: only the latest 50 do');
+  await goOnTo(page, 52);
+  await expect(list.nth(0)).toContainText('Does not count: its date lies in the future');
+  await expect(list.nth(1)).toContainText('Counts for the Elo');
+  await expect(list.nth(50)).toContainText('Counts for the Elo');
+  await expect(list.nth(51)).toContainText('No longer counts: only the latest 50 do');
   await page.goto('./#profile');
   await expect(page.getByText('from your latest 50 games')).toBeVisible();
 });
