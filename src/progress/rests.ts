@@ -14,7 +14,8 @@ export const byTimer: Rest = (milliseconds) =>
 /**
  * Lets the page rest now and then while it goes through many megabytes. WebKit clears away what
  * nobody needs any more beside everything else, and it does not keep up with a page that never
- * rests. That one takes up to 100 MB more, however small the pieces are that it goes through.
+ * rests, however small the pieces are that it goes through. In the Mac app, a rest alone is not
+ * enough, see `haveWebKitClearAway` in mac-shell.ts.
  */
 export class Rests {
   private since = 0;

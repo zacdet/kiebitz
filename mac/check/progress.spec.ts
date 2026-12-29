@@ -288,6 +288,25 @@ test('the same goes for a very large file', async ({ mac }) => {
   await readInAndQuit(mac, longGames(150, { areEvaluated: true }), slowly);
 });
 
+test('WebKit clears away again and again while the app goes through a large file', async ({
+  mac,
+}) => {
+  const file = join(mac.home, 'progress.json');
+  // With only 150 games, WebKit sometimes keeps up even without the help of the app.
+  writeFileSync(file, toFile([], longGames(500, { areEvaluated: true, haveStopped: true })));
+  const app = await mac.start();
+  await app.focus();
+  await app.toProgress();
+  await app.evaluate(watchClearing);
+  await app.pickNext(file);
+  await app.click('Read in a file');
+  await app.shows('New or continued games: 500');
+  const { mostRests } = await app.evaluate(() => (window as unknown as Watching).watched);
+  expect(mostRests).toBeGreaterThan(0);
+  // Two if everything goes as planned, and one more in case WebKit is late.
+  expect(mostRests).toBeLessThan(4);
+});
+
 for (const end of ['quit', 'close'] as const) {
   test(`what is not written yet is there after the player says “${end}”`, async ({ mac }) => {
     const before = await mac.openStartPage();
@@ -366,4 +385,30 @@ function slowDown(file: string, delay: number): void {
   };
   // Otherwise WebKit may forget about it.
   Object.assign(window, { freibauer });
+}
+
+interface Watching {
+  /** The page rests after every megabyte of a file. */
+  watched: { mostRests: number };
+}
+
+/** Runs in the page: counts how often it rests until WebKit has cleared away, and keeps the most. */
+function watchClearing(): void {
+  const { freibauer } = window.webkit.messageHandlers;
+  const post = freibauer.postMessage.bind(freibauer);
+  const watched = { mostRests: 0 };
+  let rests = 0;
+  freibauer.postMessage = (request: Request) => {
+    if (request.do === 'rest') watched.mostRests = Math.max(watched.mostRests, ++rests);
+    return post(request);
+  };
+  const cleared = new FinalizationRegistry(() => {
+    rests = 0;
+    watch();
+  });
+  // Nobody holds on to this one, so it goes as soon as WebKit clears away.
+  const watch = () => cleared.register({}, undefined);
+  watch();
+  // The test reads the first one. WebKit may forget about the others if nobody holds on to them.
+  Object.assign(window, { watched, freibauer, cleared });
 }
