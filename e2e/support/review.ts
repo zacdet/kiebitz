@@ -42,11 +42,16 @@ export function reviewedGame(player: Color): Game {
 
 /** Brings this game in a file, as the only one, and opens its page. */
 export async function openGame(page: Page, game: Game): Promise<void> {
+  await bringGame(page, game);
+  await page.goto('./#games/one');
+}
+
+/** Reads a file with nothing but this game in. After that, the page for progress is open. */
+export async function bringGame(page: Page, game: Game): Promise<void> {
   await page.goto('./#progress');
   await readIn(page, toFile([], keptAs('one', game)));
   // In every language, the number comes last.
   await expect(page.getByRole('status')).toHaveText(/: 1$/);
-  await page.goto('./#games/one');
 }
 
 /** The entries of a game the way they are kept, one every second. */

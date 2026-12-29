@@ -8,8 +8,10 @@ import type { Case } from '../../src/game/cases.test-support';
 import { shortId, type Entry, type KeptEntry } from '../../src/game/entry';
 import { evaluationOf } from '../../src/game/evaluation';
 import { allMoves, begin, move } from '../../src/game/game.test-support';
+import de from '../../src/i18n/de/why';
 import { newId } from '../../src/progress/id';
 import type { WrittenFinding } from '../../src/why/cases.test-support';
+import { sentence } from '../../src/why/sentence';
 import { ScreenBoard } from './board';
 import { knows } from './engine';
 import type { Player } from './own-puzzles';
@@ -25,6 +27,12 @@ export const foolsMate = 'f2f3 e7e5 g2g4 d8h4';
 /** What it looks like after the first two of these moves, and at the end. */
 export const afterTwo = 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR';
 export const mated = 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR';
+
+/** No other reason for a blunder needs more room, in German where most are longer. */
+export const longestReason = sentence(
+  { says: 'wouldClearTheWay', pieces: ['knight', 'bishop', 'queen'] },
+  de,
+);
 
 /** A lot of theirs is the same byte again and again. */
 export const byteOf = (lot: string): number => parseInt(lot.slice(0, 2), 16);

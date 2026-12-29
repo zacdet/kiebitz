@@ -15,6 +15,7 @@ export default {
   mistakes: 'Fehler',
   blunders: 'Blunder',
   busy: 'Wird noch berechnet',
+  incomplete: 'Unvollständig',
 
   // How a single move counts
   inaccuracy: 'Ungenauigkeit',

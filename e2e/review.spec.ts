@@ -4,17 +4,20 @@ import { begin, play } from '../src/game/game.test-support';
 import type { WrittenFinding } from '../src/why/cases.test-support';
 import { play as playLine } from '../src/why/play.test-support';
 import { ScreenBoard, START } from './support/board';
-import { blockEngine, replaceEngine } from './support/engine';
+import { blockEngine, knows, later, replaceEngine, tellLater } from './support/engine';
 import {
   afterTwo,
   beginGame,
   findingsFor,
   foolsMate,
   goodMoves,
+  longestReason,
   mated,
   sensible,
 } from './support/game';
-import { openGame, reviewedGame } from './support/review';
+import { fillStorage } from './support/progress';
+import { bringGame, openGame, reviewedGame } from './support/review';
+import { placesOf } from './support/window';
 
 const wide = { width: 1280, height: 720 };
 
@@ -131,8 +134,8 @@ test('the counters are as strict with everybody, and the list knows the reasons'
   // The board shows it as when a game stops there, and at the end the better move by itself.
   const board = new ScreenBoard(page);
   const before = 'e2e4 e7e5 g1f3 b8c6';
-  await knight!.click();
-  await expect(status(page)).toHaveText('That was a blunder');
+  await knight!.dblclick();
+  await expect(status(page), 'one click is enough').toHaveText('That was a blunder');
   await board.shows(after(`${before} f3g5`));
   expect(await board.drawings()).toEqual(['g5✗']);
   await page.clock.runFor(1000);
@@ -155,6 +158,14 @@ test('the counters are as strict with everybody, and the list knows the reasons'
   await board.shows(after(`${before} f3g5`));
   expect(await board.drawings()).toEqual([]);
   await expect(reason(page)).toBeHidden();
+
+  // The next time, all of it is there, the reasons as well, and nobody asks the engine.
+  await blockEngine(page);
+  await page.reload();
+  await expect(numbers(page).first()).toHaveText('Accuracy 40% 99%', { useInnerText: true });
+  await expect(blunders(page)).toHaveCount(2);
+  await expect(page.getByText('Still calculating')).toBeHidden();
+  await expect(page.getByRole('alert')).toBeHidden();
 });
 
 test('a game from Lichess gets the same numbers, and once they are there, nobody needs the engine', async ({
@@ -221,4 +232,159 @@ test('from the list of games, the keyboard is enough for everything', async ({
   await page.keyboard.press('Enter');
   await board.shows(after('e2e4'));
   await expect(status(page)).toHaveText('You have resigned');
+});
+
+test('without the engine, the review says that it does not know everything', async ({ page }) => {
+  await blockEngine(page);
+  await openGame(page, play(begin('white'), twoBlunders).resign());
+  await expect(page.getByRole('alert')).toHaveText('The chess engine does not start');
+  await expect(page.getByRole('table')).toContainText('Incomplete');
+  await expect(page.getByText('None so far')).toBeVisible();
+  // The game itself is still there.
+  await page.keyboard.press('ArrowDown');
+  await new ScreenBoard(page).shows(after(twoBlunders));
+  await expect(caption(page)).toHaveText('5… exf4');
+});
+
+test('whoever leaves in the middle finds again what was there, and the engine stops', async ({
+  page,
+}) => {
+  const { knows: all } = goodMoves([twoBlunders], found);
+  // Nothing is wrong around this one, so a single look at it is enough.
+  const open = `${INITIAL_FEN} moves e2e4 e7e5`;
+  // What the app tells the engine is only kept until there is another page.
+  await page.goto('./#sources');
+  const told = await replaceEngine(page, knows({ ...all, [open]: later(all[open] as string) }));
+  await openGame(page, play(begin('white'), twoBlunders).resign());
+  const table = page.getByRole('table');
+  const description = (words: string) => page.getByRole('img', { name: words, exact: true });
+  await expect(table).toContainText('Still calculating');
+  await expect(description('Your winning chances')).toBeVisible();
+  await expect.poll(async () => (await told()).at(-2)).toBe(`position fen ${open}`);
+
+  await page.getByRole('link', { name: 'Your games' }).click();
+  await expect.poll(async () => (await told()).at(-1)).toBe('stop');
+  await page.getByRole('link', { name: 'Lost' }).click();
+  await expect(table).toContainText('Still calculating');
+  await page.keyboard.press('ArrowRight');
+  await expect(caption(page)).toHaveText('1. e4 Winning chances 53%');
+  await expect.poll(async () => (await told()).at(-2)).toBe(`position fen ${open}`);
+  await tellLater(page);
+  await expect(table).not.toContainText('Still calculating');
+  await expect(numbers(page).first()).toHaveText('Accuracy 40% 99%', { useInnerText: true });
+  await expect(description('Your winning chances: at the end 4%')).toBeVisible();
+  // It has asked a second time only for what was missing.
+  const times = async (position: string) =>
+    (await told()).filter((one) => one === `position fen ${position}`).length;
+  expect(await times(`${INITIAL_FEN} moves e2e4`)).toBe(1);
+  expect(await times(open)).toBe(2);
+});
+
+test('without room for what the engine finds, the review is there all the same', async ({
+  page,
+}) => {
+  await replaceEngine(page, goodMoves([twoBlunders], found));
+  await bringGame(page, play(begin('white'), twoBlunders).resign());
+  const storage = await page.evaluateHandle(fillStorage);
+  await page.goto('./#games/one');
+  await expect(page.getByRole('alert')).toHaveText('Not saved');
+  await expect(numbers(page).first()).toHaveText('Accuracy 40% 99%', { useInnerText: true });
+  await expect(page.getByText('Still calculating')).toBeHidden();
+
+  // Nothing is lost if there is room again in time.
+  await storage.evaluate(({ makeRoom }) => makeRoom());
+  await page.getByRole('link', { name: 'Your games' }).click();
+  await expect(page.getByRole('link', { name: 'Lost' })).toBeVisible();
+  await blockEngine(page);
+  await page.reload();
+  await page.getByRole('link', { name: 'Lost' }).click();
+  await expect(numbers(page).first()).toHaveText('Accuracy 40% 99%', { useInnerText: true });
+  await expect(page.getByText('Still calculating')).toBeHidden();
+  await expect(page.getByRole('alert')).toBeHidden();
+});
+
+test('a blunder that was taken back is in the list as well, but does not count', async ({
+  page,
+}) => {
+  const before = 'e2e4 e7e5 g1f3 b8c6';
+  const rest = 'f1b5 a7a6';
+  await page.clock.install();
+  await replaceEngine(page, goodMoves([`${before} ${rest}`], found));
+  const blundered = play(begin('white'), `${before} f3g5 d8g5`);
+  await openGame(page, play(blundered.takeBack(), rest).resign());
+  const blunder = blunders(page);
+  await expect(blunder).toHaveAccessibleName('3. knight g5, This costs material, Taken back');
+  await expect(numbers(page).last()).toHaveText('Blunders 0 0', { useInnerText: true });
+
+  const board = new ScreenBoard(page);
+  await blunder.click();
+  await expect(status(page)).toHaveText('That was a blunder');
+  await board.shows(after(`${before} f3g5`));
+  // It has never been in the rest of the game, which goes on from the position before it.
+  await blunder.click();
+  await board.shows(after(before));
+  await page.keyboard.press('ArrowRight');
+  await board.shows(after(`${before} f1b5`));
+});
+
+test('there is a review even if nobody has made a move', async ({ page }) => {
+  await replaceEngine(page, goodMoves(['e2e4']));
+  await openGame(page, begin('black').resign());
+  await expect(status(page)).toHaveText('You have resigned');
+  await expect(caption(page)).toHaveText('Start of the game Winning chances 49%');
+  await expect(page.getByText('None in this game')).toBeVisible();
+});
+
+test('after a look at the review, the player can take back a move and play on', async ({
+  page,
+}) => {
+  const [first, other] = ['e2e4 e7e5', 'd2d4 d7d5'];
+  const answers = [first, other].flatMap((moves) => findingsFor(moves, 'black'));
+  await replaceEngine(page, goodMoves([first, other]), ...answers);
+  const { board, play } = await beginGame(page, sensible, 'white');
+  await play(first);
+  await button(page, 'Resign').click();
+  await button(page, 'Yes, resign').click();
+  await page.getByRole('link', { name: 'Review' }).click();
+  await expect(page.getByText('None in this game')).toBeVisible();
+  await page.goBack();
+  await button(page, 'Take back').click();
+  await board.shows(START);
+  await play(other);
+
+  await page.reload();
+  await button(page, 'Go on with the game').click();
+  await board.shows(after(other));
+  await expect(status(page)).toHaveText('It is your turn');
+});
+
+test.describe('in German', () => {
+  test.use({ locale: 'de-DE' });
+
+  test('everything fits while the board plays through a blunder, and nothing moves', async ({
+    page,
+  }) => {
+    // It looks at every step in many windows.
+    test.slow();
+    await page.clock.install();
+    await replaceEngine(page, goodMoves([twoBlunders], found));
+    await openGame(page, play(begin('white'), twoBlunders).resign());
+    await expect(numbers(page).first()).toHaveText('Genauigkeit 40 % 99 %', { useInnerText: true });
+    const all = page.locator('cg-board, .buttons :is(a, button), .list');
+    const places = await placesOf(page, all);
+
+    await blunders(page).first().click();
+    await expect(status(page)).toHaveText('Das war ein Blunder');
+    const heights = () =>
+      page.locator('.blunders li').evaluateAll((all) => all.map((one) => one.clientHeight));
+    const before = await heights();
+    await new ScreenBoard(page).watchUntil(
+      async () => (await status(page).innerText()) === 'Das kostet Material\nDer bessere Zug',
+    );
+    // None of the sentences there is longer.
+    await expect(reason(page)).toHaveText('Dein Springer wird auf dem neuen Feld geschlagen.');
+    await reason(page).evaluate((one, text) => (one.textContent = text), longestReason);
+    expect(await heights()).toEqual(before);
+    expect(await placesOf(page, all)).toEqual(places);
+  });
 });

@@ -41,7 +41,7 @@
 <table aria-busy={scene.isBusy}>
   <thead>
     <tr>
-      <td>{scene.isBusy ? t.busy : ''}</td>
+      <td>{scene.isBusy ? t.busy : scene.hasFailed ? t.incomplete : ''}</td>
       <th scope="col">{t.you}</th>
       <th scope="col">{gameTexts.opponent} {opponent.number}</th>
     </tr>
@@ -98,6 +98,27 @@
 
   tbody + tbody tr:first-child > * {
     padding-top: 0.5rem;
+  }
+
+  /* On a phone with large letters, the words need all the room that the numbers leave. */
+  @container (width < 18rem) {
+    table {
+      font-size: 0.875em;
+      table-layout: fixed;
+    }
+
+    thead td {
+      width: 45%;
+    }
+
+    th,
+    td {
+      padding-left: 0.25rem;
+    }
+
+    .part th {
+      padding-left: 0.5rem;
+    }
   }
 
   /* As long as the engine is still looking at the game, all of them may change. */

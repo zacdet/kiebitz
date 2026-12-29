@@ -6,6 +6,7 @@ import { replaceEngine } from './support/engine';
 import { progressAfter } from './support/profile';
 import { keep } from './support/progress';
 import { openPuzzle } from './support/puzzle';
+import { openGame, reviewedGame } from './support/review';
 import { openOutcome } from './support/round';
 
 // Whoever needs strong contrasts can tell Windows to replace the colours of all pages by a few of
@@ -120,6 +121,23 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(moves).toHaveCount(2);
       const [before, current] = await grounds(moves);
       expect(await contrastBetween(page, before!, current!)).toBeGreaterThan(3);
+    });
+
+    test('in a review, there is a curve, and one can tell which blunder is shown', async ({
+      page,
+    }) => {
+      // High enough for the whole list
+      await page.setViewportSize({ width: 360, height: 1200 });
+      await openGame(page, reviewedGame('white'));
+      const curve = page.getByRole('img', { name: 'Your winning chances' });
+      expect(await contrast(page, (await curve.boundingBox())!)).toBeGreaterThan(3);
+      const blunders = page.locator('.blunders').getByRole('button');
+      await blunders.first().click();
+      // On a phone, there is no mouse on it either.
+      await page.mouse.move(0, 0);
+      await hasEdge(page, blunders.last());
+      const [shown, other] = await Promise.all([blunders.first(), blunders.last()].map(leftOf));
+      expect(await contrastBetween(page, shown!, other!)).toBeGreaterThan(3);
     });
 
     test('while setting up a position, one can tell what is chosen', async ({ page }) => {
