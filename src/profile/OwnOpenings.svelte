@@ -2,7 +2,6 @@
   import { COLORS, type Color } from 'chessops/types';
   import { tick } from 'svelte';
   import Row from '../game/Row.svelte';
-  import type { Summary } from '../game/summary';
   import deGame from '../i18n/de/game';
   import de from '../i18n/de/openings';
   import deProfile from '../i18n/de/profile';
@@ -12,27 +11,26 @@
   import { language, texts } from '../i18n/language.svelte';
   import type { Openings } from '../openings/openings';
   import { beginClicks } from '../page';
-  import { follow } from './following.svelte';
+  import { follow, type Listed } from './following.svelte';
   import { addressOf } from './own-openings';
   import { describeOpening } from './wording';
 
-  interface Props {
-    /** All games of the player, the latest one first */
-    games: readonly Summary[];
+  interface Props extends Listed {
     /** What their openings are called */
     openings: Openings;
   }
 
-  let { games, openings }: Props = $props();
+  let { games, isAll, openings }: Props = $props();
 
   const t = $derived(texts({ de, en }));
   const gameTexts = $derived(texts({ de: deGame, en: enGame }));
   const profileTexts = $derived(texts({ de: deProfile, en: enProfile }));
 
   const found = follow(
-    () => games,
+    () => ({ games, isAll }),
     () => openings,
   );
+  const missing = $derived(found.named?.missing);
 
   /** So many of them are there from the start. */
   const FIRST = 5;
@@ -52,10 +50,10 @@
 </script>
 
 <!-- This comes first, because the numbers are too small until then. Something always stands here, so
-     that nothing moves. -->
-{#if found.named?.missing === 'toCome'}
+     that nothing moves. If the app does not even know all games, the profile says so at its top. -->
+{#if missing === 'toCome'}
   <p role="status">{t.stillLooking}</p>
-{:else if found.named?.missing === 'unreadable'}
+{:else if missing === 'unreadable' && isAll}
   <p role="alert">{gameTexts.notRead}</p>
 {:else}
   <p>{profileTexts.fromGames}</p>

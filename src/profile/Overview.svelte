@@ -1,7 +1,6 @@
 <script lang="ts">
   import Loaded from '../exercise/Loaded.svelte';
   import { measuredAreas } from '../exercise/puzzle';
-  import type { Summary } from '../game/summary';
   import deElo from '../i18n/de/elo';
   import deGame from '../i18n/de/game';
   import de from '../i18n/de/profile';
@@ -22,6 +21,7 @@
   import { textOf } from '../rating/text';
   import { strategyMisfit, strategyRatings } from '../session/round';
   import { barsOf, isCompared, isWeaker, type Bar } from './bars';
+  import type { Listed } from './following.svelte';
   import { withNames } from './load';
   import { hasOpening } from './own-openings';
   import Trail from './Trail.svelte';
@@ -38,17 +38,15 @@
   }
 
   let player = $state.raw<ReturnType<typeof lookAt>>();
-  let games = $state.raw<Summary[]>([]);
+  let list = $state.raw<Listed>({ games: [], isAll: true });
   let elo = $state.raw<Elo>();
   let notKept = $state(false);
-  let notRead = $state(false);
 
   /** Has a new look at the results and games. Meanwhile, more may have come from another window. */
   async function refresh() {
-    const listing = progress.games.list().then((list) => {
-      ({ games } = list);
-      elo = eloOf(games);
-      notRead = !list.isAll;
+    const listing = progress.games.list().then((latest) => {
+      list = latest;
+      elo = eloOf(latest.games);
     });
     const results = await progress.resultsKeptOrNot();
     // The Elo comes together with the rest, so that nothing moves. If the games hang, it comes later.
@@ -85,7 +83,7 @@
   {const { overall, trail, bars } = $derived(player)}
   {const { start, fits } = $derived(scaleFor(overall))}
   {#if notKept}<p role="alert">{t.notKept}</p>{/if}
-  {#if notRead}<p role="alert">{gameTexts.notRead}</p>{/if}
+  {#if !list.isAll}<p role="alert">{gameTexts.notRead}</p>{/if}
   {#if elo?.count}
     {const { number, about } = $derived(describeElo(elo, eloTexts))}
     <dl class="overall">
@@ -132,14 +130,14 @@
       <dt>{t.opening}</dt>
       <dd>
         {#snippet waiting()}<p class="note">{t.fromGames}</p>{/snippet}
-        {#if games.some(hasOpening)}
+        {#if list.games.some(hasOpening)}
           <Loaded
             load={() => withNames(import('./OwnOpenings.svelte'))}
             failed={t.openingsNotLoaded}
             isCode
             {waiting}
           >
-            {#snippet children({ View, openings })}<View {games} {openings} />{/snippet}
+            {#snippet children({ View, openings })}<View {...list} {openings} />{/snippet}
           </Loaded>
         {:else}
           {@render waiting()}

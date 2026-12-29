@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { begin, play } from '../src/game/game.test-support';
 import { ScreenBoard } from './support/board';
 import { replaceEngine } from './support/engine';
-import { goodMoves } from './support/game';
+import { beginGame, goodMoves, sensible } from './support/game';
 import { gamesAlike, manyGames, threeGames } from './support/openings';
 import { failToRead, keep } from './support/progress';
 import { bringGame, keptAs, openGame } from './support/review';
@@ -72,6 +72,9 @@ test('the review has room for the longest name', async ({ page }) => {
 /** The openings on the profile that the player has had with one side. */
 const own = (page: Page, side: string) =>
   page.getByRole('list', { name: side }).getByRole('listitem');
+
+/** Runs in the page: somebody comes back to its window. */
+const lookAgain = () => window.dispatchEvent(new Event('focus'));
 
 for (const viewport of [
   { width: 360, height: 640 },
@@ -252,10 +255,57 @@ test('if some games cannot be read, no page claims that the others are all', asy
   await expect(alert).toHaveText('Your games could not be loaded');
 
   // And now nobody knows which games there are.
-  await page.evaluate(failToRead, { which: 'beginning' });
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.evaluate(failToRead, { which: 'beginning', times: 1 });
+  await page.evaluate(lookAgain);
   await expect(games).toHaveCount(0);
   await expect(alert).toHaveText('Your games could not be loaded');
+
+  // As soon as somebody knows, the opening is back. Nobody says before that it does not exist.
+  const said = await page.evaluateHandle(() => {
+    const main = document.querySelector('main')!;
+    const said: string[] = [];
+    const listen = new MutationObserver(() => said.push(main.innerText));
+    listen.observe(main, { childList: true, subtree: true, characterData: true });
+    return said;
+  });
+  await page.evaluate(lookAgain);
+  await expect(games).toHaveCount(4);
+  const all = await said.evaluate((said) => said.join('\n'));
+  expect(all).toContain('Nimzo-Indian Defense');
+  expect(all).not.toContain('There is no such opening here');
+});
+
+test('as long as the profile cannot read everything, it says so exactly once', async ({ page }) => {
+  await replaceEngine(page, goodMoves([najdorf]));
+  await keep(page, [], manyGames);
+  // The app knows this one even if it cannot read anything.
+  await beginGame(page, sensible, 'black');
+  const status = page.getByRole('status');
+  await expect(status).toHaveText('It is your turn');
+  await page.getByRole('button', { name: 'Resign' }).click();
+  await page.getByRole('button', { name: 'Yes, resign' }).click();
+  await expect(status).toHaveText('You have resigned');
+  await page.evaluate(failToRead, { which: 'g13' });
+  await page.goto('./#profile');
+  await expect(own(page, 'With Black')).toHaveCount(1);
+  const white = own(page, 'With White');
+  await expect(white).toHaveCount(2);
+  await expect(page.getByRole('alert')).toHaveText('Your games could not be loaded');
+  const alerts = await page.evaluateHandle(() => {
+    const main = document.querySelector('main')!;
+    const counts = new Set<number>();
+    const look = () => counts.add(main.querySelectorAll('[role=alert]').length);
+    look();
+    new MutationObserver(look).observe(main, { childList: true, subtree: true });
+    return counts;
+  });
+  // For once, it does not even know which games there are.
+  await page.evaluate(failToRead, { which: 'beginning', times: 1 });
+  for (const count of [0, 2]) {
+    await page.evaluate(lookAgain);
+    await expect(white).toHaveCount(count);
+  }
+  expect(await alerts.evaluate((counts) => [...counts])).toEqual([1]);
 });
 
 test('whoever gives up before the first move has not had any opening', async ({ page }) => {
