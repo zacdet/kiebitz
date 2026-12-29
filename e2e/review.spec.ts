@@ -129,14 +129,16 @@ test('the counters are as strict with everybody, and the list knows the reasons'
     ],
     { useInnerText: true },
   );
-  const [knight, bishop] = await blunders(page).all();
-  await expect(knight!).toHaveAccessibleName('3. knight g5, This costs material');
-  await expect(bishop!).toHaveAccessibleName('5. bishop f4, This costs material');
+  // The engine finds one after the other, even after all of these numbers are right.
+  await expect(blunders(page)).toHaveCount(2);
+  const knight = blunders(page).first();
+  await expect(knight).toHaveAccessibleName('3. knight g5, This costs material');
+  await expect(blunders(page).last()).toHaveAccessibleName('5. bishop f4, This costs material');
 
   // The board shows it as when a game stops there, and at the end the better move by itself.
   const board = new ScreenBoard(page);
   const before = 'e2e4 e7e5 g1f3 b8c6';
-  await knight!.dblclick();
+  await knight.dblclick();
   await expect(status(page), 'one click is enough').toHaveText('That was a blunder');
   await board.shows(after(`${before} f3g5`));
   expect(await board.drawings()).toEqual(['g5✗']);
@@ -155,7 +157,7 @@ test('the counters are as strict with everybody, and the list knows the reasons'
   await expect(status(page), 'it stays').toHaveText(better);
 
   // The same button ends it, and the game goes on from there.
-  await knight!.click();
+  await knight.click();
   await expect(status(page)).toHaveText('You have resigned');
   await board.shows(after(`${before} f3g5`));
   expect(await board.drawings()).toEqual([]);
@@ -223,6 +225,7 @@ test('from the list of games, the keyboard is enough for everything', async ({
   await page.keyboard.press('Home');
   await board.shows(START);
 
+  await expect(blunders(page)).toHaveCount(2);
   await page.keyboard.press(tab);
   await page.keyboard.press(tab);
   await expect(blunders(page).last()).toBeFocused();
@@ -430,6 +433,7 @@ test.describe('in German', () => {
     await board.shows(after('e2e4 e7e5 g1f3 b8c6 f3g5'));
     await expect(caption(page)).toHaveText('3. g5?? Gewinnchance 10 %');
 
+    await expect(blunders(page)).toHaveCount(2);
     await blunders(page).last().click();
     await expect(status(page)).toHaveText('Das war ein Blunder');
     // The list scrolls by itself as far as it takes to see what it says about this one.
