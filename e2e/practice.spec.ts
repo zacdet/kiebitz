@@ -7,7 +7,7 @@ import { bishopLost, stoppedGame } from './support/game';
 import { blockStorage, keep, keepStorageBusy, readIn } from './support/progress';
 import { reveal } from './support/puzzle';
 import { answer, currentPuzzle, isStrategy, play, servePuzzles } from './support/round';
-import { everythingFits, largeLettersFit, nothingOutside, placesOf } from './support/window';
+import { everythingFits, largeLettersFit, nothingOutside, placesOnPage } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -128,11 +128,11 @@ test('the list does not wait for the games, and nothing moves when it knows what
   await page.goto('./#practice');
   await shows(page, 'Fork and discovered attack');
   const parts = page.locator('h3, li a');
-  const places = await placesOf(page, parts);
+  const places = await placesOnPage(page, parts);
   await expect(page.getByText('come again after three days')).toBeHidden();
   await storage.evaluate(({ release }) => release());
   await expect(page.getByText('Due: 1')).toBeVisible();
-  expect(await placesOf(page, parts)).toEqual(places);
+  expect(await placesOnPage(page, parts)).toEqual(places);
 });
 
 test('after a puzzle, an exercise names its own theme, and the repetition the one that says most', async ({

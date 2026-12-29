@@ -35,10 +35,16 @@ const after = (moves: string) => makeBoardFen(playLine(INITIAL_FEN, moves).last(
 /** This is where the player makes their blunder, with the bishop to a6. */
 const before = 'e2e4 e7e5';
 
-/** What the real engine finds there, and after some of the moves. */
+/**
+ * What the real engine finds there, and after some of the moves. After the blunder it goes on until
+ * nothing has been taken for a while, because the app is not certain of the bishop before that.
+ */
 const found: Record<string, WrittenFinding> = {
   [before]: { cp: 37, moves: 'g1f3 b8c6 d2d4 e5d4 f3d4 g8f6' },
-  [`${before} f1a6`]: { cp: 601, moves: 'b8a6 b1c3 d7d6 d2d4 e5d4 d1d4 g8e7 g1f3' },
+  [`${before} f1a6`]: {
+    cp: 601,
+    moves: 'b8a6 b1c3 d7d6 d2d4 e5d4 d1d4 g8e7 g1f3 e7c6 d4d3',
+  },
   [`${before} d1g4`]: { cp: 96, moves: 'b8c6 g4g3 f7f5 d2d4 e5d4 e4f5 d7d5 f1d3' },
   [`${before} f1c4`]: { cp: 1, moves: 'g8f6 d2d3 c7c6 g1f3 d7d5 c4b3' },
 };
@@ -117,8 +123,8 @@ for (const { way, halts, moves } of [
     // Whoever wants to see that has a look at it, and then the solution comes back.
     await button(page, 'Your move').click();
     await expect(status(page)).toHaveText('Your move in the game');
-    await board.watchUntil(async () => (await status(page).innerText()) === 'This costs material');
-    await board.shows(after(`${before} f1a6 b8a6`));
+    await board.watchUntil((seen) => seen.at(-1) === after(`${before} f1a6 b8a6`));
+    await expect(status(page)).toHaveText('This costs material');
     await expect(page.getByText(taken, { exact: true })).toBeVisible();
     await board.watchUntil(async () => (await status(page).innerText()) === 'Solved');
     await button(page, 'Outcome').click();

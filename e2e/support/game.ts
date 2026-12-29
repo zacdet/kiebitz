@@ -183,7 +183,7 @@ interface Slip {
   pieces: string;
   /** What falls after it: this piece, on the square that it has just gone to. */
   piece: Role;
-  /** What would have been better, and what follows the wrong move. */
+  /** What would have been better, and what follows the wrong move until nothing falls for a while. */
   better: string;
   reply: string;
 }
@@ -194,7 +194,7 @@ export const bishopLost: Slip = {
   pieces: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR',
   piece: 'bishop',
   better: 'g1f3 b8c6',
-  reply: 'b8a6 b1c3 d7d6 d2d4 e5d4 d1d4',
+  reply: 'b8a6 b1c3 d7d6 d2d4 e5d4 d1d4 g8e7 g1f3 e7c6 d4d3',
 };
 
 /** The knight takes the queen. */

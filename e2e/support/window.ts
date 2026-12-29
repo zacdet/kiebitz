@@ -184,6 +184,11 @@ export async function pressBack(page: Page, browser: string): Promise<void> {
 export async function placesOf(page: Page, things: Locator) {
   await everythingFits(page);
   await largeLettersFit(page);
+  return placesOnPage(page, things);
+}
+
+/** The same on a page that is higher than the window, so nobody expects all of it to fit. */
+export async function placesOnPage(page: Page, things: Locator) {
   const places: unknown[][] = [];
   for (const viewport of [
     { width: 1280, height: 720 },
