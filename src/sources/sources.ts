@@ -139,6 +139,24 @@ export const sources: Section[] = [
           },
         ],
       },
+      {
+        topic: 'openings',
+        works: [
+          {
+            name: 'chess-openings',
+            by: 'Lichess contributors',
+            url: 'https://github.com/lichess-org/chess-openings',
+            license: 'CC0-1.0',
+          },
+          {
+            name: 'chess-openings-translations',
+            by: 'Lichess, Wikidata',
+            url: 'https://huggingface.co/datasets/Lichess/chess-openings-translations',
+            license: 'CC0-1.0',
+            note: 'german',
+          },
+        ],
+      },
       { topic: 'screenshots', works: [{ text: 'trained', license: 'GPL-3.0-or-later' }] },
       {
         topic: 'interface',

@@ -29,6 +29,7 @@
     "blunder:cases": "node scripts/run.ts scripts/blunder-cases.ts",
     "blunder:sample": "node scripts/run.ts scripts/blunder-sample.ts",
     "game:cases": "node scripts/run.ts scripts/game-cases.ts",
+    "openings": "node scripts/run.ts scripts/openings.ts",
     "opponents:measure": "node scripts/run.ts scripts/opponents-measure.ts",
     "review:cases": "node scripts/run.ts scripts/review-cases.ts",
     "why:cases": "node scripts/run.ts scripts/why-cases.ts",
