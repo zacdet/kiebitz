@@ -1,12 +1,13 @@
 import { expect, test } from 'vitest';
 import { opponents, OPPONENTS_VERSION } from './opponents';
-import { strengthOf } from './strength';
+import { strengths, strengthOf } from './strength';
 
 test('everybody who can be chosen has a strength, and each one is stronger than the last', () => {
   const all = opponents.map((_, i) => strengthOf({ number: i + 1, version: OPPONENTS_VERSION })!);
   expect(all).toHaveLength(8);
   expect(all).toEqual(all.toSorted((a, b) => a.elo - b.elo));
   for (const { error } of all) expect(error).toBeGreaterThan(0);
+  expect(strengths, 'this is what the app chooses from').toEqual(all);
 });
 
 test('of opponents who were never measured, nobody knows how strong they are', () => {

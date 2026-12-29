@@ -10,7 +10,7 @@
   /** What the game needs only comes when somebody opens the page. */
   async function load() {
     const board = await import('./GameBoard.svelte');
-    await board.look();
+    await board.open();
     return board;
   }
 </script>

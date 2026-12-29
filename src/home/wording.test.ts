@@ -21,6 +21,8 @@ const all: Suggestion[] = [
   { kind: 'test', left: 1 },
   { kind: 'mixed' },
   { kind: 'mistakes', due: 50 },
+  { kind: 'game', opponent: 8, goesOn: false },
+  { kind: 'game', opponent: 8, goesOn: true },
   ...compared.flatMap(({ key, area }): Suggestion[] => [
     { kind: 'exercise', exercise: key, area, why: 'looksWeakest' },
     { kind: 'exercise', exercise: key, area, why: 'probablyWeaker' },
@@ -39,7 +41,7 @@ const all: Suggestion[] = [
     .map(({ key, area }) => ({ kind: 'exercise', exercise: key, area, why: 'strategy' }) as const),
 ];
 
-test('the button names the round and leads to it', () => {
+test('the button names what is next and leads to it', () => {
   const round = (suggestion: Suggestion) => {
     const { name, address } = german(suggestion);
     return [name, address];
@@ -48,6 +50,14 @@ test('the button names the round and leads to it', () => {
   expect(round({ kind: 'test', left: 13 })).toEqual(['Test fortsetzen', '#test']);
   expect(round({ kind: 'mixed' })).toEqual(['Gemischte Runde', '#mixed']);
   expect(round({ kind: 'mistakes', due: 5 })).toEqual(['Deine Fehler', '#practice/mistakes']);
+  expect(round({ kind: 'game', opponent: 3, goesOn: false })).toEqual([
+    'Partie gegen Gegner 3',
+    '#play',
+  ]);
+  expect(round({ kind: 'game', opponent: 3, goesOn: true })).toEqual([
+    'Partie fortsetzen',
+    '#play',
+  ]);
   expect(
     round({ kind: 'exercise', exercise: 'rookEndgames', area: 'endgame', why: 'weakness' }),
   ).toEqual(['Endspiel: Turm', '#practice/rookEndgames']);
@@ -78,6 +88,16 @@ test.each<[Suggestion, string, string]>([
     { kind: 'mistakes', due: 7 },
     '7 deiner Fehler sind wieder dran.',
     '7 of your mistakes are due again.',
+  ],
+  [
+    { kind: 'game', opponent: 4, goesOn: false },
+    'Nach drei Runden ist eine Partie dran: Gegner 4 passt zu dir.',
+    'After three rounds, a game is due: opponent 4 suits you.',
+  ],
+  [
+    { kind: 'game', opponent: 4, goesOn: true },
+    'Deine Partie gegen Gegner 4 ist noch nicht zu Ende.',
+    'Your game against opponent 4 is not over yet.',
   ],
 ])('why it is $0', (suggestion, inGerman, inEnglish) => {
   expect(german(suggestion).why).toBe(inGerman);

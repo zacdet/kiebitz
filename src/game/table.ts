@@ -3,8 +3,8 @@ import type { SharedEngine } from '../engine/engine';
 import type { Games } from '../progress/games';
 import type { Game } from './game';
 import { keptGame } from './kept';
-import { opponents } from './opponents';
 import { Playing, type Scene } from './playing';
+import { isUnfinished, summarize, type Summary } from './summary';
 
 /** What there is to see of the game on the table. */
 export interface View extends Scene {
@@ -37,9 +37,10 @@ export class Table {
 
   /**
    * Looks at what has happened since: the game here may have gone on in another window. If there is
-   * none here, it looks for the games that are not over yet, and the latest one waits.
+   * none here, it looks for the games that are not over yet, and the latest one waits. Whoever has
+   * just asked for the list of all games hands it over, so that nobody has to ask twice.
    */
-  async look(): Promise<void> {
+  async look(list?: ReturnType<Games['list']>): Promise<void> {
     const { id, playing, unfinished } = this;
     if (playing) {
       const game = await keptGame(this.games, id);
@@ -49,14 +50,30 @@ export class Table {
         return;
       }
     } else {
-      const found = await this.findUnfinished();
+      const { games, isAll } = await (list ?? this.games.list());
+      const found = await this.findUnfinished(games);
       if (!this.playing && this.unfinished === unfinished) {
-        this.wait(found);
+        // If some are missing, the one that has waited still does.
+        if (isAll) this.wait(found);
         return;
       }
     }
     // The player has decided meanwhile, so now it is about something else.
     await this.look();
+  }
+
+  /**
+   * Whoever has practised since the game here was over is done with it. That does not go for what
+   * lies in the future: it is from before, when the clock was wrong.
+   */
+  async makeRoom(practised: readonly { time: number }[]): Promise<void> {
+    const { id, playing } = this;
+    if (!playing?.game.isOver) return;
+    const [here] = summarize(await this.games.entriesOf(id));
+    const now = Date.now();
+    // By now, the player may have taken it up again, here or in another window.
+    const isDone = here?.end && practised.some(({ time }) => time > here.latest && time <= now);
+    if (isDone && this.playing === playing) this.clear();
   }
 
   /** The player is there from now on, until `leave`. */
@@ -155,12 +172,10 @@ export class Table {
     this.onchange(first && { ...first, ...still, isWaiting: true });
   }
 
-  /** All games that are not over yet, the latest first. */
-  private async findUnfinished(): Promise<Unfinished[]> {
+  /** The games in this list that are not over yet. */
+  private async findUnfinished(list: readonly Summary[]): Promise<Unfinished[]> {
     const found: Unfinished[] = [];
-    for (const { id, beginning, end } of await this.games.list()) {
-      // A newer version of the app may have more opponents than this one.
-      if (end || !opponents[beginning.opponent.number - 1]) continue;
+    for (const { id } of list.filter(isUnfinished)) {
       const game = await keptGame(this.games, id);
       if (game && !game.isOver) found.push({ id, game });
     }

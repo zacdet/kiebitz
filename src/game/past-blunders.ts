@@ -2,6 +2,14 @@ import type { Games } from '../progress/games';
 import { byTimer, type Rest } from '../progress/rests';
 import { pastBlundersIn, type FoundBlunder, type PastBlunder } from './blunders';
 import type { RecordedAttempt } from './entry';
+import type { Summary } from './summary';
+
+/** What there is to know about the games of a player without looking at their moves. */
+export interface Played {
+  games: readonly Summary[];
+  /** What the player has tried when a blunder from one of them came again. */
+  attempts: readonly RecordedAttempt[];
+}
 
 /** What the games of a player say about their mistakes, both in the order in which they happened. */
 export interface FromGames {
@@ -39,10 +47,15 @@ export class PastBlunders {
    * What is known by now. If there are games that nobody has looked through, that takes a moment, but
    * only for the latest few. When somebody has read in a file with hundreds of them, the others
    * follow by themselves, and the next answer says more.
+   *
+   * Whoever knows all games already hands them over, so that nobody has to ask twice.
    */
-  async look(): Promise<FromGames> {
-    const [attempts, list] = await Promise.all([this.games.attempts(), this.games.list()]);
-    const over = list.filter(({ end }) => end).map(({ id }) => id);
+  async look(played?: Played): Promise<FromGames> {
+    const { games, attempts } = played ?? {
+      games: (await this.games.list()).games,
+      attempts: await this.games.attempts(),
+    };
+    const over = games.filter(({ end }) => end).map(({ id }) => id);
     this.latest ??= this.lookThrough(over);
     await this.latest;
     const { knownBlunders } = this.games;

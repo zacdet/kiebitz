@@ -264,6 +264,7 @@ test('what the engine still finds about a game that is over does not bring it ba
   await button(page, 'Yes, resign').click();
   await button(page, 'Another game').click();
   await tellLater(page);
+  await button(page, `Opponent ${sensible}`).click();
   await button(page, 'Play normally').click();
   await play(opening);
   await expect(status(page)).toHaveText('It is your turn');

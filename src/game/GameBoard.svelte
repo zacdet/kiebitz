@@ -1,19 +1,25 @@
 <script lang="ts" module>
   import { engine } from '../engine';
   import { progress } from '../progress';
+  import { answerOr } from '../progress/patience';
   import type { Choice } from './begin';
   import type { HaltChoice } from './playing';
+  import { suitableFor } from './suitable';
+  import { updated, type Summary } from './summary';
   import { Table, type View } from './table';
-
-  /** How long the page and a new game wait for the storage at most, in milliseconds. */
-  const PATIENCE = 1000;
 
   // All of this is there as long as the app is open. So a player can look at something else, and the
   // game waits for them.
   /** What there is to see of the game that goes on, that waits, or that has just ended. */
   let view = $state.raw<View>();
-  /** What the player has chosen for it, or for the next one. */
-  let choice = $state.raw<Choice>({ opponent: 1, colour: 'white' });
+  /** The colour that the player has chosen for it, or for the next one. */
+  let colour = $state<Choice['colour']>('white');
+  /** All games when the app could last read them, and what has ended here since. */
+  let games: readonly Summary[] = [];
+  /** Whether it could not read them when it last tried. */
+  let notRead = false;
+  /** Who suits the player in the next one, as far as the app has found out. */
+  let suitable = $state.raw(suitableFor([], games));
   /** The player wants to end the game, and still has to say that they are sure. */
   let isAsking = $state(false);
   let notKept = $state(false);
@@ -21,11 +27,15 @@
   const table = new Table(progress.games, engine, (latest) => {
     // The question was about another game, or this one has ended before the player has answered.
     if (latest?.id !== view?.id || latest?.game.isOver) isAsking = false;
+    const hasJustEnded = latest?.game.isOver && !view?.game.isOver;
     view = latest;
     void checkStorage();
+    // By the next game, somebody else may suit the player. What the engine still finds about this
+    // one changes nothing about that.
+    if (hasJustEnded) void countIn(latest.id);
   });
   /** The latest look at what the storage has. */
-  let looking = Promise.resolve();
+  let looking: Promise<unknown> = Promise.resolve();
 
   /** Whether the latest step is kept. If the storage does not answer in time, it is not, so far. */
   async function checkStorage() {
@@ -35,15 +45,52 @@
     notKept = progress.games.notKept;
   }
 
-  /** This has to come first. It finds the game that the player has not finished yet. */
-  export function look(): Promise<void> {
-    looking = table.look();
+  async function assessPlayer(list: ReturnType<typeof progress.games.list>) {
+    const results = await progress.resultsKeptOrNot();
+    // The games may take longer. Until they come, those from before have to do.
+    suitable = suitableFor(results, games);
+    const latest = await list;
+    notRead = !latest.isAll;
+    // If some are missing, those from before still say more about the player.
+    if (latest.isAll) games = latest.games;
+    suitable = suitableFor(results, games);
+  }
+
+  /** The game that has just ended may count. All the others are still what they were. */
+  async function countIn(id: string) {
+    // Both at once. If the storage hangs after the first one, the other is on its way already.
+    const [entries, results] = await Promise.all([
+      progress.games.entriesOf(id),
+      progress.resultsKeptOrNot(),
+    ]);
+    games = updated(games, entries);
+    suitable = suitableFor(results, games);
+  }
+
+  /**
+   * Finds the game that the player has not finished yet, and who suits them in another one. As long
+   * as a game goes on, neither is needed. There may be many megabytes of games, so the app does not
+   * look through all of them more often than it has to.
+   */
+  function look(): Promise<unknown> {
+    if (view && !view.isWaiting && !view.game.isOver) looking = table.look();
+    else {
+      const list = progress.games.list();
+      looking = Promise.all([table.look(list), assessPlayer(list)]);
+    }
     return answerOr(looking, undefined);
   }
 
-  /** What the storage answers or, if it hangs, what to go on with. */
-  const answerOr = <T,>(answer: Promise<T>, otherwise: T): Promise<T> =>
-    Promise.race([answer, new Promise<T>((done) => setTimeout(() => done(otherwise), PATIENCE))]);
+  /**
+   * This has to come first, whenever somebody opens the page. A game that is over stays there, but
+   * only until they have practised since. A round of nothing but blunders leaves no results.
+   */
+  export function open(): Promise<unknown> {
+    if (!view?.game.isOver) return look();
+    const practised = Promise.all([progress.resultsKeptOrNot(), progress.games.attempts()]);
+    const making = practised.then((done) => table.makeRoom(done.flat()));
+    return answerOr(making.then(look), undefined);
+  }
 </script>
 
 <script lang="ts">
@@ -51,27 +98,29 @@
   import Board from '../board/Board.svelte';
   import { Line } from '../board/line';
   import deAftermath from '../i18n/de/aftermath';
+  import deElo from '../i18n/de/elo';
   import de from '../i18n/de/game';
   import deHalt from '../i18n/de/halt';
   import deWhy from '../i18n/de/why';
   import enAftermath from '../i18n/en/aftermath';
+  import enElo from '../i18n/en/elo';
   import en from '../i18n/en/game';
   import enHalt from '../i18n/en/halt';
   import enWhy from '../i18n/en/why';
   import { texts } from '../i18n/language.svelte';
   import { beginPage } from '../page';
   import { newId } from '../progress/id';
-  import { assess } from '../rating/rating';
   import { beginGame } from './begin';
   import Halt from './Halt.svelte';
   import { describeHalt, whyHalt } from './halt-wording';
   import Layout from './Layout.svelte';
   import { opponents } from './opponents';
-  import { describeGame, describeWaiting } from './wording';
+  import { describeGame, describeOpponents, describeWaiting } from './wording';
 
   const colours = ['white', 'black', 'random'] as const;
 
   const t = $derived(texts({ de, en }));
+  const eloTexts = $derived(texts({ de: deElo, en: enElo }));
   const haltTexts = $derived(
     texts({
       de: { halt: deHalt, aftermath: deAftermath, why: deWhy },
@@ -79,17 +128,17 @@
     }),
   );
 
-  /** They are read long before the player begins, so usually the game does not wait for them. */
-  const results = progress.resultsKeptOrNot();
+  /** Whom the player prefers in the next game to the opponent that the app suggests. */
+  let preferred = $state<number>();
   let isThere = true;
   let isBeginning = false;
+
+  const opponent = $derived(preferred ?? suitable.opponent);
 
   const game = $derived(view?.game);
   const halt = $derived(view?.halt);
   const line = $derived(halt?.line ?? game?.line ?? Line.fromStart());
-  const orientation = $derived(
-    game?.beginning.player ?? (choice.colour === 'black' ? 'black' : 'white'),
-  );
+  const orientation = $derived(game?.beginning.player ?? (colour === 'black' ? 'black' : 'white'));
   const words = $derived.by(() => {
     if (!view) return '';
     if (view.isWaiting) return isAsking ? t.sureNew : describeWaiting(view.game, t);
@@ -111,19 +160,29 @@
     if (isBeginning) return;
     isBeginning = true;
     const lot = newId();
-    // The results only say how strong the player is. If the storage hangs, it is as if there were
-    // none.
-    const [kept] = await Promise.all([answerOr(results, []), answerOr(looking, undefined)]);
+    // Whoever else turns out to suit the player meanwhile, this is what they have seen.
+    const choice = { opponent, colour, halts };
+    // If the app could not read the games, it may be able to now. But if the storage hangs, what it
+    // has found out about the player by now has to do.
+    const lookedAgain = looking.then(() => (notRead ? look() : undefined));
+    await answerOr(lookedAgain, undefined);
     isBeginning = false;
     // The player may have left, or there is a game that is not over yet.
     if (view || !isThere) return;
-    table.begin(newId(), beginGame({ ...choice, halts }, lot, assess(kept).overall.rating));
+    table.begin(newId(), beginGame(choice, lot, suitable.strength));
+    preferred = undefined;
     beginPage();
   }
 
   /** The player is done with this game. There may be another one that is not over yet. */
   function clear() {
     table.clear();
+    void look();
+  }
+
+  /** The same for the game that waits. It may have stopped at a draw, and that counts from now on. */
+  function abandon() {
+    table.abandon();
     void look();
   }
 
@@ -164,14 +223,14 @@
   {/snippet}
   {#snippet rest()}
     {#if !view}
-      <h2 id="opponents">{t.opponents}</h2>
+      <h2 id="opponents">{describeOpponents(suitable.opponent, t, eloTexts)}</h2>
       <div class="choices" role="group" aria-labelledby="opponents">
         {#each opponents, i}
           {const number = i + 1}
           <button
             aria-label="{t.opponent} {number}"
-            aria-pressed={number === choice.opponent}
-            onclick={() => (choice = { ...choice, opponent: number })}
+            aria-pressed={number === opponent}
+            onclick={() => (preferred = number)}
           >
             {number}
           </button>
@@ -184,13 +243,8 @@
         <a href="#games">{t.yourGames}</a>
       </div>
       <div class="choices colours" role="group" aria-labelledby="colours">
-        {#each colours as colour (colour)}
-          <button
-            aria-pressed={colour === choice.colour}
-            onclick={() => (choice = { ...choice, colour })}
-          >
-            {t[colour]}
-          </button>
+        {#each colours as one (one)}
+          <button aria-pressed={one === colour} onclick={() => (colour = one)}>{t[one]}</button>
         {/each}
       </div>
       <div class="starts">
@@ -210,7 +264,7 @@
       <div class="choices">
         {#if view.isWaiting}
           {#if isAsking}
-            <button onclick={() => change(() => table.abandon())}>{t.abandon}</button>
+            <button onclick={() => change(abandon)}>{t.abandon}</button>
           {:else}
             <button class="primary" onclick={() => change(() => table.goOn())}>
               {t.goOnWithGame}

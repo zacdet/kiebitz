@@ -7,7 +7,7 @@ import {
   type RecordedAttempt,
   type RecordedEntry,
 } from '../game/entry';
-import { summarize, summaryKinds, type Summary } from '../game/summary';
+import { haltKinds, summarize, summaryKinds, type Summary } from '../game/summary';
 import { newId } from './id';
 import { KnownBlunders } from './known-blunders';
 import { inOrder } from './order';
@@ -124,9 +124,14 @@ export class Games {
     return { entries: each, isAll };
   }
 
-  /** A summary of every game, the latest first. */
-  async list(): Promise<Summary[]> {
-    return summarize((await this.read(forTheList)).entries);
+  /**
+   * A summary of every game, the latest first. There may be more halts than everything else that it
+   * comes from. So they are only read for whoever wants to say why a game does not count. If the
+   * storage does not answer, there is only what was recorded here, and so it may not be all.
+   */
+  async list({ withHalts = false } = {}): Promise<{ games: Summary[]; isAll: boolean }> {
+    const { entries, isAll } = await this.read(withHalts ? summarized : withoutHalts);
+    return { games: summarize(entries), isAll };
   }
 
   /**
@@ -160,10 +165,13 @@ export class Games {
    * many megabytes of them, so only some come at a time, and it goes through them twice.
    *
    * The moves of whole games come first. They are nearly all there is, and as long as a game has no
-   * beginning, it does not count. What the list of all games needs comes at the end, together with
-   * the attempts at blunders. So does the last entry before the end of a game, or the board could
-   * show an end that the list does not know. What goes on in a game that is here already comes then
-   * as well, and all of it together.
+   * beginning, it does not count. What the list of all games needs comes at the end. So does the
+   * last entry before the end of a game, or the board could show an end that the list does not know.
+   * What goes on in a game that is here already comes then as well, and all of it together.
+   *
+   * The halts and the attempts at blunders come in between, because what is added together may only
+   * come back together: neither with the moves, for whoever asks for them, nor with the rest, for
+   * whoever does without them.
    */
   async add(entries: Lots<KeptEntry>): Promise<number> {
     const known = await this.writer.inTurn(() => this.storage.games.ids());
@@ -178,6 +186,7 @@ export class Games {
         if (entry.kind === 'end') beforeEnd.add(entry.after);
       }
     }
+    const between: KeptEntry[] = [];
     const others: KeptEntry[] = [];
     const addSome = (some: KeptEntry[]) => this.writer.inTurn(() => this.write(some));
     // Whoever plays meanwhile waits for a few of them at most.
@@ -185,13 +194,16 @@ export class Games {
       const moves: KeptEntry[] = [];
       for (const entry of some) {
         if (known.has(entry.id)) continue;
-        const waits = isAmong(entry, askedFor) || beforeEnd.has(shortId(entry.id));
-        (whole.has(entry.game) && !waits ? moves : others).push(entry);
+        const isLast = isAmong(entry, withoutHalts) || beforeEnd.has(shortId(entry.id));
+        if (!whole.has(entry.game) || isLast) others.push(entry);
+        else (isAmong(entry, haltsAndAttempts) ? between : moves).push(entry);
       }
       await addSome(moves);
     }
-    const games = [...Map.groupBy(others, ({ game }) => game)];
-    while (games.length > 0) await addSome(games.splice(0, 10).flatMap(([, entries]) => entries));
+    for (const some of [between, others]) {
+      const games = [...Map.groupBy(some, ({ game }) => game).values()];
+      while (games.length > 0) await addSome(games.splice(0, 10).flat());
+    }
     // Of some games, there may only be what is left of a file that was not read in to its end.
     const beginnings = await this.storage.games.read({ field: 'kind', values: ['beginning'] });
     return beginnings.filter((entry) => isEntry(entry) && added.has(entry.game)).length;
@@ -247,14 +259,13 @@ export class Games {
 
 type Last = Pick<RecordedEntry, 'id' | 'game' | 'time'>;
 
-/** What a list of all games is made of. */
-const forTheList: Which = { field: 'kind', values: summaryKinds };
+/** Everything that the summary of a game comes from. */
+const summarized: Which = { field: 'kind', values: [...summaryKinds, ...haltKinds] };
+/** The same without what only says more exactly why a game does not count. */
+const withoutHalts: Which = { field: 'kind', values: summaryKinds };
 
-/**
- * The kinds that somebody asks for without the moves around them. On a Mac, whatever shares a line
- * with one of these comes along.
- */
-const askedFor: Which = { field: 'kind', values: [...summaryKinds, 'attempt'] };
+/** What somebody asks for without the moves around it, and does not want with the list of all games. */
+const haltsAndAttempts: Which = { field: 'kind', values: [...haltKinds, 'attempt'] };
 
 /** Many of something, but only some at a time, and all of them again whenever somebody asks. */
 type Lots<T> = Iterable<readonly T[]> | AsyncIterable<readonly T[]>;

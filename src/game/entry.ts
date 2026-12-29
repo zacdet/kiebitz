@@ -45,8 +45,8 @@ export interface Beginning {
   /** Whether the game stops after a blunder. */
   halts: boolean;
   /**
-   * How strong the player is, as a rating. What a blunder is depends on that, so it has to stay the
-   * same for old games when the player gets better.
+   * How strong the player was at the beginning: the Elo or, as long as there is none, the rating.
+   * What a blunder is depends on that, so it has to stay the same when the player gets better.
    */
   strength: number;
 }

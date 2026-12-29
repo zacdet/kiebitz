@@ -7,6 +7,7 @@ import { readFinding, type WrittenFinding } from '../why/cases.test-support';
 import { shortId, type Beginning, type Entry, type RecordedEntry } from './entry';
 import { evaluationOf } from './evaluation';
 import { Game } from './game';
+import { OPPONENTS_VERSION } from './opponents';
 
 export const move = (uci: string) => parseUci(uci) as NormalMove;
 
@@ -70,6 +71,13 @@ export const looked = (
 /** The same after White has just put a knight onto g5, where the queen on d8 can take it. */
 export const lookedAtKnight = (game: Game): Game =>
   looked(game, { cp: 30, moves: 'f1b5 a7a6' }, { cp: 420, moves: 'd8g5 d2d4 g5g6 b1c3 g8f6 d4d5' });
+
+/** White loses as fast as possible. */
+export const foolsMate = 'f2f3 e7e5 g2g4 d8h4';
+
+/** A game that counts for the Elo, against this opponent. The player has won or lost it. */
+export const finished = (number: number, isWon: boolean, version = OPPONENTS_VERSION): Game =>
+  play(begin(isWon ? 'black' : 'white', { opponent: { number, version } }), foolsMate);
 
 /** The entries of a game the way they come out of the storage, one second after the other. */
 export function kept(game: string, entries: readonly Entry[], from = 0): RecordedEntry[] {

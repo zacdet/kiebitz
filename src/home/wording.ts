@@ -4,7 +4,7 @@ import type { Suggestion } from './suggestion';
 
 /** How the start page puts a suggestion. */
 export interface Wording {
-  /** What the round is called. */
+  /** What it is called. */
   name: string;
   /** Where it begins. */
   address: string;
@@ -33,6 +33,14 @@ export function wordingFor(
         address: '#practice/mistakes',
         why: t.due.replace('{n}', `${suggestion.due}`),
       };
+    case 'game': {
+      const { goesOn, opponent } = suggestion;
+      return {
+        name: goesOn ? t.goOnWithGame : t.game.replace('{n}', `${opponent}`),
+        address: '#play',
+        why: (goesOn ? t.unfinished : t.suits).replace('{n}', `${opponent}`),
+      };
+    }
     case 'exercise': {
       const { area, exercise, why } = suggestion;
       const about = why === 'change' ? suggestion.from : area;

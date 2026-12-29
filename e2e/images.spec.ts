@@ -44,7 +44,8 @@ test('takes the pictures for the README', async ({ page }) => {
   // Without a reminder
   await lastingStorage(page, true);
   const strengths = { tactics: 1560, calculation: 1490, endgame: 1360, strategy: 1470 };
-  await openHome(page, progressAfter(14, strengths, 502));
+  // After every third round, there would be a game.
+  await openHome(page, progressAfter(15, strengths, 502));
   await expect(page.getByText('Endgame is probably your weakest area.')).toBeVisible();
   await photograph('next');
 

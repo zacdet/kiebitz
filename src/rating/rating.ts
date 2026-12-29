@@ -43,42 +43,74 @@ const errors = [
   { at: -Math.sqrt(3), weight: 1 / 6 },
 ];
 
+/** How strong a player, a puzzle or an opponent is, as far as it is known. */
+export interface Likely {
+  /** The most likely strength. */
+  strength: number;
+  /** The standard error of it. */
+  error: number;
+}
+
+/** A puzzle or an opponent of this strength, and how it went. */
+export interface Trial extends Likely {
+  /** 1 for a success and 0 for none. A draw is half of each. */
+  points: number;
+}
+
 /** The strength for which these results are the most likely, after what was known before them. */
 export function estimate(results: readonly NewResult[], start: Known = nothingKnown): Estimate {
-  let { rating } = start;
+  const trials = results.map(({ puzzle, solved }) => ({
+    strength: puzzle.rating,
+    error: puzzle.deviation,
+    points: solved ? 1 : 0,
+  }));
+  const { strength, error } = mostLikely(trials, { strength: start.rating, error: start.error });
+  return { rating: strength, error, count: results.length };
+}
+
+/**
+ * The strength for which it is the most likely that all of this went the way it did. Ratings and the
+ * Elo against the computer are worked out alike, but neither goes into the other.
+ */
+export function mostLikely(trials: readonly Trial[], start: Likely): Likely {
+  let { strength } = start;
   let sharpness = 0;
   // Newton's method. It takes about five steps; the limit is there for absurd numbers from a file.
   for (let i = 0; i < 50; i++) {
     // How the logarithm of the likelihood goes up at this strength, and how that slope goes down.
     const least = 1 / start.error ** 2;
-    let slope = (start.rating - rating) * least;
+    let slope = (start.strength - strength) * least;
     sharpness = least;
-    for (const { puzzle, solved } of results) {
-      const sign = (solved ? 1 : -1) / SCALE;
-      let [chance, first, second] = [0, 0, 0];
-      for (const { at, weight } of errors) {
-        const p = 1 / (1 + Math.exp(sign * (puzzle.rating + at * puzzle.deviation - rating)));
-        chance += weight * p;
-        first += weight * sign * p * (1 - p);
-        second += weight * sign ** 2 * p * (1 - p) * (1 - 2 * p);
+    for (const trial of trials) {
+      for (const sign of [1, -1]) {
+        const share = sign > 0 ? trial.points : 1 - trial.points;
+        if (share === 0) continue;
+        let [chance, first, second] = [0, 0, 0];
+        for (const { at, weight } of errors) {
+          const harder = trial.strength + at * trial.error - strength;
+          const p = 1 / (1 + Math.exp((sign / SCALE) * harder));
+          chance += weight * p;
+          first += weight * (sign / SCALE) * p * (1 - p);
+          second += weight * (sign / SCALE) ** 2 * p * (1 - p) * (1 - 2 * p);
+        }
+        // Too unlikely to be a number. It says nothing about the strengths near by.
+        if (chance === 0) continue;
+        slope += share * (first / chance);
+        sharpness += share * ((first / chance) ** 2 - second / chance);
       }
-      // Too unlikely to be a number. It says nothing about the strengths near by.
-      if (chance === 0) continue;
-      slope += first / chance;
-      sharpness += (first / chance) ** 2 - second / chance;
     }
     // Results never make a strength less certain, only absurd numbers would.
     sharpness = Math.max(sharpness, least);
     const step = slope / sharpness;
     if (Math.abs(step) < 0.01) break;
     // Far away from the peak, the step it suggests can be much too long.
-    rating += Math.max(-SCALE, Math.min(SCALE, step));
+    strength += Math.max(-SCALE, Math.min(SCALE, step));
   }
-  return { rating, error: 1 / Math.sqrt(sharpness), count: results.length };
+  return { strength, error: 1 / Math.sqrt(sharpness) };
 }
 
-/** How far the range reaches on either side of the rating. It holds in 19 of 20 cases. */
-export const range = ({ error }: Estimate) => 1.96 * error;
+/** How far the range reaches on either side of the strength. It holds in 19 of 20 cases. */
+export const range = ({ error }: Pick<Likely, 'error'>) => 1.96 * error;
 
 /** The rating of the easiest puzzles. They cannot tell apart players who are weaker than that. */
 export const LOWEST = 400;

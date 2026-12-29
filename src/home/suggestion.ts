@@ -1,6 +1,6 @@
 import { measuredAreas } from '../exercise/puzzle';
 import type { Supply } from '../exercise/supply';
-import type { FromGames } from '../game/past-blunders';
+import type { FromGames, Played } from '../game/past-blunders';
 import { exercises, type ExerciseKey } from '../practice/exercises';
 import { dueNow, mistakes, type Mistake } from '../practice/mistakes';
 import { expectedShare, mistakesRound } from '../practice/rounds';
@@ -12,8 +12,9 @@ import { assess, type Profile } from '../rating/rating';
 import { isTestDue, testSoFar } from '../session/placement';
 import { playedRounds, type PlayedRound } from '../session/played';
 import { strategyMisfit } from '../session/round';
+import { nextGame, type NextGame } from './next-game';
 
-/** The single next round the start page offers, and why. */
+/** The single next thing the start page offers, a round or a game, and why. */
 export type Suggestion =
   /** The placement test. If it has begun, that many of its puzzles are left. */
   | { kind: 'test'; left?: number }
@@ -21,6 +22,7 @@ export type Suggestion =
   | { kind: 'mixed' }
   /** What the player has missed, because so much of that is due, from rounds and from games. */
   | { kind: 'mistakes'; due: number }
+  | NextGame
   | ({ kind: 'exercise'; exercise: ExerciseKey } & Focus);
 
 /** The area an exercise comes from, and why. */
@@ -66,14 +68,20 @@ const ENOUGH = 6;
 const EXTRA = 2;
 
 /**
- * What is next. `lookThrough` finds the blunders in the games of the player. As that may take longer
- * than all the rest, it only does so when the last round was no practice.
+ * What is next. `look` finds all games and what the player has done about their blunders from them.
+ * If nobody can look at the moment, it is a round. `lookThrough` finds the blunders in the games. As
+ * that may take longer than all the rest, it only does so when no game is next and the last round was
+ * no practice.
  */
 export async function suggest(
   results: readonly Recorded[],
   now: number,
   supply: Supply,
-  lookThrough: () => Promise<FromGames> = async () => ({ blunders: [], attempts: [] }),
+  look: () => Promise<Played | undefined> = async () => undefined,
+  lookThrough: (played?: Played) => Promise<FromGames> = async () => ({
+    blunders: [],
+    attempts: [],
+  }),
 ): Promise<Suggestion> {
   if (isTestDue(results)) {
     const test = testSoFar(results);
@@ -81,9 +89,12 @@ export async function suggest(
   }
   // The last one played is the one with the latest result, whichever began last.
   const rounds = playedRounds(results).toSorted((a, b) => a.end - b.end);
+  const played = await look();
+  const game = played && nextGame(rounds, results, played, now);
+  if (game) return game;
   if (rounds.at(-1)!.kind === 'exercise') return { kind: 'mixed' };
   // A round of mistakes that had nothing but blunders has left no result, but it was practice as well.
-  const fromGames = await lookThrough();
+  const fromGames = await lookThrough(played);
   const last = fromGames.attempts.at(-1)?.time ?? 0;
   const isOlder = (round?: PlayedRound<Recorded>) => (round?.results.at(-1)!.time ?? 0) < last;
   if (isOlder(rounds.at(-1))) return { kind: 'mixed' };
