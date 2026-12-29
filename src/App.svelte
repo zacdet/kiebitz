@@ -21,7 +21,7 @@
   );
 
   let address = $state(location.hash);
-  /** Where the player was before. */
+  /** Where the player was before they opened this game. They may have analysed it since. */
   let before = $state('');
   /**
    * After the first slash, there may be an exercise as in "#practice/zugzwang", an area, a game, or
@@ -106,7 +106,7 @@
   async function changePage() {
     // Until it is clear what comes, the page before stays.
     if (!location.hash) await decide();
-    before = address;
+    if (!(part && ['#games', '#analysis'].includes(name))) before = address;
     address = location.hash;
     beginPage();
   }

@@ -555,7 +555,7 @@ test.describe('in German', () => {
  * of the tests only shows it where a date has too little room.
  */
 function widthsWithCommaAhead(): number[] {
-  const place = document.querySelector<HTMLElement>('ul .quiet')!;
+  const place = document.querySelector<HTMLElement>('[role=list] .quiet')!;
   // Otherwise, it would make room for the colour next to it.
   place.style.flexShrink = '0';
   const date = place.firstChild as Text;

@@ -1,4 +1,4 @@
-import { appendFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { INITIAL_FEN, makeBoardFen } from 'chessops/fen';
 import type { Beginning } from '../src/game/entry';
@@ -64,6 +64,10 @@ test('a file with 1,000 games shows all of them, and meanwhile the page never st
   await line.getByRole('button', { name: 'InventedRook White' }).click();
   await line.getByRole('button', { name: 'Open the game' }).click();
   await expect(status(page)).toHaveText('Checkmate, you have won');
+  // To analyse a position in between changes nothing about that.
+  await page.getByRole('link', { name: 'Analyse' }).click();
+  await expect(page.getByRole('link', { name: 'Freibauer' })).toBeVisible();
+  await page.goBack();
   await link.click();
   await expect(line).toBeInViewport();
   await expect(line).toContainText('Made up № 990');
@@ -177,6 +181,9 @@ test('if a file has no games, or nobody can read it any more, the player hears s
 
   const path = test.info().outputPath('games.pgn');
   writeFileSync(path, `${fromLichess}\n\n${fromChessCom}`);
+  // WebKit takes a file for the same as long as its time is within the same second.
+  const longAgo = new Date('2026-11-12');
+  utimesSync(path, longAgo, longAgo);
   await chooseGames(page, { path });
   await expect(status(page)).toHaveText('Games in this file: 2');
   await expect(help).toBeHidden();
