@@ -3,11 +3,11 @@ import { describe, expect, test } from 'vitest';
 import type { Line } from '../board/line';
 import type { Finding } from '../engine/engine';
 import { readFinding, type WrittenFinding } from '../why/cases.test-support';
-import { blundersIn } from './blunders';
+import { blundersIn, pastBlundersIn } from './blunders';
 import type { Entry, Halt } from './entry';
 import { evaluationOf } from './evaluation';
 import { Game } from './game';
-import { begin, play } from './game.test-support';
+import { begin, kept, play } from './game.test-support';
 
 const read = (written?: WrittenFinding): Finding | undefined => written && readFinding(written);
 
@@ -96,6 +96,52 @@ test('an evaluation may come later, together with those of other moves', () => {
     'e2e4 e7e5 g1f3 b8c6 f3g5',
     'e2e4 e7e5 g1f3 b8c6 f3g5 d8g5 a2a3',
   ]);
+});
+
+describe('in a game that is kept', () => {
+  const BEGAN = Date.UTC(2026, 11, 1, 20);
+
+  test('a blunder tells in which game it was, when, and against whom', () => {
+    const game = play(knightHangs, 'd8g5 d2d4');
+    // Before it come the beginning and four moves, each of them ten seconds after the other.
+    const [blunder, ...others] = pastBlundersIn(kept(game, { id: 'one', from: BEGAN }));
+    expect(others).toEqual([]);
+    expect(blunder).toMatchObject({
+      game: 'one',
+      time: BEGAN + 50_000,
+      opponent: { number: 1 },
+      strength: 1500,
+      cost: 'material',
+    });
+    expect(movesOf(blunder!.line)).toBe('e2e4 e7e5 g1f3 b8c6 f3g5');
+    expect(blunder!.better.rest.map(makeUci)).toEqual(['f1b5']);
+  });
+
+  test('every blunder has its own time, also one that was taken back and made again', () => {
+    const times = pastBlundersIn(kept(doneAgain(knightHangs), { id: 'one', from: BEGAN })).map(
+      ({ time }) => time,
+    );
+    // After the first one come its evaluation and that it was taken back.
+    expect(times).toEqual([BEGAN + 50_000, BEGAN + 80_000]);
+  });
+
+  test('it brings along what the engine has found in the game', () => {
+    const [blunder] = pastBlundersIn(kept(knightHangs, { id: 'one', from: BEGAN }));
+    const { better, known, line } = blunder!;
+    expect(known(better, 1_000_000)?.score).toEqual({ cp: 30 });
+    expect(known(line, 1_000_000)?.score).toEqual({ cp: 420 });
+    expect(known(line, 100_000)).toBeUndefined();
+  });
+
+  test('without a long look, nothing in it is a blunder', () => {
+    const short = looked(
+      upToTheBlunder,
+      { cp: 30, moves: 'f1b5 a7a6' },
+      { cp: 420, moves: 'd8g5 d2d4 g5g6 b1c3 g8f6 d4d5' },
+      100_000,
+    );
+    expect(pastBlundersIn(kept(short, { id: 'one', from: BEGAN }))).toEqual([]);
+  });
 });
 
 describe('at a halt', () => {

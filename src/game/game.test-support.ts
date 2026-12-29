@@ -3,7 +3,7 @@ import { INITIAL_FEN } from 'chessops/fen';
 import type { Color, NormalMove } from 'chessops/types';
 import { makeUci, parseUci } from 'chessops/util';
 import type { ComparingEngine, SharedEngine } from '../engine/engine';
-import type { Beginning } from './entry';
+import { entryVersion, shortId, type Beginning, type Entry, type RecordedEntry } from './entry';
 import { Game } from './game';
 
 export const move = (uci: string) => parseUci(uci) as NormalMove;
@@ -52,3 +52,18 @@ export function play(game: Game, moves: string): Game {
     return after;
   }, game);
 }
+
+/** The entries of a game the way they are kept. There are ten seconds between two of them. */
+export const kept = (game: Game, { id, from }: { id: string; from: number }): RecordedEntry[] =>
+  // Like this, they lose whatever only the app itself could know.
+  (JSON.parse(JSON.stringify(game.entries)) as Entry[]).map(
+    (entry, i) =>
+      ({
+        ...entry,
+        version: entryVersion,
+        id: `${i} of ${id}`,
+        game: id,
+        time: from + i * 10_000,
+        ...(i > 0 && { after: shortId(`${i - 1} of ${id}`) }),
+      }) as RecordedEntry,
+  );
