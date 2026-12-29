@@ -1,5 +1,6 @@
 import { INITIAL_FEN } from 'chessops/fen';
 import { describe, expect, test } from 'vitest';
+import type { Mark } from '../board/marks';
 import { pastBlundersIn, type PastBlunder } from '../game/blunders';
 import { begin, kept, looked, play } from '../game/game.test-support';
 import type { WrittenFinding } from '../why/cases.test-support';
@@ -302,6 +303,14 @@ describe('why it was wrong', () => {
     const [solution] = watch(begun.answer(undefined).play(move('d2d4')));
     expect(solution!.why).toEqual({ reason: 'unsure' });
     expect(solution!.marks).toEqual([arrow('d2', 'd4')]);
+  });
+
+  test('marks that only a newer version can draw are left out, and the others stay', () => {
+    const glow = { kind: 'glow', square: square('d8') } as unknown as Mark;
+    const newer = { ...missed, marks: [glow, ...missed.marks] };
+    const [solution] = watch(ready({ ...knightHangs, missed: newer }).play(move('d2d4')));
+    expect(solution!.why).toEqual({ reason: missed });
+    expect(solution!.marks).toEqual([arrow('d2', 'd4'), circle('e5')]);
   });
 });
 
