@@ -221,7 +221,7 @@ describe('a game from a file', () => {
 
   test('goes on until the file says that it is over', () => {
     const entries = readIn(file, 'black');
-    const last = Game.of(entries.slice(0, -1));
+    const last = Game.of(entries.filter(({ kind }) => kind !== 'end'));
     expect([last.line.ply, last.end]).toEqual([9, undefined]);
     const game = Game.of(entries);
     expect(game.end).toEqual({ kind: 'end', by: 'elsewhere', winner: 'white' });
@@ -231,12 +231,14 @@ describe('a game from a file', () => {
     );
   });
 
-  test('has the side that the player has chosen last', () => {
-    const entries = readIn(file, 'white');
-    const [other] = readIn(file, 'black');
+  test('has the side that the player has chosen last, as strong as they were at first', () => {
+    const entries = readIn(file, 'white', 1400);
+    const [black, again] = [readIn(file, 'black', 1500), readIn(file, 'white', 1600)];
+    const all = [...entries, black.at(-1)!, again.at(-1)!];
     expect(Game.of(entries).own).toHaveLength(5);
-    const game = Game.of([...entries, other!]);
-    expect(game.beginning).toBe(other);
-    expect(game.own.map(({ at }) => at)).toEqual([2, 4, 6, 8]);
+    const asBlack = Game.of(all.slice(0, -1));
+    expect(asBlack.beginning).toMatchObject({ player: 'black', strength: 1500 });
+    expect(asBlack.own.map(({ at }) => at)).toEqual([2, 4, 6, 8]);
+    expect(Game.of(all).beginning).toMatchObject({ player: 'white', strength: 1400 });
   });
 });

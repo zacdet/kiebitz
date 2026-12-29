@@ -1,12 +1,15 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { mistakes } from '../practice/mistakes';
 import { blunder, DAY, gameWithBlunder, START, tried } from '../practice/results.test-support';
 import { BrowserStorage } from '../progress/browser-storage';
 import { Games } from '../progress/games';
 import { KnownBlunders } from '../progress/known-blunders';
 import type { Entry, KeptEntry, RecordedEntry } from './entry';
-import { begin, kept, looked, play } from './game.test-support';
+import { Game } from './game';
+import { begin, kept, looked, play, readIn } from './game.test-support';
 import { PastBlunders } from './past-blunders';
+import { inFile } from './pgn.test-support';
 
 /** A browser with games in it, and what it remembers about them. */
 function browser(name: string) {
@@ -84,6 +87,42 @@ test('whoever has asked for all games before hands them over, so that nobody ask
   const asking = [vi.spyOn(games, 'list'), vi.spyOn(games, 'attempts')];
   expect(await past.look(played)).toMatchObject({ blunders: [{ game: 'one' }], attempts: [] });
   for (const ask of asking) expect(ask).not.toHaveBeenCalled();
+});
+
+test('what somebody has solved stays solved, also if they open the game on another device', async () => {
+  const [short, whole] = ['1. Nf3 e5 2. Ng5 0-1', '1. Nf3 e5 2. Ng5 h6 3. e4 0-1'].map((moves) =>
+    readIn(inFile({}, moves), 'white'),
+  );
+  // White lets the knight be taken twice.
+  const evaluations = [
+    looked(Game.of(short!), { cp: 30, moves: 'e2e4' }, { cp: 420, moves: 'd8g5' }),
+    looked(Game.of(whole!), { cp: 30, moves: 'g5f3' }, { cp: 420, moves: 'h6g5' }),
+  ].map(({ entries }) => entries.at(-1)!);
+  const [first, other] = [browser('first device'), browser('other device')];
+  const [here, there] = [first.start(), other.start()];
+  for (const [{ games }, day] of [
+    [here, 0],
+    [there, 5],
+  ] as const) {
+    await games.keep('one', whole!, START + day * DAY);
+    await games.record('one', evaluations);
+  }
+  const { blunders } = await here.past.look();
+  // Nobody has made these moves here. So they count from the moment on when the game was opened.
+  expect(blunders.map(({ time }) => time - START)).toEqual([3, 5]);
+  const [knight, pawn] = blunders;
+  await here.games.record('one', [told(tried(knight!, true, 3))], START + 3 * DAY);
+  await there.games.record('one', [told(tried(pawn!, true, 8))], START + 8 * DAY);
+  const [ours, theirs] = [await here.games.entriesOf('one'), await there.games.entriesOf('one')];
+  await other.add(ours);
+  const both = await there.past.look();
+  expect(both.blunders).toEqual(blunders);
+  expect(mistakes([], both)).toEqual([]);
+  expect(await there.past.recall(blunders)).toMatchObject(blunders);
+  // The other way round, it is the same.
+  await first.add(theirs);
+  expect(mistakes([], await first.start().past.look())).toEqual([]);
+  expect(mistakes([], { blunders, attempts: [] })).toHaveLength(2);
 });
 
 test('as long as a game goes on, nobody hears about its blunders', async () => {

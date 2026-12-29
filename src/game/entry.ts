@@ -22,7 +22,7 @@ import type { Missed } from '../why/reason';
  * One step in what is kept of a game. It never changes once it is there, and whatever else there is
  * to know about the game comes from its entries.
  */
-export type Entry = Beginning | Move | TakenBack | End | Note;
+export type Entry = Beginning | Elsewhere | Move | TakenBack | End | Note;
 
 /** What does not change anything on the board. So a version that does not know it can pass over it. */
 export type Note = Evaluation | Halt | Hint | Solution | Attempt;
@@ -61,8 +61,9 @@ export interface BeginningHere extends AnyBeginning {
 }
 
 /**
- * The beginning of a game that was played elsewhere and read in from a file. If the player opens the
- * game again and chooses the other side, there is another one, and the last one counts.
+ * The beginning of a game that was played elsewhere. It only comes after the end, when somebody opens
+ * the game and says which side they were. If they do so again for the other side, or on another
+ * device, there is another one, and `beginningOf` says which one counts.
  */
 export interface BeginningElsewhere extends AnyBeginning {
   source: Source;
@@ -79,6 +80,15 @@ export interface Source {
   date?: string;
   /** Mostly the address of the game on a website. */
   site?: string;
+}
+
+/**
+ * The first entry of a game that was played elsewhere. Its moves and its end come next, the way a
+ * file has them. All of that is the same on every device, even the ids and the times, which only say
+ * what comes first. Whatever is not the same everywhere is in the beginning.
+ */
+export interface Elsewhere {
+  kind: 'elsewhere';
 }
 
 export interface Move {
@@ -190,8 +200,9 @@ export type RecordedEntry = Linked & Omit<Envelope, 'device'>;
 /** An attempt at a blunder, together with the game that it is from and when it was. */
 export type RecordedAttempt = Extract<RecordedEntry, Attempt>;
 
-/** What an entry tells, and which one it comes after. The first beginning comes after none. */
-type Linked = (Beginning & Partial<Link>) | (Exclude<Entry, Beginning> & Link);
+/** What an entry tells, and which one it comes after. The first one of a game comes after none. */
+type Linked =
+  ((Beginning | Elsewhere) & Partial<Link>) | (Exclude<Entry, Beginning | Elsewhere> & Link);
 
 interface Link {
   /**
@@ -214,7 +225,7 @@ export interface Envelope {
   /**
    * When it was recorded, in milliseconds since 1970. As far as `after` leaves it open, this is what
    * puts the entries of a game into their order. So on one device, each of them is later than the one
-   * before, even if the clock says otherwise.
+   * before, even if the clock says otherwise. What a file says about a game is just counted from 0.
    */
   time: number;
 }
@@ -227,18 +238,25 @@ type EntryVersion = 1 | typeof latestVersion;
 const latestVersion = 2;
 
 /**
- * The first version that can read an entry. For the one before, a beginning without an opponent
- * would be damaged. Like this, it passes over the game and keeps it for later.
+ * The first version that can read an entry. For the one before, a game that begins without an
+ * opponent would be damaged. Like this, it passes over the game and keeps it for later.
  */
 export const versionOf = (entry: Entry): EntryVersion =>
-  entry.kind === 'beginning' && entry.source ? 2 : 1;
+  entry.kind === 'elsewhere' || (entry.kind === 'beginning' && entry.source) ? 2 : 1;
 
 /**
- * The beginning of a game that counts. That is the last one, because whoever was wrong about their
- * side in a game from a file adds another.
+ * The beginning of a game that counts, if there is one. A game from a file may have several. The
+ * last one says which side the player was, because somebody may have been wrong about that at first.
+ * But of all for this side, the first one counts. Otherwise, whoever gets better would find new
+ * blunders in old moves, and those that they have solved since would come again.
  */
-export const beginningOf = <T extends Entry>(entries: readonly T[]) =>
-  entries.findLast((entry): entry is Extract<T, Beginning> => entry.kind === 'beginning');
+export function beginningOf<T extends Entry>(
+  entries: readonly T[],
+): Extract<T, Beginning> | undefined {
+  const all = entries.filter((entry): entry is Extract<T, Beginning> => entry.kind === 'beginning');
+  const player = all.at(-1)?.player;
+  return all.find((beginning) => beginning.player === player);
+}
 
 /**
  * So much of an id is enough to find an entry among the others of its game, as long as the ids
@@ -257,9 +275,10 @@ export function flawOfEntry(value: unknown): Flaw | undefined {
 }
 
 function isComplete(fields: Fields): boolean {
-  const { game, device, time, after, kind } = fields;
+  const { version, game, device, time, after, kind } = fields;
   if (!isText(game) || !isText(device) || !isTime(time) || !isText(kind)) return false;
-  if (after === undefined ? kind !== 'beginning' : !isText(after)) return false;
+  const isFirst = kind === (version === 1 ? 'beginning' : 'elsewhere');
+  if (after === undefined ? !isFirst : !isText(after)) return false;
   return !Object.hasOwn(says, kind) || says[kind as Entry['kind']](fields);
 }
 
@@ -271,6 +290,7 @@ const says: Record<Entry['kind'], (fields: Fields) => boolean> = {
     isPosition(start) &&
     isNumber(strength) &&
     (version === 1 ? isAgainstOpponent(others) : isSource(others.source)),
+  elsewhere: () => true,
   move: ({ move, duration }) => isMove(move) && isNumber(duration) && duration >= 0,
   takenBack: ({ ply }) => isCount(ply),
   // Another version of the app may know more ways to end a game.

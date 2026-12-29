@@ -4,7 +4,7 @@ import { examine, type Known } from '../blunder/examine';
 import type { Line } from '../board/line';
 import { NODES } from '../engine/engine';
 import type { WhyBlunder } from '../why/game';
-import type { Beginning, Entry, RecordedEntry } from './entry';
+import { beginningOf, type Beginning, type Entry, type RecordedEntry } from './entry';
 import { knownIn, writtenIn } from './evaluation';
 import { Game } from './game';
 
@@ -12,7 +12,10 @@ import { Game } from './game';
 export interface FoundBlunder {
   /** The id of the game. */
   game: string;
-  /** When the player has made the move, in milliseconds since 1970. */
+  /**
+   * When the player has made the move, in milliseconds since 1970. In a game that was played elsewhere,
+   * it counts as if they had made all of them, one after the other, when they first opened it.
+   */
   time: number;
   /** The position before it, as a FEN. */
   position: string;
@@ -36,10 +39,11 @@ export const blundersIn = (entries: readonly Entry[]): (Blunder & WhyBlunder)[] 
 
 /** The same for a game that is kept. There are none if this version cannot read its beginning. */
 export function pastBlundersIn(entries: readonly RecordedEntry[]): PastBlunder[] {
-  if (entries[0]?.kind !== 'beginning') return [];
+  const beginning = beginningOf(entries);
+  if (!beginning) return [];
   // Without a long look, there is no blunder. To see that takes a fraction of the time.
   if (!entries.some((entry) => entry.kind === 'evaluation' && entry.nodes === NODES)) return [];
-  const { beginning, own } = Game.of(entries);
+  const { own } = Game.of(entries);
   // Most games have hardly any. To check everything that the engine has found in one of them takes
   // more memory than all the rest, so only what looks like a blunder is worth that.
   const written = writtenIn(entries);
@@ -51,7 +55,8 @@ export function pastBlundersIn(entries: readonly RecordedEntry[]): PastBlunder[]
     if (!blunder) return [];
     const { game, time } = entries[move.at]!;
     const position = makeFen(blunder.better.position.toSetup());
-    return [{ ...blunder, game, time, position, beginning, known }];
+    const madeAt = beginning.source ? beginning.time + move.at : time;
+    return [{ ...blunder, game, time: madeAt, position, beginning, known }];
   });
 }
 

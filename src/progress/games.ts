@@ -3,7 +3,6 @@ import {
   flawOfEntry,
   shortId,
   versionOf,
-  type Beginning,
   type Entry,
   type KeptEntry,
   type RecordedAttempt,
@@ -86,35 +85,30 @@ export class Games {
   }
 
   /**
-   * Keeps a game that was played elsewhere. The ids of its entries follow from the one of the game.
-   * So it is there only once, however often somebody reads it in, also on two devices whose games
-   * come together later. If it is there already, but for the other side, the player has this one from
-   * now on.
+   * Keeps a game that was played elsewhere. All that comes from its file is the same wherever somebody
+   * opens it, down to the ids, which follow from the one of the game. So it is there only once, also
+   * on two devices whose games come together later. After that comes the beginning, in which the player
+   * says which side they were, unless that is known already.
    */
-  async keep(
-    game: string,
-    entries: readonly [Beginning, ...Entry[]],
-    now = Date.now(),
-  ): Promise<void> {
-    const [beginning] = entries;
+  async keep(game: string, entries: readonly Entry[], now = Date.now()): Promise<void> {
+    const beginning = beginningOf(entries)!;
     const before = beginningOf(await this.entriesOf(game));
-    if (before) {
-      if (before.player !== beginning.player) await this.record(game, [beginning], now);
-      return;
+    if (before?.player === beginning.player) return;
+    if (!before) {
+      const fromFile = entries.filter((entry) => entry !== beginning);
+      const ids = fromFile.map((_, i) => idFrom(`${game} ${i}`));
+      const recorded = fromFile.map((entry, i) => {
+        const link = i > 0 && { after: shortId(ids[i - 1]!) };
+        const envelope = { version: versionOf(entry), id: ids[i], game, time: i };
+        return { ...entry, ...link, ...envelope } as RecordedEntry;
+      });
+      this.count(recorded);
+      // What is written together may only come back together. Like this, whoever asks for the list of
+      // all games gets the end without the moves.
+      void this.writer.write(...recorded.slice(0, -1));
+      void this.writer.write(...recorded.slice(-1));
     }
-    const ids = entries.map((_, i) => idFrom(`${game} ${i}`));
-    const recorded = entries.map((entry, i) => {
-      const link = i > 0 && { after: shortId(ids[i - 1]!) };
-      const envelope = { version: versionOf(entry), id: ids[i], game, time: now + i };
-      return { ...entry, ...link, ...envelope } as RecordedEntry;
-    });
-    this.count(recorded);
-    // What is written together may only come back together. Like this, whoever asks for the list of
-    // all games does without the moves. And as long as there are only those, the game does not count.
-    const { moves = [], others = [] } = Object.groupBy(recorded, ({ kind }) =>
-      kind === 'move' ? 'moves' : 'others',
-    );
-    await Promise.all([this.writer.write(...moves), this.writer.write(...others)]);
+    await this.record(game, [beginning], now);
   }
 
   /**
@@ -140,7 +134,11 @@ export class Games {
     const unread = Map.groupBy(others, (entry) => (entry as Partial<KeptEntry>).game);
     const each = games.map((game) => {
       const known = new Set(unread.get(game)?.map(({ id }) => shortId(id)));
-      const counting = asTheyFollow(mine.get(game) ?? [], known);
+      const counting = (mine.get(game) ?? []).sort(inOrder).filter(({ id, after }) => {
+        const counts = !after || known.has(after);
+        if (counts) known.add(shortId(id));
+        return counts;
+      });
       this.goOnAfter(counting.at(-1));
       return counting;
     });
@@ -205,7 +203,7 @@ export class Games {
       for (const entry of some) {
         if (known.has(entry.id)) continue;
         if (isEntry(entry)) added.add(entry.game);
-        if (entry.kind === 'beginning' && !entry.after) whole.add(entry.game);
+        if (!entry.after) whole.add(entry.game);
         if (entry.kind === 'end') beforeEnd.add(entry.after);
       }
     }
@@ -295,29 +293,6 @@ export class Games {
 }
 
 type Last = Pick<RecordedEntry, 'id' | 'game' | 'time'>;
-
-/**
- * The entries of a game that count, in their order. The entry that one of them names is among those
- * before it or already known. That may be later by the clock: if a game was read in on two devices,
- * one of them may have gone on with it before the other one had it at all.
- */
-function asTheyFollow(entries: readonly RecordedEntry[], known: Set<string>): RecordedEntry[] {
-  const counting: RecordedEntry[] = [];
-  const waiting: RecordedEntry[] = [];
-  const follows = ({ after }: RecordedEntry) => !after || known.has(after);
-  for (const entry of entries.toSorted(inOrder)) {
-    let next = follows(entry) ? entry : undefined;
-    if (!next) waiting.push(entry);
-    while (next) {
-      counting.push(next);
-      known.add(shortId(next.id));
-      // Those that have waited for it are earlier than all that is still to come.
-      const first = waiting.findIndex(follows);
-      next = first < 0 ? undefined : waiting.splice(first, 1)[0];
-    }
-  }
-  return counting;
-}
 
 /** Everything that the summary of a game comes from. */
 const summarized: Which = { field: 'kind', values: [...summaryKinds, ...haltKinds] };

@@ -1,7 +1,7 @@
 import type { Games } from '../progress/games';
 import { byTimer, type Rest } from '../progress/rests';
 import { pastBlundersIn, type FoundBlunder, type PastBlunder } from './blunders';
-import type { RecordedAttempt } from './entry';
+import { beginningOf, type RecordedAttempt } from './entry';
 import type { Summary } from './summary';
 
 /** What there is to know about the games of a player without looking at their moves. */
@@ -102,7 +102,7 @@ export class PastBlunders {
     for (const [i, entries] of each.entries()) {
       await rest?.();
       // Without its beginning, nobody can read it at the moment.
-      if (entries[0]?.kind !== 'beginning') continue;
+      if (!beginningOf(entries)) continue;
       const game = games[i]!;
       // Everything else about them would take a lot of memory.
       const found = pastBlundersIn(entries).map(({ time, position }) => ({ game, time, position }));

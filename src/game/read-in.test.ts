@@ -11,6 +11,13 @@ const read = (text: string) => readGame(text) as ReadableGame;
 
 test('a game from a file is kept like any other, with where it is from instead of an opponent', () => {
   expect(entriesFrom(read(fromLichess), 'white', 1479.6)).toEqual([
+    { kind: 'elsewhere' },
+    // The file does not always say how long somebody has thought about a move.
+    { kind: 'move', move: 'f2f3', duration: 0 },
+    { kind: 'move', move: 'e7e5', duration: 0 },
+    { kind: 'move', move: 'g2g4', duration: 0 },
+    { kind: 'move', move: 'd8h4', duration: 0 },
+    { kind: 'end', by: 'checkmate', winner: 'black' },
     {
       kind: 'beginning',
       player: 'white',
@@ -23,21 +30,18 @@ test('a game from a file is kept like any other, with where it is from instead o
       start: INITIAL_FEN,
       strength: 1480,
     },
-    // The file does not always say how long somebody has thought about a move.
-    { kind: 'move', move: 'f2f3', duration: 0 },
-    { kind: 'move', move: 'e7e5', duration: 0 },
-    { kind: 'move', move: 'g2g4', duration: 0 },
-    { kind: 'move', move: 'd8h4', duration: 0 },
-    { kind: 'end', by: 'checkmate', winner: 'black' },
   ]);
 });
 
 test('a game always has the same id, whatever else a file says about it', () => {
   const id = idOf(read(fromLichess));
   // Whoever has read it in before would get it once more if this ever changed.
-  expect(id).toBe('d2c55017e9c4d362b7558f1d34059cc4');
+  expect(id).toBe('0e2157e16742733ba2c2120269453562');
   const players = { White: 'InventedRook', Black: 'MadeUpPawn' };
-  expect(idOf(read(inFile(players, '1. f3 e5 2. g4 Qh4# 0-1')))).toBe(id);
+  const same = read(inFile(players, '1. f3 e5 2. g4 Qh4# 0-1'));
+  expect(idOf(same)).toBe(id);
+  // Another version may find out more about how it has ended.
+  expect(idOf({ ...same, end: { by: 'elsewhere', winner: 'black' } })).toBe(id);
 });
 
 test('another game has another one', () => {
@@ -80,5 +84,7 @@ test('whoever has read in a game before is known by their name', () => {
   expect(sideOf({ white: 'InventedRook', black: 'Invented_Rook' }, names)).toBeUndefined();
   expect(sideOf({ white: 'MadeUpPawn', black: 'NobodysBishop' }, names)).toBeUndefined();
   expect(sideOf({}, names)).toBeUndefined();
+  // Whoever has no name may be anybody.
+  expect(sideOf({ black: 'NobodysBishop' }, names)).toBeUndefined();
   expect(sideOf({ white: 'InventedRook' }, namesIn([]))).toBeUndefined();
 });

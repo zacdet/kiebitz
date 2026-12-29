@@ -124,17 +124,26 @@ test.each<[string, Entry[], string | undefined]>([
   expect(summarize(listed)).toEqual(summarize(all));
 });
 
-test('in a game from a file, the player has the side that they have chosen last', () => {
-  const entries = readIn(fromLichess, 'white');
-  const [other] = readIn(fromLichess, 'black');
-  const [summary] = summarize(kept('one', [...entries, other!], 1000));
-  expect(summary).toMatchObject({ time: 1000, beginning: other!, end: { by: 'checkmate' } });
-  // It ended when the player read it in.
-  expect(summary!.latest).toBe(6000);
+test('a game from a file is as old as the first look at it from this side', () => {
+  const [white, black] = [readIn(fromLichess, 'white'), readIn(fromLichess, 'black')];
+  const all = [...white, black.at(-1)!, white.at(-1)!];
+  // Its six other entries come first. After that, somebody has opened it three times.
+  const seen = [7, 8, 9].map((count) => summarize(kept('one', all.slice(0, count), 1000))[0]!);
+  expect(seen.map(({ beginning, time }) => [beginning.player, time])).toEqual([
+    ['white', 7000],
+    ['black', 8000],
+    ['white', 7000],
+  ]);
+  for (const { end, latest, time } of seen) {
+    expect(end).toMatchObject({ by: 'checkmate' });
+    expect(latest).toBe(time);
+  }
+  // What is left of a file that was not read in to its end
+  expect(summarize(kept('one', all.slice(0, 6)))).toEqual([]);
 });
 
 test('nobody can go on with a game from a file, even if its end is missing', () => {
-  const entries = readIn(fromLichess, 'white');
-  const [summary] = summarize(kept('one', entries.slice(0, -1)));
+  const entries = readIn(fromLichess, 'white').filter(({ kind }) => kind !== 'end');
+  const [summary] = summarize(kept('one', entries));
   expect([summary!.end, isUnfinished(summary!)]).toEqual([undefined, false]);
 });

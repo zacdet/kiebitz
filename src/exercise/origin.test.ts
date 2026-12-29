@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Beginning } from '../game/entry';
+import { Game } from '../game/game';
 import { begin, readIn } from '../game/game.test-support';
 import { inFile } from '../game/pgn.test-support';
 import de from '../i18n/de/exercise';
@@ -27,7 +28,7 @@ test('the app says against whom the player made the blunder, and how long ago', 
 test('in a game from a file, that is a name, and the day on which it was played', () => {
   const words = (headers: Record<string, string>, language?: Language) => {
     const file = inFile({ White: 'MadeUpPawn', Black: 'Ca$$h $&', ...headers }, '1. e4 0-1');
-    return from(readIn(file, 'white')[0], language);
+    return from(Game.of(readIn(file, 'white')).beginning, language);
   };
   expect(words({ Date: '2026.12.03' })).toBe('Aus deiner Partie gegen Ca$$h $&, vor 3 Wochen');
   expect(words({ Date: '2026.12.03' }, 'en')).toBe('From your game against Ca$$h $&, 3 weeks ago');

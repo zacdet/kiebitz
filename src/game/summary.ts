@@ -1,5 +1,12 @@
 import { inOrder } from '../progress/order';
-import { shortId, type Beginning, type End, type Entry, type RecordedEntry } from './entry';
+import {
+  beginningOf,
+  shortId,
+  type Beginning,
+  type End,
+  type Entry,
+  type RecordedEntry,
+} from './entry';
 import { strengths } from './strength';
 
 /** What there is to say about a game without looking at its moves. */
@@ -45,29 +52,29 @@ export const isUnfinished = ({ beginning: { opponent }, end }: Summary): boolean
 
 /** A summary of every game whose beginning is among these entries, the latest game first. */
 export function summarize(entries: readonly RecordedEntry[]): Summary[] {
-  const games = new Map<string, Summary>();
+  const games = Map.groupBy(entries.toSorted(inOrder), ({ game }) => game);
+  return [...games.values()].flatMap(summaryOf).sort(latestFirst);
+}
+
+/** The same for one game, from its entries in their order. None, if its beginning is missing. */
+function summaryOf(entries: readonly RecordedEntry[]): Summary[] {
+  const beginning = beginningOf(entries);
+  if (!beginning) return [];
+  const { game: id, time } = beginning;
+  const game: Summary = { id, time, beginning, end: undefined, latest: time, help: undefined };
   /** The halts, and the hints that the player has asked for there. */
   const halts = new Set<string>();
-  // The beginning comes before all that has happened since.
-  for (const entry of entries.toSorted(inOrder)) {
-    const { game: id, time } = entry;
-    const game = games.get(id);
-    if (game) {
-      const end = endAfter(game.end, entry);
-      if (end !== game.end) game.latest = end ? time : game.time;
-      game.end = end;
-      // Another device may have read the game in later than the player has chosen the other side here.
-      if (entry.kind === 'beginning' && entry.after) game.beginning = entry;
-      if (entry.kind === 'halt' || entry.kind === 'hint') halts.add(shortId(entry.id));
-      if (entry.kind === 'solution') game.help ??= 'solution';
-      // Whoever stays with their move leaves another entry in between.
-      if (entry.kind === 'takenBack')
-        game.help ??= halts.has(entry.after) ? 'replaced' : 'takenBack';
-    } else if (entry.kind === 'beginning') {
-      games.set(id, { id, time, beginning: entry, end: undefined, latest: time, help: undefined });
-    }
+  for (const entry of entries) {
+    const end = endAfter(game.end, entry);
+    // What a file says does not tell when somebody has opened the game.
+    if (end !== game.end) game.latest = end ? Math.max(entry.time, time) : time;
+    game.end = end;
+    if (entry.kind === 'halt' || entry.kind === 'hint') halts.add(shortId(entry.id));
+    if (entry.kind === 'solution') game.help ??= 'solution';
+    // Whoever stays with their move leaves another entry in between.
+    if (entry.kind === 'takenBack') game.help ??= halts.has(entry.after) ? 'replaced' : 'takenBack';
   }
-  return [...games.values()].reverse();
+  return [game];
 }
 
 /** This list of all games once there is something new in one of them, from all entries of that one. */
@@ -78,8 +85,10 @@ export function updated(
   const [game] = summarize(entries);
   if (!game) return games;
   const others = games.filter(({ id }) => id !== game.id);
-  return [game, ...others].sort((a, b) => b.time - a.time);
+  return [game, ...others].sort(latestFirst);
 }
+
+const latestFirst = (a: Summary, b: Summary) => inOrder(b, a);
 
 /**
  * How a game has ended once there is one more entry, as far as that does not depend on the board.

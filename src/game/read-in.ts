@@ -1,25 +1,27 @@
 import type { Color } from 'chessops/types';
 import { idFrom } from '../progress/id';
-import type { BeginningElsewhere, Entry, Source } from './entry';
+import type { Entry, Source } from './entry';
 import type { ReadableGame } from './pgn';
 import type { Summary } from './summary';
 
 /**
  * The id of a game from a file, which is the same on every device. The same players, moves and
  * result make the same game. The date is no part of it, because not every file has to give the same.
+ * Nor is what this version makes of the result, because the next one may see more in it.
  */
-export const idOf = ({ source, start, moves, end }: ReadableGame): string =>
-  idFrom(JSON.stringify([source.white, source.black, start, moves, end.by, end.winner]));
+export const idOf = ({ source, start, moves, result }: ReadableGame): string =>
+  idFrom(JSON.stringify([source.white, source.black, start, moves, result]));
 
 /** What is kept of a game from a file, for somebody who has played this side and is that strong. */
 export const entriesFrom = (
   { source, start, moves, end }: ReadableGame,
   player: Color,
   strength: number,
-): [BeginningElsewhere, ...Entry[]] => [
-  { kind: 'beginning', player, source, start, strength: Math.round(strength) },
+): Entry[] => [
+  { kind: 'elsewhere' },
   ...moves.map((move): Entry => ({ kind: 'move', move, duration: 0 })),
   { kind: 'end', ...end },
+  { kind: 'beginning', player, source, start, strength: Math.round(strength) },
 ];
 
 /** What the player calls themselves elsewhere, as far as they have read in a game before. */

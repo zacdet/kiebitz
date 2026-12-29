@@ -44,7 +44,7 @@ export class Game {
     return Game.from({ kind: 'beginning', ...beginning });
   }
 
-  /** The game that these entries tell. The first one is its beginning. */
+  /** The game that these entries tell. Its beginning is among them. */
   static of(entries: readonly Entry[]): Game {
     const game = Game.from(beginningOf(entries)!);
     return entries.slice(1).reduce((game, entry) => game.with(entry), game);
