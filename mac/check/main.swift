@@ -17,6 +17,14 @@ final class UnseenWindow: Window {
   }
   // Without this, WebKit would stop drawing.
   override var occlusionState: NSWindow.OcclusionState { isCovered ? [] : .visible }
+  private var hasFocus = false
+  // It only says so. If it really had the focus, whoever works on this Mac would lose it.
+  override var isKeyWindow: Bool { hasFocus }
+  /// From now on, the page takes it for the window that somebody works in.
+  func focus() {
+    hasFocus = true
+    NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: self)
+  }
   // Like the screens of most Macs. It takes more memory than 1.
   override var backingScaleFactor: CGFloat { 2 }
   // The settings of an app do not lie in its home, and several of them may run at the same time.
@@ -189,6 +197,8 @@ final class CheckedApp: App {
       window.setFrame(NSRectFromString(command["frame"] as! String), display: true)
     case "cover":
       (window as! UnseenWindow).isCovered = command["covered"] as! Bool
+    case "focus":
+      (window as! UnseenWindow).focus()
     case "look":
       let entries = entries(of: NSApp.mainMenu!)
       return [

@@ -349,6 +349,7 @@ test('500 games go into a file and come out of one', async ({ mac }) => {
     limits.atMost,
   );
   const app = await mac.start();
+  await app.focus();
   await app.toProgress();
   await app.pickNext(file);
   await app.click('Save as a file');
@@ -449,16 +450,19 @@ async function fillWithGames(mac: Mac, games: KeptEntry[], atMost = Infinity): P
   writeFileSync(file, toFile([], games));
   // Whether the app begins with the test or on the start page depends on the results.
   await app.evaluate(() => void (location.hash = '#progress'));
+  await app.focus();
   await app.pickNext(file);
+  const begin = performance.now();
   await app.click('Read in a file');
   await app.shows(`New or continued games: ${count}`);
+  const seconds = (performance.now() - begin) / 1000;
   const reading = memory(app, 'at most');
   await app.quit();
   const [saved, kept] = [file, join(mac.dataFolder, 'games.jsonl')].map((name) =>
     (statSync(name).size / 1e6).toFixed(2),
   );
   console.log(`    ${count} games take ${saved} MB in a file and ${kept} MB in the app.`);
-  console.log(`    Memory at most, for reading them in: ${reading.text}`);
+  console.log(`    To read them in takes ${seconds.toFixed(1)} s and at most: ${reading.text}`);
   expect(reading.total).toBeLessThan(atMost);
 }
 
