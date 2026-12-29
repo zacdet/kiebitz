@@ -45,7 +45,8 @@
     () => openings,
   );
   /** Whether there are games that nobody can read at the moment. */
-  const notRead = $derived(!isAll || (found.named?.isDone && !found.named.isAll));
+  const notRead = $derived(!isAll || found.named?.missing === 'unreadable');
+  const isLooking = $derived(found.named?.missing === 'toCome');
   const shown = $derived(found.named && openingAt(part, found.named));
   const since = $derived(shown?.opening.since.position);
   const position = $derived(since && Chess.fromSetup(parseFen(since).unwrap()).unwrap());
@@ -70,20 +71,20 @@
       <h2>{openings.translate(opening.family, language.current)}</h2>
       <div class="list">
         <!-- Before the numbers, because they are too small until then -->
-        {#if found.named?.isDone}<p>{t.since}</p>{:else}<p role="status">{t.stillLooking}</p>{/if}
+        {#if isLooking}<p role="status">{t.stillLooking}</p>{:else}<p>{t.since}</p>{/if}
         {#if notRead}{@render alert()}{/if}
         <Row lines={describeOpening(t[side], opening, t)} />
         <Games games={opening.games} />
       </div>
     {/snippet}
   </Layout>
-{:else if found.named?.isDone}
+{:else if found.named && !isLooking}
   {#if notRead}{@render alert()}{:else}<p>{t.notHere}</p>{/if}
 {:else}
   <Layout>
     {#snippet board()}<EmptyBoard />{/snippet}
     {#snippet rest()}
-      {#if found.named}<p role="status">{t.stillLooking}</p>{/if}
+      {#if isLooking}<p role="status">{t.stillLooking}</p>{/if}
     {/snippet}
   </Layout>
 {/if}

@@ -53,9 +53,9 @@
 
 <!-- This comes first, because the numbers are too small until then. Something always stands here, so
      that nothing moves. -->
-{#if found.named && !found.named.isDone}
+{#if found.named?.missing === 'toCome'}
   <p role="status">{t.stillLooking}</p>
-{:else if found.named && !found.named.isAll}
+{:else if found.named?.missing === 'unreadable'}
   <p role="alert">{gameTexts.notRead}</p>
 {:else}
   <p>{profileTexts.fromGames}</p>

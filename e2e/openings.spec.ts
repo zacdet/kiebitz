@@ -161,6 +161,12 @@ test('the most frequent openings come first, and the others on request', async (
   await nothingOutside(page);
   const place = page.locator('.board').first();
   const before = await place.boundingBox();
+  // Next to one that is among them, it does not take the others for games that nobody can read.
+  await page.goto('./#profile/white/Bishop%27s%20Opening');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText("Bishop's Opening");
+  await expect(status).toHaveText('Still looking through some of your games');
+  await expect(page.getByRole('alert')).toBeHidden();
+  await page.goBack();
 
   await page.clock.resume();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Nimzo-Indian Defense');

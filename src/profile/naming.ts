@@ -8,10 +8,11 @@ import { hasOpening, ownOpenings, type OwnOpening } from './own-openings';
 
 /** What the profile says about the openings of a player. */
 export interface Named extends Record<Color, OwnOpening[]> {
-  /** Whether the app has nothing left to look through */
-  isDone: boolean;
-  /** Whether no game is missing. If the app is done, nobody can read the others at the moment. */
-  isAll: boolean;
+  /**
+   * Why there are games missing here, if any: the app is still looking through them, or nobody can
+   * read them at the moment.
+   */
+  missing: 'toCome' | 'unreadable' | undefined;
 }
 
 /** After the names of so many games, the page rests for so many milliseconds. */
@@ -36,12 +37,13 @@ export class Naming {
    */
   async *of(games: readonly Summary[], names: Openings): AsyncGenerator<Named> {
     const counting = games.filter(hasOpening);
-    for (let before = -1, isDone = false; !isDone;) {
+    let missing: Named['missing'] = 'toCome';
+    for (let before = -1; missing === 'toCome';) {
       const { known, others } = await this.past.openings(counting);
-      const isAll = known.size === counting.length;
+      if (known.size === counting.length) missing = undefined;
       // Even if nobody is looking for more, a game may be missing that has ended meanwhile. If the
       // next answer does not know any more, there are games that nobody can read at the moment.
-      isDone = isAll || known.size === before;
+      else if (known.size === before) missing = 'unreadable';
       before = known.size;
       await this.name(
         [...known.values()].map(({ moves }) => moves),
@@ -52,8 +54,8 @@ export class Naming {
         const opening = moves === undefined ? undefined : this.named.get(moves);
         return opening && { opening, chances };
       });
-      yield { ...own, isDone, isAll };
-      if (!isDone) await others;
+      yield { ...own, missing };
+      if (missing === 'toCome') await others;
     }
   }
 

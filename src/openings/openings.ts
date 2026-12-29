@@ -37,11 +37,11 @@ interface Step {
 
 /** The names of openings. A position has one, and by which moves a game gets there does not matter. */
 export class Openings {
-  /** Which squares are taken wherever a position has a name. */
-  private readonly taken: ReadonlySet<string>;
+  /** Which squares are occupied wherever a position has a name. */
+  private readonly occupied: ReadonlySet<string>;
 
   constructor(private readonly file: OpeningsFile) {
-    this.taken = new Set(Object.keys(file.names).map(takenIn));
+    this.occupied = new Set(Object.keys(file.names).map(occupiedIn));
   }
 
   /** The opening of a game, from all of its positions: the last one that has a name decides. */
@@ -49,7 +49,7 @@ export class Openings {
     let opening: Opening | undefined;
     for (const { position, lastMove } of game) {
       // That rules out most of them. For 500 games, the keys of all would take another 80 MB.
-      if (!this.taken.has(asText(position.board.occupied))) continue;
+      if (!this.occupied.has(asText(position.board.occupied))) continue;
       const key = keyOf(position);
       const name = this.file.names[key];
       if (!name) continue;
@@ -82,10 +82,10 @@ const links = /(: |, )/;
 export const keyOf = (position: Chess): string => makeFen(position.toSetup(), { epd: true });
 
 /**
- * Which squares are taken in the position with this key, which begins at a8 and ends at h1. It counts
- * in the two halves of a `SquareSet`, because a new one for every piece would take another 5 MB.
+ * Which squares are occupied in the position with this key, which begins at a8 and ends at h1. It
+ * counts in the two halves of a `SquareSet`, because a new one for every piece would take another 5 MB.
  */
-function takenIn(key: string): string {
+function occupiedIn(key: string): string {
   let [lo, hi, i] = [0, 0, 0];
   for (const sign of key.slice(0, key.indexOf(' ')).replaceAll('/', '')) {
     if (Number(sign)) i += Number(sign);
