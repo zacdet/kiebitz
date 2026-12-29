@@ -16,7 +16,7 @@ let isBegun = false;
  */
 export function beginPage() {
   beginClicks();
-  scrollerOf(document.body).scrollTo(0, 0);
+  scrollTo(0, 0);
 }
 
 /** What scrolls an element: a part of the page that does so on its own, or else the window. */
