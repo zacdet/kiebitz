@@ -318,6 +318,9 @@ describe('why it was wrong', () => {
     ['its pieces are missing', { pieces: undefined }],
     ['its pieces are no list', { pieces: 'pawn' }],
     ['one of its pieces does not exist', { pieces: ['pawn', 'dragon', 'bishop'] }],
+    ['its pieces have the name of something else', { pieces: ['constructor', 'theme', 'theme'] }],
+    ['it has no pieces', { pieces: [] }],
+    ['it does not say how long the mate takes', { kind: 'mate', says: 'mateIn', pieces: [] }],
   ])('a damaged reason is none: %s', (_, damage) => {
     const damaged = {
       missed: { ...missed, ...damage } as Missed,
@@ -328,6 +331,12 @@ describe('why it was wrong', () => {
     const [solution] = watch(begun.answer(undefined).play(move('d2d4')));
     expect(solution!.why).toEqual({ reason: 'unsure' });
     expect(solution!.marks).toEqual([arrow('d2', 'd4')]);
+  });
+
+  test('one that lacks a single piece is none either, and the other one counts', () => {
+    const fewer = { ...missed, pieces: missed.pieces.slice(0, 2) };
+    const [solution] = watch(ready({ ...knightHangs, lost, missed: fewer }).play(move('d2d4')));
+    expect(solution!.why).toEqual({ reason: lost, inGame: true });
   });
 
   test.each<[string, unknown, Mark[]]>([

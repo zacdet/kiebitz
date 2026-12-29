@@ -1,3 +1,4 @@
+import { ROLES } from 'chessops/types';
 import { canShow, type Mark } from '../board/marks';
 import sentences from '../i18n/en/why';
 import type { Reason } from './reason';
@@ -28,8 +29,15 @@ export function namedInGame<T extends Reason>(reason?: T): T | undefined {
   return named('games', known);
 }
 
-/** Whether there is a sentence for it, and a name for each of its pieces. */
-const hasWords = ({ says, pieces }: Reason): boolean =>
-  says in sentences && Array.isArray(pieces) && pieces.every((piece) => piece in sentences);
+/** Whether there is a sentence for it, and everything that belongs into its gaps. */
+function hasWords(reason: Reason): boolean {
+  const { says, pieces } = reason;
+  if (!Object.hasOwn(sentences, says) || !Array.isArray(pieces)) return false;
+  if (!pieces.every((piece) => ROLES.includes(piece))) return false;
+  const sentence = sentences[says];
+  // The gaps for its pieces are numbered from 1 on.
+  if (sentence.includes(`{${pieces.length + 1}`)) return false;
+  return !sentence.includes('{moves}') || ('moves' in reason && reason.moves !== undefined);
+}
 
 const drawable = (marks: Mark[]): Mark[] => (Array.isArray(marks) ? marks.filter(canShow) : []);
