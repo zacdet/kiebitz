@@ -5,7 +5,7 @@
   import { texts } from '../i18n/language.svelte';
   import { progress } from '../progress';
   import Onward from '../session/Onward.svelte';
-  import { isFrom } from '../session/played';
+  import { doneIn } from '../session/played';
   import type { Over } from '../session/RoundPage.svelte';
 
   interface Props {
@@ -20,13 +20,11 @@
 
   const t = $derived(texts({ de, en }));
 
-  const mine = $derived(
-    [...over.results, ...(over.fromGames?.attempts ?? [])].filter(isFrom(over.round)),
-  );
-  const solved = $derived(mine.filter(({ solved }) => solved).length);
+  const done = $derived(doneIn(over.round, over.results, over.fromGames?.attempts));
+  const solved = $derived(done.filter(({ solved }) => solved).length);
 </script>
 
-<h2>{solved} {t.of} {mine.length} {t.solved}</h2>
+<h2>{solved} {t.of} {done.length} {t.solved}</h2>
 {#if progress.notKept}
   <p role="alert">{t.notKept}</p>
 {/if}

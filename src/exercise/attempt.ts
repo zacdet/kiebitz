@@ -203,7 +203,7 @@ export class Attempt {
       line: wrong,
       better,
       reason: missed,
-      question: { wrong, solution: better },
+      question: { move: wrong, solution: better },
       answer: {
         line: withoutSolution(line, better),
         cost,
@@ -565,7 +565,7 @@ export class Attempt {
     if (line.position.isCheckmate() || (right && next === next.last())) return this.complete(line);
     if (right) return this.find(line, { phase: 'opponent', solution: next });
     if (!this.isFromGame || this.isLastWrong(line)) return this.miss(line);
-    const checked = { wrong: line, solution };
+    const checked = { move: line, solution };
     return this.with({ line, phase: 'checking', checked, hasNoEngine: false });
   }
 
@@ -608,7 +608,7 @@ export class Attempt {
     if (puzzle.area === 'strategy') return missed(line, { line, better });
     const reason = named('puzzles', reasonFor(line, better));
     // A stalemate has no reply.
-    const question = line.position.isEnd() ? undefined : { wrong: line, solution: better, reason };
+    const question = line.position.isEnd() ? undefined : { move: line, solution: better, reason };
     return missed(line, { line, better, reason, question });
   }
 
@@ -620,7 +620,7 @@ export class Attempt {
   answer(answer?: Answer): Attempt {
     const { checked, game, line, lastWrong } = this.state;
     if (this.phase === 'checking') {
-      const { wrong: move } = checked!;
+      const { move } = checked!;
       if (!answer) return this.with({ line: game, phase: 'player', hasNoEngine: true });
       return answer.isGood ? this.complete(move) : this.miss(move).answer(answer);
     }

@@ -14,7 +14,7 @@ import { askInGame } from '../why/game';
  */
 export const askInstead =
   ({ known, strength }: Pick<PastBlunder, 'known' | 'strength'>, engine: ComparingEngine): Ask =>
-  async ({ wrong: move }, signal, tell) => {
+  async ({ move }, signal, tell) => {
     const look = await longLook(engine, move, known, signal);
     if (signal.aborted) return;
     if (!look) return tell();

@@ -111,13 +111,13 @@ test('about any other move the engine has to decide, and nothing counts until th
   expect(checked.status).toBe('checking');
   expect(checked.solved).toBeUndefined();
   expect(checked.canMove).toBe(false);
-  expect(checked.question!.wrong.lastMove).toEqual(move('f1b5'));
+  expect(checked.question!.move.lastMove).toEqual(move('f1b5'));
   expect(checked.proceed(), 'it waits for as long as it takes').toBe(checked);
 });
 
 test('another good move solves it as well, and the board shows the best one after that', () => {
   const checked = ready().play(move('f1b5'));
-  const found = checked.answer({ line: checked.question!.wrong, isGood: true });
+  const found = checked.answer({ line: checked.question!.move, isGood: true });
   expect(shown(found)).toEqual({ board: bishopOut, marks: [right('b5')] });
   expect(found.solved).toBe(true);
   expect(found.status).toBe('solved');
@@ -236,7 +236,7 @@ describe('why it was wrong', () => {
 
   test('otherwise the engine looks for it as long as the player thinks', () => {
     const begun = ready();
-    expect(begun.question!.wrong.lastMove).toEqual(move('f3g5'));
+    expect(begun.question!.move.lastMove).toEqual(move('f3g5'));
     const { line, cost } = knightHangs;
     const told = begun.answer({ line, cost, isSure: true, lost, missed });
     expect(shown(told), 'the board does not tell what the blunder was').toEqual(shown(begun));
@@ -360,7 +360,7 @@ describe('a move that ends the game in a draw has no reply, but the app says wha
   test('if it is another one', () => {
     const blunder = couldGiveMate('h7h8 g1a1', { cp: 0, moves: 'h8g8' });
     const checked = ready(blunder).play(move('g1g6'));
-    endsInDraw(checked.answer({ line: checked.question!.wrong, cost: 'draw', isGood: false }));
+    endsInDraw(checked.answer({ line: checked.question!.move, cost: 'draw', isGood: false }));
   });
 });
 
@@ -380,7 +380,7 @@ describe('if the engine does not work', () => {
   test('the player can try again', () => {
     const again = stuck().play(move('f3e5'));
     expect(again.status).toBe('checking');
-    expect(again.question!.wrong.lastMove).toEqual(move('f3e5'));
+    expect(again.question!.move.lastMove).toEqual(move('f3e5'));
   });
 
   test('nobody has to check the best move, and it counts as solved', () => {
@@ -409,7 +409,7 @@ describe('if the engine does not work', () => {
 test('whatever the player does while a move is checked, the board comes back to it', () => {
   const checked = ready().play(move('f1b5'));
   const { question } = checked;
-  const answer = { line: question!.wrong, isGood: true };
+  const answer = { line: question!.move, isGood: true };
   for (const looking of [checked.stop(), checked.browse(checked.line.first())]) {
     expect(looking.question).toBe(question);
     const found = looking.answer(answer);

@@ -1,8 +1,8 @@
 <script lang="ts">
+  import { ago } from '../i18n/ago';
   import de from '../i18n/de/practice';
   import en from '../i18n/en/practice';
   import { language, texts } from '../i18n/language.svelte';
-  import { ago } from './ago';
   import type { Standing } from './standing';
 
   interface Props {

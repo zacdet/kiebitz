@@ -16,6 +16,13 @@ export const isFrom =
   (done: NewResult | Attempt): boolean =>
     done.kind !== 'free' && done.round === id;
 
+/** What the player has done in the round with this id: at puzzles, and at blunders of theirs. */
+export const doneIn = (
+  id: string,
+  results: readonly NewResult[],
+  atBlunders: readonly Attempt[] = [],
+): (NewResult | Attempt)[] => [...results, ...atBlunders].filter(isFrom(id));
+
 /** What is known about the player without the round with this id. */
 export const profileWithout = (id: string, results: readonly NewResult[]): Profile =>
   assess(results.filter((result) => !isFrom(id)(result)));

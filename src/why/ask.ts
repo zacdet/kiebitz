@@ -26,7 +26,7 @@ export const isWorthTheWait = () => !tooSlow;
 /** What the app wants to know about a wrong move, or about one that may be wrong. */
 export interface Question {
   /** The game up to that move. */
-  wrong: Line;
+  move: Line;
   /** The puzzle, with the moves that would have been right. */
   solution: Line;
   /** Why it was wrong, as far as the solution alone can tell. */
@@ -65,7 +65,7 @@ export type Ask = (
  * that there is nothing more to come.
  */
 export async function askAbout(
-  { wrong, solution, reason }: Question,
+  { move: wrong, solution, reason }: Question,
   engine: Engine,
   signal: AbortSignal,
   tell: (known?: Answer & Aftermath) => void,

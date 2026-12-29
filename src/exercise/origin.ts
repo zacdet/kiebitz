@@ -1,7 +1,7 @@
 import type { PastBlunder } from '../game/blunders';
+import { ago } from '../i18n/ago';
 import type texts from '../i18n/en/exercise';
 import type { Language } from '../i18n/language.svelte';
-import { ago } from '../practice/ago';
 
 /** Which game a blunder comes from. */
 export const origin = (

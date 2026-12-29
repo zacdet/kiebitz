@@ -35,7 +35,7 @@ function ask(example: Case, about = askAbout, reason?: Missed) {
   const wrong = gameUpTo(example);
   const told: (Answer | undefined)[] = [];
   const controller = new AbortController();
-  const question = { wrong, solution: solutionOf(example), reason };
+  const question = { move: wrong, solution: solutionOf(example), reason };
   void about(question, engine, controller.signal, (known) => told.push(known));
   return { searches: engine.all, wrong, told, abort: () => controller.abort() };
 }

@@ -38,7 +38,7 @@ const measured = await withStockfish(
   async (drawn, engine) => {
     const wrong = await wrongMoveFor(drawn, engine);
     const solution = play(drawn.puzzle.fen, drawn.puzzle.moves.join(' '));
-    const cost = (await said({ wrong, solution }, engine))?.cost;
+    const cost = (await said({ move: wrong, solution }, engine))?.cost;
     const isChecked = cost === 'mate' || cost === 'material';
     const deep = isChecked ? await engine.search(wrong.position, 10 * NODES) : undefined;
     const isTrue = deep && holds(cost!, wrong, deep);

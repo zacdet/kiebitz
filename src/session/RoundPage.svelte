@@ -15,14 +15,14 @@
 </script>
 
 <script lang="ts">
-  import { onDestroy, untrack, type Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import type { Demo } from '../exercise/demo';
   import Loaded from '../exercise/Loaded.svelte';
   import { beginPage } from '../page';
   import { progress } from '../progress';
   import { newId } from '../progress/id';
   import Flow from './Flow.svelte';
-  import { isFrom } from './played';
+  import { doneIn } from './played';
   import type { Round } from './round';
 
   interface Props {
@@ -59,7 +59,7 @@
     if (!remembered) return undefined;
     const [results, fromGames] = await Promise.all([progress.resultsKeptOrNot(), lookThrough?.()]);
     const { round, count } = remembered;
-    const done = [...results, ...(fromGames?.attempts ?? [])].filter(isFrom(round));
+    const done = doneIn(round, results, fromGames?.attempts);
     return done.length === count ? { round, results, fromGames, again } : undefined;
   }
 
@@ -68,12 +68,7 @@
     history.replaceState({ round: id, count } satisfies Remembered, '');
   }
 
-  let left = false;
-  onDestroy(() => (left = true));
-
-  async function finish(results: Recorded[]) {
-    const fromGames = await lookThrough?.();
-    if (left) return;
+  function finish(results: Recorded[], fromGames?: FromGames) {
     over = Promise.resolve({ round: id, results, fromGames, again });
     beginPage();
   }
@@ -93,7 +88,7 @@
     <Loaded load={async () => begin(id)}>
       {#snippet children(round)}
         {#if round}
-          <Flow {round} {about} {demo} onlast={remember} onover={finish} />
+          <Flow {round} {about} {demo} {lookThrough} onlast={remember} onover={finish} />
         {:else}
           {@render nothing?.()}
         {/if}

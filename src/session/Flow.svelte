@@ -6,6 +6,7 @@
   import Loaded from '../exercise/Loaded.svelte';
   import PuzzleBoard from '../exercise/PuzzleBoard.svelte';
   import type { Attempt } from '../game/entry';
+  import type { FromGames } from '../game/past-blunders';
   import { progress } from '../progress';
   import type { Recorded } from '../progress/progress';
   import { Recorder } from '../progress/recorder.svelte';
@@ -20,6 +21,8 @@
     about?: string;
     /** An example of that. */
     demo?: Demo;
+    /** Looks through the games of the player. Only for a round with blunders that come from there. */
+    lookThrough?: () => Promise<FromGames>;
     /**
      * The last result is there, and the round has this many. The puzzle stays on the board until the
      * player goes on.
@@ -27,12 +30,13 @@
     onlast: (count: number) => void;
     /**
      * The round is over, and everything that can be kept is written. These are all results there
-     * are. If the player has left by then, nobody is told: they are on another page now.
+     * are, and what the games say by then. If the player has left meanwhile, nobody is told: they are
+     * on another page now.
      */
-    onover: (results: Recorded[]) => void;
+    onover: (results: Recorded[], fromGames?: FromGames) => void;
   }
 
-  let { round, about, demo, onlast, onover }: Props = $props();
+  let { round, about, demo, lookThrough, onlast, onover }: Props = $props();
 
   const recorder = new Recorder();
   const supply = openSupply();
@@ -109,8 +113,8 @@
    * everything is written, and gets what another window has added meanwhile.
    */
   async function end() {
-    const results = await progress.resultsKeptOrNot();
-    if (!left) onover(results);
+    const [results, fromGames] = await Promise.all([progress.resultsKeptOrNot(), lookThrough?.()]);
+    if (!left) onover(results, fromGames);
   }
 
   /** Waits until the browser has drawn everything that has changed by now. */

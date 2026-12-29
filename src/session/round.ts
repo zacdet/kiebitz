@@ -5,7 +5,7 @@ import type { Attempt } from '../game/entry';
 import type { Area, NewResult, Occasion } from '../progress/result';
 import { measures, strengthIn, type Known } from '../rating/rating';
 import { lot } from './lot';
-import { firstAttempts, isFrom, profileWithout } from './played';
+import { doneIn, firstAttempts, isFrom, profileWithout } from './played';
 
 /** What a player does in one go. Only the placement test may go on another day. */
 export interface Round {
@@ -44,10 +44,9 @@ export async function following(
   atBlunders: readonly Attempt[] = [],
 ): Promise<Step | undefined> {
   const attempts = firstAttempts(results);
-  const isMine = isFrom(round.occasion.round);
-  const tried = atBlunders.filter(isMine).length;
-  const place = tried + attempts.filter(isMine).length + 1;
-  const blunder = round.blunders?.[tried];
+  const { round: id } = round.occasion;
+  const place = doneIn(id, attempts, atBlunders).length + 1;
+  const blunder = round.blunders?.[atBlunders.filter(isFrom(id)).length];
   if (blunder) return { blunder, place };
   const puzzle = place <= round.length ? await round.next(attempts, supply) : undefined;
   if (!puzzle && place === 1) throw new Error('There are no puzzles for this round');
