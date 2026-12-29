@@ -259,6 +259,17 @@ describe('the blunders of the player', () => {
     expect(blunders[0]!.why).toEqual({});
     expect(asked.filter((one) => one.endsWith(' 2000'))).toEqual([]);
     expect((await after({ ...halt, lost, missed: unknown })).blunders[0]!.why).toEqual({ lost });
+    // Nor can this one draw every mark that comes with a reason that it knows.
+    const circle = { kind: 'circle', square: 42 } as const;
+    const missed: Halt['missed'] = {
+      kind: 'mate',
+      says: 'mateAtOnce',
+      pieces: [],
+      marks: [circle],
+    };
+    const marks = [...newer.marks, circle] as (typeof circle)[];
+    const more = await after({ ...halt, missed: { ...missed, marks } });
+    expect(more.blunders[0]!.why).toEqual({ missed });
   });
 });
 

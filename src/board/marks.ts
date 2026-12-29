@@ -17,6 +17,20 @@ export type Mark =
   /** ✓ and ✗, and ? where the player has to say what is right */
   | { kind: 'right' | 'wrong' | 'unsure'; square: Square };
 
+const kinds: Record<Mark['kind'], true> = {
+  arrow: true,
+  circle: true,
+  right: true,
+  wrong: true,
+  unsure: true,
+};
+
+/**
+ * Whether the board can show it. What has been kept with a game may come from a newer version of the
+ * app. With a kind that this one does not know, no piece would move any more.
+ */
+export const canShow = ({ kind }: Mark): boolean => Object.hasOwn(kinds, kind);
+
 /** Stands out from the green in which players draw unless they hold down another key. */
 const brush = 'blue';
 const theirBrush = 'red';

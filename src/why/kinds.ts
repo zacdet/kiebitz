@@ -1,3 +1,4 @@
+import { canShow } from '../board/marks';
 import sentences from '../i18n/en/why';
 import type { Reason } from './reason';
 
@@ -18,7 +19,11 @@ export const named = <T extends Reason>(where: keyof typeof kinds, reason?: T): 
 
 /**
  * The same for a reason that has been kept with a game. It can come from a newer version of the app,
- * which knows more of them. Whatever this one has no words for is no reason here.
+ * which knows more of them, and more kinds of marks. Whatever this one has no words for is no reason
+ * here, and what it cannot draw is left out.
  */
-export const namedInGame = <T extends Reason>(reason?: T): T | undefined =>
-  reason && reason.says in sentences ? named('games', reason) : undefined;
+export function namedInGame<T extends Reason>(reason?: T): T | undefined {
+  if (!reason || !(reason.says in sentences)) return undefined;
+  const known = 'marks' in reason ? { ...reason, marks: reason.marks.filter(canShow) } : reason;
+  return named('games', known);
+}
