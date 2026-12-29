@@ -56,6 +56,13 @@ const quiet: Example = {
   after: { cp: 230, moves: 'd7d5 e4d5 d8d5 g1f3 b8c6 f1g2' },
 };
 
+/** The opponent gives mate. That much, every version can say. */
+const mated: Example = {
+  moves: 'f2f3 e7e5 g2g4',
+  before: { cp: 20, moves: 'd2d4 e5d4' },
+  after: { mate: 1, moves: 'd8h4' },
+};
+
 /** A reason for which this version has neither words nor marks. */
 const fork = {
   kind: 'fork',
@@ -145,11 +152,18 @@ async function inRound(blunder: PastBlunder, engine: SharedEngine) {
   };
 }
 
-test.each<[string, Example, object, string]>([
+test.each<[string, Example, object, string, string?]>([
   ['what the player has missed', knight, { missed: fork }, 'Das kostet Material'],
   ['what the blunder loses', knight, { lost: fork }, 'Das kostet Material'],
   ['what the blunder costs', quiet, { cost: 'tempo' }, 'Deine Stellung wird schlechter'],
-])('only a newer version knows %s', async (what, example, news, cost) => {
+  [
+    'why the opponent can give mate',
+    mated,
+    { cost: 'mate', lost: fork },
+    'Das führt zum Matt',
+    'Nach deinem Zug setzt der Gegner matt.',
+  ],
+])('only a newer version knows %s', async (what, example, news, cost, inMistakes) => {
   const { moves, before, after } = example;
   const blunder = moves.split(' ').at(-1)!;
   const halt = { kind: 'halt', move: blunder, cost: 'material', ...news } as unknown as Halt;
@@ -190,7 +204,10 @@ test.each<[string, Example, object, string]>([
   const step = await following(round!, [], supply);
   if (!step || !('blunder' in step)) throw new Error('There is no blunder in the round');
   expect(makeUci(step.blunder.line.lastMove!)).toBe(blunder);
-  expect(await inRound(step.blunder, engine)).toEqual(unsure);
+  expect(await inRound(step.blunder, engine)).toEqual({
+    ...unsure,
+    says: inMistakes ?? unsure.says,
+  });
 
   await progress.save();
   const halts = first.split(/,?\n/).filter((line) => line.includes('"kind":"halt"'));
