@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Pack } from '../../src/exercise/puzzle';
+import type { KeptEntry } from '../../src/game/entry';
 import { playedAt } from '../../src/home/played.test-support';
 import type { Result } from '../../src/progress/result';
 import { keep } from './progress';
 
 /** Opens the start page after this progress was read in. */
-export async function openHome(page: Page, results: Result[]): Promise<void> {
-  await keep(page, results);
+export async function openHome(page: Page, results: Result[], games?: KeptEntry[]): Promise<void> {
+  await keep(page, results, games);
   await page.getByRole('link', { name: 'Freibauer' }).click();
 }
 
@@ -43,7 +44,4 @@ export const missedAt = (time: number): Result[] =>
   });
 
 /** What it suggests for them once they are due. */
-export const missedAgain = [
-  'Your mistakes',
-  '6 puzzles that you have missed are due again.',
-] as const;
+export const missedAgain = ['Your mistakes', '6 of your mistakes are due again.'] as const;

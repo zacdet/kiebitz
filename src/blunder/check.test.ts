@@ -2,20 +2,24 @@ import { INITIAL_FEN } from 'chessops/fen';
 import { describe, expect, test } from 'vitest';
 import { readFinding, type WrittenFinding } from '../why/cases.test-support';
 import { play } from '../why/play.test-support';
-import { check } from './check';
+import { check, isGood } from './check';
 
-/** What the check says about the last of these moves, if the engine finds this before and after it. */
-const checked = (
+type Asked = Parameters<typeof check>;
+
+/** The last of these moves, if the engine finds this before and after it. */
+const asked = (
   moves: string,
   before: WrittenFinding,
   after: WrittenFinding | undefined,
   { strength = 1500, fen = INITIAL_FEN } = {},
-) =>
-  check(
-    play(fen, moves),
-    { before: readFinding(before), after: after && readFinding(after) },
-    strength,
-  );
+): Asked => [
+  play(fen, moves),
+  { before: readFinding(before), after: after && readFinding(after) },
+  strength,
+];
+
+/** What the check says about it. */
+const checked = (...about: Parameters<typeof asked>) => check(...asked(...about));
 
 describe('a move that gives away winning chances', () => {
   // White does not see that the queen hangs.
@@ -203,5 +207,41 @@ describe('a move in a game that is already decided', () => {
     const before = { cp: -700, moves: 'e2e4 d7d5' };
     const after = { mate: 1, moves: 'd8h4' };
     expect(checked('f2f3 e7e5 g2g4', before, after, { strength: 2200 }).isBlunder).toBe(false);
+  });
+});
+
+describe('a move that makes up for a blunder', () => {
+  const makesUp = (...about: Parameters<typeof asked>) => isGood(...asked(...about));
+  const moves = 'e2e4 e7e5 g1f3 b8c6 f1c4';
+  const even = { cp: 0, moves: 'f1b5 a7a6' };
+
+  test.each([
+    { strength: 1100, enough: 89, tooMuch: 90 },
+    { strength: 1500, enough: 59, tooMuch: 60 },
+    { strength: 2200, enough: 44, tooMuch: 45 },
+  ])('gives away 4 points at most, for a player of $strength', ({ strength, enough, tooMuch }) => {
+    // The best move holds 50 of a hundred. In hundredths of a pawn, 46 is between these two.
+    const after = (cp: number) => makesUp(moves, even, { cp, moves: 'g8f6 d2d3' }, { strength });
+    expect(after(enough)).toBe(true);
+    expect(after(tooMuch)).toBe(false);
+  });
+
+  test('may be the first choice, even if the engine changes its mind after it', () => {
+    const after = { cp: 200, moves: 'g8f6 d2d3' };
+    expect(makesUp(moves, { cp: 0, moves: 'f1c4 g8f6' }, after)).toBe(true);
+    expect(makesUp(moves, even, after)).toBe(false);
+  });
+
+  test('may give mate, even if the engine has not seen that', () => {
+    const mates = 'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6 h5f7';
+    expect(makesUp(mates, { cp: 150, moves: 'g1f3 g8f6' }, undefined)).toBe(true);
+  });
+
+  test('may be a draw where there is hardly more to have, but not where a win is thrown away', () => {
+    // The king in the corner has no square left, and nothing attacks it.
+    const stalemate = { fen: '7k/8/5K2/8/8/8/8/6Q1 w - - 0 1' };
+    const from = (cp: number) => makesUp('g1g6', { cp, moves: 'g1g7' }, undefined, stalemate);
+    expect(from(59)).toBe(true);
+    expect(from(60)).toBe(false);
   });
 });

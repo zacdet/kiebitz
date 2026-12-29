@@ -5,7 +5,7 @@ import { supplyOf } from '../exercise/supply.test-support';
 import type { NewResult, Occasion } from '../progress/result';
 import { randomNumbers } from '../rating/simulated-player';
 import { isTestDue, placementTest, testSoFar } from './placement';
-import { fullSupply, ids, play, playBefore, resultOf, upTo } from './play.test-support';
+import { fullSupply, ids, nextPuzzle, play, playBefore, resultOf, upTo } from './play.test-support';
 import { following } from './round';
 
 test('the test has 20 puzzles: tactics, calculation and endgame take turns', async () => {
@@ -45,8 +45,7 @@ test('a test that was interrupted goes on with the same puzzle', async () => {
     // As if the app had started again: it has only got the results, and no pack.
     const soFar = results.slice(0, done);
     const next = await following(testSoFar(soFar)!.round, soFar, supplyOf(puzzles));
-    expect(next?.place).toBe(done + 1);
-    expect(next?.puzzle.id).toBe(results[done]!.puzzle.id);
+    expect(next).toMatchObject({ place: done + 1, puzzle: { id: results[done]!.puzzle.id } });
   }
 });
 
@@ -55,14 +54,14 @@ test('a test that goes on in two windows still has 20 puzzles', async () => {
     const random = randomNumbers(seed);
     const round = placementTest(`${seed}`);
     const results: NewResult[] = [];
-    const next = () => following(round, results, fullSupply);
+    const next = () => nextPuzzle(round, results, fullSupply);
     // Each has its own board. An answer in one of them does not change that of the other.
     const boards = [await next(), await next()];
-    while (boards.some((step) => step)) {
+    while (boards.some((puzzle) => puzzle)) {
       const here = random() < 0.5 ? 0 : 1;
-      const step = boards[here];
-      if (!step) continue;
-      results.push(resultOf(round, step.puzzle, random() < 0.6));
+      const puzzle = boards[here];
+      if (!puzzle) continue;
+      results.push(resultOf(round, puzzle, random() < 0.6));
       boards[here] = await next();
     }
     expect(testSoFar(results)).toMatchObject({ done: 20, isOver: true });

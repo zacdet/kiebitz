@@ -9,8 +9,7 @@ export default {
   search: 'Find a better move',
   yourTurn: 'It is your turn',
 
-  // What the blunder costs, and why it was wrong
-  draw: 'This leads to a draw',
+  // Why it was wrong
   missed: 'You have missed something.',
   open: 'Checking the reason',
 

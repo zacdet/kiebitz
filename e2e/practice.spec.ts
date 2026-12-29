@@ -3,10 +3,11 @@ import { exercises } from '../src/practice/exercises';
 import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { skipDemo } from './support/demo';
-import { blockStorage, readIn } from './support/progress';
+import { bishopLost, stoppedGame } from './support/game';
+import { blockStorage, keep, keepStorageBusy, readIn } from './support/progress';
 import { reveal } from './support/puzzle';
 import { answer, currentPuzzle, isStrategy, play, servePuzzles } from './support/round';
-import { everythingFits, largeLettersFit, nothingOutside } from './support/window';
+import { everythingFits, largeLettersFit, nothingOutside, placesOnPage } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -81,7 +82,7 @@ test('what was missed comes again after three days, until it is solved', async (
   await page.goto('./#mixed');
   await play(page, [false, false]);
 
-  const nothingDue = page.getByText('What you miss in a round comes again after three days.');
+  const nothingDue = page.getByText('Mistakes from rounds and games come again after three days.');
   const repeat = page.getByRole('link', { name: 'Repeat' });
   await page.goto('./#practice');
   await expect(nothingDue).toBeVisible();
@@ -117,6 +118,24 @@ test('what was missed comes again after three days, until it is solved', async (
   await page.goto('./#practice/mistakes');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Your mistakes');
   await expect(nothingDue).toBeVisible();
+});
+
+test('the list does not wait for the games, and nothing moves when it knows what is due', async ({
+  page,
+}) => {
+  await keep(page, [], stoppedGame(4, bishopLost));
+  const storage = await page.evaluateHandle(keepStorageBusy, 'freibauer.games');
+  await page.goto('./#practice');
+  await shows(page, 'Fork and discovered attack');
+  const parts = page.locator('h3, li a');
+  // The heading leaves some room to the button that comes up beside it, but it stays where it is.
+  const cornersOf = async () =>
+    (await placesOnPage(page, parts)).map((places) => places.map((place) => [place?.x, place?.y]));
+  const corners = await cornersOf();
+  await expect(page.getByText('come again after three days')).toBeHidden();
+  await storage.evaluate(({ release }) => release());
+  await expect(page.getByText('Due: 1')).toBeVisible();
+  expect(await cornersOf()).toEqual(corners);
 });
 
 test('after a puzzle, an exercise names its own theme, and the repetition the one that says most', async ({

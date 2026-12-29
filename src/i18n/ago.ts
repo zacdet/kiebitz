@@ -1,4 +1,4 @@
-import type { Language } from '../i18n/language.svelte';
+import type { Language } from './language.svelte';
 
 /** How long ago something was, like "yesterday" or "3 weeks ago". Days count, and not hours. */
 export function ago(time: number, now: Date, language: Language): string {

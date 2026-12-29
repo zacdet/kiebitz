@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { attempt, DAY } from '../practice/results.test-support';
 import { isResult } from '../progress/result';
 import { ago } from './ago';
-import { attempt, DAY } from './results.test-support';
 
 afterEach(() => vi.unstubAllEnvs());
 

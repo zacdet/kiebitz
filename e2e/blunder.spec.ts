@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import type { Case } from '../src/blunder/cases.test-support';
-import type { Examine } from './pages/engine';
+import type { Case, GoodCase } from '../src/blunder/cases.test-support';
+import type { Examine, Judge } from './pages/engine';
 
 const cases = JSON.parse(readFileSync('src/blunder/cases.json', 'utf8')) as Case[];
+const goodCases = JSON.parse(readFileSync('src/blunder/good-cases.json', 'utf8')) as GoodCase[];
 
 // `pnpm test` looks at all of them, with what the engine has found once. Here the real one looks
 // again. That takes it a second or two for a blunder, and hardly any time for the others.
@@ -29,3 +30,18 @@ for (const [title, kinds] of Object.entries(groups)) {
     }
   });
 }
+
+test('the real engine tells a move that is good enough from one that is not', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('./e2e/pages/engine.html');
+  // Every other one is good enough.
+  for (const one of goodCases.slice(0, 3)) {
+    await test.step(`${one.game}: ${one.isGood ? 'good enough' : 'not good enough'}`, async () => {
+      const judged = await page.evaluate(
+        (one) => (window as unknown as { judge: Judge }).judge(one),
+        one,
+      );
+      expect(judged).toEqual({ isGood: one.isGood, look: one.look });
+    });
+  }
+});

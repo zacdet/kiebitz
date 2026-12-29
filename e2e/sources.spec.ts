@@ -37,22 +37,26 @@ test('the start page leads to the sources, and their page leads back', async ({ 
   await expect(page.getByRole('heading', { name: 'Sources' })).toBeVisible();
 });
 
+const code = 'https://github.com/zacdet/freibauer';
+
+test('the page of sources leads to the code that the app was built from', async ({ page }) => {
+  await page.goto('./#sources');
+  const app = page.getByRole('definition').last();
+  await expect(app).toContainText('GPL-3.0-or-later');
+  await expect(app.getByRole('link')).toHaveAttribute('href', `${code}/tree/${builtFrom()}`);
+});
+
 test('the page of sources leads to the code of the app, even if that came without its history', async ({
   page,
 }) => {
-  const commit = builtFrom();
-  const code = 'https://github.com/zacdet/freibauer';
-  const app = page.getByRole('definition').last();
-  await page.goto('./#sources');
-  await expect(app).toContainText('GPL-3.0-or-later');
-  await expect(app.getByRole('link')).toHaveAttribute('href', `${code}/tree/${commit}`);
-
-  // As if somebody had downloaded the code as an archive and built the app from that
+  // As if somebody had downloaded the code as an archive and built the app from that. On a second
+  // visit, WebKit would not ask for most of these files again.
   await page.route('**/assets/*.js', async (route) => {
     const response = await route.fetch();
-    await route.fulfill({ response, body: (await response.text()).replaceAll(commit, '') });
+    await route.fulfill({ response, body: (await response.text()).replaceAll(builtFrom(), '') });
   });
-  await page.reload();
+  await page.goto('./#sources');
+  const app = page.getByRole('definition').last();
   await expect(app).toHaveText('zacdet/freibauer GPL-3.0-or-later');
   await expect(app.getByRole('link')).toHaveAttribute('href', code);
 });

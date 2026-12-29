@@ -107,7 +107,7 @@ test('whoever browses can still move, and then it goes on by itself again', () =
 test('every other wrong move gets a reply of its own, and the result stays what it was', () => {
   const other = searching().play(move('f4d3'));
   expect(other.marks).toEqual([wrong('d3')]);
-  expect(other.question!.wrong.lastMove).toEqual(move('f4d3'));
+  expect(other.question!.move.lastMove).toEqual(move('f4d3'));
 
   const steps = watch(other.answer(follows(other, 'd1d3 e4d3', 'material', false)));
   expect(steps.map(shown)).toEqual([
@@ -457,7 +457,7 @@ function explore(
     const waits = attempt.proceed() === attempt;
     return [
       ...[phase, pause, line.ply, line.first().rest, marks, why, cost, choices, waits],
-      ...[question?.wrong.lastMove, onward?.ply],
+      ...[question?.move.lastMove, onward?.ply],
     ];
   };
   const seen = new Set<string>();
@@ -514,7 +514,7 @@ test('nothing the player can do leaves the reason open, as long as the engine is
   const answer = follows(failed, 'g3g4', 'worse');
   // The engine only ever speaks about the latest question.
   const tell = (news: typeof answer) => (attempt: Attempt) => {
-    const { lastMove } = attempt.question?.wrong ?? {};
+    const { lastMove } = attempt.question?.move ?? {};
     return lastMove && makeUci(lastMove) === 'f4h5' ? attempt.answer(news) : attempt;
   };
   const more: typeof ways = {
@@ -891,6 +891,7 @@ describe('the own move', () => {
     const found = start.play(move('f4e2'));
     const steps = watch(found.replay());
     expect(steps.slice(0, 2).map(shown)).toEqual(reply);
+    for (const step of steps.slice(0, 2)) expect(says(step), 'not at the reply').toBeUndefined();
     expect(shown(steps[2]!)).toEqual(shown(found));
     expect(says(steps[2]!)).toBe('wouldAttackBoth');
 

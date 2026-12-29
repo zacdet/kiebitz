@@ -1,7 +1,8 @@
 // A page for tests only. It hands the engine of the app to them.
 import { INITIAL_FEN } from 'chessops/fen';
-import { lineOf, type Case } from '../../src/blunder/cases.test-support';
-import { examineWith } from '../../src/blunder/examine';
+import { lineOf, writeLook, type Case, type GoodCase } from '../../src/blunder/cases.test-support';
+import { isGood } from '../../src/blunder/check';
+import { examineWith, longLook } from '../../src/blunder/examine';
 import { engine } from '../../src/engine';
 import { writeMove } from '../../src/engine/uci';
 import { moveOf, opponentWith } from '../../src/game/opponents';
@@ -26,6 +27,13 @@ async function examine(one: Case) {
   return { isBlunder: checked.isBlunder, look: { nodes, before, ...(after && { after }) } };
 }
 
+/** Whether a move makes up for a blunder, and the look that has decided it. */
+async function judge(one: GoodCase) {
+  const move = lineOf(one);
+  const look = (await longLook(engine, move))!;
+  return { isGood: isGood(move, look, one.strength), look: writeLook(look) };
+}
+
 /** What an opponent plays after these moves, and how many milliseconds it thinks about that. */
 async function answer({ opponent, lot, before }: KnownMove) {
   const line = play(INITIAL_FEN, before);
@@ -37,6 +45,7 @@ async function answer({ opponent, lot, before }: KnownMove) {
 export type Search = typeof search;
 export type BestMoves = typeof bestMoves;
 export type Examine = typeof examine;
+export type Judge = typeof judge;
 export type Answer = typeof answer;
 
-Object.assign(window, { search, bestMoves, examine, answer });
+Object.assign(window, { search, bestMoves, examine, judge, answer });

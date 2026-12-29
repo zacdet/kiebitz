@@ -5,7 +5,7 @@
   import type { Choices } from './attempt';
 
   interface Props {
-    /** What the player can ask for. Before the first wrong move that is nothing. */
+    /** What the player can ask for. At first that is nothing. */
     choices: Choices | undefined;
     onownmove: () => void;
     onhint: () => void;

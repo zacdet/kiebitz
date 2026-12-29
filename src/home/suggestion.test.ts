@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import type { Puzzle } from '../exercise/puzzle';
 import { Supply } from '../exercise/supply';
 import { supplyOf } from '../exercise/supply.test-support';
-import { DAY, START } from '../practice/results.test-support';
+import type { FromGames } from '../game/past-blunders';
+import { blunder, DAY, START, tried } from '../practice/results.test-support';
 import { barsOf, fromWeakest } from '../profile/bars';
 import type { Recorded } from '../progress/progress';
 import type { Area, Occasion } from '../progress/result';
@@ -18,9 +19,16 @@ const round = (
   rating?: number,
 ) => playedAt(START + day * DAY, occasion, areas, rating);
 
-/** What the app suggests some days after the start. If nothing else is said, it knows no puzzles. */
-const after = (days: number, results: Recorded[], supply = supplyOf([])) =>
-  suggest(results, START + days * DAY, supply);
+/**
+ * What the app suggests some days after the start. If nothing else is said, it knows no puzzles, and
+ * there were no blunders in any game.
+ */
+const after = (
+  days: number,
+  results: Recorded[],
+  supply = supplyOf([]),
+  fromGames: FromGames = { blunders: [], attempts: [] },
+) => suggest(results, START + days * DAY, supply, async () => fromGames);
 
 test('without any results, it is the test', async () => {
   expect(await after(0, [])).toEqual({ kind: 'test' });
@@ -298,6 +306,43 @@ describe('“Your mistakes”', () => {
     expect(await nextAfter(7, exercise('openingTactics', 7, 10, 'opening'))).toEqual(again);
   });
 
+  /** So many blunders from as many games, all on the first day. */
+  const blunders = (count: number) =>
+    Array.from({ length: count }, (_, i) => blunder(`${i}`, 0, i));
+
+  test('from puzzles and from games count together', async () => {
+    const four = missed(4);
+    const next = (supply: Supply, count: number) =>
+      after(3.01, four, supply, { blunders: blunders(count), attempts: [] });
+    expect(await next(knowing(four), 0)).toMatchObject(fromEndgame);
+    expect(await next(knowing(four), 1)).toEqual({ kind: 'mistakes', due: 5 });
+    // The blunders are enough for a round, even if the app does not know any of the puzzles.
+    expect(await next(knowing([]), 1)).toEqual({ kind: 'mistakes', due: 5 });
+  });
+
+  test('take turns with the exercises as well if all of them come from games', async () => {
+    const results = missed(4);
+    const fromGames = { blunders: blunders(9), attempts: [tried(blunder('0', 0, 0), true, 4)] };
+    const next = (day: number) => after(day, results, knowing([]), fromGames);
+    // Such a round leaves no result, but it was practice.
+    expect(await next(4.5)).toEqual({ kind: 'mixed' });
+    results.push(...mixed(5, { tactics: [10, 10] }));
+    expect(await next(5.5)).toMatchObject(fromEndgame);
+    results.push(...exercise('pawnEndgames', 6, 10, 'endgame'));
+    expect(await next(6.5)).toEqual({ kind: 'mixed' });
+    results.push(...mixed(7, { tactics: [10, 10] }));
+    expect(await next(7.5)).toEqual({ kind: 'mistakes', due: 12 });
+  });
+
+  test('from games are not looked for as long as it cannot be their turn', async () => {
+    const look = () => Promise.reject(new Error('Nobody has to wait for that'));
+    const now = START + 9 * DAY;
+    for (const results of [[], wholeTest.slice(0, 9), [...wholeTest, ...exercise('punish', 1)]]) {
+      await suggest(results, now, supplyOf([]), look);
+    }
+    await expect(suggest(wholeTest, now, supplyOf([]), look)).rejects.toThrow();
+  });
+
   test('that only a newer version of the app knows leave their place to the next one', async () => {
     const results = missed(8);
     expect(await after(4, results, knowing([]))).toMatchObject(fromEndgame);
@@ -315,6 +360,9 @@ test('if the puzzles cannot be loaded at the moment, it is not the mistakes', as
     { area: 'tactics', from: 0, load: () => Promise.reject(new Error('offline')) },
   ]);
   expect(await after(4, results, offline)).toMatchObject({ area: 'tactics', exercise: 'punish' });
+  // But one blunder is enough for a round, and it needs none of them.
+  const fromGames = { blunders: [blunder('one', 0)], attempts: [] };
+  expect(await after(4, results, offline, fromGames)).toEqual({ kind: 'mistakes', due: 11 });
 });
 
 test('an exercise only a newer version of the app knows is still an exercise', async () => {

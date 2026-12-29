@@ -1,8 +1,11 @@
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 /** Whether `startWeek` was called with this key less than a week ago. */
-export function isWithinWeek(key: string): boolean {
-  const since = Date.now() - Number(localStorage.getItem(key));
+export const isWithinWeek = (key: string): boolean => isRecent(Number(localStorage.getItem(key)));
+
+/** Whether this was less than a week ago. */
+export function isRecent(time: number): boolean {
+  const since = Date.now() - time;
   // What lies in the future was written while the clock was wrong. It must not count until then.
   return since >= 0 && since < WEEK;
 }

@@ -1,10 +1,12 @@
-import { measuredAreas, type Puzzle } from '../exercise/puzzle';
+import { measuredAreas } from '../exercise/puzzle';
 import type { Supply, Wish } from '../exercise/supply';
+import type { PastBlunders } from '../game/past-blunders';
 import type { NewResult } from '../progress/result';
 import { assess, estimate, strengthIn } from '../rating/rating';
 import { isFrom } from '../session/played';
 import { newFirst, suitable, untried, type Round } from '../session/round';
 import { belongsTo, isFor, type Exercise } from './exercises';
+import type { Mistake } from './mistakes';
 
 /** How many puzzles a player practises in one go. */
 const LENGTH = 10;
@@ -69,26 +71,49 @@ function strengthAt({ key, area }: Exercise, results: readonly NewResult[]): num
 }
 
 /**
- * The first ten puzzles of the list "Your mistakes" that the app knows, in this order. Nothing, if
- * it knows none of them: the results may come from a newer version of the app, which has more. All
- * are looked up before the round begins, so the player is told right away how many there are.
+ * The first ten of the mistakes that are due, in their order: the blunders, as long as they are still
+ * in their games, and then the puzzles that the app knows. Nothing, if there is none of either: the
+ * results may come from a newer version of the app, which has more puzzles. All are looked up before
+ * the round begins, so the player is told right away how many there are. If the puzzles cannot be
+ * loaded at the moment, the blunders make a round without them.
  */
 export async function mistakesRound(
-  due: readonly NewResult['puzzle'][],
+  due: readonly Mistake[],
   id: string,
   supply: Supply,
+  games: Pick<PastBlunders, 'recall'> = { recall: async () => [] },
 ): Promise<Round | undefined> {
-  const known: Puzzle[] = [];
-  for (let from = 0; from < due.length && known.length < LENGTH; from += LENGTH) {
-    const found = due.slice(from, from + LENGTH).map((mistake) => supply.find(mistake));
-    known.push(...(await Promise.all(found)).filter((puzzle) => puzzle !== undefined));
-  }
-  if (known.length === 0) return undefined;
-  const puzzles = known.slice(0, LENGTH);
+  const found = due.flatMap((mistake) => ('blunder' in mistake ? mistake.blunder : []));
+  const missed = due.flatMap((mistake) => ('puzzle' in mistake ? mistake.puzzle : []));
+  const blunders = await firstOf(found, LENGTH, (some) => games.recall(some));
+  const left = LENGTH - blunders.length;
+  const puzzles = await firstOf(missed, left, (some) =>
+    Promise.all(some.map((puzzle) => supply.find(puzzle))),
+  ).catch((error: unknown) => {
+    if (blunders.length === 0) throw error;
+    return [];
+  });
+  const length = blunders.length + puzzles.length;
+  if (length === 0) return undefined;
   const isMine = isFrom(id);
   return {
     occasion: { kind: 'exercise', round: id, exercise: 'mistakes' },
-    length: puzzles.length,
+    length,
+    blunders,
     next: async (results) => puzzles.find(untried(results.filter(isMine))),
   };
+}
+
+/** The first of these that are still to be found, so many at most. It looks for a few at a time. */
+async function firstOf<Wanted, Found>(
+  wanted: readonly Wanted[],
+  most: number,
+  find: (some: readonly Wanted[]) => Promise<(Found | undefined)[]>,
+): Promise<Found[]> {
+  const found: Found[] = [];
+  for (let from = 0; from < wanted.length && found.length < most; from += LENGTH) {
+    const some = await find(wanted.slice(from, from + LENGTH));
+    found.push(...some.filter((one) => one !== undefined));
+  }
+  return found.slice(0, most);
 }

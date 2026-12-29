@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import type { FromGames } from '../game/past-blunders';
   import type { Recorded } from '../progress/progress';
 
   /** A round that is over. */
@@ -6,6 +7,8 @@
     round: string;
     /** All results there are, not only its own. */
     results: Recorded[];
+    /** What the games say by then, if the round has to do with them. */
+    fromGames?: FromGames;
     /** Begins another one. */
     again: () => void;
   }
@@ -19,7 +22,7 @@
   import { progress } from '../progress';
   import { newId } from '../progress/id';
   import Flow from './Flow.svelte';
-  import { isFrom } from './played';
+  import { doneIn } from './played';
   import type { Round } from './round';
 
   interface Props {
@@ -29,13 +32,15 @@
     about?: string;
     /** An example of that. */
     demo?: Demo;
+    /** Looks through the games of the player. Only for rounds with blunders that come from there. */
+    lookThrough?: () => Promise<FromGames>;
     /** What to show when the round is over. */
     children: Snippet<[Over]>;
     /** What to show if there is nothing to play. */
     nothing?: Snippet;
   }
 
-  let { begin, about, demo, children, nothing }: Props = $props();
+  let { begin, about, demo, lookThrough, children, nothing }: Props = $props();
 
   let id = $state(newId());
   /** The results, as soon as the round is over. */
@@ -52,9 +57,10 @@
   async function lastOne(): Promise<Over | undefined> {
     const remembered: Remembered | null = history.state;
     if (!remembered) return undefined;
-    const results = await progress.resultsKeptOrNot();
+    const [results, fromGames] = await Promise.all([progress.resultsKeptOrNot(), lookThrough?.()]);
     const { round, count } = remembered;
-    return results.filter(isFrom(round)).length === count ? { round, results, again } : undefined;
+    const done = doneIn(round, results, fromGames?.attempts);
+    return done.length === count ? { round, results, fromGames, again } : undefined;
   }
 
   /** As soon as the last result is there, and not only when the player goes on. */
@@ -62,8 +68,8 @@
     history.replaceState({ round: id, count } satisfies Remembered, '');
   }
 
-  function finish(results: Recorded[]) {
-    over = Promise.resolve({ round: id, results, again });
+  function finish(results: Recorded[], fromGames?: FromGames) {
+    over = Promise.resolve({ round: id, results, fromGames, again });
     beginPage();
   }
 
@@ -82,7 +88,7 @@
     <Loaded load={async () => begin(id)}>
       {#snippet children(round)}
         {#if round}
-          <Flow {round} {about} {demo} onlast={remember} onover={finish} />
+          <Flow {round} {about} {demo} {lookThrough} onlast={remember} onover={finish} />
         {:else}
           {@render nothing?.()}
         {/if}

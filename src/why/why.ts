@@ -19,6 +19,8 @@ export interface Why {
    * a wrong move, and never on strategy.
    */
   reason?: Reason | NoReason;
+  /** Whether that is about a move from a game that the board has not shown. */
+  inGame?: true;
 }
 
 /**
