@@ -70,6 +70,10 @@ for (const { way, halts, moves } of [
     } else {
       await play(moves);
     }
+    // As long as the game goes on, nobody says that there was a blunder.
+    await button(page, 'Resign').click();
+    await button(page, 'Yes, resign').click();
+    await expect(status(page)).toHaveText('You have resigned');
 
     // From now on, nobody plays against the engine any more.
     await replaceEngine(page, goodMoves([], found));
