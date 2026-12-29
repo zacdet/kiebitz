@@ -181,7 +181,7 @@ A round has ten puzzles of one exercise, and you can stop at any time. They get 
 
 ### Your mistakes
 
-Whatever you miss in a round comes again after three days, until you solve it. So does every blunder from your games, even if the game has stopped there and you have found something better at once. The list keeps the latest 50, and every position is there only once. A round of it begins with the blunders and goes on with the puzzles, from easy to hard.
+Whatever you miss in a round comes again after three days, until you solve it. So does every blunder from your games, even if the game has stopped there and you have found something better at once. Every position is on the list only once. No more than 50 are due at the same time, the latest ones, and the others follow as soon as you have solved some. A round begins with the blunders and goes on with the puzzles, from easy to hard.
 
 At a blunder, the board shows the position before it, and one move is enough. It is solved if your first move is good enough: `src/blunder/check.ts` allows it to be worse than the best one by 4 of 100 winning chances, after a million positions before and after it, for a player as strong as you were when the game began. After any other move you see the reply and search on, as at a puzzle. At the end, the board shows the best move, with the reason if that is certain. `src/exercise/instead.ts` asks the engine for all of this. If the engine does not start, your move does not count, and you can have the solution shown.
 

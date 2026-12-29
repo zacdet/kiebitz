@@ -18,7 +18,7 @@ export type Mistake = {
     }
 );
 
-/** How many mistakes the list keeps. */
+/** So many mistakes are due at once at most. */
 const MOST = 50;
 
 /** How long it takes until a mistake comes again, in milliseconds. */
@@ -28,8 +28,7 @@ const PAUSE = 3 * 24 * 60 * 60 * 1000;
  * The list "Your mistakes", with the latest at its end. Every round counts, whatever it was for. The
  * puzzles for free solving do not suit the player, and many are far too hard: what was missed there
  * would push out the rest. But wherever a puzzle is solved, it is gone. A position is there only
- * once, however many games it comes from. If there are too many, the oldest one is gone for good. The
- * results have to be in the order in which they happened.
+ * once, however many games it comes from.
  */
 export function mistakes(
   results: readonly Recorded[],
@@ -39,9 +38,7 @@ export function mistakes(
   for (const { key, solved, mistake } of inTurn(results, blunders, attempts)) {
     // Whatever is missed again goes to the end.
     list.delete(key);
-    if (solved) continue;
-    list.set(key, mistake);
-    if (list.size > MOST) list.delete(list.keys().next().value!);
+    if (!solved) list.set(key, mistake);
   }
   return [...list.values()];
 }
@@ -78,13 +75,26 @@ const withoutCounters = (fen: string): string => fen.split(' ').slice(0, 4).join
 
 /**
  * What is to be tried again by now: first the blunders, beginning with the one that has waited for
- * longest, and then the puzzles, beginning with the easiest.
+ * longest, and then the puzzles, beginning with the easiest. If there are too many, these are the
+ * latest ones, and the others follow as soon as some are solved. The list itself keeps all of them.
+ * Otherwise, whoever makes a lot of mistakes in three days would never see any of them again.
  */
 export function dueNow(list: readonly Mistake[], now: number): Mistake[] {
-  const due = list.filter(({ time }) => time + PAUSE <= now);
+  const due = list.filter((mistake) => isDue(mistake, now)).slice(-MOST);
   const puzzles = due.filter((mistake) => 'puzzle' in mistake);
   return [
     ...due.filter((mistake) => 'blunder' in mistake),
     ...puzzles.sort((a, b) => a.puzzle.rating - b.puzzle.rating),
   ];
+}
+
+/**
+ * Whether its pause is over. If a blunder lies far ahead, the clock was wrong by then, and nobody
+ * waits for that day. For a puzzle that would not work: its next result comes before that day, so
+ * the puzzle would come again and again, even after it is solved. An attempt at a blunder comes
+ * after everything else in its game, whatever the clock says.
+ */
+function isDue(mistake: Mistake, now: number): boolean {
+  const since = now - mistake.time;
+  return since >= PAUSE || ('blunder' in mistake && since <= -PAUSE);
 }

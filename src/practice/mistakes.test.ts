@@ -74,7 +74,7 @@ test('the easiest comes first, whenever it was missed', () => {
   expect(due(results, 9)).toEqual(['easy', 'middle', 'hard']);
 });
 
-test('the list keeps the 50 latest mistakes, and what drops out does not come back', () => {
+test('at most 50 are due at once, the latest ones, and the others follow when some are solved', () => {
   const missed = Array.from({ length: 50 }, (_, i) => attempt(`${i}`, false, i / 100));
   expect(due(missed, 9)).toHaveLength(50);
 
@@ -84,8 +84,17 @@ test('the list keeps the 50 latest mistakes, and what drops out does not come ba
   expect(due(oneMore, 9)).not.toContain('0');
 
   const solved = [...oneMore, attempt('one more', true, 4)];
-  expect(due(solved, 9)).toHaveLength(49);
-  expect(due(solved, 9)).not.toContain('0');
+  expect(due(solved, 9)).toHaveLength(50);
+  expect(due(solved, 9)).toContain('0');
+});
+
+test('whoever misses 20 every day still sees each of them again after three days', () => {
+  const missed = Array.from({ length: 200 }, (_, i) => attempt(`${i}`, false, i / 20));
+  const ids = missed.map(({ puzzle }) => puzzle.id);
+  // By then there are 80, and only those from the first day are due.
+  expect(due(missed.slice(0, 80), 3.99)).toEqual(ids.slice(0, 20));
+  expect(due(missed.slice(0, 100), 4.99)).toEqual(ids.slice(0, 40));
+  expect(due(missed, 9.99), 'the latest 50 of 140').toEqual(ids.slice(90, 140));
 });
 
 test('whoever misses the oldest one again keeps it', () => {
@@ -93,6 +102,12 @@ test('whoever misses the oldest one again keeps it', () => {
   const results = [...missed, attempt('0', false, 1), attempt('one more', false, 2)];
   expect(due(results, 9)).toContain('0');
   expect(due(results, 9)).not.toContain('1');
+});
+
+test('a puzzle that was missed while the clock was ahead does not come again and again', () => {
+  // Whatever the player does now seems to come before that.
+  const results = [attempt('a', true, 5), attempt('a', false, 365)];
+  expect(due(results, 6)).toEqual([]);
 });
 
 describe('blunders from games', () => {
@@ -149,16 +164,34 @@ describe('blunders from games', () => {
     const blunders = Array.from({ length: 21 }, (_, i) => blunder(`game ${i}`, i + 0.5, i));
     const all = due(puzzles, 99, { blunders, attempts: [] });
     expect(all).toHaveLength(50);
-    expect(all, 'the oldest one is gone').not.toContain('puzzle 0');
+    expect(all, 'the oldest one has to wait').not.toContain('puzzle 0');
     expect(all).toContain('game 0');
-    // It does not come back when there is room again, and one that was missed again stays.
-    const attempts = [tried(blunders[1]!, true, 40), tried(blunders[0]!, false, 50)];
+    // It has its turn when there is room again.
+    const solved = { blunders, attempts: [tried(blunders[1]!, true, 40)] };
+    expect(due(puzzles, 99, solved)).toHaveLength(50);
+    expect(due(puzzles, 99, solved)).toContain('puzzle 0');
+    // One that was missed again is no longer the oldest.
+    const attempts = [...solved.attempts, tried(blunders[0]!, false, 50)];
     const more = [...puzzles, attempt('one more', false, 60), attempt('the next', false, 61)];
     const later = due(more, 99, { blunders, attempts });
     expect(later).toHaveLength(50);
     expect(later).not.toContain('puzzle 0');
     expect(later).not.toContain('puzzle 1');
     expect(later).toContain('game 0');
+  });
+
+  test('are due if they lie far ahead, because the clock must have been wrong', () => {
+    const ahead = blunder('ahead', 365);
+    const all = { blunders: [ahead], attempts: [] };
+    expect(due([], 0, all)).toEqual(['ahead']);
+    expect(due([], 361.999, all), 'until then').toEqual(['ahead']);
+    // What was wrong by less than that only waits a little longer.
+    expect(due([], 0, { blunders: [blunder('tomorrow', 1)], attempts: [] })).toEqual([]);
+    // An attempt always comes after the blunder, even if the clock is right again.
+    const attempts = [tried(ahead, false, 365.001)];
+    expect(due([], 4, { blunders: [ahead], attempts })).toEqual(['ahead']);
+    attempts.push(tried(ahead, true, 365.002));
+    expect(due([], 4, { blunders: [ahead], attempts })).toEqual([]);
   });
 
   test('that nobody knows any more take no place', () => {

@@ -97,7 +97,7 @@ A pattern a fixed rule can prove in a position, such as a fork or a pin.
 _Avoid_: Tactic, theme
 
 **Your mistakes** (Deine Fehler):
-The list of puzzles a player has missed in a round and of the blunders from their games, without those they have solved since, the latest 50 at most. Each is due after three days. The list is not an exercise.
+The list of puzzles a player has missed in a round and of the blunders from their games, without those they have solved since. Each is due after three days, but no more than 50 at the same time. The list is not an exercise.
 _Avoid_: Review queue, history
 
 **Blunder** (Blunder):
