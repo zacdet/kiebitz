@@ -1,7 +1,7 @@
+import { normalizeMove } from 'chessops/chess';
 import { INITIAL_FEN, makeFen } from 'chessops/fen';
 import type { Color } from 'chessops/types';
 import { moveEquals } from 'chessops/util';
-import { whiteChances } from '../analysis/wording';
 import { SUSPICIOUS } from '../blunder/examine';
 import type { Line } from '../board/line';
 import { chance } from '../engine/chance';
@@ -65,9 +65,11 @@ export function review(game: Line, found: Found): Review {
   });
   return {
     phases,
-    chances: lines.map(({ position }, ply) =>
-      scores[ply] || position.isCheckmate() ? whiteChances(position, scores[ply]) : undefined,
-    ),
+    chances: lines.map((line, ply) => {
+      const score = scores[ply];
+      const own = score ? chance(score) : endOnBoard(line) && 0;
+      return line.position.turn === 'white' || own === undefined ? own : 100 - own;
+    }),
     verdicts,
     counters: { white: countersOf('white'), black: countersOf('black') },
     accuracy: accuracyIn(lines, scores, phases),
@@ -99,11 +101,11 @@ function chanceOfWhite(score: Score | undefined, turn: Color): number | undefine
   return turn === 'white' ? own : 100 - own;
 }
 
-/** Whether the engine would have made the last move as well. */
+/** Whether the engine would have made the last move as well. Castling can be written in two ways. */
 function isFirstChoice(line: Line, found: Found): boolean {
   const before = line.back();
   const best = found(before)?.moves[0];
-  return !!best && moveEquals(before.play(best).lastMove!, line.lastMove!);
+  return !!best && moveEquals(normalizeMove(before.position, best), line.lastMove!);
 }
 
 /** How a move counts. It is the turn of the other side after it, so what is good then is bad. */

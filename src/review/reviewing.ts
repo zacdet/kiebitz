@@ -16,6 +16,8 @@ import type { Game } from '../game/game';
 import { askInGame, type WhyBlunder } from '../why/game';
 import { isSuspicious, review, type Found, type Review } from './review';
 
+type Blundered = Blunder & WhyBlunder;
+
 /** What there is to see of a review. */
 export interface Scene {
   /** The game with everything about it that is to be kept. */
@@ -23,8 +25,8 @@ export interface Scene {
   review: Review;
   /** All blunders of the player, in the order in which they have made them. */
   blunders: OwnBlunder[];
-  /** The engine is still looking at the game. */
-  isBusy: boolean;
+  /** The engine has looked at everything, so no number and no blunder changes any more. */
+  isComplete: boolean;
   /** The engine does not work. */
   hasFailed: boolean;
 }
@@ -46,7 +48,7 @@ export interface OwnBlunder extends Blunder {
  */
 export class Reviewing {
   private readonly working = new AbortController();
-  private isBusy = true;
+  private isComplete = false;
   private hasFailed = false;
   private recorded: Known;
   /** What the engine has found, but what is not among the entries of the game so far. */
@@ -55,6 +57,8 @@ export class Reviewing {
   private readonly reasons = new Map<string, WhyBlunder>();
   /** The engine is looking for these at the moment. */
   private readonly explaining = new Map<string, Promise<boolean>>();
+  /** What is clear about every move of the player, also about those that they have taken back. */
+  private readonly own: ((known: Known) => { open: Question[]; blunders: Blundered[] })[];
 
   constructor(
     private game: Game,
@@ -62,6 +66,16 @@ export class Reviewing {
     private readonly onchange: (scene: Scene) => void,
   ) {
     this.recorded = knownIn(game.entries);
+    const { beginning, own } = game;
+    this.own = own.map((move) =>
+      unlessChanged((known) => {
+        const examined = examine(move.line, beginning.strength, known);
+        return {
+          open: 'ask' in examined ? [examined] : [],
+          blunders: blundersOf({ beginning, own: [move] }, known),
+        };
+      }),
+    );
   }
 
   /** The engine works from now on, until `leave` or until nothing is open any more. */
@@ -73,7 +87,6 @@ export class Reviewing {
   /** The player looks at something else. What the engine has found by then stays. */
   leave(): void {
     this.working.abort();
-    this.isBusy = false;
     this.keep();
     this.show();
   }
@@ -84,23 +97,30 @@ export class Reviewing {
   }
 
   private async work(signal: AbortSignal): Promise<void> {
-    const isDone = await this.lookAtAll(signal);
+    this.isComplete = await this.lookAtAll(signal);
     if (signal.aborted) return;
-    this.isBusy = false;
-    this.hasFailed = !isDone;
+    this.keep();
+    this.show();
+    // Nobody has to wait for these. If a player wants to know one, it comes first.
+    this.hasFailed = !this.isComplete || !(await this.findReasons(signal));
+    if (signal.aborted) return;
     this.keep();
     this.show();
   }
 
-  /** Returns whether nothing is open any more. */
+  /** Returns whether everything is clear by now, apart from the reasons. */
   private async lookAtAll(signal: AbortSignal): Promise<boolean> {
-    const { inBackground } = this.engine;
     for (let question = this.next(); question; question = this.next()) {
-      if (!(await this.look(question, inBackground, signal))) return false;
+      if (!(await this.look(question, this.engine.inBackground, signal))) return false;
       this.show();
     }
+    return true;
+  }
+
+  /** Returns whether anybody knows by now why each of the blunders was wrong. */
+  private async findReasons(signal: AbortSignal): Promise<boolean> {
     for (const { line, why } of this.blunders) {
-      if (!why && !(await this.findReason(line, inBackground, signal))) return false;
+      if (!why && !(await this.findReason(line, this.engine.inBackground, signal))) return false;
     }
     return true;
   }
@@ -119,10 +139,7 @@ export class Reviewing {
     const open: Question[] = lines
       .filter((line) => !found(line))
       .map((ask) => ({ ask, nodes: GLANCE }));
-    for (const { line } of game.own) {
-      const examined = examine(line, game.beginning.strength, known);
-      if ('ask' in examined) open.push(examined);
-    }
+    open.push(...this.own.flatMap((move) => move(known).open));
     const wrong = new Set(
       lines.concat(last).flatMap((move) => {
         return isSuspicious(move, found) ? [move.ply - 1, move.ply] : [];
@@ -188,9 +205,9 @@ export class Reviewing {
   }
 
   private get blunders(): OwnBlunder[] {
-    const { game, known, reasons } = this;
+    const { game, known, own, reasons } = this;
     const all = new Map<string, OwnBlunder>();
-    for (const { lost, missed, ...blunder } of blundersOf(game, known)) {
+    for (const { lost, missed, ...blunder } of own.flatMap((move) => move(known).blunders)) {
       const { line } = blunder;
       const id = movesUpTo(line);
       const at = lastShared(game.line, line);
@@ -201,12 +218,12 @@ export class Reviewing {
   }
 
   private show(): void {
-    const { blunders, game, hasFailed, isBusy, known } = this;
+    const { blunders, game, hasFailed, isComplete, known } = this;
     this.onchange({
       game,
       review: review(game.line, longestOf(known)),
       blunders,
-      isBusy,
+      isComplete,
       hasFailed,
     });
   }
@@ -220,6 +237,27 @@ export const longestOf =
   (known: Known): Found =>
   (line) =>
     known(line, NODES) ?? known(line, GLANCE);
+
+/**
+ * Works something out again only if the engine has found anything else by now about the positions that
+ * matter for it. After every search, there is something new about a single move at most. To go through
+ * all of them each time leaves more behind than WebKit clears away.
+ */
+function unlessChanged<T>(work: (known: Known) => T): (known: Known) => T {
+  let last: { asked: [line: Line, nodes: number, finding?: Finding][]; result: T } | undefined;
+  return (known) => {
+    if (!last?.asked.every(([line, nodes, finding]) => known(line, nodes) === finding)) {
+      const asked: NonNullable<typeof last>['asked'] = [];
+      const result = work((line, nodes) => {
+        const finding = known(line, nodes);
+        asked.push([line, nodes, finding]);
+        return finding;
+      });
+      last = { asked, result };
+    }
+    return last.result;
+  };
+}
 
 /** The game at the last position that comes up in this line as well, as far as that is played. */
 function lastShared(game: Line, line: Line): Line {

@@ -23,6 +23,7 @@ A chess trainer that finds out where you stand, gives you the one round to do ne
 - **Your mistakes:** After a wrong move you see the best reply and what your move costs, and then you search on. Once you have found what was better, or had it shown, the app says why, if it is sure of it. What you have missed in a round comes again three days later.
 - **Just for fun:** Single puzzles, from easy to hard, and a board to try things out on.
 - **Games:** Play against the computer, with eight opponents from very easy to very strong, and take back whatever you like. If you want it to, the game stops when you blunder, shows you the reply and lets you look for something better. Go on another day, and look at old games again.
+- **Review:** After a game, a curve shows where it has turned. You see how accurate you were in the opening, the middlegame and the endgame, and what each of your blunders cost.
 - **Analysis board:** Move for both sides, set up any position or read one from a screenshot, and see who is better, what the best moves are and how it can go on.
 - **Yours alone:** No account. Your progress stays on your device, and you can save it as a file.
 

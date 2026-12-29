@@ -1,17 +1,21 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { deflateSync } from 'node:zlib';
-import { INITIAL_FEN } from 'chessops/fen';
+import { INITIAL_FEN, makeBoardFen } from 'chessops/fen';
 import type { Answer, Search } from '../../e2e/pages/engine';
 import { foolsMate, games, longGames, playGame } from '../../e2e/support/game';
+import { keptAs, unseenGame } from '../../e2e/support/review';
 import { part, SIGNATURE, type WholePicture } from '../../scripts/png';
 import type { Case } from '../../src/game/cases.test-support';
+import type { KeptEntry } from '../../src/game/entry';
+import type { Game } from '../../src/game/game';
 import { opponents } from '../../src/game/opponents';
 import { knownMovesOf, type KnownMove } from '../../src/game/test-games.test-support';
 import aftermath from '../../src/i18n/en/aftermath';
+import board from '../../src/i18n/en/board';
 import halt from '../../src/i18n/en/halt';
 import picture from '../../src/i18n/en/picture';
 import texts from '../../src/i18n/en/placement';
@@ -20,6 +24,7 @@ import setUp from '../../src/i18n/en/setup';
 import { named, open } from '../../src/image/screenshots.test-support';
 import { toFile } from '../../src/progress/file';
 import { randomNumbers } from '../../src/rating/simulated-player';
+import { TWICE } from '../../src/why/ask';
 import { expect, test, type App, type Mac } from './app';
 
 /**
@@ -50,6 +55,9 @@ const idle = 30;
 
 /** How long an opponent may think about a move on average, in seconds. */
 const patience = 1.5;
+
+/** How long the page may take to answer while the engine works on the review of a game, in seconds. */
+const busy = 0.5;
 
 // If other programs keep the Mac busy, only the memory says something about the app.
 test.beforeEach(() => console.log(`    Load of this Mac: ${loadavg()[0]!.toFixed(1)}`));
@@ -194,12 +202,17 @@ for (const { name, frame, withEngine: limits } of windows) {
 }
 
 for (const { name, frame, withEngine: limits } of windows) {
-  // The engine has nothing to do in other games that it does not do in this one as well.
-  const needsLittle = 'a game that stops at blunders needs little, too, even after 500 others';
-  test(`in a window ${name}, ${needsLittle}`, async ({ mac }) => {
+  // The engine has nothing to do in other games that it does not do in these as well.
+  const needsLittle =
+    'a game that stops at blunders and the review of another one need little, too';
+  test(`in a window ${name}, ${needsLittle}, even after 500 others`, async ({ mac }) => {
     // Most of it is waiting and a long game.
-    test.setTimeout(300_000);
-    await fillWithGames(mac, 500);
+    test.setTimeout(480_000);
+    const unseen = unseenGame();
+    await fillWithGames(mac, [
+      ...longGames(500, { areEvaluated: true }),
+      ...keptAs('unseen', unseen),
+    ]);
     const app = await mac.start();
     // A click right before that would get lost.
     if (frame) await app.move(frame);
@@ -233,16 +246,16 @@ for (const { name, frame, withEngine: limits } of windows) {
     await app.click(halt.stay);
     await app.click('Your games');
     const count = () => app.evaluate(() => document.querySelectorAll('li').length);
-    await expect.poll(count).toBe(502);
-    await app.click('Opponent 1');
-    await app.shows('You have resigned');
-    console.log('    After a look at all games and at one of them:');
-    const withList = await needsSoFar(app);
-    for (const { atMost, atRest, processor: percent } of [needs, withList]) {
+    await expect.poll(count).toBe(503);
+    const slowest = await lookBack(mac, app, unseen);
+    console.log('    After a look at all games and at the review of one of them:');
+    const withReview = await needsSoFar(app);
+    for (const { atMost, atRest, processor: percent } of [needs, withReview]) {
       expect(atMost).toBeLessThan(limits.atMost);
       expect(atRest).toBeLessThan(limits.atRest);
       expect(percent).toBeLessThan(processor);
     }
+    expect(slowest).toBeLessThan(busy);
   });
 }
 
@@ -269,7 +282,7 @@ test('no opponent thinks for long', async ({ mac }) => {
 test('500 games go into a file and come out of one', async ({ mac }) => {
   const { withoutEngine: limits } = windows[0]!;
   const file = join(mac.home, 'again.json');
-  await fillWithGames(mac, 500, limits.atMost);
+  await fillWithGames(mac, longGames(500, { areEvaluated: true }), limits.atMost);
   const app = await mac.start();
   await app.toProgress();
   await app.pickNext(file);
@@ -327,11 +340,12 @@ function onLargeScreen({ width, height, data }: WholePicture): Buffer {
   return Buffer.concat([SIGNATURE, part('IHDR', head), points, part('IEND', Buffer.of())]);
 }
 
-/** The player reads so many games in, and quits the app. It may need so much for that. */
-async function fillWithGames(mac: Mac, count: number, atMost = Infinity): Promise<void> {
+/** The player reads these games in, and quits the app. It may need so much for that. */
+async function fillWithGames(mac: Mac, games: KeptEntry[], atMost = Infinity): Promise<void> {
+  const count = games.filter(({ kind }) => kind === 'beginning').length;
   const app = await mac.start();
   const file = join(mac.home, 'games.json');
-  writeFileSync(file, toFile([], longGames(count, { areEvaluated: true })));
+  writeFileSync(file, toFile([], games));
   await app.toProgress();
   await app.pickNext(file);
   await app.click('Read in a file');
@@ -344,6 +358,48 @@ async function fillWithGames(mac: Mac, count: number, atMost = Infinity): Promis
   console.log(`    ${count} games take ${saved} MB in a file and ${kept} MB in the app.`);
   console.log(`    Memory at most, for reading them in: ${reading.text}`);
   expect(reading.total).toBeLessThan(atMost);
+}
+
+/**
+ * The player opens the review of a game in the list that the engine has not looked at so far, and uses
+ * it at once. How long that takes depends on how fast the Mac is at the moment, so there is no limit
+ * for it. Returns how long the page takes to answer at most while the engine works, in seconds.
+ */
+async function lookBack(mac: Mac, app: App, { beginning, line }: Game): Promise<number> {
+  const file = join(mac.dataFolder, 'games.jsonl');
+  const { size } = statSync(file);
+  const added = () => readFileSync(file).subarray(size).toString();
+  const begin = performance.now();
+  const say = (what: string) =>
+    console.log(`      ${what} after ${((performance.now() - begin) / 1000).toFixed(1)} s`);
+  let slowest = 0;
+  const until = (isTrue: () => boolean) => {
+    const ask = async () => {
+      const asked = performance.now();
+      const answer = await app.evaluate(isTrue);
+      slowest = Math.max(slowest, (performance.now() - asked) / 1000);
+      return answer;
+    };
+    return expect.poll(ask, { intervals: [20], timeout: 180_000 }).toBe(true);
+  };
+  console.log(`    The review of a game of ${line.ply / 2} moves for each side:`);
+  await app.click(`Opponent ${beginning.opponent.number}`);
+  await app.click(board.last);
+  await app.playerOf('white').sees(makeBoardFen(line.position.board));
+  say('The last position is on the board');
+  const isBusy = () => !!document.querySelector('table[aria-busy=true]');
+  expect(await app.evaluate(isBusy), 'the engine is still at work').toBe(true);
+  // The description of the curve says how the game has ended as soon as that is clear.
+  await until(() => !!document.querySelector('[role=img][aria-label*=", at the end "]'));
+  say('The curve is complete');
+  await until(() => !!document.querySelector('table[aria-busy=false]'));
+  say('The numbers are final');
+  // For the reasons, the engine takes the longest looks, and they come last.
+  await expect.poll(added, { intervals: [500], timeout: 180_000 }).toContain(`"nodes":${TWICE}`);
+  say('All reasons are there');
+  console.log(`      The page answers within ${(slowest * 1000).toFixed(0)} ms`);
+  console.log(`      All of it takes ${(added().length / 1000).toFixed(1)} kB`);
+  return slowest;
 }
 
 /** Plays ten puzzles, from the one on the board to the outcome of the round. */

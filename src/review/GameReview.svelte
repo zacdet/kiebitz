@@ -263,7 +263,7 @@
           {/each}
         </ol>
       {:else}
-        <p>{scene.isBusy || scene.hasFailed ? t.noneSoFar : t.none}</p>
+        <p>{scene.isComplete ? t.none : t.noneSoFar}</p>
       {/if}
       <h2>{analysisTexts.moves}</h2>
       <div {@attach follow}>

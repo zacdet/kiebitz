@@ -23,7 +23,7 @@
   const names = $derived(texts({ de: deNames, en: enNames }));
 </script>
 
-<ol class="moves" aria-label={t.moves}>
+<ol aria-label={t.moves}>
   {#each writeDown(line) as { number, moves } (number)}
     <li>
       {number}
@@ -62,13 +62,13 @@
   }
 
   /* In the colour in which the board shows the last move, also under the mouse */
-  .moves [aria-current] {
+  ol button[aria-current] {
     background: var(--range);
   }
 
   /* As on the analysis board: there, a system that replaces the colours takes away the ground. */
   @media (forced-colors: active) {
-    .moves [aria-current] {
+    ol button[aria-current] {
       color: Canvas;
       background: CanvasText;
       outline-color: Canvas;

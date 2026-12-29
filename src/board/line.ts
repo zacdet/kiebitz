@@ -89,3 +89,17 @@ export class Line {
     return new Line(this.positions, this.moves, ply);
   }
 }
+
+/**
+ * Works out only once what there is to say about a line up to the point on the board, however often
+ * somebody asks. That never changes: every position belongs to the moves that have led there.
+ */
+export function once<T>(work: (line: Line) => T): (line: Line) => T {
+  const known = new WeakMap<Chess, { result: T }>();
+  return (line) => {
+    const { position } = line;
+    let found = known.get(position);
+    if (!found) known.set(position, (found = { result: work(line) }));
+    return found.result;
+  };
+}

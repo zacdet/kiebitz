@@ -93,8 +93,9 @@ test('the engine looks at every position once, and the curve grows with it', asy
   const known = scenes.map(
     ({ review }) => review.chances.filter((one) => one !== undefined).length,
   );
-  expect(known).toEqual([1, 1, 2, 3, 4, 4]);
-  expect(scenes.map(({ isBusy }) => isBusy)).toEqual([true, true, true, true, true, false]);
+  expect(known.slice(0, 6)).toEqual([1, 1, 2, 3, 4, 4]);
+  const complete = scenes.map(({ isComplete }) => isComplete);
+  expect(complete.slice(0, 6)).toEqual([false, false, false, false, false, true]);
 });
 
 test('nobody asks the engine about a position in which the game is over', async () => {
@@ -164,6 +165,17 @@ describe('the blunders of the player', () => {
     expect(why?.lost?.says).toBe('newSquare');
     // A reason has to stand twice, so the last look is at twice as many positions.
     expect(asked.slice(-4)).toEqual(['4 1000', '5 1000', '4 2000', '5 2000']);
+  });
+
+  test('are all there before anybody knows why, and so are the numbers', async () => {
+    const { latest, reviewing, scenes } = open(game, findsKnight);
+    reviewing.start();
+    await settle();
+    const first = scenes.find(({ isComplete }) => isComplete)!;
+    expect(first.blunders).toHaveLength(1);
+    expect(first.blunders[0]!.why).toBeUndefined();
+    expect(first.review).toEqual(latest().review);
+    expect(latest().blunders[0]!.why).toBeDefined();
   });
 
   test('may be others than the counters say, because their strength decides', async () => {
@@ -252,7 +264,7 @@ describe('the next time', () => {
     reviewing.start();
     await settle();
     const [first] = scenes.filter(({ game: { entries } }) => entries.length > game.entries.length);
-    expect(first).toMatchObject({ isBusy: true });
+    expect(first).toMatchObject({ isComplete: false });
     expect(first!.game.entries.at(-1)).toMatchObject({ nodes: 100_000 });
   });
 
@@ -269,7 +281,7 @@ describe('the next time', () => {
     await Promise.resolve();
     while (asked.length < 3) await Promise.resolve();
     reviewing.leave();
-    expect(latest()).toMatchObject({ isBusy: false, hasFailed: false });
+    expect(latest()).toMatchObject({ isComplete: false, hasFailed: false });
     await settle();
     expect(asked).toEqual(['0 100', '1 100', '2 100']);
     const later = await reviewed(await reopened(latest().game), findsKnight);
@@ -299,7 +311,7 @@ test('the reason for the blunder that the player looks at comes before anything 
   expect(reasons.sort()).toEqual(['!8 2000', '!9 2000', '4 2000', '5 2000']);
   expect(latest().blunders.every(({ why }) => why)).toBe(true);
   // Nobody has to wait for the other one.
-  expect(scenes.some(({ blunders, isBusy }) => isBusy && blunders[1]?.why)).toBe(true);
+  expect(scenes.some(({ blunders: [one, other] }) => !one?.why && other?.why)).toBe(true);
 });
 
 describe('the review says so', () => {
@@ -307,7 +319,7 @@ describe('the review says so', () => {
     const { latest, reviewing } = open(play(begin('white'), 'e2e4 e7e5').resign(), undefined, 0);
     reviewing.start();
     await settle();
-    expect(latest()).toMatchObject({ isBusy: false, hasFailed: true });
+    expect(latest()).toMatchObject({ isComplete: false, hasFailed: true });
   });
 
   test('if it breaks down before there is a reason', async () => {
@@ -315,7 +327,7 @@ describe('the review says so', () => {
     const { latest, reviewing } = open(game, findsKnight, 1_000_000);
     reviewing.start();
     await settle();
-    expect(latest()).toMatchObject({ isBusy: false, hasFailed: true });
+    expect(latest()).toMatchObject({ isComplete: true, hasFailed: true });
     expect(latest().blunders).toMatchObject([{ cost: 'material' }]);
     expect(latest().blunders[0]!.why).toBeUndefined();
   });

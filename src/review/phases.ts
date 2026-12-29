@@ -1,6 +1,6 @@
 import type { Board } from 'chessops/board';
 import { SquareSet } from 'chessops/squareSet';
-import type { Line } from '../board/line';
+import { once, type Line } from '../board/line';
 
 /**
  * After how many half-moves a phase has begun. Every game begins with the opening, and it may end
@@ -18,7 +18,9 @@ export type Phase = 'opening' | keyof Phases;
  * the rule of Lichess, and so are all of the numbers: the `Divider` of scalachess, which came under
  * the MIT licence, https://github.com/lichess-org/scalachess
  */
-export function phasesOf(game: Line): Phases {
+export const phasesOf = (game: Line): Phases => phasesUpTo(game.last());
+
+const phasesUpTo = once((game): Phases => {
   const boards = Array.from(
     { length: game.last().ply + 1 },
     (_, ply) => game.at(ply).position.board,
@@ -32,7 +34,7 @@ export function phasesOf(game: Line): Phases {
   const endgame = begin((board) => count(board) <= 6);
   if (endgame === undefined) return { middlegame };
   return { ...(middlegame < endgame && { middlegame }), endgame };
-}
+});
 
 /** To which phase a move belongs, by how many half-moves are on the board after it. */
 export function phaseAt({ middlegame = Infinity, endgame = Infinity }: Phases, ply: number): Phase {

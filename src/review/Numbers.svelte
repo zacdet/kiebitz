@@ -23,6 +23,7 @@
 
   const { opponent, player } = $derived(scene.game.beginning);
   const { accuracy, counters } = $derived(scene.review);
+  const isBusy = $derived(!scene.isComplete && !scene.hasFailed);
   const sides = $derived([player, opposite(player)]);
 
   const shares = $derived([
@@ -38,10 +39,10 @@
   ] as const);
 </script>
 
-<table aria-busy={scene.isBusy}>
+<table aria-busy={isBusy}>
   <thead>
     <tr>
-      <td>{scene.isBusy ? t.busy : scene.hasFailed ? t.incomplete : ''}</td>
+      <td>{isBusy ? t.busy : scene.isComplete ? '' : t.incomplete}</td>
       <th scope="col">{t.you}</th>
       <th scope="col">{gameTexts.opponent} {opponent.number}</th>
     </tr>
@@ -121,7 +122,7 @@
     }
   }
 
-  /* As long as the engine is still looking at the game, all of them may change. */
+  /* As long as the engine is at work on them, all of them may change. */
   [aria-busy='true'] td {
     color: var(--quiet);
   }

@@ -12,6 +12,8 @@ export default {
   rules: 'Schachregeln',
   engine: 'Schach-Engine',
   changedEngine: 'Eine Datei ist geändert. Was genau, steht an ihrem Anfang',
+  review: 'Rückblick auf eine Partie',
+  phases: 'Die Regel für die Phasen einer Partie',
   screenshots: 'Screenshots lesen',
   trained: 'Ein kleines Netz, für diese App trainiert',
   interface: 'Oberfläche',

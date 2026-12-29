@@ -2,7 +2,7 @@ import { makeFen } from 'chessops/fen';
 import type { NormalMove } from 'chessops/types';
 import { parseUci } from 'chessops/util';
 import { examine, GLANCE, type Examined, type Known, type Question } from '../blunder/examine';
-import type { Line } from '../board/line';
+import { once, type Line } from '../board/line';
 import { NODES, type Finding } from '../engine/engine';
 import { writeMove } from '../engine/uci';
 import type { Look } from '../why/game';
@@ -107,4 +107,4 @@ export const keyOf = (line: Line, nodes: number): string => `${nodes} ${fenOf(li
 
 const read = (uci: string) => parseUci(uci) as NormalMove;
 
-const fenOf = ({ position }: Line): string => makeFen(position.toSetup());
+const fenOf = once(({ position }) => makeFen(position.toSetup()));

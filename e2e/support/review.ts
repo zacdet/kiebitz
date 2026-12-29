@@ -7,6 +7,7 @@ import { shortId, type KeptEntry } from '../../src/game/entry';
 import { evaluationsOf } from '../../src/game/evaluation';
 import type { Game } from '../../src/game/game';
 import { allMoves, begin, move, play } from '../../src/game/game.test-support';
+import { OPPONENTS_VERSION } from '../../src/game/opponents';
 import { toFile } from '../../src/progress/file';
 import { foundIn, lineOf, type Case } from '../../src/review/cases.test-support';
 import { TWICE } from '../../src/why/ask';
@@ -14,8 +15,10 @@ import { readIn } from './progress';
 
 const cases: Case[] = JSON.parse(readFileSync('src/review/cases.json', 'utf8'));
 
+const caseOf = (id: string): Case => cases.find(({ game }) => game === id)!;
+
 /** A game from Lichess that gets as far as the endgame, with blunders of both sides. */
-const fromLichess = cases.find(({ game }) => game === 'd8FcsQWQ')!;
+const fromLichess = caseOf('d8FcsQWQ');
 
 /**
  * The same as it is kept once somebody has looked at its review: nobody has to ask the engine about it
@@ -39,6 +42,16 @@ export function reviewedGame(player: Color): Game {
     play(begin(player), fromLichess.moves).resign(),
   );
 }
+
+/**
+ * Another one, of 40 moves for each side, that no engine has looked at so far. More of them were wrong
+ * than in most games.
+ */
+export const unseenGame = (): Game =>
+  play(
+    begin('white', { opponent: { number: 5, version: OPPONENTS_VERSION } }),
+    caseOf('iTDDjZFj').moves,
+  ).resign();
 
 /** Brings this game in a file, as the only one, and opens its page. */
 export async function openGame(page: Page, game: Game): Promise<void> {
