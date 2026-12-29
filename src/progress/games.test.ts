@@ -58,7 +58,7 @@ function leaveRoom({ games }: BrowserStorage, room: number): void {
   });
 }
 
-test('however little room there is, as many moves are kept as if the engine had found nothing', async () => {
+test('without room for what the engine has found, as many moves are kept as if it had found nothing', async () => {
   /** What is there after a restart. */
   const left = async (room: number, found: Entry[]) => {
     const storage = new BrowserStorage(`room for ${room} and ${found.length}`);
