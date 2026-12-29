@@ -1,19 +1,19 @@
 import { INITIAL_FEN } from 'chessops/fen';
-import type { Color } from 'chessops/types';
-import { outcomeOf, type Outcome, type Summary } from '../game/summary';
+import { COLORS, type Color } from 'chessops/types';
+import { endForPlayer, type EndForPlayer, type Summary } from '../game/summary';
 import type { Opening } from '../openings/openings';
 
 /** An opening that a player has had with one side, and what has come of it. */
-export interface OwnOpening extends Record<Outcome, number> {
+export interface OwnOpening extends Record<EndForPlayer, number> {
   /** Its English name without the variations */
   family: string;
   /** All games that have begun with it, the latest one first */
   games: Summary[];
   /**
-   * The winning chances of the player when it was over, from 0 to 100, on average. Nothing, if they
-   * are not known for any of the games.
+   * The winning chances of the player when it was over, from 0 to 100, on average, and for how many of
+   * the games they are known. Nothing, if that is none of them.
    */
-  chances?: number;
+  afterwards?: { chances: number; games: number };
   /** Where most of these games have become this opening for good */
   since: Opening['since'];
 }
@@ -54,10 +54,27 @@ export function ownOpenings(
   return { white: hadWith('white'), black: hadWith('black') };
 }
 
+/**
+ * Where the opening that a player has had with this side has a page of its own. Nothing in there may
+ * look different once somebody has copied it.
+ */
+export const addressOf = (side: Color, { family }: Pick<OwnOpening, 'family'>): string =>
+  `#profile/${side}/${encodeURIComponent(family).replaceAll("'", '%27')}`;
+
+/** The opening on the page whose address goes on like this after its first slash. */
+export function openingAt(
+  part: string,
+  own: Record<Color, OwnOpening[]>,
+): { side: Color; opening: OwnOpening } | undefined {
+  return COLORS.flatMap((side) => own[side].map((opening) => ({ side, opening }))).find(
+    ({ side, opening }) => addressOf(side, opening) === `#profile/${part}`,
+  );
+}
+
 /** What there is to say about games that have all begun with the same opening. */
 function together(begun: (Begun & { game: Summary })[]): OwnOpening {
   const games = begun.map(({ game }) => game);
-  const count = (outcome: Outcome) => games.filter((game) => outcomeOf(game) === outcome).length;
+  const count = (end: EndForPlayer) => games.filter((game) => endForPlayer(game) === end).length;
   const known = begun.flatMap(({ chances }) => chances ?? []);
   const ways = [...Map.groupBy(begun, ({ opening }) => opening.since.position).values()];
   const { opening } = ways.sort((a, b) => b.length - a.length)[0]![0]!;
@@ -69,7 +86,10 @@ function together(begun: (Begun & { game: Summary })[]): OwnOpening {
     lost: count('lost'),
     abandoned: count('abandoned'),
     ...(known.length > 0 && {
-      chances: known.reduce((sum, one) => sum + one, 0) / known.length,
+      afterwards: {
+        chances: known.reduce((sum, one) => sum + one, 0) / known.length,
+        games: known.length,
+      },
     }),
     since: opening.since,
   };

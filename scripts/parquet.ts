@@ -1,6 +1,6 @@
 // Tables as Parquet files, https://parquet.apache.org/docs/file-format/. One of the collections comes
-// as such a file. This reads no more of the format than that takes: columns with texts, each of them
-// with a dictionary, packed with Snappy.
+// as such a file. This only reads files like that one: columns with texts, each of them with a
+// dictionary, packed with Snappy.
 
 /** What stands in a row, by the names of the columns. Where there is no text, it is null. */
 export type Row = Record<string, string | null>;
@@ -54,13 +54,12 @@ export function readParquet(file: Buffer): Row[] {
 function readColumn(file: Buffer, { 1: type, 4: packing, 7: length, 11: start }: Column) {
   if (type !== known.texts || packing !== known.snappy || start === undefined) throw unknown();
   const from = new Reader(file.subarray(0, start + length), start);
-  let words: string[] = [];
+  const words: string[] = [];
   const texts: (string | null)[] = [];
   while (!from.isAtEnd) {
     const { 1: kind, 3: size, 5: rows } = from.structure() as unknown as Page;
     const page = new Reader(unpack(from.take(size)));
     if (kind === known.dictionary) {
-      words = [];
       while (!page.isAtEnd) words.push(page.take(page.number(4)).toString());
     } else if (kind === known.data && rows?.[2] === known.byDictionary) {
       // First comes where there is a text at all, and then which one, only for those.
@@ -76,7 +75,7 @@ function readColumn(file: Buffer, { 1: type, 4: packing, 7: length, 11: start }:
 
 const unknown = () => new Error('A Parquet file of another kind');
 
-type Value = number | boolean | Buffer | Value[] | Structure;
+type Value = number | Buffer | Value[] | Structure;
 interface Structure {
   [id: number]: Value;
 }
@@ -145,15 +144,16 @@ class Reader {
     let id = 0;
     for (let head = this.number(1); head; head = this.number(1)) {
       // How much higher the id is than the last one. If it is too much for that, it comes by itself.
-      id = head >> 4 ? id + (head >> 4) : this.signed();
+      id = head >> 4 ? id + (head >> 4) : this.doubled();
       fields[id] = this.value(head & 15);
     }
     return fields;
   }
 
   private value(type: number): Value {
-    if (type <= 2) return type === 1;
-    if (type <= 6) return this.signed();
+    // For yes and no, the type is all there is.
+    if (type <= 2) return type;
+    if (type <= 6) return this.doubled();
     if (type === 8) return this.take(this.length());
     if (type === 9) {
       const head = this.number(1);
@@ -164,10 +164,9 @@ class Reader {
     throw unknown();
   }
 
-  /** A number that may be below zero: 0, -1, 1, -2, 2 and so on. */
-  private signed(): number {
-    const value = this.length();
-    return value % 2 ? -(value + 1) / 2 : value / 2;
+  /** A number in the head of a part, doubled. The odd ones are below zero, but nobody needs those. */
+  private doubled(): number {
+    return this.length() / 2;
   }
 }
 

@@ -11,10 +11,11 @@ const number = (value: number) =>
   Buffer.from(value < 64 ? [value * 2] : [((value * 2) % 128) + 128, value >> 6]);
 
 const text = (value: string) => Buffer.from([value.length, ...Buffer.from(value)]);
+const nothing = Buffer.alloc(0);
 const list = (type: number, items: Buffer[]) =>
   Buffer.concat([Buffer.from([items.length * 16 + type]), ...items]);
 
-const [NUMBER, TEXT, LIST, STRUCTURE] = [5, 8, 9, 12] as const;
+const [YES, NO, NUMBER, LONG, TEXT, LIST, STRUCTURE] = [1, 2, 5, 6, 8, 9, 12] as const;
 
 /** The head of a part: fields with an id, a type and a value. An id only says how much higher it is. */
 function structure(...fields: [id: number, type: number, value: Buffer][]): Buffer {
@@ -51,8 +52,10 @@ function parquet(columns: Record<string, Buffer[]>, { type = 6, packing = 1 }: K
       [1, NUMBER, number(type)],
       [3, LIST, list(TEXT, [text(name)])],
       [4, NUMBER, number(packing)],
-      [7, NUMBER, number(length)],
-      [11, NUMBER, number(at)],
+      [7, LONG, number(length)],
+      [11, LONG, number(at)],
+      // Nobody needs these, but whoever reads on has to know where they end.
+      [12, STRUCTURE, structure([3, LONG, number(64)], [7, YES, nothing], [8, NO, nothing])],
     );
     at += length;
     return structure([3, STRUCTURE, head]);
@@ -103,6 +106,27 @@ test('reads what stands in every row, also where nothing does', () => {
   ]);
 });
 
+test('unpacks everything that Snappy does to a text', () => {
+  const [abc, digits] = ['abcdefghijklmnopqrstuvwxyz', '0123456789'];
+  const packed = Buffer.concat([
+    // 466 bytes. The first 316 come as they are, the length of the word and many letters. Their number
+    // takes two bytes.
+    bytes('d203 f43b01 ce010000'),
+    Buffer.from(abc.repeat(12)),
+    // The next 70 as well. Here, one byte is enough.
+    bytes('f045'),
+    Buffer.from(digits.repeat(7)),
+    // Then 11 that are the same as 300 back, 64 as 350 back and 5 as 20 back. How far that is takes
+    // another number of bytes each time.
+    bytes('3d2c fe5e01 1314000000'),
+  ]);
+  const once = rows(1, bytes('09 20 02000000 0201 01 0200'));
+  const [first] = readParquet(parquet({ title: [dictionary(1, packed), once] }));
+  expect(first!.title).toBe(
+    `${abc.repeat(12)}${digits.repeat(7)}efghijklmno` + `rstuvwxyz${abc.repeat(2)}abc` + 'jklmn',
+  );
+});
+
 /** Two words, and three rows: the first one, the second one and the first one again. */
 const letters = dictionary(2, bytes('0a 24 01000000 61 01000000 62'));
 const three = bytes('09 20 02000000 0601 01 0302');
@@ -119,8 +143,7 @@ test.each([
 });
 
 test('stops at a file that is not complete', () => {
-  const file = parquet({ title: [letters, rows(3, three)] });
-  // A few bytes are missing somewhere in the middle, so the pages end sooner than their heads say.
-  const cut = Buffer.concat([file.subarray(0, 20), file.subarray(24)]);
-  expect(() => readParquet(cut)).toThrow();
+  // The last page has two bytes less than its head says.
+  const file = parquet({ title: [letters, rows(3, three).subarray(0, -2)] });
+  expect(() => readParquet(file)).toThrow('ends too early');
 });

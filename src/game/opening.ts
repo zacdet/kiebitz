@@ -48,14 +48,19 @@ export function openingIn({
   return { moves, chances: forSide(beginning.player, white) };
 }
 
-/** Goes through these moves once more. It is the same position all the time, and it changes. */
-export function* stepsOf({
-  moves,
-}: Pick<FoundOpening, 'moves'>): Generator<{ position: Chess; lastMove?: NormalMove }> {
+/**
+ * Goes through these moves once more, up to one that is against the rules. It is the same position
+ * all the time, and it changes.
+ */
+export function* stepsOf(
+  moves: string,
+): Generator<{ position: Chess; lastMove?: NormalMove | undefined }> {
   const position = Chess.default();
   yield { position };
-  for (const uci of moves.split(' ').filter(Boolean)) {
-    const lastMove = normalizeMove(position, parseUci(uci)!) as NormalMove;
+  for (const uci of moves.split(' ')) {
+    const move = parseUci(uci);
+    if (!move || !position.isLegal(move)) return;
+    const lastMove = normalizeMove(position, move) as NormalMove;
     position.play(lastMove);
     yield { position, lastMove };
   }

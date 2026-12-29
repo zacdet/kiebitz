@@ -1,7 +1,10 @@
 import type eloTexts from '../i18n/en/elo';
 import type texts from '../i18n/en/game';
 import type { Game } from './game';
-import { outcomeOf, type Summary } from './summary';
+import { endForPlayer, type Summary } from './summary';
+
+/** A line in a row of a list: what stands at its left, and maybe something at its right. */
+export type RowLine = [left: string, right?: string];
 
 /** Whose turn it is, or how the game has ended once that is certain. */
 export function describeGame({ beginning, end, isOver, turn }: Game, t: typeof texts): string {
@@ -31,6 +34,6 @@ export const describeWaiting = ({ beginning }: Game, t: typeof texts): string =>
 /** What has come of a game for the player, in a word or two. */
 export function describeEnd(game: Summary, t: typeof texts): string {
   const words = { won: t.isWon, drawn: t.isDrawn, lost: t.isLost, abandoned: t.isAbandoned };
-  const outcome = outcomeOf(game);
-  return outcome ? words[outcome] : t.goesOn;
+  const end = endForPlayer(game);
+  return end ? words[end] : t.goesOn;
 }

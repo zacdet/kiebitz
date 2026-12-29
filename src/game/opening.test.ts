@@ -1,18 +1,18 @@
 import type { Color } from 'chessops/types';
-import { makeUci } from 'chessops/util';
 import { expect, test } from 'vitest';
 import { GLANCE } from '../blunder/examine';
 import { openings } from '../openings/openings.test-support';
 import { evaluationsOf } from './evaluation';
 import type { Game } from './game';
-import { begin, play } from './game.test-support';
+import { allMoves, begin, move, play } from './game.test-support';
 import { openingIn, stepsOf } from './opening';
 
 /** What the engine has found after so many half-moves, for the side to move. */
 function found(game: Game, scores: Record<number, number>): Game {
   const looks = Object.entries(scores).map(([ply, cp]) => {
     const ask = game.line.at(Number(ply));
-    return { ask, nodes: GLANCE, finding: { score: { cp }, moves: ask.rest.slice(0, 1) } };
+    const best = ask.rest[0] ?? move(allMoves(ask.position)[0]!);
+    return { ask, nodes: GLANCE, finding: { score: { cp }, moves: [best] } };
   });
   return evaluationsOf(looks).reduce((game, evaluation) => game.note(evaluation), game);
 }
@@ -52,9 +52,10 @@ test('it says nothing about that if nobody knows it', () => {
 });
 
 test('there is nothing to say if the game was over before', () => {
-  const short = play(begin('white'), 'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6 h5f7');
-  expect(short.isOver).toBe(true);
-  expect(openingIn(found(short, { 0: 30, 5: -20, 6: 900 })).chances).toBeUndefined();
+  const short = play(begin('white'), 'e2e4 c7c5 g1f3').resign();
+  // Even if the engine has looked at every position of it
+  const opening = openingIn(found(short, { 0: 30, 1: -25, 2: 35, 3: -30 }));
+  expect(opening).toEqual({ moves: 'e2e4 c7c5 g1f3' });
 });
 
 test('what was taken back does not count', () => {
@@ -72,14 +73,22 @@ test('it keeps the moves as long as there may still be a name for the position',
   const opening = openingIn(game);
   expect(opening.moves).toBe(`${orthodox} d1b3 b7b5`);
   const name = "Queen's Gambit Declined: Orthodox Defense, Classical Variation";
-  expect(openings.of(stepsOf(opening))?.name).toBe(name);
+  expect(openings.of(stepsOf(opening.moves))?.name).toBe(name);
 });
 
 test('the moves lead through the same positions once more', () => {
   const game = play(begin('white'), 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 e1g1 f8c5');
-  const steps = [...stepsOf(openingIn(game))].map(({ lastMove }) => lastMove && makeUci(lastMove));
-  expect(steps).toEqual(
-    game.line.steps().map(({ lastMove }) => (lastMove ? makeUci(lastMove) : undefined)),
-  );
-  expect(openings.of(stepsOf(openingIn(game)))).toEqual(openings.of(game.line.steps()));
+  const { moves } = openingIn(game);
+  const lastMoves = [...stepsOf(moves)].map(({ lastMove }) => lastMove);
+  // In both, the king castles onto the rook.
+  expect(lastMoves).toEqual(game.line.steps().map(({ lastMove }) => lastMove));
+  expect(openings.of(stepsOf(moves))).toEqual(openings.of(game.line.steps()));
+});
+
+test.each([
+  ['', 0],
+  ['e2e4 e7e5 e4e5 g1f3', 2],
+  ['e2e4 nonsense', 1],
+])('whatever is no move ends it: %s', (moves, count) => {
+  expect([...stepsOf(moves)]).toHaveLength(count + 1);
 });

@@ -1,10 +1,12 @@
 import 'fake-indexeddb/auto';
+import type { Color } from 'chessops/types';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { blunder, DAY, gameWithBlunder, START, tried } from '../practice/results.test-support';
 import { BrowserStorage } from '../progress/browser-storage';
 import { Games } from '../progress/games';
 import { KnownBlunders } from '../progress/known-blunders';
 import type { Entry, KeptEntry, RecordedEntry } from './entry';
+import { Game } from './game';
 import { begin, kept, looked, play } from './game.test-support';
 import { PastBlunders } from './past-blunders';
 
@@ -344,20 +346,26 @@ const refuse = () => {
   throw new DOMException('There is no room', 'QuotaExceededError');
 };
 
+/** What the app remembers about a game, but this part of it is something else. */
+const butWith = (part: object) => (text: string) =>
+  JSON.stringify({ ...JSON.parse(text), ...part });
+
 test.each([
-  'nonsense',
-  'null',
-  '{"by":"one"}',
-  '{"by":"one","blunders":[{"time":1}]}',
-  '{"by":"one","blunders":[{"time":"yesterday","position":"8/8"}]}',
-])('whatever else is in that place, the app looks again: %s', async (text) => {
-  const here = browser(`something else ${text}`);
+  ['nonsense', () => 'nonsense'],
+  ['nothing', () => 'null'],
+  ['no list of blunders', butWith({ blunders: undefined })],
+  ['a blunder without a position', butWith({ blunders: [{ time: 1 }] })],
+  ['a blunder at no time', butWith({ blunders: [{ time: 'yesterday', position: '8/8' }] })],
+  ['an opening without moves', butWith({ opening: {} })],
+  ['chances that are no number', butWith({ opening: { moves: 'e2e4', chances: 'good' } })],
+])('whatever else is in that place, the app looks again: %s', async (what, change) => {
+  const here = browser(what);
   await here.add(gameWithBlunder('one', 0));
   await here.start().found();
   expect(here.remembered.size).toBe(1);
-  for (const key of here.remembered.keys()) {
+  for (const [key, text] of here.remembered) {
     expect(key, 'other websites may share this place').toMatch(/^freibauer\./);
-    here.remembered.set(key, text);
+    here.remembered.set(key, change(text));
   }
   const { found, read } = here.start();
   expect(await found()).toEqual(['one']);
@@ -543,4 +551,87 @@ test('a game whose beginning only a newer version of the app can read has none',
   const { found, past } = here.start();
   expect(await found()).toEqual(['one']);
   expect(await past.recall([blunder('newer', 0)])).toEqual([undefined]);
+});
+
+describe('how the games of a player have begun', () => {
+  const short = (moves: string, player: Color = 'white') => play(begin(player), moves).resign();
+  const sicilian = kept('sicilian', short('e2e4 c7c5', 'black').entries, START + DAY);
+  const english = kept('english', short('c2c4 e7e5').entries, START + 2 * DAY);
+
+  /** As far as it is known by now */
+  async function begun({ games, past }: ReturnType<ReturnType<typeof browser>['start']>) {
+    const { known } = await past.openings((await games.list()).games);
+    return Object.fromEntries([...known].map(([game, { moves }]) => [game, moves]));
+  }
+
+  test('is there for every one that is over', async () => {
+    const here = browser('openings');
+    const running = kept('running', play(begin('white'), 'd2d4').entries, START + 3 * DAY);
+    await here.add(gameWithBlunder('one', 0), sicilian, english, running);
+    const app = here.start();
+    const [{ entries }] = [Game.of(gameWithBlunder('one', 0))];
+    const moves = entries.flatMap((entry) => (entry.kind === 'move' ? entry.move : []));
+    expect(await begun(app)).toEqual({
+      one: moves.join(' '),
+      sicilian: 'e2e4 c7c5',
+      english: 'c2c4 e7e5',
+    });
+    app.read();
+    const again = here.start();
+    expect(await begun(again)).toEqual(await begun(app));
+    expect([...app.read(), ...again.read()], 'and that is remembered').toEqual([]);
+  });
+
+  test('counts as well if it cannot be remembered', async () => {
+    const here = browser('openings, no room');
+    vi.spyOn(here.shelf, 'setItem').mockImplementation(refuse);
+    const silent = here.start();
+    vi.spyOn(silent.games, 'isWritten').mockReturnValue(false);
+    await here.add(sicilian);
+    expect(await begun(silent)).toEqual({ sicilian: 'e2e4 c7c5' });
+  });
+
+  /** What the first version of the app has remembered: nothing about the opening. */
+  function forgetOpenings({ remembered }: ReturnType<typeof browser>) {
+    for (const [key, text] of remembered) {
+      const { opening, ...rest } = JSON.parse(text);
+      expect(opening).toBeDefined();
+      remembered.set(key, JSON.stringify(rest));
+    }
+  }
+
+  test('is found out if the app has only looked for blunders before', async () => {
+    const here = browser('openings, before');
+    await here.add(gameWithBlunder('one', 0), sicilian);
+    await here.start().found();
+    forgetOpenings(here);
+    const app = here.start();
+    expect(await begun(app)).toMatchObject({ sicilian: 'e2e4 c7c5' });
+    expect(app.read().toSorted()).toEqual(['one', 'sicilian']);
+  });
+
+  test('comes later for all but the latest ten, and somebody can wait for that', async () => {
+    const here = browser('openings of many');
+    const ids = Array.from({ length: 25 }, (_, i) => `${i}`);
+    const { entries } = short('e2e4 c7c5');
+    await here.add(
+      gameWithBlunder('one', 0),
+      ...ids.map((id, i) => kept(id, entries, START + (i + 1) * DAY)),
+    );
+    const before = here.start();
+    const { games: list } = await before.games.list();
+    await (
+      await before.past.openings(list)
+    ).others;
+    forgetOpenings(here);
+    const { past, found } = here.start();
+    const first = await past.openings(list);
+    expect([...first.known.keys()].toSorted()).toEqual(ids.slice(-10).toSorted());
+    // Meanwhile, the blunder of the first game is still there.
+    expect(await found()).toEqual(['one']);
+    await first.others;
+    const then = await past.openings(list);
+    expect([...then.known.keys()].toSorted()).toEqual(['one', ...ids].toSorted());
+    expect(then.others).toBeUndefined();
+  });
 });
