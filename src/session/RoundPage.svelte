@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import type { FromGames } from '../practice/mistakes';
+  import type { FromGames } from '../game/past-blunders';
   import type { Recorded } from '../progress/progress';
 
   /** A round that is over. */

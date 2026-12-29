@@ -7,12 +7,18 @@ import type { Beginning, Entry, RecordedEntry } from './entry';
 import { knownIn } from './evaluation';
 import { Game } from './game';
 
-/** A blunder from a game that is kept, with all that it takes to look for a better move later. */
-export interface PastBlunder extends Blunder, WhyBlunder {
+/** A blunder in one of the games that are kept. No other one has the same game and the same time. */
+export interface FoundBlunder {
   /** The id of the game. */
   game: string;
   /** When the player has made the move, in milliseconds since 1970. */
   time: number;
+  /** The position before it, as a FEN. */
+  position: string;
+}
+
+/** The same with all that it takes to look for a better move later. */
+export interface PastBlunder extends FoundBlunder, Blunder, WhyBlunder {
   /** Whom they were playing against. */
   opponent: Beginning['opponent'];
   /** How strong they were by then. It says which other moves are good enough. */
@@ -37,15 +43,14 @@ export function pastBlundersIn(entries: readonly RecordedEntry[]): PastBlunder[]
   if (!entries.some((entry) => entry.kind === 'evaluation' && entry.nodes === NODES)) return [];
   const known = knownIn(entries);
   const { opponent, strength } = beginning;
-  return found(entries, known).map(({ blunder, at }) => {
+  return found(entries, known).flatMap(({ blunder, at }) => {
+    // Whoever has written that knows other moves. Here, nobody could find a better one.
+    if (blunder.better.rest.length === 0) return [];
     const { game, time } = entries[at]!;
-    return { ...blunder, game, time, opponent, strength, known };
+    const position = makeFen(blunder.better.position.toSetup());
+    return [{ ...blunder, game, time, position, opponent, strength, known }];
   });
 }
-
-/** The position before a blunder, as a FEN. */
-export const positionBefore = ({ better }: Pick<Blunder, 'better'>): string =>
-  makeFen(better.position.toSetup());
 
 /** The blunders, and which of the entries each of them is. */
 function found(

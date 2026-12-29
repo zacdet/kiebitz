@@ -109,6 +109,7 @@ test('while a large file is read in, the Mac app never has to wait long for a re
   const progress = new Progress(
     mac.storage(),
     { ...mac.dialogs, choose: async () => file },
+    undefined,
     mac.rest,
   );
   expect(await progress.readIn()).toEqual({ results: 0, games: 3000 });

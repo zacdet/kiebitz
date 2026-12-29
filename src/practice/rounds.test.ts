@@ -3,7 +3,7 @@ import { puzzles } from '../../content/packs.test-support';
 import type { Puzzle } from '../exercise/puzzle';
 import { Supply } from '../exercise/supply';
 import { filesOf, supplyOf } from '../exercise/supply.test-support';
-import type { PastBlunder } from '../game/blunders';
+import type { FoundBlunder, PastBlunder } from '../game/blunders';
 import type { Attempt } from '../game/entry';
 import type { Area, NewResult } from '../progress/result';
 import { assess } from '../rating/rating';
@@ -156,15 +156,17 @@ describe('a round of mistakes', () => {
   const some = puzzles.slice(0, 15);
   const unknown = (count: number) =>
     Array.from({ length: count }, (_, i) => ({ ...some[i]!, id: `from a newer version ${i}` }));
+  const listOf = (due: readonly NewResult['puzzle'][], blunders: PastBlunder[]) => [
+    ...blunders.map((blunder) => ({ blunder, time: 0 })),
+    ...due.map((puzzle) => ({ puzzle, time: 0 })),
+  ];
+  /** The games in which all of these are still there. */
+  const gamesWith = (blunders: PastBlunder[]) => ({
+    recall: async (some: readonly FoundBlunder[]) =>
+      some.map(({ game }) => blunders.find((one) => one.game === game)),
+  });
   const round = (due: readonly NewResult['puzzle'][], ...blunders: PastBlunder[]) =>
-    mistakesRound(
-      [
-        ...blunders.map((blunder) => ({ blunder, time: 0 })),
-        ...due.map((puzzle) => ({ puzzle, time: 0 })),
-      ],
-      'a',
-      fullSupply,
-    );
+    mistakesRound(listOf(due, blunders), 'a', fullSupply, gamesWith(blunders));
 
   test('has the puzzles of the list in their order, ten at most', async () => {
     const played = await play((await round(some))!, () => true);
@@ -216,16 +218,32 @@ describe('a round of mistakes', () => {
     expect(await through((await round([], first))!)).toEqual(['first']);
   });
 
-  test('with ten blunders, no puzzle has to be loaded', async () => {
-    const blunders = Array.from({ length: 12 }, (_, i) => blunder(`${i}`, 0, i));
+  describe('without the internet', () => {
     const load = () => Promise.reject(new Error('There is no internet'));
-    const offline = new Supply([{ area: 'tactics', from: 0, load }]);
-    const list = [
-      ...blunders.map((blunder) => ({ blunder, time: 0 })),
-      ...some.map((puzzle) => ({ puzzle, time: 0 })),
-    ];
-    const only = (await mistakesRound(list, 'a', offline))!;
-    expect(await through(only, offline)).toEqual(blunders.slice(0, 10).map(({ game }) => game));
+    const areas = new Set(some.map(({ area }) => area));
+    const offline = new Supply([...areas].map((area) => ({ area, from: 0, load })));
+    const blunders = Array.from({ length: 12 }, (_, i) => blunder(`${i}`, 0, i));
+
+    test.each([12, 9, 1])('has up to ten blunders and no puzzle: %i', async (count) => {
+      const all = blunders.slice(0, count);
+      const list = listOf(some, all);
+      const only = (await mistakesRound(list, 'a', offline, gamesWith(all)))!;
+      expect(await through(only, offline)).toEqual(all.slice(0, 10).map(({ game }) => game));
+    });
+
+    test('says so if there are only puzzles', async () => {
+      await expect(mistakesRound(listOf(some, []), 'a', offline)).rejects.toThrow('no internet');
+    });
+  });
+
+  test('a blunder that is not in its game any more leaves its place to the next one', async () => {
+    const blunders = Array.from({ length: 12 }, (_, i) => blunder(`${i}`, 0, i));
+    const [, second, ...others] = blunders;
+    const known = gamesWith([second!, ...others]);
+    const ten = (await mistakesRound(listOf(some, blunders), 'a', fullSupply, known))!;
+    expect(await through(ten)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    const none = await mistakesRound(listOf([], blunders), 'a', fullSupply, gamesWith([]));
+    expect(none).toBeUndefined();
   });
 
   test('attempts from another round are none of this one', async () => {

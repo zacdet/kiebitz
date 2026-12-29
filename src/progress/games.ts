@@ -9,6 +9,7 @@ import {
 } from '../game/entry';
 import { summarize, summaryKinds, type Summary } from '../game/summary';
 import { newId } from './id';
+import { KnownBlunders } from './known-blunders';
 import { inOrder } from './order';
 import { isAmong, type Kept, type ProgressStorage, type Which } from './storage';
 import { Writer } from './writer';
@@ -25,7 +26,11 @@ export class Games {
   private readonly latest = new Map<string, RecordedEntry>();
   private hasFailed = false;
 
-  constructor(private readonly storage: ProgressStorage) {
+  constructor(
+    private readonly storage: ProgressStorage,
+    /** What somebody has found in the games. When something is added to one, it is forgotten. */
+    readonly knownBlunders = new KnownBlunders(),
+  ) {
     this.writer = new Writer(
       () => storage.device(),
       (entries) => storage.games.add(entries),
@@ -64,6 +69,8 @@ export class Games {
     }
     this.goOnAfter(last);
     this.recorded.push(...recorded);
+    // An attempt at a blunder changes nothing about the game.
+    if (entries.some(({ kind }) => kind !== 'attempt')) this.knownBlunders.forget(game);
     await this.writer.write(...recorded);
   }
 
@@ -161,8 +168,15 @@ export class Games {
       }
       await addSome(moves);
     }
-    const games = [...Map.groupBy(others, ({ game }) => game).values()];
-    while (games.length > 0) await addSome(games.splice(0, 10).flat());
+    const games = [...Map.groupBy(others, ({ game }) => game)];
+    while (games.length > 0) {
+      const some = games.splice(0, 10);
+      const forget = () => some.forEach(([game]) => this.knownBlunders.forget(game));
+      // Before, because the app may end meanwhile, and after, because somebody may look meanwhile.
+      forget();
+      await addSome(some.flatMap(([, entries]) => entries));
+      forget();
+    }
     // Of some games, there may only be what is left of a file that was not read in to its end.
     const beginnings = await this.storage.games.read({ field: 'kind', values: ['beginning'] });
     return beginnings.filter((entry) => isEntry(entry) && added.has(entry.game)).length;

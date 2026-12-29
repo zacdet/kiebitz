@@ -3,6 +3,7 @@ import { fileName, fromFile, inPieces } from './file';
 import type { Flaw } from './flaw';
 import { Games } from './games';
 import { newId } from './id';
+import type { KnownBlunders } from './known-blunders';
 import { inOrder } from './order';
 import type { Rest } from './rests';
 import { flawOf, isResult, resultVersion, type NewResult, type Result } from './result';
@@ -29,9 +30,10 @@ export class Progress {
   constructor(
     private readonly storage: ProgressStorage,
     private readonly dialogs: Dialogs,
+    knownBlunders?: KnownBlunders,
     private readonly rest?: Rest,
   ) {
-    this.games = new Games(storage);
+    this.games = new Games(storage, knownBlunders);
     this.writer = new Writer(
       () => storage.device(),
       async (results) => {

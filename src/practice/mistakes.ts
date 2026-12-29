@@ -1,6 +1,6 @@
-import { pastBlundersIn, positionBefore, type PastBlunder } from '../game/blunders';
+import type { FoundBlunder } from '../game/blunders';
 import type { RecordedAttempt } from '../game/entry';
-import type { Games } from '../progress/games';
+import type { FromGames } from '../game/past-blunders';
 import type { Recorded } from '../progress/progress';
 
 /** Something that the player has done wrong and not put right since. */
@@ -14,28 +14,15 @@ export type Mistake = {
     }
   | {
       /** What they have done in one of their games. */
-      blunder: PastBlunder;
+      blunder: FoundBlunder;
     }
 );
-
-/** What the games of a player say about their mistakes, both in the order in which they happened. */
-export interface FromGames {
-  blunders: readonly PastBlunder[];
-  /** What they have done since when one of these came again. */
-  attempts: readonly RecordedAttempt[];
-}
 
 /** How many mistakes the list keeps. */
 const MOST = 50;
 
 /** How long it takes until a mistake comes again, in milliseconds. */
 const PAUSE = 3 * 24 * 60 * 60 * 1000;
-
-/**
- * From how many games the blunders come at most, the latest ones. There are about two in every game,
- * so for nearly everybody the list is full long before. The start page waits for all of them.
- */
-const GAMES = 50;
 
 /**
  * The list "Your mistakes", with the latest at its end. Every round counts, whatever it was for. The
@@ -62,7 +49,7 @@ export function mistakes(
 /** All that puts something onto the list or takes it away, in the order in which it happened. */
 function inTurn(
   results: readonly Recorded[],
-  blunders: readonly PastBlunder[],
+  blunders: readonly FoundBlunder[],
   attempts: readonly RecordedAttempt[],
 ): { key: string; solved: boolean; mistake: Mistake }[] {
   const steps = results
@@ -84,7 +71,7 @@ function inTurn(
   return [...steps, ...fromGames].sort((a, b) => a.mistake.time - b.mistake.time);
 }
 
-const placeOf = (blunder: PastBlunder): string => withoutCounters(positionBefore(blunder));
+const placeOf = ({ position }: FoundBlunder): string => withoutCounters(position);
 
 /** The same position may come up later in another game, so the number of the move does not count. */
 const withoutCounters = (fen: string): string => fen.split(' ').slice(0, 4).join(' ');
@@ -100,30 +87,4 @@ export function dueNow(list: readonly Mistake[], now: number): Mistake[] {
     ...due.filter((mistake) => 'blunder' in mistake),
     ...puzzles.sort((a, b) => a.puzzle.rating - b.puzzle.rating),
   ];
-}
-
-/**
- * Looks through the games of a player for what the list needs. Not all of them are read, because the
- * start page would have to wait longer with every game. But a blunder that was missed again stays on
- * the list, even if its game is an older one.
- */
-export async function lookThrough(
-  games: Pick<Games, 'attempts' | 'entriesOfEach' | 'list'>,
-): Promise<FromGames> {
-  const [attempts, list] = await Promise.all([games.attempts(), games.list()]);
-  const latest = list.slice(0, GAMES).map(({ id }) => id);
-  const entries = await games.entriesOfEach([...new Set([...latest, ...missedAgain(attempts)])]);
-  const blunders = entries.flatMap(pastBlundersIn).sort((a, b) => a.time - b.time);
-  return { blunders, attempts };
-}
-
-/** The games with blunders that were not solved the last time, as far as the list has room for them. */
-function missedAgain(attempts: readonly RecordedAttempt[]): string[] {
-  const latest = new Map<string, RecordedAttempt>();
-  for (const attempt of attempts) {
-    const key = withoutCounters(attempt.position);
-    latest.delete(key);
-    if (!attempt.solved) latest.set(key, attempt);
-  }
-  return [...latest.values()].slice(-MOST).map(({ game }) => game);
 }

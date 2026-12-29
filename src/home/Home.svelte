@@ -2,13 +2,13 @@
   import TryOutBoard from '../board/TryOutBoard.svelte';
   import { openSupply } from '../exercise/load';
   import { Supply } from '../exercise/supply';
+  import { pastBlunders } from '../game';
   import de from '../i18n/de/home';
   import dePractice from '../i18n/de/practice';
   import en from '../i18n/en/home';
   import enPractice from '../i18n/en/practice';
   import { texts } from '../i18n/language.svelte';
   import { isWebsite } from '../platform';
-  import { lookThrough } from '../practice/mistakes';
   import { progress } from '../progress';
   import type { Recorded } from '../progress/progress';
   import Reminder from '../progress/Reminder.svelte';
@@ -28,8 +28,6 @@
    */
   const PATIENCE = 2000;
 
-  const fromGames = () => lookThrough(progress.games);
-
   /** Has a new look at the results. Meanwhile, more may have come from another window. */
   async function refresh() {
     const latest = (results = await progress.resultsKeptOrNot());
@@ -38,9 +36,9 @@
     void progress.games.catchUp().then(() => (notKept = progress.notKept));
     const now = Date.now();
     const tooLate = new Promise<undefined>((done) => setTimeout(done, PATIENCE));
+    const found = suggest(latest, now, openSupply(), () => pastBlunders.look());
     const next =
-      (await Promise.race([suggest(latest, now, openSupply(), fromGames), tooLate])) ??
-      (await suggest(latest, now, new Supply([])));
+      (await Promise.race([found, tooLate])) ?? (await suggest(latest, now, new Supply([])));
     if (results === latest) suggestion = next;
   }
 

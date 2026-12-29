@@ -1,0 +1,382 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, test, vi } from 'vitest';
+import { blunder, DAY, gameWithBlunder, START, tried } from '../practice/results.test-support';
+import { BrowserStorage } from '../progress/browser-storage';
+import { Games } from '../progress/games';
+import { KnownBlunders } from '../progress/known-blunders';
+import type { Entry, KeptEntry, RecordedEntry } from './entry';
+import { begin, kept, looked, play } from './game.test-support';
+import { PastBlunders } from './past-blunders';
+
+/** A browser with games in it, and what it remembers about them. */
+function browser(name: string) {
+  const storage = new BrowserStorage(name);
+  const remembered = new Map<string, string>();
+  const shelf = {
+    getItem: (key: string) => remembered.get(key) ?? null,
+    setItem: (key: string, text: string) => void remembered.set(key, text),
+    removeItem: (key: string) => void remembered.delete(key),
+  };
+  return {
+    storage,
+    shelf,
+    remembered,
+    /** The app starts there. It is this version of it. */
+    start({ version = 'one', rest = async () => {} } = {}) {
+      const games = new Games(storage, new KnownBlunders(version, () => shelf));
+      const reading = vi.spyOn(games, 'entriesOfEach');
+      const past = new PastBlunders(games, rest);
+      return {
+        games,
+        past,
+        /** The games with blunders, in the order in which these happened. */
+        found: async () => (await past.look()).blunders.map(({ game }) => game),
+        /** The games that it has read since somebody asked for the last time. */
+        read: () => {
+          const ids = reading.mock.calls.flatMap(([ids]) => ids);
+          reading.mockClear();
+          return ids;
+        },
+      };
+    },
+    /** Somebody reads in these games from another device. */
+    add: (...games: RecordedEntry[][]) =>
+      new Games(storage, new KnownBlunders('one', () => shelf)).add([
+        games.flat().map((entry): KeptEntry => ({ ...entry, device: 'another' })),
+      ]),
+  };
+}
+
+/** What a step in a game says, without anything that comes from where it is kept. */
+const told = ({ version, id, game, time, ...entry }: RecordedEntry) => {
+  delete (entry as { after?: string }).after;
+  return entry as Entry;
+};
+
+test('the blunders of all games come in the order in which they happened, and with them the attempts', async () => {
+  const here = browser('two games');
+  await here.add(gameWithBlunder('two', 1, 1), gameWithBlunder('one', 0));
+  const { games, past } = here.start();
+  await games.entriesOfEach(['one']);
+  await games.record('one', [told(tried(blunder('one', 0), false, 3))], START + 3 * DAY);
+  const { blunders, attempts } = await past.look();
+  expect(blunders).toEqual([
+    { game: 'one', time: START, position: blunder('one', 0).position },
+    { game: 'two', time: START + DAY, position: blunder('two', 1, 1).position },
+  ]);
+  expect(attempts).toMatchObject([{ game: 'one', solved: false, time: START + 3 * DAY }]);
+});
+
+test('as long as a game goes on, nobody hears about its blunders', async () => {
+  const here = browser('running');
+  const over = gameWithBlunder('one', 0);
+  await here.add(over.slice(0, -1));
+  const { found, games } = here.start();
+  expect(await found()).toEqual([]);
+  await games.entriesOf('one');
+  await games.record('one', [told(over.at(-1)!)]);
+  expect(await found()).toEqual(['one']);
+  // The player takes their last move back after all.
+  await games.record('one', [{ kind: 'takenBack', ply: 2 }]);
+  expect(await found()).toEqual([]);
+});
+
+test('every game is read only once, even if the app starts again', async () => {
+  const here = browser('restarts');
+  await here.add(gameWithBlunder('one', 0), gameWithBlunder('two', 1, 1));
+  const before = here.start();
+  expect(await before.found()).toEqual(['one', 'two']);
+  expect(before.read().toSorted()).toEqual(['one', 'two']);
+  expect(await before.found()).toEqual(['one', 'two']);
+  const after = here.start();
+  expect(await after.found()).toEqual(['one', 'two']);
+  expect([...before.read(), ...after.read()]).toEqual([]);
+
+  await here.add(gameWithBlunder('three', 2, 2));
+  expect(await after.found()).toEqual(['one', 'two', 'three']);
+  expect(after.read()).toEqual(['three']);
+});
+
+test('what the engine finds only after the end of a game counts as well', async () => {
+  const here = browser('late');
+  const { found, games, read } = here.start();
+  const steps = gameWithBlunder('one', 0, 0, { isFoundLater: true }).map(told);
+  await games.record('one', steps.slice(0, -1));
+  expect(await found()).toEqual([]);
+  read();
+  await games.record('one', steps.slice(-1));
+  expect(await found()).toEqual(['one']);
+  expect(read()).toEqual(['one']);
+
+  // Or it was found on another device, and comes out of a file.
+  const entries = gameWithBlunder('two', 1, 1, { isFoundLater: true });
+  await here.add(entries.slice(0, -1));
+  expect(await found()).toEqual(['one']);
+  await here.add(entries);
+  expect((await found()).toSorted()).toEqual(['one', 'two']);
+});
+
+test('an attempt says nothing new about the game that it belongs to', async () => {
+  const here = browser('attempts');
+  await here.add(gameWithBlunder('one', 0));
+  const { found, games, read } = here.start();
+  await found();
+  await games.entriesOf('one');
+  read();
+  await games.record('one', [told(tried(blunder('one', 0), false, 3))]);
+  expect(await found()).toEqual(['one']);
+  expect(read()).toEqual([]);
+});
+
+test('another version looks through all games again, and until then nothing vanishes', async () => {
+  const here = browser('versions');
+  await here.add(gameWithBlunder('one', 0), gameWithBlunder('two', 1, 1));
+  await here.start({ version: 'one' }).found();
+  // The old one has seen something else there.
+  for (const [key, text] of here.remembered) {
+    here.remembered.set(key, text.replace(/"time":\d+/, `"time":${START - DAY}`));
+  }
+  const { past, read } = here.start({ version: 'two' });
+  const times = async () => (await past.look()).blunders.map(({ time }) => time);
+  expect(await times()).toEqual([START - DAY, START - DAY]);
+  await vi.waitFor(async () => expect(await times()).toEqual([START, START + DAY]));
+  expect(read().toSorted()).toEqual(['one', 'two']);
+});
+
+test('a blunder stays there, however many games come after it', async () => {
+  const here = browser('sixty games later');
+  const without = play(begin('white'), 'e2e4 e7e5').resign();
+  const later = Array.from({ length: 60 }, (_, i) =>
+    kept(without, { id: `later ${i}`, from: START + (i + 1) * DAY }),
+  );
+  await here.add(gameWithBlunder('one', 0), ...later);
+  const { found } = here.start();
+  await vi.waitFor(async () => expect(await found()).toEqual(['one']));
+});
+
+describe('if nobody has looked through many games so far', () => {
+  const ids = Array.from({ length: 30 }, (_, i) => `${i}`);
+  const games = ids.map((id, i) => gameWithBlunder(id, i, i));
+
+  /** Before each of the others, the app rests until somebody says so. */
+  function resting() {
+    const waiting: (() => void)[] = [];
+    const rests = () => vi.waitFor(() => expect(waiting).toHaveLength(1));
+    return {
+      rest: () => new Promise<void>((done) => void waiting.push(done)),
+      rests,
+      async goOn() {
+        await rests();
+        waiting.pop()!();
+      },
+    };
+  }
+
+  test('somebody waits for the latest ten, and the others follow by themselves', async () => {
+    const here = browser('many');
+    await here.add(...games);
+    const { rest, goOn } = resting();
+    const before = here.start({ rest });
+    // The page may even ask twice before the first answer is there.
+    const both = await Promise.all([before.found(), before.found()]);
+    expect(both).toEqual([ids.slice(-10), ids.slice(-10)]);
+    expect(await before.found(), 'it takes more than another question').toEqual(ids.slice(-10));
+    await goOn();
+    await goOn();
+    await vi.waitFor(async () => expect(await before.found()).toEqual(ids.slice(-12)));
+    expect(before.read().length, 'no game was read twice').toBe(20);
+
+    // If the app starts again, it goes on from there.
+    const after = here.start();
+    expect(await after.found()).toEqual(ids.slice(-22));
+    await vi.waitFor(async () => expect(await after.found()).toEqual(ids));
+    expect(after.read().toSorted()).toEqual(ids.slice(0, -12).toSorted());
+  });
+
+  test('what comes to one of the others in the meantime is not lost', async () => {
+    const here = browser('many, and more');
+    const first = gameWithBlunder('0', 0, 0, { isFoundLater: true });
+    await here.add(first.slice(0, -1), ...games.slice(1, 11));
+    const { rest, rests, goOn } = resting();
+    const app = here.start({ rest });
+    await app.found();
+    await rests();
+    expect(app.read(), 'by now it knows how that game went').toContain('0');
+    // The engine has found the blunder on another device.
+    await here.add(first);
+    await goOn();
+    await vi.waitFor(async () => expect(await app.found()).toEqual(ids.slice(0, 11)));
+  });
+});
+
+test('nobody waits when another version has looked through the games before', async () => {
+  const here = browser('waiting for nothing');
+  const ids = ['one', 'two', 'three'];
+  await here.add(...ids.map((id, i) => gameWithBlunder(id, i, i)));
+  await here.start({ version: 'one' }).found();
+  // From here on, it takes forever.
+  const { found } = here.start({ version: 'two', rest: () => new Promise(() => {}) });
+  expect(await found()).toEqual(ids);
+  expect(await found()).toEqual(ids);
+});
+
+test.each(['g2g4', 'a2a3 a7a6 g2g4'])(
+  'a game that makes no sense does not stand in the way of the others: %s',
+  async (moves) => {
+    const here = browser(`no sense, ${moves}`);
+    const found = looked(
+      play(begin('white'), moves),
+      { cp: 30, moves: 'e2e4' },
+      { cp: 420, moves: 'b8c6' },
+    );
+    const broken = kept(found.resign(), { id: 'broken', from: START + DAY }).map((entry) =>
+      // Nobody can go there.
+      entry.kind === 'evaluation'
+        ? { ...entry, found: entry.found.map((one) => ({ ...one, moves: 'e2e5' })) }
+        : entry,
+    );
+    await here.add(gameWithBlunder('one', 0), broken, gameWithBlunder('two', 2, 2));
+    const app = here.start();
+    expect(await app.found()).toEqual(['one', 'two']);
+    app.read();
+    expect(await app.found()).toEqual(['one', 'two']);
+    expect(app.read(), 'and nobody tries it over and over').toEqual([]);
+  },
+);
+
+test.each<[string, (shelf: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>) => void]>([
+  ['has no room', (shelf) => vi.spyOn(shelf, 'setItem').mockImplementation(refuse)],
+  [
+    'refuses to keep anything',
+    (shelf) => {
+      for (const access of ['getItem', 'setItem', 'removeItem'] as const) {
+        vi.spyOn(shelf, access).mockImplementation(refuse);
+      }
+    },
+  ],
+])(
+  'if the browser %s, every game is read once each time that the app starts',
+  async (name, limit) => {
+    const here = browser(`limited, ${name}`);
+    limit(here.shelf);
+    await here.add(gameWithBlunder('one', 0));
+    for (const app of [here.start(), here.start()]) {
+      expect(await app.found()).toEqual(['one']);
+      expect(await app.found()).toEqual(['one']);
+      expect(app.read()).toEqual(['one']);
+    }
+  },
+);
+
+const refuse = () => {
+  throw new DOMException('There is no room', 'QuotaExceededError');
+};
+
+test.each(['nonsense', '{"by":"one"}', '{"by":"one","blunders":[{"time":"yesterday"}]}', 'null'])(
+  'whatever else is in that place, the app looks again: %s',
+  async (text) => {
+    const here = browser(`something else ${text}`);
+    await here.add(gameWithBlunder('one', 0));
+    await here.start().found();
+    expect(here.remembered.size).toBe(1);
+    for (const key of here.remembered.keys()) {
+      expect(key, 'other websites may share this place').toMatch(/^freibauer\./);
+      here.remembered.set(key, text);
+    }
+    const { found, read } = here.start();
+    expect(await found()).toEqual(['one']);
+    expect(read()).toEqual(['one']);
+  },
+);
+
+test('a storage that does not answer for a moment does not make blunders vanish', async () => {
+  const here = browser('silent for a moment');
+  await here.add(gameWithBlunder('one', 0));
+  const { found } = here.start();
+  const { games } = here.storage;
+  const { read } = games;
+  vi.spyOn(games, 'read').mockImplementation((which) =>
+    which.field === 'game' ? Promise.reject(new Error('Busy')) : read.call(games, which),
+  );
+  expect(await found()).toEqual([]);
+  vi.restoreAllMocks();
+  expect(await found()).toEqual(['one']);
+});
+
+test('what comes to a game while somebody looks through it is not lost', async () => {
+  const here = browser('meanwhile');
+  const steps = gameWithBlunder('one', 0, 0, { isFoundLater: true }).map(told);
+  const { found, games } = here.start();
+  await games.record('one', steps.slice(0, -1));
+  const { entriesOfEach } = games;
+  vi.spyOn(games, 'entriesOfEach').mockImplementationOnce(async (ids) => {
+    const entries = await entriesOfEach.call(games, ids);
+    await games.record('one', steps.slice(-1));
+    return entries;
+  });
+  await found();
+  expect(await found()).toEqual(['one']);
+});
+
+test('for a round, a blunder comes with all that it takes to look for a better move', async () => {
+  const here = browser('recalled');
+  await here.add(gameWithBlunder('one', 0), gameWithBlunder('two', 1, 1));
+  const { past, read } = here.start();
+  const { blunders } = await past.look();
+  read();
+  const [two, one] = await past.recall(blunders.toReversed());
+  expect(read().toSorted()).toEqual(['one', 'two']);
+  const expected = blunder('two', 1, 1);
+  expect(two).toMatchObject({ game: 'two', opponent: { number: 3 }, strength: 1500 });
+  expect(two!.better.rest).toEqual(expected.better.rest);
+  expect(two!.position).toBe(expected.position);
+  expect(one).toMatchObject({ game: 'one', time: START });
+});
+
+test('one that is not in its game any more does not come again', async () => {
+  const here = browser('not there any more');
+  await here.add(gameWithBlunder('one', 0), gameWithBlunder('two', 1, 1));
+  const { found, past } = here.start();
+  const { blunders } = await past.look();
+  const [one, two] = blunders;
+  // Another version of the app has believed so.
+  for (const [key, text] of here.remembered) {
+    if (key.endsWith('one')) here.remembered.set(key, text.replace(/"time":\d+/, '"time":1'));
+  }
+  const [wrong] = (await past.look()).blunders;
+  expect(wrong).toMatchObject({ game: 'one', time: 1 });
+  expect(await past.recall([wrong!, two!])).toMatchObject([undefined, { game: 'two' }]);
+  expect((await past.look()).blunders).toEqual([one, two]);
+  expect(await found()).toEqual(['one', 'two']);
+});
+
+test('if the app ends while somebody reads in a file, the next one looks at these games again', async () => {
+  const here = browser('ended early');
+  const entries = gameWithBlunder('one', 0, 0, { isFoundLater: true });
+  await here.add(entries.slice(0, -1));
+  expect(await here.start().found()).toEqual([]);
+  // The last thing that happens is that it is written.
+  const { games } = here.storage;
+  const { add } = games;
+  const isWritten = new Promise<void>((done) => {
+    vi.spyOn(games, 'add').mockImplementation(async (some) => {
+      await add.call(games, some);
+      if (some.length === 0) return;
+      done();
+      await new Promise(() => {});
+    });
+  });
+  void here.add(entries);
+  await isWritten;
+  vi.restoreAllMocks();
+  expect(await here.start().found()).toEqual(['one']);
+});
+
+test('a game whose beginning only a newer version of the app can read has none', async () => {
+  const here = browser('newer');
+  const [beginning, ...rest] = gameWithBlunder('newer', 0);
+  await here.add([{ ...beginning!, version: 99 as 1 }, ...rest], gameWithBlunder('one', 1, 1));
+  const { found, past } = here.start();
+  expect(await found()).toEqual(['one']);
+  expect(await past.recall([blunder('newer', 0)])).toEqual([undefined]);
+});

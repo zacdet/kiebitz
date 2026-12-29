@@ -1,14 +1,14 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, test } from 'vitest';
-import type { KeptEntry, RecordedEntry } from '../game/entry';
-import { BrowserStorage } from '../progress/browser-storage';
-import { Games } from '../progress/games';
+import type { KeptEntry } from '../game/entry';
+import { PastBlunders, type FromGames } from '../game/past-blunders';
 import { barsOf } from '../profile/bars';
+import { BrowserStorage } from '../progress/browser-storage';
 import { Progress, type Recorded } from '../progress/progress';
 import type { Occasion } from '../progress/result';
 import { assess, trailOf } from '../rating/rating';
 import { exercises } from './exercises';
-import { dueNow, lookThrough, mistakes, type FromGames } from './mistakes';
+import { dueNow, mistakes } from './mistakes';
 import { attempt, blunder, DAY, gameWithBlunder, START, tried } from './results.test-support';
 import { standing } from './standing';
 
@@ -166,90 +166,6 @@ describe('blunders from games', () => {
   });
 });
 
-describe('looking through the games', () => {
-  /** The games of a player, read in on another device. */
-  async function gamesWith(name: string, ...games: RecordedEntry[][]): Promise<Games> {
-    const storage = new BrowserStorage(name);
-    const kept = games.flat().map((entry): KeptEntry => ({ ...entry, device: 'another' }));
-    await new Games(storage).add([kept]);
-    return new Games(storage);
-  }
-
-  test('finds the blunders of all of them and the attempts, in the order in which they happened', async () => {
-    const [one, two] = [blunder('one', 0), blunder('two', 1, 1)];
-    const games = await gamesWith(
-      'two games',
-      gameWithBlunder('two', 1, 1),
-      gameWithBlunder('one', 0),
-    );
-    await games.entriesOfEach(['one', 'two']);
-    const { kind, position, round, solved, duration } = tried(one, false, 3);
-    await games.record('one', [{ kind, position, round, solved, duration }], START + 3 * DAY);
-    const found = await lookThrough(games);
-    expect(found.blunders.map(({ game, time }) => [game, time])).toEqual([
-      ['one', one.time],
-      ['two', two.time],
-    ]);
-    expect(found.attempts).toMatchObject([{ game: 'one', solved: false }]);
-    expect(due([], 4, found)).toEqual(['two']);
-    expect(due([], 6, found)).toEqual(['two', 'one']);
-  });
-
-  test('takes the latest 50, and an older one only as long as its blunder is not solved', async () => {
-    const older = ['missed', 'solved', 'forgotten'].map((id, i) => gameWithBlunder(id, i, i));
-    const latest = Array.from({ length: 50 }, (_, i) => gameWithBlunder(`${i}`, 10 + i, 10 + i));
-    const games = await gamesWith('many games', ...older, ...latest);
-    const attempts = [
-      tried(blunder('missed', 0, 0), true, 3),
-      tried(blunder('solved', 1, 1), false, 4),
-      tried(blunder('missed', 0, 0), false, 5),
-      tried(blunder('solved', 1, 1), true, 6),
-    ];
-    const asked: string[][] = [];
-    const found = await lookThrough({
-      list: () => games.list(),
-      attempts: async () => attempts,
-      entriesOfEach: (ids) => (asked.push([...ids]), games.entriesOfEach(ids)),
-    });
-    expect(found.blunders).toHaveLength(51);
-    expect(found.blunders.map(({ game }) => game)).toEqual([
-      'missed',
-      ...latest.map((_, i) => `${i}`),
-    ]);
-    expect(asked.flat(), 'the others are not even read').toHaveLength(51);
-  });
-
-  test('never reads more than another 50, however many blunders were missed again', async () => {
-    const attempts = Array.from({ length: 60 }, (_, i) =>
-      tried(blunder(`${i}`, i, i), false, 60 + i),
-    );
-    const asked: string[] = [];
-    await lookThrough({
-      list: async () => [],
-      attempts: async () => attempts,
-      entriesOfEach: async (ids) => (asked.push(...ids), []),
-    });
-    expect(asked.toSorted()).toEqual(
-      attempts
-        .slice(10)
-        .map(({ game }) => game)
-        .toSorted(),
-    );
-  });
-
-  test('passes over a game whose beginning only a newer version can read', async () => {
-    const [beginning, ...rest] = gameWithBlunder('newer', 0);
-    const newer = { ...beginning!, version: 99 as 1 };
-    const games = await gamesWith('a newer game', [newer, ...rest], gameWithBlunder('one', 0, 1));
-    const known = await lookThrough({
-      list: () => games.list(),
-      attempts: async () => [tried(blunder('newer', 0), false, 3)],
-      entriesOfEach: (ids) => games.entriesOfEach(ids),
-    });
-    expect(known.blunders.map(({ game }) => game)).toEqual(['one']);
-  });
-});
-
 test('whatever a player does at their blunders, rating, standing and profile stay as they are', async () => {
   const dialogs = { choose: async () => undefined, save: async () => {} };
   const progress = new Progress(new BrowserStorage('no result'), dialogs);
@@ -276,6 +192,6 @@ test('whatever a player does at their blunders, rating, standing and profile sta
     const made = { kind, position, round, solved, duration };
     await progress.games.record('one', [made], START + 3 * (i + 1) * DAY);
   }
-  expect((await lookThrough(progress.games)).attempts).toHaveLength(2);
+  expect((await new PastBlunders(progress.games).look()).attempts).toHaveLength(2);
   expect(await numbers()).toEqual(before);
 });

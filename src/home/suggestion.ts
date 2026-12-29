@@ -1,7 +1,8 @@
 import { measuredAreas } from '../exercise/puzzle';
 import type { Supply } from '../exercise/supply';
+import type { FromGames } from '../game/past-blunders';
 import { exercises, type ExerciseKey } from '../practice/exercises';
-import { dueNow, mistakes, type FromGames, type Mistake } from '../practice/mistakes';
+import { dueNow, mistakes, type Mistake } from '../practice/mistakes';
 import { expectedShare, mistakesRound } from '../practice/rounds';
 import { standing } from '../practice/standing';
 import { barsOf, fromWeakest, isCompared, isWeaker, type Compared } from '../profile/bars';
@@ -65,8 +66,8 @@ const ENOUGH = 6;
 const EXTRA = 2;
 
 /**
- * What is next. `lookThrough` finds the blunders in the games of the player. As that takes longer
- * than all the rest, it only does so once it can be the turn of the mistakes.
+ * What is next. `lookThrough` finds the blunders in the games of the player. As that may take longer
+ * than all the rest, it only does so when the last round was no practice.
  */
 export async function suggest(
   results: readonly Recorded[],
@@ -106,10 +107,12 @@ export async function suggest(
 }
 
 /**
- * Whether there is a round of these mistakes. Maybe only a newer version of the app knows them, or
- * they cannot be loaded without the internet.
+ * Whether there is a round of these mistakes. A blunder is enough for one. If there are only puzzles,
+ * maybe a newer version of the app knows them and this one does not, or they cannot be loaded without
+ * the internet.
  */
-const canRepeat = (due: readonly Mistake[], supply: Supply): Promise<boolean> =>
+const canRepeat = async (due: readonly Mistake[], supply: Supply): Promise<boolean> =>
+  due.some((mistake) => 'blunder' in mistake) ||
   mistakesRound(due, 'any', supply).then(Boolean, () => false);
 
 function focusFor(profile: Profile, practised: readonly Practised[]): Focus {

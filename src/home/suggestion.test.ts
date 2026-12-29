@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { Puzzle } from '../exercise/puzzle';
 import { Supply } from '../exercise/supply';
 import { supplyOf } from '../exercise/supply.test-support';
-import type { FromGames } from '../practice/mistakes';
+import type { FromGames } from '../game/past-blunders';
 import { blunder, DAY, START, tried } from '../practice/results.test-support';
 import { barsOf, fromWeakest } from '../profile/bars';
 import type { Recorded } from '../progress/progress';
@@ -360,6 +360,9 @@ test('if the puzzles cannot be loaded at the moment, it is not the mistakes', as
     { area: 'tactics', from: 0, load: () => Promise.reject(new Error('offline')) },
   ]);
   expect(await after(4, results, offline)).toMatchObject({ area: 'tactics', exercise: 'punish' });
+  // But one blunder is enough for a round, and it needs none of them.
+  const fromGames = { blunders: [blunder('one', 0)], attempts: [] };
+  expect(await after(4, results, offline, fromGames)).toEqual({ kind: 'mistakes', due: 11 });
 });
 
 test('an exercise only a newer version of the app knows is still an exercise', async () => {
