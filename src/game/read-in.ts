@@ -7,7 +7,10 @@ import type { Summary } from './summary';
 /**
  * The id of a game from a file, which is the same on every device. The same players, moves and
  * result make the same game. The date is no part of it, because not every file has to give the same.
- * Nor is what this version makes of the result, because the next one may see more in it.
+ * Nor is how the game has ended, because that follows from the rest.
+ *
+ * This can never change, and neither can what `entriesFrom` says before the beginning, because the ids
+ * of those entries follow from it. What a later version knows in addition gets an entry of its own.
  */
 export const idOf = ({ source, start, moves, result }: ReadableGame): string =>
   idFrom(JSON.stringify([source.white, source.black, start, moves, result]));

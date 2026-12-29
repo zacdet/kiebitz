@@ -40,7 +40,7 @@ test('a game always has the same id, whatever else a file says about it', () => 
   const players = { White: 'InventedRook', Black: 'MadeUpPawn' };
   const same = read(inFile(players, '1. f3 e5 2. g4 Qh4# 0-1'));
   expect(idOf(same)).toBe(id);
-  // Another version may find out more about how it has ended.
+  // How it has ended follows from the moves and the result, so that is no part of it.
   expect(idOf({ ...same, end: { by: 'elsewhere', winner: 'black' } })).toBe(id);
 });
 

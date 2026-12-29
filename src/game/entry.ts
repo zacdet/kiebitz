@@ -240,6 +240,10 @@ const latestVersion = 2;
 /**
  * The first version that can read an entry. For the one before, a game that begins without an
  * opponent would be damaged. Like this, it passes over the game and keeps it for later.
+ *
+ * If the first entry of a game from a file ever needs a higher one, so does the beginning. A version
+ * that can read all but the first entry would pass over the first move instead, see `Game.of`, and
+ * show only those of the others that still fit.
  */
 export const versionOf = (entry: Entry): EntryVersion =>
   entry.kind === 'elsewhere' || (entry.kind === 'beginning' && entry.source) ? 2 : 1;
