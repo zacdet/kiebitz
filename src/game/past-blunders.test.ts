@@ -268,26 +268,41 @@ test.each<[string, (shelf: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>) 
   },
 );
 
+test('when there is something new in a game, but no room to say so, the app still looks again', async () => {
+  const here = browser('full by now');
+  const entries = gameWithBlunder('one', 0, 0, { isFoundLater: true });
+  await here.add(entries.slice(0, -1));
+  const { found } = here.start();
+  expect(await found()).toEqual([]);
+  vi.spyOn(here.shelf, 'setItem').mockImplementation(refuse);
+  // It comes in another window.
+  await here.add(entries);
+  expect(await found()).toEqual(['one']);
+});
+
 const refuse = () => {
   throw new DOMException('There is no room', 'QuotaExceededError');
 };
 
-test.each(['nonsense', '{"by":"one"}', '{"by":"one","blunders":[{"time":"yesterday"}]}', 'null'])(
-  'whatever else is in that place, the app looks again: %s',
-  async (text) => {
-    const here = browser(`something else ${text}`);
-    await here.add(gameWithBlunder('one', 0));
-    await here.start().found();
-    expect(here.remembered.size).toBe(1);
-    for (const key of here.remembered.keys()) {
-      expect(key, 'other websites may share this place').toMatch(/^freibauer\./);
-      here.remembered.set(key, text);
-    }
-    const { found, read } = here.start();
-    expect(await found()).toEqual(['one']);
-    expect(read()).toEqual(['one']);
-  },
-);
+test.each([
+  'nonsense',
+  'null',
+  '{"by":"one"}',
+  '{"by":"one","blunders":[{"time":1}]}',
+  '{"by":"one","blunders":[{"time":"yesterday","position":"8/8"}]}',
+])('whatever else is in that place, the app looks again: %s', async (text) => {
+  const here = browser(`something else ${text}`);
+  await here.add(gameWithBlunder('one', 0));
+  await here.start().found();
+  expect(here.remembered.size).toBe(1);
+  for (const key of here.remembered.keys()) {
+    expect(key, 'other websites may share this place').toMatch(/^freibauer\./);
+    here.remembered.set(key, text);
+  }
+  const { found, read } = here.start();
+  expect(await found()).toEqual(['one']);
+  expect(read()).toEqual(['one']);
+});
 
 test('a storage that does not answer for a moment does not make blunders vanish', async () => {
   const here = browser('silent for a moment');
