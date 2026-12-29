@@ -21,8 +21,8 @@ import { isSuspicious, review, type Review } from './review';
 
 /**
  * After so many positions, the review unloads the engine, and it starts anew. Otherwise WebKit comes
- * to translate its largest function a second time, and that takes up to 90 MB for a moment. On a fast
- * Mac as on a slow one, that never happened before 32 million.
+ * to translate its largest function a second time, and that takes up to 90 MB for a moment. On the
+ * fast cores of a Mac as on the slow ones, that never happened before 30 million.
  */
 const STRETCH = 20_000_000;
 
