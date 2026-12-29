@@ -292,14 +292,15 @@ test('WebKit clears away again and again while the app goes through a large file
   mac,
 }) => {
   const file = join(mac.home, 'progress.json');
-  writeFileSync(file, toFile([], longGames(150, { areEvaluated: true })));
+  // With only 150 games, WebKit sometimes keeps up even without the help of the app.
+  writeFileSync(file, toFile([], longGames(500, { areEvaluated: true, haveStopped: true })));
   const app = await mac.start();
   await app.focus();
   await app.toProgress();
   await app.evaluate(watchClearing);
   await app.pickNext(file);
   await app.click('Read in a file');
-  await app.shows('New or continued games: 150');
+  await app.shows('New or continued games: 500');
   const { mostRests } = await app.evaluate(() => (window as unknown as Watching).watched);
   expect(mostRests).toBeGreaterThan(0);
   // Two if everything goes as planned, and one more in case WebKit is late.
