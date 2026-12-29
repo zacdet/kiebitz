@@ -1,8 +1,8 @@
 import { attacks, kingAttacks } from 'chessops/attacks';
 import type { Chess } from 'chessops/chess';
+import { opposite } from 'chessops/util';
 import type { Line } from '../../src/board/line';
-import { ENOUGH, exchange } from '../../src/why/material';
-import { movedAgain } from './again';
+import { threatens } from '../../src/why/outcome';
 
 /** What there is to count in a position about the attack of whoever has just moved. */
 export interface Attack {
@@ -30,13 +30,13 @@ export const attacksIn = (game: Line): (number | undefined)[] =>
 
 export function attackIn(position: Chess): Attack {
   const { board, turn } = position;
+  const own = board[opposite(turn)];
   const near = kingAttacks(board.kingOf(turn)!);
-  const again = movedAgain(position);
-  const reached = [...board[again.turn].diff(board.king)].map((from) =>
+  const reached = [...own.diff(board.king)].map((from) =>
     attacks(board.get(from)!, from, board.occupied).intersect(near).size(),
   );
-  const taken = [...board[turn].diff(board.king)].filter(
-    (square) => exchange(again, square) >= ENOUGH,
+  const taken = [...board[turn].diff(board.king)].filter((square) =>
+    [...own].some((from) => threatens(position, from, square)),
   );
   return {
     squares: reached.reduce((sum, count) => sum + count, 0),

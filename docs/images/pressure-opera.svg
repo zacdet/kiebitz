@@ -59,12 +59,12 @@
 <text x="120" y="657" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">0</text>
 <text x="120" y="701" font-size="13" font-weight="400" fill="#2c2c2d" text-anchor="end">Schwarz drückt</text>
 <text x="120" y="717" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">15</text>
-<path d="M128 653H780V637.3H128Z" fill="rgb(0 0 0 / 8%)"/>
-<clipPath id="white1"><path d="M128 637.3H780V593H128Z"/></clipPath>
-<path d="M128 653L128 653L147.8 653L187.3 653L226.8 653L266.3 653L305.8 651.8L345.3 649.8L384.8 649.5L424.4 649.4L463.9 649.3L503.4 649.2L542.9 637.1L582.4 638.3L621.9 634.3L661.5 632.7L701 623.2L740.5 620.1L780 615.6V653Z" fill="#2c2c2d59" clip-path="url(#white1)"/>
-<path d="M128 653L147.8 653L187.3 653L226.8 653L266.3 653L305.8 651.8L345.3 649.8L384.8 649.5L424.4 649.4L463.9 649.3L503.4 649.2L542.9 637.1L582.4 638.3L621.9 634.3L661.5 632.7L701 623.2L740.5 620.1L780 615.6" fill="none" stroke="#2c2c2d" stroke-width="2" stroke-linejoin="round"/>
-<path d="M128 653H780V668.7H128Z" fill="rgb(0 0 0 / 8%)"/>
-<clipPath id="black1"><path d="M128 668.7H780V713H128Z"/></clipPath>
+<path d="M128 653H780V637.6H128Z" fill="rgb(0 0 0 / 8%)"/>
+<clipPath id="white1"><path d="M128 637.6H780V593H128Z"/></clipPath>
+<path d="M128 653L128 653L147.8 653L187.3 653L226.8 653L266.3 653L305.8 651.8L345.3 649.8L384.8 649.5L424.4 649.4L463.9 649.3L503.4 649.2L542.9 640.7L582.4 640.8L621.9 636.1L661.5 633.9L701 627.7L740.5 623.3L780 617.8V653Z" fill="#2c2c2d59" clip-path="url(#white1)"/>
+<path d="M128 653L147.8 653L187.3 653L226.8 653L266.3 653L305.8 651.8L345.3 649.8L384.8 649.5L424.4 649.4L463.9 649.3L503.4 649.2L542.9 640.7L582.4 640.8L621.9 636.1L661.5 633.9L701 627.7L740.5 623.3L780 617.8" fill="none" stroke="#2c2c2d" stroke-width="2" stroke-linejoin="round"/>
+<path d="M128 653H780V668.4H128Z" fill="rgb(0 0 0 / 8%)"/>
+<clipPath id="black1"><path d="M128 668.4H780V713H128Z"/></clipPath>
 <path d="M128 653L128 653L167.5 653L207 653L246.5 653L286.1 659L325.6 659.6L365.1 660L404.6 657.9L444.1 656.4L483.6 659L523.2 660.8L562.7 658.5L602.2 656.8L641.7 658.1L681.2 659L720.7 657.2L760.2 655.9L780 655.9V653Z" fill="#2c2c2d59" clip-path="url(#black1)"/>
 <path d="M128 653L167.5 653L207 653L246.5 653L286.1 659L325.6 659.6L365.1 660L404.6 657.9L444.1 656.4L483.6 659L523.2 660.8L562.7 658.5L602.2 656.8L641.7 658.1L681.2 659L720.7 657.2L760.2 655.9L780 655.9" fill="none" stroke="#2c2c2d" stroke-width="2" stroke-linejoin="round"/>
 <text x="120" y="733" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">Zug</text>

@@ -54,12 +54,12 @@
 <text x="120" y="657" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">0</text>
 <text x="120" y="701" font-size="13" font-weight="400" fill="#2c2c2d" text-anchor="end">Schwarz drückt</text>
 <text x="120" y="717" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">15</text>
-<path d="M128 653H780V637.3H128Z" fill="rgb(0 0 0 / 8%)"/>
-<clipPath id="white1"><path d="M128 637.3H780V593H128Z"/></clipPath>
+<path d="M128 653H780V637.6H128Z" fill="rgb(0 0 0 / 8%)"/>
+<clipPath id="white1"><path d="M128 637.6H780V593H128Z"/></clipPath>
 <path d="M128 653L128 653L141.6 653L168.8 653L195.9 653L223.1 653L250.3 653L277.4 649.4L304.6 650.5L331.8 647.6L358.9 645.6L386.1 645.5L413.3 645.3L440.4 641.6L467.6 642.6L494.8 639.7L521.9 641.3L549.1 643.6L576.3 645.2L603.4 646.4L630.6 647.2L657.8 647.7L684.9 648.1L712.1 648.4L739.3 645L766.4 642.6L780 642.6V653Z" fill="#2c2c2d59" clip-path="url(#white1)"/>
 <path d="M128 653L141.6 653L168.8 653L195.9 653L223.1 653L250.3 653L277.4 649.4L304.6 650.5L331.8 647.6L358.9 645.6L386.1 645.5L413.3 645.3L440.4 641.6L467.6 642.6L494.8 639.7L521.9 641.3L549.1 643.6L576.3 645.2L603.4 646.4L630.6 647.2L657.8 647.7L684.9 648.1L712.1 648.4L739.3 645L766.4 642.6L780 642.6" fill="none" stroke="#2c2c2d" stroke-width="2" stroke-linejoin="round"/>
-<path d="M128 653H780V668.7H128Z" fill="rgb(0 0 0 / 8%)"/>
-<clipPath id="black1"><path d="M128 668.7H780V713H128Z"/></clipPath>
+<path d="M128 653H780V668.4H128Z" fill="rgb(0 0 0 / 8%)"/>
+<clipPath id="black1"><path d="M128 668.4H780V713H128Z"/></clipPath>
 <path d="M128 653L128 653L155.2 653L182.3 653L209.5 653L236.7 653L263.8 653L291 653L318.2 656.6L345.3 655.5L372.5 654.8L399.7 657.8L426.8 656.4L454 659L481.2 660.8L508.3 658.4L535.5 660.4L562.7 658.2L589.8 656.6L617 655.5L644.2 654.8L671.3 654.2L698.5 653.9L725.7 653.6L752.8 657L780 655.8V653Z" fill="#2c2c2d59" clip-path="url(#black1)"/>
 <path d="M128 653L155.2 653L182.3 653L209.5 653L236.7 653L263.8 653L291 653L318.2 656.6L345.3 655.5L372.5 654.8L399.7 657.8L426.8 656.4L454 659L481.2 660.8L508.3 658.4L535.5 660.4L562.7 658.2L589.8 656.6L617 655.5L644.2 654.8L671.3 654.2L698.5 653.9L725.7 653.6L752.8 657L780 655.8" fill="none" stroke="#2c2c2d" stroke-width="2" stroke-linejoin="round"/>
 <text x="120" y="733" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">Zug</text>

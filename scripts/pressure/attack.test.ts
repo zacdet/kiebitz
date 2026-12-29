@@ -33,6 +33,13 @@ test('counts a check, and what is attacked at the same time', () => {
   expect(attack('2r3k1/4N3/8/8/8/8/8/6K1 b - - 0 1')).toEqual({ squares: 0, pieces: 1, check: 1 });
 });
 
+test('does not count a covered piece only because it is check, and nobody could take back at once', () => {
+  // One bishop gives check from b5, the other one attacks the knight on f6.
+  const pieces = (row: string) => attack(`4k3/${row}/5n2/1B4B1/8/8/8/6K1 b - - 0 1`).pieces;
+  expect(pieces('6p1')).toBe(0);
+  expect(pieces('8')).toBe(1);
+});
+
 test('works for Black in the same way', () => {
   expect(attack('6k1/8/8/8/6nq/8/5PPP/6K1 w - - 0 1')).toEqual({ squares: 4, pieces: 0, check: 0 });
 });
