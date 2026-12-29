@@ -68,6 +68,5 @@ test.each(exampleGames)('$id can be read in, and then the app says: $says', asyn
     },
   };
   const { lost, missed } = (await askInGame(blunder, engine))!;
-  expect(lost).toBeUndefined();
-  expect(sentence(missed!, de)).toBe(says);
+  expect(sentence((lost ?? missed)!, de)).toBe(says);
 });

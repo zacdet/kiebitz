@@ -88,7 +88,11 @@ export interface SaidInGame {
   /** What the engine would have played, and what it expects after the blunder. */
   best: string;
   reply: string;
-  /** Whether the app would stop the game there, for a player of this strength. */
+  /**
+   * Whether the app would stop the game there, for a player of this strength. It goes by the long
+   * look, which decides about every blunder. Nobody asks for the short one, which can rule a move out
+   * before that.
+   */
   halts: boolean;
   /** What the blunder loses, if that is certain, and the sentence about it in German. */
   lost?: Lost['kind'];

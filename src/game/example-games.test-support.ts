@@ -8,13 +8,13 @@ export interface ExampleGame {
   id: string;
   /** The side that has made the blunder. */
   player: Color;
-  /** Their rating there. For somebody that strong, the move has to be a blunder. */
+  /** Their Elo there. For somebody that strong, the move has to be a blunder. */
   strength: number;
   /** All moves of both sides, written like in the file. At the end, the player resigns. */
   moves: string;
   /** How many of them there are up to the blunder. */
   ply: number;
-  /** Why it was wrong. */
+  /** Why it was wrong: what it loses, or else what they have missed. */
   says: string;
   /** What the engine finds before and after it: at a million positions, and then at two. */
   looks: { before: WrittenFinding; after: WrittenFinding }[];

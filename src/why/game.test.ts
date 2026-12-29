@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Line } from '../board/line';
 import { NODES, type Engine } from '../engine/engine';
+import { exampleGames } from '../game/example-games.test-support';
 import de from '../i18n/de/why';
 import { readFinding } from './cases.test-support';
 import { askInGame } from './game';
@@ -97,16 +98,8 @@ const bishopTakes: Example = {
   fen: 'rn2kb1r/1pp1pppp/pq3n2/8/2BP2b1/2N2N2/PPPB1PPP/R2QK2R w KQkq - 4 8',
   last: 'c4f7',
   move: 'e8d8',
-  looks: [
-    {
-      before: { cp: -248, moves: 'e8f7 f3e5 f7g8 e5g4 b6d4 g4f6 e7f6 d1f3 b8c6 e1c1 d4c4 h1e1' },
-      after: { cp: 618, moves: 'h2h3 g4f3 d1f3 e7e6 e1c1 d8e7 f7h5 b8c6 d2e3 b6a5 d4d5 c6b4' },
-    },
-    {
-      before: { cp: -264, moves: 'e8f7 f3e5 f7g8 e5g4 b6d4 g4f6 e7f6 d1f3 b8c6 e1c1 d4c4 d2f4' },
-      after: { cp: 604, moves: 'h2h3 g4f5 f7b3 e7e6 e1g1 b8d7 d2e3 h7h6 d4d5 f8c5 f3d4 c5d4' },
-    },
-  ],
+  // Whoever wants to see it in the app can read in the whole game.
+  looks: exampleGames.find(({ id }) => id === 'kGnU5uMW')!.looks,
 };
 
 const both: Example = {

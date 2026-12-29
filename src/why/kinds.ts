@@ -20,8 +20,9 @@ export const named = <T extends Reason>(where: keyof typeof kinds, reason?: T): 
 
 /**
  * Why a blunder was wrong, as it has been kept with the game. Nothing, if it says nothing about that:
- * the game has gone on before anybody has found out. But if there is a reason that this version does
- * not name, that stands. Then nothing is certain, and nobody looks for another one.
+ * no reason was certain, or the game has gone on before anybody has found out. But if there is a
+ * reason that this version does not name, that stands. Then nothing is certain, and nobody looks for
+ * another one.
  */
 export function keptWhy({ lost, missed }: WhyBlunder): WhyBlunder | undefined {
   return lost || missed ? { lost: namedInGame(lost), missed: namedInGame(missed) } : undefined;

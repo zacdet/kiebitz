@@ -206,7 +206,7 @@ export class Attempt {
         line: withoutSolution(line, better),
         cost,
         lost: kept ? kept.lost : 'open',
-        isSure: kept && true,
+        isSure: kept ? true : undefined,
       },
     });
   }

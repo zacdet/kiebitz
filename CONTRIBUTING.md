@@ -36,7 +36,7 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 
 - `content/`: the puzzles and the demos
 - `docs/adr/`: decisions, and why they were made
-- `docs/example-games.json`: [real games](#wrong-moves-in-games) that you can read in, to see what the app says about a blunder
+- `docs/example-games.json`: [real games](#why-a-move-was-wrong) that you can read in, to see what the app says about a blunder
 - `e2e/`: the checks in real browsers
 - `mac/`: the window around the app on a Mac
 - `scripts/`: what chooses the puzzles, asks the engine, has the opponents play each other, teaches the recogniser, puts the website together and tests the tests
@@ -256,14 +256,14 @@ No kind of reason comes into the app before it has passed a test: of 60 sentence
 
 `pnpm why:sample --seed 21` draws wrong moves by chance and writes down what the app says about each of them. With `--games 2026-10` it draws blunders from the games of that month instead, from the [open database of Lichess](https://database.lichess.org/#standard_games), which is in the public domain (CC0). A month has about 30 GB, and the command only downloads the first 64 MB. It takes moves that cost at least 15 of 100 winning chances, in games with at least three minutes for each player, equally from players below 1200, from 1200 to 1799 and from 1800 on.
 
-Thousands of blunders take the engine hours. With `--evaluations` and the name of a file, everything that it finds goes in there at once, and nobody asks it for the same again. So the command can stop at any time and go on later, and once everything is there, it counts thousands of blunders within a minute or two. Run it before and after a change to the rules, and it shows for how many there is a reason: for every kind, for every group of players, and once more only where the app itself would halt. With another version of the engine, it asks again.
+Thousands of blunders take the engine hours. With `--evaluations` and the name of a file, everything that it finds goes in there at once, and nobody asks it for the same again. So the command can stop at any time and go on later, and once everything is there, it counts thousands of blunders within a minute or two. Run it before and after a change to the rules, and it shows for how many there is a reason: for every kind, for every group of players, and once more only where the app itself would halt, going by its [long look](#stopping-at-blunders). With another version of the engine, it asks again.
 
 No puzzle and no game can tell how good the rules are twice: once somebody has looked at it to make them better, it says nothing any more. `scripts/why-used.txt` names all of those, and the command adds the ones it draws.
 
 This is how to test a kind again, or a new one:
 
 1. Put it into `src/why/kinds.ts` for the time being, and settle the rules, the sentence and the seed. Write down which commit that is, before anybody judges.
-2. Draw until there are 60 sentences of this kind, and take the first 60. At puzzles, 5,000 wrong moves have to be enough for that. In games, it may take all blunders that one month has, a little more than 10,000. If those are too few, at most 5,000 from another month come on top, before anybody judges. If there are still no 60, the kind is too rare to tell.
+2. Draw until there are 60 sentences of this kind, and take the first 60. At puzzles, 5,000 wrong moves have to be enough for that. In games, it may take all blunders that the command finds in one month, a little more than 10,000. If those are too few, at most 5,000 from another month come on top, before anybody judges. If there are still no 60, the kind is too rare to tell.
 3. Have them judged by somebody who does not know the rules, with lines from at least eight million positions for each move. A sentence is right if nothing in it is wrong and if it names what matters most, or something that matters about as much. Next to the reply that is the most important of what the move loses, and at the solution also what it misses.
 4. Do not change a verdict afterwards, and do not leave a case out. With fewer than 54 the kind goes out of the list again.
 
@@ -360,7 +360,7 @@ What you solve and play stays on your device: on the website in the browser, in 
 
 `src/progress/index.ts` says where progress is kept. Any other place has to pass the checks in `src/progress/storage.checks.ts` as well.
 
-Results, entries of games and the files that players save each have a version of their own. `src/progress/file.ts` says which file has which. Files with progress lie on devices that nobody can reach any more, so every version that was ever there can still be read. A new kind of entry needs no new version, because older versions of the app keep what they do not know and pass over it. Nor does a new reason at a halt: they keep it as well, and say that the reason is not certain.
+Results, entries of games and the files that players save each have a version of their own. `src/progress/file.ts` says which file has which. Files with progress lie on devices that nobody can reach any more, so every version that was ever there can still be read. A new kind of entry needs no new version, because older versions of the app keep what they do not know and pass over it. Nor does a new reason at a halt: the app keeps one that it does not know as well, and says that the reason is not certain.
 
 [A game takes up much more room than a result.](docs/adr/0009-games-are-kept-beside-the-results.md) So no page may read all of them at once. Only saving a file, reading one in and [the search for blunders](#your-mistakes) go through all games, piece by piece. `src/progress/games.ts` gives a page the entries of certain games, a summary of every game that does without the moves, or all attempts at blunders. In the Mac app, a page only gets the lines it asks for. So of a game from a file, the halts and the attempts at its blunders have a line of their own, because not every page needs them. And a file that somebody saves or reads in goes piece by piece, with a short rest after every megabyte. “Your games” begins with the latest 20 games, and more follow as soon as you get near the last line: in a large window, a long page takes a lot of memory, even where nobody looks at it.
 

@@ -14,8 +14,8 @@
  *
  * Thousands of blunders take the engine hours. With --evaluations, everything that it finds goes
  * into that file at once, and nobody asks it for the same again. So whoever has stopped the command
- * goes on with the same one. Once everything is there, it counts all of them within seconds, also
- * after a change to the reasons.
+ * goes on with the same one. Once everything is there, it counts all of them within a minute or two,
+ * also after a change to the reasons.
  *
  * No puzzle and no game is drawn that is in scripts/why-used.txt, and those that it draws are added
  * there: once somebody has looked at one to make the reasons better, it no longer tells how good
