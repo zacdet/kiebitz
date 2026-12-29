@@ -1,0 +1,127 @@
+<script lang="ts" module>
+  import { progress } from '../progress';
+  import { choose } from '../progress/browser-dialogs';
+  import { GameFile } from './game-file';
+
+  // All of this is there as long as the app is open. So whoever comes back from one of the games can
+  // go on with the others.
+  /** The file that the player has chosen last. */
+  let latest: Blob | undefined;
+  /** Its games or, if there are none, what there is to say about it. */
+  let found = $state.raw<GameFile | 'reading' | 'noGames' | 'notRead'>();
+
+  async function chooseFile() {
+    // This has to come first. Browsers only open the dialog right after a click.
+    const chosen = await choose('.pgn');
+    if (!chosen) return;
+    latest = chosen;
+    found = 'reading';
+    const file = await GameFile.open(chosen, progress.rest).catch(() => 'notRead' as const);
+    // By now, they may have chosen another one.
+    if (latest === chosen) found = file === 'notRead' || file.count > 0 ? file : 'noGames';
+  }
+
+  /** Reads one of the games. If that fails, somebody has moved or changed the file meanwhile. */
+  async function read(file: GameFile, i: number) {
+    const game = await file.read(i).catch(() => undefined);
+    if (!game && found === file) found = 'notRead';
+    return game;
+  }
+</script>
+
+<script lang="ts">
+  import type { Color } from 'chessops/types';
+  import { onMount } from 'svelte';
+  import { engine } from '../engine';
+  import de from '../i18n/de/read-in';
+  import en from '../i18n/en/read-in';
+  import { texts } from '../i18n/language.svelte';
+  import type { Listed } from './file-wording';
+  import GameInFile from './GameInFile.svelte';
+  import LongList from './LongList.svelte';
+  import { entriesFrom, idOf, namesIn } from './read-in';
+  import Row from './Row.svelte';
+  import { suitableFor } from './suitable';
+
+  const t = $derived(texts({ de, en }));
+
+  const file = $derived(typeof found === 'object' ? found : undefined);
+  /** What the player calls themselves elsewhere, as far as the app has found out. */
+  let names = $state.raw<ReadonlySet<string>>(new Set());
+  const strength = lookAtPlayer();
+  let isThere = true;
+
+  onMount(() => {
+    // Many games take a lot of memory, and so does the engine. Nobody needs it here.
+    engine.unload();
+    return () => (isThere = false);
+  });
+
+  /** Finds out what the player calls themselves, and how strong they are. */
+  async function lookAtPlayer(): Promise<number> {
+    const list = progress.games.list();
+    const results = await progress.resultsKeptOrNot();
+    const { games } = await list;
+    names = namesIn(games);
+    return suitableFor(results, games).strength;
+  }
+
+  /** What the list says about a game. There may be thousands, so it does without the moves. */
+  async function look(file: GameFile, i: number): Promise<Listed | undefined> {
+    const game = await read(file, i);
+    return game && { source: game.source, result: game.result, failed: game.failed };
+  }
+
+  /** From now on, this is one of the games of the player, and they have been this side in it. */
+  async function open(file: GameFile, i: number, side: Color) {
+    const game = await read(file, i);
+    if (!game || game.failed) return;
+    const id = idOf(game);
+    await progress.games.keep(id, entriesFrom(game, side, await strength));
+    if (isThere) location.hash = `#games/${id}`;
+  }
+</script>
+
+{#if !file && found !== 'reading'}
+  <p>{t.choose}</p>
+  <ul>
+    <li>{t.lichess}</li>
+    <li>{t.chessCom}</li>
+  </ul>
+{/if}
+<p>{t.onlyOpened}</p>
+<button class={{ primary: !file }} onclick={chooseFile}>
+  {file ? t.otherFile : t.chooseFile}
+</button>
+<p role="status">
+  {#if typeof found === 'string'}
+    {t[found]}
+  {:else if found}
+    {t.games}: {found.count}
+  {/if}
+</p>
+{#if file}
+  {#key file}
+    <LongList items={[...Array(file.count).keys()]} key={(i) => i}>
+      {#snippet row(i)}
+        {#await look(file, i)}
+          <Row lines={[['…'], ['\u00a0']]} />
+        {:then game}
+          {#if game}<GameInFile {game} {names} onopen={(side) => open(file, i, side)} />{/if}
+        {/await}
+      {/snippet}
+    </LongList>
+  {/key}
+{/if}
+
+<style>
+  ul {
+    padding-left: 1.25rem;
+  }
+
+  button:not(.primary) {
+    height: 2.75rem;
+    padding: 0 0.5rem;
+    margin-left: -0.5rem;
+  }
+</style>

@@ -1,8 +1,11 @@
 import { INITIAL_FEN } from 'chessops/fen';
+import type { Color } from 'chessops/types';
 import { expect, test } from 'vitest';
+import { begin, kept, readIn } from './game.test-support';
 import { readGame, type ReadableGame } from './pgn';
 import { fromLichess, inFile } from './pgn.test-support';
-import { entriesFrom, idOf } from './read-in';
+import { entriesFrom, idOf, namesIn, sideOf } from './read-in';
+import { summarize } from './summary';
 
 const read = (text: string) => readGame(text) as ReadableGame;
 
@@ -58,4 +61,24 @@ test('another game has another one', () => {
   ];
   const ids = games.map(([headers, moves]) => idOf(read(inFile(headers, moves))));
   expect(new Set(ids).size).toBe(games.length);
+});
+
+test('whoever has read in a game before is known by their name', () => {
+  const before = (headers: Record<string, string>, player: Color) =>
+    summarize(kept(JSON.stringify(headers), readIn(inFile(headers, '1. e4 1-0'), player)));
+  const names = namesIn([
+    ...before({ White: 'InventedRook', Black: 'MadeUpPawn' }, 'white'),
+    // They have another name on the other website.
+    ...before({ White: 'NobodysBishop', Black: 'Invented_Rook' }, 'black'),
+    // Nobody knows who that was.
+    ...before({ Black: 'MadeUpPawn' }, 'white'),
+    ...summarize(kept('here', begin('white').entries)),
+  ]);
+  expect(sideOf({ white: 'InventedRook', black: 'NobodysBishop' }, names)).toBe('white');
+  expect(sideOf({ white: 'MadeUpPawn', black: 'Invented_Rook' }, names)).toBe('black');
+  // Two of their own names, two others, or none at all
+  expect(sideOf({ white: 'InventedRook', black: 'Invented_Rook' }, names)).toBeUndefined();
+  expect(sideOf({ white: 'MadeUpPawn', black: 'NobodysBishop' }, names)).toBeUndefined();
+  expect(sideOf({}, names)).toBeUndefined();
+  expect(sideOf({ white: 'InventedRook' }, namesIn([]))).toBeUndefined();
 });

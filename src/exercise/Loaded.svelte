@@ -13,11 +13,13 @@
     failed?: string;
     /** It gets code. Many browsers do not ask for that again on the same page once it has failed. */
     isCode?: boolean;
-    /** What to show with that. Until then, there is an empty board. */
+    /** What to show until then. Otherwise, an empty board keeps the place of the one that comes. */
+    waiting?: Snippet;
+    /** What to show with that. */
     children: Snippet<[T]>;
   }
 
-  let { load, failed, isCode, children }: Props = $props();
+  let { load, failed, isCode, waiting, children }: Props = $props();
 
   const t = $derived(texts({ de, en }));
 
@@ -39,7 +41,7 @@
 </script>
 
 {#await loading}
-  <div></div>
+  {#if waiting}{@render waiting()}{:else}<div></div>{/if}
 {:then loaded}
   {@render children(loaded)}
 {:catch}

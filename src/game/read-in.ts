@@ -1,11 +1,12 @@
 import type { Color } from 'chessops/types';
 import { idFrom } from '../progress/id';
-import type { BeginningElsewhere, Entry } from './entry';
+import type { BeginningElsewhere, Entry, Source } from './entry';
 import type { ReadableGame } from './pgn';
+import type { Summary } from './summary';
 
 /**
  * The id of a game from a file, which is the same on every device. The same players, moves and
- * result make the same game. The date does not: one website may write it in several ways.
+ * result make the same game. The date is no part of it, because not every file has to give the same.
  */
 export const idOf = ({ source, start, moves, end }: ReadableGame): string =>
   idFrom(JSON.stringify([source.white, source.black, start, moves, end.by, end.winner]));
@@ -20,3 +21,13 @@ export const entriesFrom = (
   ...moves.map((move): Entry => ({ kind: 'move', move, duration: 0 })),
   { kind: 'end', ...end },
 ];
+
+/** What the player calls themselves elsewhere, as far as they have read in a game before. */
+export const namesIn = (games: readonly Summary[]): ReadonlySet<string> =>
+  new Set(games.flatMap(({ beginning: { source, player } }) => source?.[player] ?? []));
+
+/** Which side the player was, if exactly one of the two has a name of theirs. */
+export function sideOf({ white, black }: Source, names: ReadonlySet<string>): Color | undefined {
+  const isWhite = names.has(white!);
+  return isWhite === names.has(black!) ? undefined : isWhite ? 'white' : 'black';
+}

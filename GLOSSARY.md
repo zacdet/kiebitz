@@ -114,8 +114,12 @@ _Avoid_: Help, solution
 The moves from a starting position to an end, either against an opponent or read in from a file. Only one is played at a time.
 _Avoid_: Match, session
 
+**Source** (Herkunft):
+Where a game from a file was played, by whom and when. Stands in its beginning, in the place of the opponent.
+_Avoid_: Metadata, headers
+
 **Abandoned** (abgebrochen):
-How a game ends when the player wants another one instead. Nobody has won or lost it, and it stays among their games.
+How a game ends when the player wants another one instead. Nobody has won or lost it, and it stays among their games. Also how one from a file ends that has no result there.
 _Avoid_: Aborted, cancelled
 
 **Opponent** (Gegner):

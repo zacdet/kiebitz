@@ -5,6 +5,9 @@ import type { Beginning, End } from './entry';
 import type { Game } from './game';
 import type { Summary } from './summary';
 
+/** A line in a row of a list: what stands at its left, and maybe something at its right. */
+export type RowLine = [left: string, right?: string];
+
 /** Whom the player has against them: an opponent or, in a game from a file, whoever it names. */
 export function describeOpponent({ player, opponent, source }: Beginning, t: typeof texts): string {
   if (opponent) return `${t.opponent} ${opponent.number}`;

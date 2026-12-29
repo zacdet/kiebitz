@@ -237,7 +237,10 @@
         <h2 id="colours">{t.colour}</h2>
         <!-- The game before could not even be abandoned. -->
         {#if notKept}<p role="alert">{t.notKept}</p>{/if}
-        <a href="#games">{t.yourGames}</a>
+        <div class="links">
+          <a href="#read-in">{t.readIn}</a>
+          <a href="#games">{t.yourGames}</a>
+        </div>
       </div>
       <div class="choices colours" role="group" aria-labelledby="colours">
         {#each colours as one (one)}
@@ -314,7 +317,8 @@
 
   /* What stands to the right of the words would need a line of its own anywhere else, and in a low
      window there is none left. There is only room for it next to the shorter of the two headings. */
-  .heading {
+  .heading,
+  .links {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;

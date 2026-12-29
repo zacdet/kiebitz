@@ -1,11 +1,15 @@
 import { globSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { readGame, type ReadableGame } from '../src/game/pgn';
+import { inFile } from '../src/game/pgn.test-support';
+import { idOf } from '../src/game/read-in';
 import { toFile } from '../src/progress/file';
 import { firstFileWithGames } from '../src/progress/storage.checks';
 import { replaceEngine } from './support/engine';
 import { bishopLost, gamesOfEveryKind, stoppedGame } from './support/game';
 import { playerAfter } from './support/profile';
 import { fillStorage, keep, lastingStorage, readIn } from './support/progress';
+import { chooseGames } from './support/read-in';
 import { openGame, reviewedGame } from './support/review';
 import { answer, forTheTest, servePuzzles } from './support/round';
 import { everythingInReach, putIntoDock } from './support/window';
@@ -25,6 +29,26 @@ const everywhere = ['#start', ...pages, '#practice/mistakes', '#practice/noHint'
 
 /** What the analysis board shows. The engine itself would take a long time to find them. */
 const bestMoves = ['e2e4', 'd2d4', 'g1f3'].map((move) => `score cp 35 nodes 1 pv ${move}`);
+
+/** A game that was played elsewhere. No name on Chess.com is longer than these. */
+const elsewhere = inFile(
+  {
+    White: 'NobodyHasSuchALongName_25',
+    Black: 'NorIsThisOneAnyShorter_25',
+    UTCDate: '2026.11.12',
+    UTCTime: '18:03:11',
+  },
+  '1. f3 e5 2. g4 Qh4# 0-1',
+);
+
+/** The same once more, and next to it everything that may be wrong with one. */
+const gamesFromElsewhere = [
+  elsewhere,
+  elsewhere.replace('Qh4#', 'Qh5#'),
+  elsewhere.replace(' 0-1', ''),
+  inFile({ Variant: 'Racing Kings', Date: '2026.11.11' }, '1. Kh3 1/2-1/2'),
+  inFile({ FEN: '8/8/8/8/8/8/8/K7 w - - 0 1' }, '1. Kb1 *'),
+].join('');
 
 interface Visitor {
   name: string;
@@ -78,6 +102,22 @@ const visitors: Visitor[] = [
     prepare: (page) => openGame(page, reviewedGame('white')),
     visits: ['#games/one'],
     sees: 'Your blunders',
+  },
+  {
+    name: 'a player with games from elsewhere',
+    prepare: async (page) => {
+      await page.goto('./#read-in');
+      await chooseGames(page, gamesFromElsewhere);
+      const first = page.getByRole('listitem').first().getByRole('button').first();
+      await first.click();
+      await page.getByRole('button', { name: 'NobodyHasSuchALongName_25 White' }).click();
+      await page.getByRole('button', { name: 'Open the game' }).click();
+      await expect(page.locator('cg-board')).toBeVisible();
+      await page.goBack();
+      await first.click();
+    },
+    visits: ['#read-in', '#games', `#games/${idOf(readGame(elsewhere) as ReadableGame)}`],
+    sees: 'Which side were you?',
   },
   {
     name: 'a player with an Elo',

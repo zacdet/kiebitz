@@ -1,0 +1,146 @@
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { INITIAL_FEN, makeBoardFen } from 'chessops/fen';
+import { fromChessCom, fromLichess, inFile, manyGames } from '../src/game/pgn.test-support';
+import { play as playLine } from '../src/why/play.test-support';
+import { ScreenBoard } from './support/board';
+import { replaceEngine } from './support/engine';
+import { bishopLost, goodMoves } from './support/game';
+import { chooseGames } from './support/read-in';
+import { skipRest } from './support/review';
+import { goOnTo } from './support/window';
+
+// Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
+test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
+
+const DAY = 24 * 60 * 60_000;
+
+const status = (page: Page) => page.getByRole('status');
+const button = (page: Page, name: string) => page.getByRole('button', { name });
+const games = (page: Page) => page.getByRole('listitem');
+
+/** Runs in the page: for how long nothing else could happen at most, in milliseconds. */
+function watchPauses() {
+  let last = performance.now();
+  const seen = { longest: 0 };
+  setInterval(() => {
+    const now = performance.now();
+    seen.longest = Math.max(seen.longest, now - last);
+    last = now;
+  });
+  return seen;
+}
+
+test('a file with 1,000 games shows all of them, and meanwhile the page never stands still', async ({
+  page,
+}) => {
+  await page.goto('./#play');
+  await page.getByRole('link', { name: 'Read in games' }).click();
+  await expect(button(page, 'Choose a file')).toBeVisible();
+  const pauses = await page.evaluateHandle(watchPauses);
+  await chooseGames(page, manyGames(1000));
+  await expect(status(page)).toHaveText('Games in this file: 1000');
+  await expect(games(page).first()).toContainText('InventedRook – Made up № 1');
+  // Whoever wants to can open one of them at once. The second click of a double click does nothing.
+  await games(page).nth(2).getByRole('button').dblclick();
+  await expect(page.getByRole('group', { name: 'Which side were you?' })).toBeVisible();
+  await goOnTo(page, 1000);
+  await expect(games(page).last()).toContainText('InventedRook – Made up № 1000');
+  const longest = await pauses.evaluate(({ longest }) => longest);
+  console.log({ longest });
+  expect(longest).toBeLessThan(1000);
+});
+
+test('a game from a file gets its review, and its blunder comes again after three days', async ({
+  page,
+}) => {
+  // Every engine finds the same in this game.
+  const { better, reply } = bishopLost;
+  const found = {
+    'e2e4 e7e5': { cp: 37, moves: better },
+    'e2e4 e7e5 f1a6': { cp: 601, moves: reply },
+  };
+  await page.clock.install();
+  await replaceEngine(page, goodMoves(['e2e4 e7e5 f1a6 b8a6 g1f3 g8f6'], found));
+  await page.goto('./#read-in');
+  const players = { White: 'InventedRook', Black: 'MadeUpPawn' };
+  const file = [
+    inFile(players, '1. e4 e5 2. Ba6 Nxa6 3. Nf3 Nf6 0-1'),
+    inFile(players, '1. e4 e5 2. Ke3 1-0'),
+    inFile({ White: 'NobodysBishop', Black: 'InventedRook' }, '1. d4 d5 1/2-1/2'),
+  ].join('');
+  await chooseGames(page, file);
+
+  await games(page).first().getByRole('button').click();
+  const open = button(page, 'Open the game');
+  await expect(open).toBeDisabled();
+  await button(page, 'InventedRook White').click();
+  await open.click();
+  await skipRest(page);
+  await expect(status(page)).toHaveText('MadeUpPawn has won');
+  const blunder = page.locator('.blunders').getByRole('button');
+  await expect(blunder).toHaveCount(1);
+  await expect(blunder).toContainText('This costs material');
+
+  // The link at the top leads back to the others. One of them goes wrong, but the last one does not.
+  // By now, the app knows the player.
+  await page.getByRole('banner').getByRole('link', { name: 'Read in games' }).click();
+  await expect(games(page)).toHaveCount(3);
+  await expect(games(page).nth(1)).toContainText('Move 2 is against the rules');
+  await expect(games(page).nth(1).getByRole('button')).toHaveCount(0);
+  await games(page).last().getByRole('button').click();
+  await expect(button(page, 'InventedRook Black')).toHaveAttribute('aria-pressed', 'true');
+  await open.click();
+  await expect(status(page)).toHaveText('Draw');
+
+  // However often somebody reads in a game, there is only one of it.
+  await page.reload();
+  await page.goto('./#read-in');
+  await chooseGames(page, file);
+  await games(page).last().getByRole('button').click();
+  await open.click();
+  await expect(status(page)).toHaveText('Draw');
+  await page.goto('./#games');
+  await expect(games(page)).toHaveCount(2);
+  await expect(games(page).first()).toContainText('NobodysBishop');
+  await expect(games(page).last()).toContainText('MadeUpPawn');
+
+  const due = page.getByText('Due: 1');
+  await page.goto('./#practice');
+  await expect(
+    page.getByText('Mistakes from rounds and games come again after three days.'),
+  ).toBeVisible();
+  await expect(due).toBeHidden();
+  await page.goto('./#start');
+  await page.clock.fastForward(3 * DAY);
+  await page.goto('./#practice');
+  await expect(due).toBeVisible();
+  await page.getByRole('link', { name: 'Repeat' }).click();
+  await expect(page.getByText('From your game against MadeUpPawn')).toBeVisible();
+  const { position } = playLine(INITIAL_FEN, 'e2e4 e7e5').last();
+  await new ScreenBoard(page).shows(makeBoardFen(position.board));
+});
+
+test('if a file has no games, or nobody can read it any more, the player hears so', async ({
+  page,
+}) => {
+  await page.goto('./#read-in');
+  const help = page.getByText('Choose a file with games from Lichess or Chess.com.');
+  await chooseGames(page, 'Nothing but a letter');
+  await expect(status(page)).toHaveText('There is no game in this file');
+  await expect(help).toBeVisible();
+
+  const path = test.info().outputPath('games.pgn');
+  writeFileSync(path, `${fromLichess}\n\n${fromChessCom}`);
+  await chooseGames(page, { path });
+  await expect(status(page)).toHaveText('Games in this file: 2');
+  await expect(help).toBeHidden();
+  await games(page).last().getByRole('button').click();
+  await button(page, 'NobodysBishop Black').click();
+  // Somebody changes it meanwhile.
+  appendFileSync(path, '\n');
+  await button(page, 'Open the game').click();
+  await expect(status(page)).toHaveText('The file could not be read');
+  await expect(button(page, 'Open the game')).toBeHidden();
+  await expect(help).toBeVisible();
+});

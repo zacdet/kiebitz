@@ -47,6 +47,7 @@ export default {
 
   // All games
   yourGames: 'Your games',
+  readIn: 'Read in games',
   noGames: 'You have not played a game yet',
   isWon: 'Won',
   isLost: 'Lost',
@@ -58,5 +59,6 @@ export default {
 
   play: 'Play',
   notKept: 'Not saved',
+  pageNotLoaded: 'The page could not be loaded',
   notLoaded: 'The board could not be loaded',
 };

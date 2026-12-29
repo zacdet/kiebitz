@@ -33,18 +33,15 @@
   const t = $derived(texts({ de, en }));
   const gameTexts = $derived(texts({ de: deGame, en: enGame }));
   /**
-   * Where the link at the top leads: from an exercise or a game to all of them, from the games to
-   * where the player plays them, and otherwise to the start.
+   * Where the link at the top leads: from an exercise or a game to all of them, from the games and
+   * from a file with others to where the player plays, and otherwise to the start.
    */
   const up = $derived.by(() => {
     if (name === '#practice' && part && !hasExercises(part)) {
       return { address: '#practice', name: t.practise };
     }
-    if (name === '#games') {
-      return part
-        ? { address: '#games', name: gameTexts.yourGames }
-        : { address: '#play', name: gameTexts.play };
-    }
+    if (name === '#games' && part) return { address: '#games', name: gameTexts.yourGames };
+    if (name === '#games' || name === '#read-in') return { address: '#play', name: gameTexts.play };
     return { address: '#start', name: 'Freibauer' };
   });
   const other = $derived(language.current === 'de' ? 'en' : 'de');

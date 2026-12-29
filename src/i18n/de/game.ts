@@ -47,6 +47,7 @@ export default {
 
   // All games
   yourGames: 'Deine Partien',
+  readIn: 'Partien einlesen',
   noGames: 'Du hast noch keine Partie gespielt',
   isWon: 'Gewonnen',
   isLost: 'Verloren',
@@ -58,5 +59,6 @@ export default {
 
   play: 'Spielen',
   notKept: 'Nicht gespeichert',
+  pageNotLoaded: 'Die Seite lässt sich nicht laden',
   notLoaded: 'Das Brett lässt sich nicht laden',
 };
