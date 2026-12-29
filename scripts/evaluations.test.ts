@@ -36,11 +36,14 @@ const emptyFile = () => {
 
 const linesOf = (file: string) => readFileSync(file, 'utf8').trim().split('\n');
 
-/** What the app says about the blunder. Every time, somebody opens the file anew. */
-const saidWith = (file: string, engine: Engine) =>
-  new KnownEvaluations(file).with(drawn, engine, (engine) =>
+/** What the app says about the blunder. */
+const saysWith = (evaluations: KnownEvaluations, engine: Engine, id = drawn.id) =>
+  evaluations.with({ ...drawn, id }, engine, (engine) =>
     whyItWasABlunder(blunder, engine, drawn.elo),
   );
+
+/** Every time, somebody opens the file anew. */
+const saidWith = (file: string, engine: Engine) => saysWith(new KnownEvaluations(file), engine);
 
 test('what the engine has found about a blunder goes into a file, with how strong the player is', async () => {
   const file = emptyFile();
@@ -69,6 +72,18 @@ test('whoever has that file does not have to ask the engine again', async () => 
   expect(await saidWith(file, engine)).toEqual(first);
   expect(engine.asked).toEqual([]);
   expect(readFileSync(file, 'utf8'), 'nothing is new').toBe(content);
+});
+
+test('it counts the moves about which the engine had to be asked', async () => {
+  const file = emptyFile();
+  const engine = engineThatFinds(best, reply);
+  await saidWith(file, engine);
+  const evaluations = new KnownEvaluations(file);
+  await saysWith(evaluations, engine);
+  expect(evaluations.asked).toBe(0);
+  await saysWith(evaluations, engine, 'bbbbbbbb#2');
+  await saysWith(evaluations, engine, 'cccccccc#2');
+  expect(evaluations.asked).toBe(2);
 });
 
 test('a reason that somebody has added since only needs what is not there yet', async () => {
