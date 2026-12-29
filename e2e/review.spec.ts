@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { INITIAL_FEN, makeBoardFen } from 'chessops/fen';
 import { begin, play } from '../src/game/game.test-support';
+import { TWICE } from '../src/why/ask';
 import type { WrittenFinding } from '../src/why/cases.test-support';
 import { play as playLine } from '../src/why/play.test-support';
 import { ScreenBoard, START } from './support/board';
@@ -283,13 +284,17 @@ test('whoever leaves in the middle finds again what was there, and the engine st
 test('without room for what the engine finds, the review is there all the same', async ({
   page,
 }) => {
-  await replaceEngine(page, goodMoves([twoBlunders], found));
+  await page.goto('./#sources');
+  const told = await replaceEngine(page, goodMoves([twoBlunders], found));
   await bringGame(page, play(begin('white'), twoBlunders).resign());
   const storage = await page.evaluateHandle(fillStorage);
   await page.goto('./#games/one');
   await expect(page.getByRole('alert')).toHaveText('Not saved');
   await expect(numbers(page).first()).toHaveText('Accuracy 40% 99%', { useInnerText: true });
   await expect(page.getByText('Still calculating')).toBeHidden();
+  // Both reasons need another look before and after the move, and those come last.
+  const longest = async () => (await told()).filter((one) => one === `go nodes ${TWICE}`);
+  await expect.poll(longest).toHaveLength(4);
 
   // Nothing is lost if there is room again in time.
   await storage.evaluate(({ makeRoom }) => makeRoom());

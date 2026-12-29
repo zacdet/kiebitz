@@ -65,11 +65,7 @@ export function review(game: Line, found: Found): Review {
   });
   return {
     phases,
-    chances: lines.map((line, ply) => {
-      const score = scores[ply];
-      const own = score ? chance(score) : endOnBoard(line) && 0;
-      return line.position.turn === 'white' || own === undefined ? own : 100 - own;
-    }),
+    chances: lines.map((line, ply) => chanceIn(line, scores[ply])),
     verdicts,
     counters: { white: countersOf('white'), black: countersOf('black') },
     accuracy: accuracyIn(lines, scores, phases),
@@ -91,6 +87,13 @@ function scoreOf(line: Line, found: Found): Score | undefined {
   if (score) return score;
   const end = endOnBoard(line);
   return end && !end.winner ? { cp: 0 } : undefined;
+}
+
+/** What the curve shows. If the game is over and there is no score, whoever has the turn is mated. */
+function chanceIn(line: Line, score: Score | undefined): number | undefined {
+  if (!score && !endOnBoard(line)) return undefined;
+  const own = score ? chance(score) : 0;
+  return line.position.turn === 'white' ? own : 100 - own;
 }
 
 /** The way it counts for the accuracy: a mate is worth as much as the most that counts. */

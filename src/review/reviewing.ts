@@ -12,11 +12,9 @@ import {
 import { blundersOf } from '../game/blunders';
 import { endOnBoard } from '../game/end';
 import { evaluationsOf, keyOf, knownIn } from '../game/evaluation';
-import type { Game } from '../game/game';
+import type { Game, OwnMove } from '../game/game';
 import { askInGame, type WhyBlunder } from '../why/game';
 import { isSuspicious, review, type Found, type Review } from './review';
-
-type Blundered = Blunder & WhyBlunder;
 
 /** What there is to see of a review. */
 export interface Scene {
@@ -58,7 +56,7 @@ export class Reviewing {
   /** The engine is looking for these at the moment. */
   private readonly explaining = new Map<string, Promise<boolean>>();
   /** What is clear about every move of the player, also about those that they have taken back. */
-  private readonly own: ((known: Known) => { open: Question[]; blunders: Blundered[] })[];
+  private readonly own: ReturnType<typeof judging>[];
 
   constructor(
     private game: Game,
@@ -66,16 +64,7 @@ export class Reviewing {
     private readonly onchange: (scene: Scene) => void,
   ) {
     this.recorded = knownIn(game.entries);
-    const { beginning, own } = game;
-    this.own = own.map((move) =>
-      unlessChanged((known) => {
-        const examined = examine(move.line, beginning.strength, known);
-        return {
-          open: 'ask' in examined ? [examined] : [],
-          blunders: blundersOf({ beginning, own: [move] }, known),
-        };
-      }),
-    );
+    this.own = game.own.map((move) => judging(game, move));
   }
 
   /** The engine works from now on, until `leave` or until nothing is open any more. */
@@ -237,6 +226,16 @@ export const longestOf =
   (known: Known): Found =>
   (line) =>
     known(line, NODES) ?? known(line, GLANCE);
+
+/** Says about a move of the player what the engine still has to look at, or whether it is a blunder. */
+const judging = ({ beginning }: Game, move: OwnMove) =>
+  unlessChanged((known) => {
+    const examined = examine(move.line, beginning.strength, known);
+    return {
+      open: 'ask' in examined ? [examined] : [],
+      blunders: blundersOf({ beginning, own: [move] }, known),
+    };
+  });
 
 /**
  * Works something out again only if the engine has found anything else by now about the positions that
