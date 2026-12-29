@@ -195,9 +195,9 @@ describe('looking through the games', () => {
     expect(due([], 6, found)).toEqual(['two', 'one']);
   });
 
-  test('takes the latest 100, and an older one only as long as its blunder is not solved', async () => {
+  test('takes the latest 50, and an older one only as long as its blunder is not solved', async () => {
     const older = ['missed', 'solved', 'forgotten'].map((id, i) => gameWithBlunder(id, i, i));
-    const latest = Array.from({ length: 100 }, (_, i) => gameWithBlunder(`${i}`, 10 + i, 10 + i));
+    const latest = Array.from({ length: 50 }, (_, i) => gameWithBlunder(`${i}`, 10 + i, 10 + i));
     const games = await gamesWith('many games', ...older, ...latest);
     const attempts = [
       tried(blunder('missed', 0, 0), true, 3),
@@ -211,12 +211,12 @@ describe('looking through the games', () => {
       attempts: async () => attempts,
       entriesOfEach: (ids) => (asked.push([...ids]), games.entriesOfEach(ids)),
     });
-    expect(found.blunders).toHaveLength(101);
+    expect(found.blunders).toHaveLength(51);
     expect(found.blunders.map(({ game }) => game)).toEqual([
       'missed',
       ...latest.map((_, i) => `${i}`),
     ]);
-    expect(asked.flat(), 'the others are not even read').toHaveLength(101);
+    expect(asked.flat(), 'the others are not even read').toHaveLength(51);
   });
 
   test('never reads more than another 50, however many blunders were missed again', async () => {

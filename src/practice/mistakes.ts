@@ -33,9 +33,9 @@ const PAUSE = 3 * 24 * 60 * 60 * 1000;
 
 /**
  * From how many games the blunders come at most, the latest ones. There are about two in every game,
- * so for nearly everybody the list is full long before.
+ * so for nearly everybody the list is full long before. The start page waits for all of them.
  */
-const GAMES = 100;
+const GAMES = 50;
 
 /**
  * The list "Your mistakes", with the latest at its end. Every round counts, whatever it was for. The
