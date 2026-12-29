@@ -64,6 +64,8 @@ for (const { way, halts, moves } of [
   test(`a blunder from a game ${way} comes again after three days, until it is solved`, async ({
     page,
   }) => {
+    // It is a whole game and two rounds, and GitHub takes up to three times as long as a Mac.
+    test.slow();
     await page.clock.install();
     await replaceEngine(page, goodMoves([moves], found), ...findingsFor(moves, 'black'));
     const { board, play } = await beginGame(page, sensible, 'white', { halts });
