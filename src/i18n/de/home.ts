@@ -17,7 +17,7 @@ export default {
   restOfTest: 'Noch {n} Aufgaben, dann weißt du, wo du stehst.',
   lastOfTest: 'Noch eine Aufgabe, dann weißt du, wo du stehst.',
   practised: 'Nach dem Üben zeigt eine gemischte Runde, wo du stehst.',
-  due: '{n} Aufgaben, die du nicht gelöst hast, sind wieder dran.',
+  due: '{n} deiner Fehler sind wieder dran.',
   fewResults: 'Bis du mehr gespielt hast, ist Taktik ein guter Anfang.',
   looksWeakest: '{area} ist vermutlich dein schwächster Bereich.',
   probablyWeaker: '{area} ist wahrscheinlich dein schwächster Bereich.',

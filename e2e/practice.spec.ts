@@ -81,7 +81,7 @@ test('what was missed comes again after three days, until it is solved', async (
   await page.goto('./#mixed');
   await play(page, [false, false]);
 
-  const nothingDue = page.getByText('What you miss in a round comes again after three days.');
+  const nothingDue = page.getByText('Mistakes from rounds and games come again after three days.');
   const repeat = page.getByRole('link', { name: 'Repeat' });
   await page.goto('./#practice');
   await expect(nothingDue).toBeVisible();

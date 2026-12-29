@@ -17,7 +17,7 @@ export default {
   restOfTest: '{n} more puzzles, and you know where you stand.',
   lastOfTest: 'One more puzzle, and you know where you stand.',
   practised: 'After practice, a mixed round shows where you stand.',
-  due: '{n} puzzles that you have missed are due again.',
+  due: '{n} of your mistakes are due again.',
   fewResults: 'Until you have played more, tactics are a good start.',
   looksWeakest: '{area} may be your weakest area.',
   probablyWeaker: '{area} is probably your weakest area.',

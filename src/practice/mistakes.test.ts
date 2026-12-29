@@ -3,10 +3,14 @@ import { describe, expect, test } from 'vitest';
 import type { KeptEntry, RecordedEntry } from '../game/entry';
 import { BrowserStorage } from '../progress/browser-storage';
 import { Games } from '../progress/games';
-import type { Recorded } from '../progress/progress';
+import { barsOf } from '../profile/bars';
+import { Progress, type Recorded } from '../progress/progress';
 import type { Occasion } from '../progress/result';
+import { assess, trailOf } from '../rating/rating';
+import { exercises } from './exercises';
 import { dueNow, lookThrough, mistakes, type FromGames } from './mistakes';
 import { attempt, blunder, DAY, gameWithBlunder, START, tried } from './results.test-support';
+import { standing } from './standing';
 
 /** What comes again on this day, in this order: the ids of the puzzles and of the games. */
 const due = (results: Recorded[], days: number, fromGames?: FromGames) =>
@@ -244,4 +248,34 @@ describe('looking through the games', () => {
     });
     expect(known.blunders.map(({ game }) => game)).toEqual(['one']);
   });
+});
+
+test('whatever a player does at their blunders, rating, standing and profile stay as they are', async () => {
+  const dialogs = { choose: async () => undefined, save: async () => {} };
+  const progress = new Progress(new BrowserStorage('no result'), dialogs);
+  for (const [i, solved] of [true, false, true, true].entries()) {
+    const occasion = occasions[i]!;
+    const { version, id, time, ...result } = attempt(`${i}`, solved, i, { occasion });
+    await progress.record(result, time);
+  }
+  const game = gameWithBlunder('one', 0);
+  await progress.games.add([game.map((entry): KeptEntry => ({ ...entry, device: 'another' }))]);
+  const numbers = async () => {
+    const results = await progress.resultsKeptOrNot();
+    const profile = assess(results);
+    const standings = exercises.map(({ key }) => standing(key, results));
+    return { profile, bars: barsOf(profile), trail: trailOf(results), standings };
+  };
+  const before = await numbers();
+  expect(before.profile.overall.count).toBeGreaterThan(0);
+  expect(before.standings.some(({ tried }) => tried > 0)).toBe(true);
+
+  await progress.games.entriesOf('one');
+  for (const [i, solved] of [false, true].entries()) {
+    const { kind, position, round, duration } = tried(blunder('one', 0), solved, 3 * (i + 1));
+    const made = { kind, position, round, solved, duration };
+    await progress.games.record('one', [made], START + 3 * (i + 1) * DAY);
+  }
+  expect((await lookThrough(progress.games)).attempts).toHaveLength(2);
+  expect(await numbers()).toEqual(before);
 });

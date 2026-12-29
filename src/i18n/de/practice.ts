@@ -13,7 +13,7 @@ export default {
   play: 'Spielen',
 
   mistakes: 'Deine Fehler',
-  comesAgain: 'Was du in einer Runde nicht löst, kommt nach drei Tagen wieder.',
+  comesAgain: 'Fehler aus Runden und Partien kommen nach drei Tagen wieder.',
   due: 'Fällig',
   repeat: 'Wiederholen',
   newer: 'Diese Aufgaben kennt erst eine neuere Version von Freibauer.',

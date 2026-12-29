@@ -43,7 +43,4 @@ export const missedAt = (time: number): Result[] =>
   });
 
 /** What it suggests for them once they are due. */
-export const missedAgain = [
-  'Your mistakes',
-  '6 puzzles that you have missed are due again.',
-] as const;
+export const missedAgain = ['Your mistakes', '6 of your mistakes are due again.'] as const;
