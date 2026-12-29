@@ -333,6 +333,50 @@ test('what comes to a game while somebody looks through it is not lost', async (
   expect(await found()).toEqual(['one']);
 });
 
+test('what is new in a game counts even if nobody can write it', async () => {
+  const here = browser('blocked');
+  const steps = gameWithBlunder('one', 0, 0, { isFoundLater: true }).map(told);
+  const { found, games } = here.start();
+  await games.record('one', steps.slice(0, -1));
+  expect(await found()).toEqual([]);
+  vi.spyOn(here.storage, 'device').mockRejectedValue(new Error('Blocked'));
+  await games.record('one', steps.slice(-1));
+  expect(games.notKept).toBe(true);
+  expect(await found()).toEqual(['one']);
+});
+
+describe('what another window adds to a game', () => {
+  const steps = gameWithBlunder('one', 0, 0, { isFoundLater: true }).map(told);
+
+  /** In one window, the game is over. The storage does this when something else comes to it. */
+  async function twoWindows(name: string, add: (write: () => Promise<void>) => Promise<void>) {
+    const here = browser(name);
+    const [one, other] = [here.start(), here.start()];
+    await one.games.record('one', steps.slice(0, -1));
+    const { games } = here.storage;
+    const write = games.add.bind(games);
+    vi.spyOn(games, 'add').mockImplementationOnce((some) => add(() => write(some)));
+    return { one, other };
+  }
+
+  test('is not lost if somebody looks through the game before it is written', async () => {
+    const { one, other } = await twoWindows('slow', async (write) => {
+      expect(await other.found()).toEqual([]);
+      await write();
+    });
+    await one.games.record('one', steps.slice(-1));
+    expect(await other.found()).toEqual(['one']);
+  });
+
+  test('is not lost if it can only be written later', async () => {
+    const { one, other } = await twoWindows('full', () => Promise.reject(new Error('Full')));
+    await one.games.record('one', steps.slice(-1));
+    expect(await other.found()).toEqual([]);
+    await one.games.catchUp();
+    expect(await other.found()).toEqual(['one']);
+  });
+});
+
 test('for a round, a blunder comes with all that it takes to look for a better move', async () => {
   const here = browser('recalled');
   await here.add(gameWithBlunder('one', 0), gameWithBlunder('two', 1, 1));

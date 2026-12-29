@@ -33,7 +33,7 @@ export class Games {
   ) {
     this.writer = new Writer(
       () => storage.device(),
-      (entries) => storage.games.add(entries),
+      (entries) => this.write(entries),
     );
   }
 
@@ -69,8 +69,8 @@ export class Games {
     }
     this.goOnAfter(last);
     this.recorded.push(...recorded);
-    // An attempt at a blunder changes nothing about the game.
-    if (entries.some(({ kind }) => kind !== 'attempt')) this.knownBlunders.forget(game);
+    // It counts here from now on, even if nobody can write it.
+    this.forget(recorded);
     await this.writer.write(...recorded);
   }
 
@@ -157,7 +157,7 @@ export class Games {
       }
     }
     const others: KeptEntry[] = [];
-    const addSome = (some: KeptEntry[]) => this.writer.inTurn(() => this.storage.games.add(some));
+    const addSome = (some: KeptEntry[]) => this.writer.inTurn(() => this.write(some));
     // Whoever plays meanwhile waits for a few of them at most.
     for await (const some of entries) {
       const moves: KeptEntry[] = [];
@@ -169,14 +169,7 @@ export class Games {
       await addSome(moves);
     }
     const games = [...Map.groupBy(others, ({ game }) => game)];
-    while (games.length > 0) {
-      const some = games.splice(0, 10);
-      const forget = () => some.forEach(([game]) => this.knownBlunders.forget(game));
-      // Before, because the app may end meanwhile, and after, because somebody may look meanwhile.
-      forget();
-      await addSome(some.flatMap(([, entries]) => entries));
-      forget();
-    }
+    while (games.length > 0) await addSome(games.splice(0, 10).flatMap(([, entries]) => entries));
     // Of some games, there may only be what is left of a file that was not read in to its end.
     const beginnings = await this.storage.games.read({ field: 'kind', values: ['beginning'] });
     return beginnings.filter((entry) => isEntry(entry) && added.has(entry.game)).length;
@@ -185,6 +178,20 @@ export class Games {
   /** Waits for everything that is being written. What could not be written gets another chance. */
   async catchUp(): Promise<void> {
     await this.writer.write();
+  }
+
+  /** Adds entries to their games, and nobody relies any more on what was found there without them. */
+  private async write(entries: readonly KeptEntry[]): Promise<void> {
+    // Before, because the app may end meanwhile, and after, because another window may look meanwhile.
+    this.forget(entries);
+    await this.storage.games.add(entries);
+    this.forget(entries);
+  }
+
+  private forget(entries: readonly RecordedEntry[]): void {
+    // An attempt at a blunder changes nothing about the game.
+    const others = entries.filter(({ kind }) => kind !== 'attempt');
+    for (const game of new Set(others.map(({ game }) => game))) this.knownBlunders.forget(game);
   }
 
   /** What happens next in this game comes after this entry, unless a later one is known already. */
