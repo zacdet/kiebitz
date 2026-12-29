@@ -16,9 +16,12 @@ class Searches implements Engine {
     end: (finding?: Finding) => Promise<void>;
   }[] = [];
 
+  constructor(public hasToLoad = false) {}
+
   search: Engine['search'] = (position, nodes, signal) => {
     const { promise, resolve } = Promise.withResolvers<Finding | undefined>();
     const end = async (finding?: Finding) => {
+      this.hasToLoad = false;
       resolve(finding);
       // Whoever has waited for it has gone on by then.
       await new Promise((done) => setTimeout(done));
@@ -30,8 +33,7 @@ class Searches implements Engine {
 
 const example = (id: string) => (cases as Case[]).find(({ puzzle }) => puzzle.id === id)!;
 
-function ask(example: Case, about = askAbout, reason?: Missed) {
-  const engine = new Searches();
+function ask(example: Case, reason?: Missed, engine = new Searches(), about = askAbout) {
   const wrong = gameUpTo(example);
   const told: (Answer | undefined)[] = [];
   const controller = new AbortController();
@@ -41,8 +43,7 @@ function ask(example: Case, about = askAbout, reason?: Missed) {
 }
 
 /** The same, with the reason that the solution alone gives. */
-const askWhy = (example: Case) =>
-  ask(example, askAbout, reasonFor(gameUpTo(example), solutionOf(example)));
+const askWhy = (example: Case) => ask(example, reasonFor(gameUpTo(example), solutionOf(example)));
 
 test('what leads to mate or costs material is known after one search', async () => {
   for (const id of ['yBlB1', 'b4VD1']) {
@@ -250,20 +251,23 @@ test('once nobody wants to know any more, it stops the engine and says nothing',
   expect(told).toHaveLength(1);
 });
 
-test('how long the first search takes says nothing, because it has to wait for the engine', async () => {
+test('how long a search takes says nothing if it has to wait until the engine is loaded', async () => {
   vi.useFakeTimers({ toFake: ['performance'] });
   onTestFinished(() => void vi.useRealTimers());
   vi.resetModules();
   const fresh = await import('./ask');
-  const takesTooLong = async () => {
-    const { searches, abort } = ask(example('KJT33'), fresh.askAbout);
+  const takesTooLong = async (hasToLoad: boolean) => {
+    const engine = new Searches(hasToLoad);
+    const { searches, abort } = ask(example('KJT33'), undefined, engine, fresh.askAbout);
     vi.advanceTimersByTime(PATIENCE + 1);
     abort();
     await searches[0]!.end();
   };
-  await takesTooLong();
+  await takesTooLong(true);
   expect(fresh.isWorthTheWait()).toBe(true);
-  await takesTooLong();
+  await takesTooLong(true);
+  expect(fresh.isWorthTheWait(), 'it was unloaded in between').toBe(true);
+  await takesTooLong(false);
   expect(fresh.isWorthTheWait()).toBe(false);
 });
 

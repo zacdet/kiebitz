@@ -1,7 +1,7 @@
 import type { Games } from '../progress/games';
 import { byTimer, type Rest } from '../progress/rests';
 import { pastBlundersIn, type FoundBlunder, type PastBlunder } from './blunders';
-import type { RecordedAttempt, RecordedEntry } from './entry';
+import type { RecordedAttempt } from './entry';
 
 /** What the games of a player say about their mistakes, both in the order in which they happened. */
 export interface FromGames {
@@ -56,7 +56,7 @@ export class PastBlunders {
   async recall(some: readonly FoundBlunder[]): Promise<(PastBlunder | undefined)[]> {
     const games = [...new Set(some.map(({ game }) => game))];
     const { entries } = await this.games.entriesOfEach(games);
-    const all = entries.flatMap(blundersOf);
+    const all = entries.flatMap(pastBlundersIn);
     return some.map(({ game, time }) => {
       const blunder = all.find((one) => one.game === game && one.time === time);
       if (!blunder) this.games.knownBlunders.forget(game);
@@ -92,18 +92,9 @@ export class PastBlunders {
       if (entries[0]?.kind !== 'beginning') continue;
       const game = games[i]!;
       // Everything else about them would take a lot of memory.
-      const found = blundersOf(entries).map(({ time, position }) => ({ game, time, position }));
+      const found = pastBlundersIn(entries).map(({ time, position }) => ({ game, time, position }));
       const isKept = isAll && this.games.isWritten(game) && knownBlunders.keep(game, found);
       if (!isKept) this.notKept.set(game, found);
     }
-  }
-}
-
-/** None, if nobody can make sense of the game. The others count all the same. */
-function blundersOf(entries: readonly RecordedEntry[]): PastBlunder[] {
-  try {
-    return pastBlundersIn(entries);
-  } catch {
-    return [];
   }
 }

@@ -83,9 +83,28 @@ export class Line {
     return this.at(this.moves.length);
   }
 
+  /** The line at every point of it, from the position it begins with to its end. */
+  steps(): Line[] {
+    return this.positions.map((_, ply) => this.at(ply));
+  }
+
   /** The line with the board after so many moves. Nothing changes if there are not that many. */
   at(ply: number): Line {
     if (ply < 0 || ply > this.moves.length || ply === this.ply) return this;
     return new Line(this.positions, this.moves, ply);
   }
+}
+
+/**
+ * Works out only once what there is to say about a line up to the point on the board, however often
+ * somebody asks. That never changes: every position belongs to the moves that have led there.
+ */
+export function once<T>(work: (line: Line) => T): (line: Line) => T {
+  const known = new WeakMap<Chess, { result: T }>();
+  return (line) => {
+    const { position } = line;
+    let found = known.get(position);
+    if (!found) known.set(position, (found = { result: work(line) }));
+    return found.result;
+  };
 }

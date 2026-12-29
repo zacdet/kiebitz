@@ -33,6 +33,7 @@ export const engineThat = (
 ): SharedEngine => ({
   ...comparing(bestMoves),
   inBackground: comparing(inBackground),
+  unload: () => {},
 });
 
 const comparing = (bestMoves: ComparingEngine['bestMoves']): ComparingEngine => ({

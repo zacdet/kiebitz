@@ -363,6 +363,29 @@ test.each<[string, (storage: BrowserStorage) => void]>([
   },
 );
 
+test('an attempt is kept even if there is no room for the evaluation that the blunder comes from', async () => {
+  const here = browser('room for an attempt');
+  const { games } = here.storage;
+  const { add } = games;
+  vi.spyOn(games, 'add').mockImplementation(async (some) => {
+    if ((some as KeptEntry[]).some(({ kind }) => kind === 'evaluation')) throw new Error('Full');
+    await add.call(games, some);
+  });
+  const before = here.start();
+  await before.games.record('one', gameWithBlunder('one', 0).map(told), START);
+  expect(await before.found()).toEqual(['one']);
+  await before.games.record('one', [told(tried(blunder('one', 0), true, 3))]);
+  const { past } = here.start();
+  expect(await past.look()).toMatchObject({ blunders: [], attempts: [{ solved: true }] });
+  // The evaluation follows as soon as there is room.
+  vi.restoreAllMocks();
+  await before.games.catchUp();
+  expect(await past.look()).toMatchObject({
+    blunders: [{ game: 'one' }],
+    attempts: [{ game: 'one', solved: true }],
+  });
+});
+
 describe('what another window adds to a game', () => {
   const steps = gameWithBlunder('one', 0, 0, { isFoundLater: true }).map(told);
 

@@ -38,6 +38,7 @@ export default {
   over: 'The game is over',
   again: 'Another game',
   analyse: 'Analyse',
+  review: 'Review',
 
   // All games
   yourGames: 'Your games',

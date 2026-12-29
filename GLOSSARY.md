@@ -179,7 +179,7 @@ A position from a screenshot that may be wrong on any square, because much of it
 _Avoid_: Suspicious, broken
 
 **Review** (Rückblick):
-What the app shows about a finished game: the curve, the accuracy, and every blunder with its reply. The outcome belongs to a round, the review to a game.
+What the app shows about a finished game: the curve, the accuracy, the counters, and every blunder with its reply. The outcome belongs to a round, the review to a game.
 _Avoid_: Analysis, outcome
 
 **Curve** (Kurve):
@@ -193,6 +193,10 @@ _Avoid_: Area, stage
 **Accuracy** (Genauigkeit):
 How close the moves of a player come to the best ones, from 0 to 100, in a whole game or in one phase. Computed as on Lichess.
 _Avoid_: Precision, score
+
+**Counters** (Zähler):
+How many inaccuracies, mistakes and blunders each side has made in a game. Here these are the words of Lichess, with its limits, which are the same for everybody. So a blunder in the counters need not be one for the blunder check. The code calls all three of them slips.
+_Avoid_: Statistics
 
 ### Assessing
 

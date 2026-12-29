@@ -1,6 +1,6 @@
 # The engine counts positions, not seconds
 
-What follows a wrong move, what the analysis board shows and what an opponent plays comes from the small version of Stockfish.js, which has a single thread. Every search looks at a fixed number of positions and starts with an empty memory: one million after a wrong move, two million to make sure of a reason, on the analysis board 100,000 and then three million for its three best moves together, at most 250,000 for a move of an opponent, or one million if it is the strongest one, and 100,000 to see whether a move in a game was a blunder, or one million if it looks like one. So the same wrong move gets the same reply and the same cost on every device and as often as you try, and a position the same best moves. Nor does it depend on the device how strong an opponent is. With a limit in seconds, a phone would say something else than a computer, and a busy computer something else than an idle one. Nobody could check whether what the app says is right.
+What follows a wrong move, what the analysis board shows and what an opponent plays comes from the small version of Stockfish.js, which has a single thread. Every search looks at a fixed number of positions and starts with an empty memory: one million after a wrong move, two million to make sure of a reason, on the analysis board 100,000 and then three million for its three best moves together, at most 250,000 for a move of an opponent, or one million if it is the strongest one, and 100,000 to see whether a move in a game was a blunder, or one million if it looks like one. The review of a game looks at the moves of both sides in the same way. So the same wrong move gets the same reply and the same cost on every device and as often as you try, and a position the same best moves. Nor does it depend on the device how strong an opponent is. With a limit in seconds, a phone would say something else than a computer, and a busy computer something else than an idle one. Nobody could check whether what the app says is right.
 
 ## Considered options
 
@@ -10,7 +10,7 @@ What follows a wrong move, what the analysis board shows and what an opponent pl
 
 ## Consequences
 
-The slower the device, the longer it takes: after a wrong move about one or two seconds on a computer. After five seconds the app goes on without the reply. Then it does not wait again until the engine has been in time once more. The first search does not count for that, because the engine has to be loaded for it.
+The slower the device, the longer it takes: after a wrong move about one or two seconds on a computer. After five seconds the app goes on without the reply. Then it does not wait again until the engine has been in time once more. A search for which the engine has to be loaded first does not count for that.
 
 The analysis board has no such limit, because nothing comes after it. There the short search says something almost at once, and that stays until the long one is over.
 
@@ -21,6 +21,8 @@ After five seconds a game goes on as well, even if it is not clear by then wheth
 When a blunder comes again later, only the engine can tell whether another move is good enough. There the app waits as long as it takes, because the move has to count for the same on every device. If the engine does not work, the move does not count at all.
 
 There is one engine for everything, and it does one search at a time. What somebody waits for comes first: a search in the background stops for it and later begins anew. So what that finds does not depend on whether anything came in between.
+
+Nor does it depend on when the engine was started. That helps the review of a game, which has it search for longer than anything else in the app does. After a while, WebKit translates the largest part of the engine a second time, and that takes a lot of memory for a moment. So the review unloads the engine before it begins and after every 20 million positions, and loads it anew. For a moment, that takes a lot of memory as well, so there is a second of rest before and after it. At the end the review unloads the engine once more, and all of its memory is free again. The list of games does the same, because it takes a lot itself if there are many of them.
 
 One million positions are enough to say what a wrong move costs, but not how it has to go on. So only the first move is called the reply. Everything after it is shown as one way it can go on. We drew 300 wrong moves by chance, only from puzzles that had no part in making the rules, and looked again at ten times as many positions: mate still followed in 13 of 13 cases, and material was still lost in 78 of 83. `pnpm why:measure` does the same with a new sample.
 

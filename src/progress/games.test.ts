@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Entry } from '../game/entry';
+import { keptGame } from '../game/kept';
 import { BrowserStorage } from './browser-storage';
 import { Progress } from './progress';
 import { copiesOf, everything, firstFileWithGames, played, text } from './storage.checks';
@@ -25,6 +26,81 @@ test('a move that could not be written counts all the same, and is written with 
   expect(progress.notKept).toBe(false);
   const afterRestart = new Progress(storage, noDialogs);
   expect(await afterRestart.games.entriesOf('one')).toMatchObject(game.slice(0, 4));
+});
+
+/** Somebody goes on with that game after its end, and the engine looks at one of the moves. */
+const next: Entry[] = [
+  { kind: 'takenBack', ply: 2 },
+  { kind: 'move', move: 'e2e4', duration: 3000 },
+  { kind: 'evaluation', nodes: 100_000, found: [{ position: 'a', cp: 20, moves: 'd2d4 b8c6' }] },
+  { kind: 'move', move: 'b8c6', duration: 600 },
+];
+
+/** What the engine finds in a review. It takes up more room than all moves in these games. */
+const evaluation: Entry = {
+  kind: 'evaluation',
+  nodes: 100_000,
+  found: Array.from({ length: 80 }, (_, i) => ({
+    position: `after ${i} moves`,
+    cp: i,
+    moves: 'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6',
+  })),
+};
+
+/** From now on, only so many characters fit in. What does not leaves nothing behind. */
+function leaveRoom({ games }: BrowserStorage, room: number): void {
+  const { add } = games;
+  vi.spyOn(games, 'add').mockImplementation(async (entries) => {
+    const size = JSON.stringify(entries).length;
+    if (size > room) throw full;
+    room -= size;
+    await add.call(games, entries);
+  });
+}
+
+test('without room for what the engine has found, as many moves are kept as if it had found nothing', async () => {
+  /** What is there after a restart, with only these kinds of entries. */
+  const left = async (room: number, which: (entry: Entry) => boolean) => {
+    const storage = new BrowserStorage(`room for ${room}, ${which(evaluation)}`);
+    const { games } = new Progress(storage, noDialogs);
+    await games.record('one', game.filter(which));
+    leaveRoom(storage, room);
+    for (const entry of [evaluation, evaluation].filter(which)) await games.record('one', [entry]);
+    for (const entry of game.filter(which)) await games.record('two', [entry]);
+    await games.record('one', next.filter(which));
+    const afterRestart = new Progress(storage, noDialogs).games;
+    for (const { id, end } of await afterRestart.list()) {
+      const { end: onBoard } = (await keptGame(afterRestart, id))!;
+      expect(onBoard?.by, 'the list and the board say the same').toBe(end?.by);
+    }
+    const steps = async (id: string) =>
+      (await afterRestart.entriesOf(id)).flatMap((entry) => {
+        if (entry.kind === 'evaluation') return [];
+        return entry.kind === 'move' ? entry.move : entry.kind;
+      });
+    return { one: await steps('one'), two: await steps('two') };
+  };
+  for (const room of [100, 1000, 1500, 2000, 2500, 5000]) {
+    const kept = await left(room, ({ kind }) => kind !== 'evaluation');
+    expect(await left(room, () => true), `room for ${room}`).toEqual(kept);
+  }
+});
+
+test('what the engine has found comes later, as soon as there is room, and then nothing is missing', async () => {
+  const storage = new BrowserStorage('room for moves');
+  const progress = new Progress(storage, noDialogs);
+  await progress.games.record('one', game);
+  leaveRoom(storage, 2000);
+  await progress.games.record('one', [evaluation, evaluation]);
+  await progress.games.record('one', next);
+  const all = [...game, evaluation, evaluation, ...next];
+  expect(await progress.games.entriesOf('one')).toMatchObject(all);
+  expect(progress.notKept).toBe(true);
+  vi.restoreAllMocks();
+  await progress.catchUp();
+  expect(progress.notKept).toBe(false);
+  const afterRestart = new Progress(storage, noDialogs);
+  expect(await afterRestart.games.entriesOf('one')).toMatchObject(all);
 });
 
 test('whatever was played here is still there when nothing can be read any more', async () => {

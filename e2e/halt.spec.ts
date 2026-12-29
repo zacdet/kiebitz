@@ -1,13 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
 import { INITIAL_FEN, makeBoardFen } from 'chessops/fen';
 import { NODES } from '../src/engine/engine';
-import de from '../src/i18n/de/why';
 import type { WrittenFinding } from '../src/why/cases.test-support';
 import { play as playLine } from '../src/why/play.test-support';
-import { sentence } from '../src/why/sentence';
 import type { ScreenBoard } from './support/board';
 import { knows, later, replaceEngine, tellLater } from './support/engine';
-import { beginGame, findingsFor, goodMoves, sensible, sitDown } from './support/game';
+import {
+  beginGame,
+  findingsFor,
+  goodMoves,
+  longestReason,
+  sensible,
+  sitDown,
+} from './support/game';
 import { placesOf } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -17,9 +22,6 @@ const status = (page: Page) => page.getByRole('status');
 const button = (page: Page, name: string) => page.getByRole('button', { name });
 /** The one sentence about why it was wrong. */
 const reason = (page: Page) => page.locator('.why');
-
-/** No other reason needs more room. */
-const longest = sentence({ says: 'wouldClearTheWay', pieces: ['knight', 'bishop', 'queen'] }, de);
 
 /** The pieces after these moves. */
 const after = (moves: string) => makeBoardFen(playLine(INITIAL_FEN, moves).last().position.board);
@@ -320,7 +322,7 @@ test.describe('in German', () => {
     await expect(status(page)).toHaveText('Das kostet Material Finde einen besseren Zug');
     // None of the sentences there is longer.
     await expect(reason(page)).toHaveText('Dein Springer wird auf dem neuen Feld geschlagen.');
-    await reason(page).evaluate((one, text) => (one.textContent = text), longest);
+    await reason(page).evaluate((one, text) => (one.textContent = text), longestReason);
     expect(await placesOf(page, all)).toEqual(places);
     await button(page, 'Lösung zeigen').click();
     await expect(button(page, 'Damit weiterspielen')).toBeVisible();

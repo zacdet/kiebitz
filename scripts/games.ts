@@ -79,7 +79,10 @@ function isBlunder(before: Score, after: Score): boolean {
   return 'cp' in before && 'cp' in after && chanceAt(before.cp) - chanceAt(after.cp) >= BLUNDER;
 }
 
-/** The winning chances. More than ten pawns do not count here at Lichess. */
+/**
+ * The winning chances. More than ten pawns do not count here. At Lichess they do, and so they do in
+ * `src/review/review.ts`. But then, a seed would no longer draw the same moves.
+ */
 const chanceAt = (cp: number): number => chance({ cp: Math.max(-1000, Math.min(1000, cp)) });
 
 /** What Lichess found for White, the way a side sees it. */

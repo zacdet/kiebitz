@@ -26,6 +26,11 @@ const works = [
     text: gpl3,
   },
   {
+    name: 'scalachess',
+    by: 'Thibault Duplessis, MIT',
+    text: ['Copyright (c) 2012-2014 Thibault Duplessis', ...mit],
+  },
+  {
     name: 'svelte',
     by: 'Svelte Contributors, MIT',
     text: ['Copyright (c) 2016-2026 [Svelte Contributors]', ...mit],

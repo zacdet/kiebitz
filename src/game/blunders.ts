@@ -33,36 +33,35 @@ export interface PastBlunder extends FoundBlunder, Blunder, WhyBlunder {
  * Those that the player has taken back are among them, also if they have found something better.
  */
 export const blundersIn = (entries: readonly Entry[]): (Blunder & WhyBlunder)[] =>
-  found(entries, knownIn(entries)).map(({ blunder }) => blunder);
+  blundersOf(Game.of(entries), knownIn(entries));
 
 /** The same for a game that is kept. There are none if this version cannot read its beginning. */
 export function pastBlundersIn(entries: readonly RecordedEntry[]): PastBlunder[] {
-  const [beginning] = entries;
-  if (beginning?.kind !== 'beginning') return [];
+  if (entries[0]?.kind !== 'beginning') return [];
   // Without a long look, there is no blunder. To see that takes a fraction of the time.
   if (!entries.some((entry) => entry.kind === 'evaluation' && entry.nodes === NODES)) return [];
   const known = knownIn(entries);
+  const { beginning, own } = Game.of(entries);
   const { opponent, strength } = beginning;
-  return found(entries, known).flatMap(({ blunder, at }) => {
-    // Whoever has written that knows other moves. Here, nobody could find a better one.
-    if (blunder.better.rest.length === 0) return [];
-    const { game, time } = entries[at]!;
+  return own.flatMap((move) => {
+    const [blunder] = blundersOf({ beginning, own: [move] }, known);
+    if (!blunder) return [];
+    const { game, time } = entries[move.at]!;
     const position = makeFen(blunder.better.position.toSetup());
     return [{ ...blunder, game, time, position, opponent, strength, known }];
   });
 }
 
-/** The blunders, and which of the entries each of them is. */
-function found(
-  entries: readonly Entry[],
+/** The same for some moves of the player, after everything that is known about the game by now. */
+export function blundersOf(
+  { beginning, own }: Pick<Game, 'beginning' | 'own'>,
   known: Known,
-): { blunder: Blunder & WhyBlunder; at: number }[] {
-  const { beginning, own } = Game.of(entries);
-  return own.flatMap(({ line, at, halt }) => {
+): (Blunder & WhyBlunder)[] {
+  return own.flatMap(({ line, halt }) => {
     const examined = examine(line, beginning.strength, known);
     if ('ask' in examined || !examined.checked.isBlunder) return [];
     const { lost, missed } = halt ?? {};
     const blunder = blunderOf(line, examined.look, known);
-    return [{ blunder: { ...blunder, ...(lost && { lost }), ...(missed && { missed }) }, at }];
+    return [{ ...blunder, ...(lost && { lost }), ...(missed && { missed }) }];
   });
 }

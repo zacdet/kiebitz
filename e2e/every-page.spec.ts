@@ -6,6 +6,7 @@ import { replaceEngine } from './support/engine';
 import { bishopLost, stoppedGame } from './support/game';
 import { playerAfter } from './support/profile';
 import { fillStorage, keep, lastingStorage, readIn } from './support/progress';
+import { openGame, reviewedGame } from './support/review';
 import { answer, forTheTest, servePuzzles } from './support/round';
 import { everythingInReach, putIntoDock } from './support/window';
 
@@ -61,7 +62,8 @@ const visitors: Visitor[] = [
       await readIn(page, toFile([], entries.slice(0, -1)));
       await expect(page.getByRole('status')).toHaveText('New or continued games: 2');
     },
-    visits: ['#play', '#games', '#games/g1'],
+    // The first of these games is over, and the second one is not.
+    visits: ['#play', '#games', '#games/g1', '#games/g2'],
     sees: 'is not over yet',
   },
   {
@@ -70,6 +72,12 @@ const visitors: Visitor[] = [
     // For all the others, that would be the same.
     visits: ['#practice/mistakes'],
     sees: 'From your game against opponent 3',
+  },
+  {
+    name: 'a player who looks back at a long game',
+    prepare: (page) => openGame(page, reviewedGame('white')),
+    visits: ['#games/one'],
+    sees: 'Your blunders',
   },
   {
     name: 'a player whose last result could not be saved',

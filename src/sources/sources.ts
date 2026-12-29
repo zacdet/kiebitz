@@ -1,6 +1,7 @@
 import strategyLicense from '../../content/strategy/LICENSE?url';
 import type en from '../i18n/en/sources';
 import gpl2 from './GPL-2.0.txt?url';
+import scalachess from './scalachess.txt?url';
 import vite from './vite.txt?url';
 
 type Text = keyof typeof en;
@@ -121,6 +122,20 @@ export const sources: Section[] = [
             by: 'Chris Bao (sscg13)',
             url: 'https://tests.stockfishchess.org/nns?network_name=nn-61e7af4bb97d',
             license: 'CC0-1.0',
+          },
+        ],
+      },
+      {
+        topic: 'review',
+        works: [
+          {
+            // `src/review/phases.ts` is a translation of its `Divider`.
+            name: 'scalachess',
+            by: 'Thibault Duplessis',
+            url: 'https://github.com/lichess-org/scalachess',
+            license: 'MIT',
+            licenseFile: scalachess,
+            note: 'phases',
           },
         ],
       },

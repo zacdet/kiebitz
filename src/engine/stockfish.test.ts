@@ -412,6 +412,100 @@ describe('a search for several moves', () => {
   });
 });
 
+describe('an engine that is unloaded', () => {
+  const answer = (program: Program) => {
+    program.say(threatLine);
+    program.say('bestmove d8e7 ponder b1c3');
+  };
+
+  test('ends, and the next search starts it anew', async () => {
+    const { engine, programs } = start();
+    const first = engine.bestMoves(position(threat), 3, 1000);
+    await settled();
+    programs[0]!.say('bestmove (none)');
+    await first;
+    engine.unload();
+    expect(programs[0]!.closed).toBe(true);
+    expect(programs, 'nobody has asked for anything').toHaveLength(1);
+
+    const second = engine.bestMoves(position(threat), 3, 1000);
+    await settled();
+    expect(programs[1]!.told).toEqual([
+      'uci',
+      'setoption name Hash value 16',
+      'setoption name MultiPV value 3',
+      'ucinewgame',
+      `position fen ${threat}`,
+      'go nodes 1000',
+    ]);
+    programs[1]!.say('bestmove (none)');
+    await second;
+    expect(programs).toHaveLength(2);
+  });
+
+  test('need not be there', () => {
+    const { engine, programs } = start();
+    engine.unload();
+    expect(programs).toEqual([]);
+  });
+
+  test('begins the search anew that it was in the middle of, and the others wait on', async () => {
+    const { engine, programs } = start();
+    const first = engine.inBackground.search(position(threat), 1000);
+    const second = engine.inBackground.search(position(mated), 1000);
+    await settled();
+    programs[0]!.say(threatLine);
+    engine.unload();
+    await settled();
+    expect(programs[1]!.told.at(-2)).toBe(`position fen ${threat}`);
+    programs[0]!.say('bestmove e8e7');
+    await settled();
+    expect(programs[1]!.told.at(-2), 'the old one has no say any more').toBe(
+      `position fen ${threat}`,
+    );
+    answer(programs[1]!);
+    expect(read(await first)).toEqual({ score: { cp: 46 }, moves: 'd8e7 b1c3' });
+    await settled();
+    programs[1]!.say(matedLine);
+    programs[1]!.say('bestmove f3e2 ponder f6b2');
+    expect(read(await second)).toEqual({ score: { mate: -3 }, moves: 'f3e2 f6b2 e2f3' });
+    expect(programs).toHaveLength(2);
+  });
+
+  test('does not begin a search anew that is called off', async () => {
+    const { engine, programs } = start();
+    const calledOff = new AbortController();
+    const search = engine.search(position(threat), 1000, calledOff.signal);
+    await settled();
+    calledOff.abort();
+    engine.unload();
+    expect(await search).toBeUndefined();
+    await settled();
+    expect(programs).toHaveLength(1);
+  });
+
+  test('says that the next search has to wait for it, and so do the first one and every new start', async () => {
+    const { engine, programs } = start();
+    const isWaiting: boolean[] = [];
+    const ask = async (end: (program: Program) => void) => {
+      const search = engine.search(position(threat), 1000);
+      await settled();
+      isWaiting.push(engine.hasToLoad);
+      end(programs.at(-1)!);
+      await search;
+      isWaiting.push(engine.hasToLoad);
+    };
+    expect(engine.hasToLoad).toBe(true);
+    await ask(answer);
+    expect(isWaiting).toEqual([true, false]);
+    engine.unload();
+    expect(engine.hasToLoad).toBe(true);
+    await ask(answer);
+    await ask((program) => program.fail());
+    expect(isWaiting.slice(2)).toEqual([true, false, false, true]);
+  });
+});
+
 describe('a search in the background', () => {
   test('lets one that somebody waits for go first, and then begins anew', async () => {
     const { engine, programs } = start();

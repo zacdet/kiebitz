@@ -12,6 +12,8 @@ export default {
   rules: 'Rules of chess',
   engine: 'Chess engine',
   changedEngine: 'One file was changed. How, it says at its beginning',
+  review: 'Review of a game',
+  phases: 'The rule for the phases of a game',
   screenshots: 'Reading screenshots',
   trained: 'A small net, trained for this app',
   interface: 'Interface',
