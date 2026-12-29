@@ -243,7 +243,7 @@ test('if a file has no games, or nobody can read it any more, the player hears s
   appendFileSync(path, '\n');
   await games(page).first().getByRole('button').click();
   await expect(status(page)).toHaveText('The file could not be read');
-  await expect(games(page)).toHaveCount(0);
+  await expect(lineOf(page, 1)).toBeHidden();
   await expect(help).toBeVisible();
 
   // This may happen far down in the list, where the next one does not begin.
