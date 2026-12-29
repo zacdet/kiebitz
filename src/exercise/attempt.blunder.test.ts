@@ -313,6 +313,12 @@ describe('why it was wrong', () => {
     expect(solution!.marks).toEqual([arrow('d2', 'd4'), circle('e5')]);
   });
 
+  test('a missed mate says in how many moves it was', () => {
+    const mate: Missed = { kind: 'mate', says: 'mateIn', pieces: [], moves: 3, marks: [] };
+    const [solution] = watch(ready({ ...knightHangs, missed: mate }).play(move('d2d4')));
+    expect(solution!.why).toEqual({ reason: mate });
+  });
+
   // Somebody may have changed a file with progress by hand, or it was damaged on its way.
   test.each<[string, object]>([
     ['its pieces are missing', { pieces: undefined }],
