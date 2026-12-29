@@ -1,13 +1,13 @@
 import { linesOf } from '../progress/file';
 import { byTimer, Rests, type Rest } from '../progress/rests';
 import { Turns } from '../progress/turns';
-import { readGame, type FileGame } from './pgn';
+import { readGame, takeApart, type FileGame } from './pgn';
 
-/** What there is to see of a game before somebody opens it. Its moves take up more room than that. */
+/** What there is to see of a game before somebody opens it. Nobody has tried out its moves by then. */
 export type Listed = Pick<FileGame, 'source' | 'result' | 'failed'>;
 
-/** Whoever checks a move against the rules leaves about so many bytes behind for nobody. */
-const PER_MOVE = 6000;
+/** Whoever looks for the moves in a text leaves about so many bytes behind for each of them. */
+const PER_MOVE = 1000;
 
 /**
  * A game begins with lines like [White "MadeUpPawn"], its tags, and then come its moves. Before the
@@ -70,8 +70,7 @@ export class GameFile {
 
   /** One of the games, counted from 0 and with the latest first, as far as anybody knows. */
   async read(i: number): Promise<FileGame> {
-    const { from, to } = this.places[i]!;
-    return readGame(await this.file.slice(from, to).text());
+    return readGame(await this.textOf(i));
   }
 
   /** What the list says about a game, if it has come past it before. */
@@ -80,15 +79,15 @@ export class GameFile {
   }
 
   /**
-   * What the list says about a game. Whoever goes through the list quickly comes past hundreds of
-   * them. So this reads one after the other and rests in between, and it leaves out a game that
-   * nobody waits for any more when its turn comes.
+   * What the list says about a game, whatever its moves are. Whoever goes through the list quickly
+   * comes past hundreds of them. So this reads one after the other and rests in between, and it
+   * leaves out a game that nobody waits for any more when its turn comes.
    */
   look(i: number, signal: AbortSignal): Promise<Listed | undefined> {
     return this.turns.inTurn(async () => {
       if (signal.aborted) return;
-      const game = await this.read(i);
-      if (!game.failed) await this.rests.after(game.moves.length * PER_MOVE);
+      const game = takeApart(await this.textOf(i));
+      if (!game.failed) await this.rests.after(game.sans.length * PER_MOVE);
       const { source, result, failed } = game;
       // The names are pieces of the text. As long as somebody has one of them, browsers keep all of
       // that text, but not for a copy.
@@ -96,10 +95,15 @@ export class GameFile {
     });
   }
 
+  private textOf(i: number): Promise<string> {
+    const { from, to } = this.places[i]!;
+    return this.file.slice(from, to).text();
+  }
+
   private async beginsWithOldest(): Promise<boolean> {
     if (this.count < 2) return false;
-    const [first, last] = await Promise.all([this.read(0), this.read(this.count - 1)]);
-    const [begin, end] = [first.source.date, last.source.date];
+    const texts = await Promise.all([this.textOf(0), this.textOf(this.count - 1)]);
+    const [begin, end] = texts.map((text) => takeApart(text).source.date);
     return !!begin && !!end && begin < end;
   }
 }

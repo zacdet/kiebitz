@@ -3,14 +3,14 @@ import deGame from '../i18n/de/game';
 import de from '../i18n/de/read-in';
 import enGame from '../i18n/en/game';
 import en from '../i18n/en/read-in';
-import { linesFor } from './file-wording';
-import { readGame } from './pgn';
+import { describeFlaw, linesFor } from './file-wording';
+import { takeApart } from './pgn';
 import { fromChessCom, inFile } from './pgn.test-support';
 
 afterEach(() => vi.unstubAllEnvs());
 
-const inGerman = (text: string) => linesFor(readGame(text), { file: de, game: deGame }, 'de');
-const inEnglish = (text: string) => linesFor(readGame(text), { file: en, game: enGame }, 'en');
+const inGerman = (text: string) => linesFor(takeApart(text), { file: de, game: deGame }, 'de');
+const inEnglish = (text: string) => linesFor(takeApart(text), { file: en, game: enGame }, 'en');
 
 test('a game in a file says who has played it, how it has ended, and when it was', () => {
   const file = inFile(
@@ -38,7 +38,6 @@ test.each([
   [{ Variant: 'Atomic' }, '1. e4 1-0', '1–0', 'Schachvarianten gehen hier nicht'],
   [{ FEN: '8/8/8/8/8/8/8/K7 w - - 0 1' }, '1. Kb1 1-0', '1–0', 'So kann keine Partie beginnen'],
   [{ Result: '0-1' }, '1. e4 e5', '0–1', 'Das Ende dieser Partie fehlt'],
-  [{}, '1. e4 e5 2. Ke3 1-0', '1–0', 'Zug 2 ist gegen die Regeln'],
 ])('it says as well why nobody can look at it: %s, %s', (tags, moves, result, why) => {
   const players = { White: 'InventedRook', Date: '2026.11.12' };
   expect(inGerman(inFile({ ...players, ...tags }, moves))).toEqual([
@@ -46,4 +45,8 @@ test.each([
     ['12.11.2026'],
     [why],
   ]);
+});
+
+test('if a move is against the rules, it says which one', () => {
+  expect(describeFlaw({ kind: 'move', number: 12 }, de)).toBe('Zug 12 ist gegen die Regeln');
 });

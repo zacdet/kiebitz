@@ -14,6 +14,14 @@ import type { End, Source } from './entry';
 /** A game the way a file tells it, or why nobody can look at it here. */
 export type FileGame = ReadableGame | UnreadableGame;
 
+/** The same before anybody has tried out its moves. */
+interface WrittenGame extends AnyGame {
+  start: Chess;
+  /** The way chess players write them, such as Nf3 */
+  sans: string[];
+  failed?: undefined;
+}
+
 interface AnyGame {
   source: Source;
   /** 1-0, 0-1 or 1/2-1/2, or * if it has no result. */
@@ -50,6 +58,17 @@ export type FileFlaw =
 
 /** Reads a game from what a file says about it, which is written as PGN. */
 export function readGame(text: string): FileGame {
+  const game = takeApart(text);
+  if (game.failed) return game;
+  const { source, result, start, sans } = game;
+  return { source, result, ...courseOf(start, sans, result) };
+}
+
+/**
+ * The same without trying out any of the moves. That is all that a list needs, and it leaves much
+ * less behind in memory for the browser to clear away.
+ */
+export function takeApart(text: string): WrittenGame | UnreadableGame {
   const [, head, body] = /^((?:\s*\[(?!%).*)*)([^]*)/.exec(text)!;
   const tags = new Map(
     [...head!.matchAll(TAG)].map(([, name, value]) => [name!, value!.replace(/\\(["\\])/g, '$1')]),
@@ -60,7 +79,7 @@ export function readGame(text: string): FileGame {
   const start = startIn(tags);
   if (!(start instanceof Chess)) return { ...named, failed: start };
   if (!played) return { ...named, failed: { kind: 'cutOff' } };
-  return { ...named, ...courseOf(start, played.sans, result) };
+  return { ...named, start, sans: played.sans };
 }
 
 /** What stands above the moves, such as [White "MadeUpPawn"]. The last quote in the line ends it. */

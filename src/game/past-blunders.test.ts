@@ -662,17 +662,19 @@ describe('how the games of a player have begun', () => {
     );
   const idsOf = (games: RecordedEntry[][]) => games.map(([beginning]) => beginning!.game);
 
-  test('is there for every one that is over', async () => {
+  test('is there for every one that is over, also if it comes from a file', async () => {
     const here = browser('openings');
     const running = kept('running', play(begin('white'), 'd2d4').entries, START + 3 * DAY);
     await here.add(gameWithBlunder('one', 0), sicilian, english, running);
     const app = here.start();
+    await app.games.keep('elsewhere', readIn(inFile({}, '1. d4 d5 1-0'), 'black'), START);
     const [{ entries }] = [Game.of(gameWithBlunder('one', 0))];
     const moves = entries.flatMap((entry) => (entry.kind === 'move' ? entry.move : []));
     expect(await begun(app)).toEqual({
       one: moves.join(' '),
       sicilian: 'e2e4 c7c5',
       english: 'c2c4 e7e5',
+      elsewhere: 'd2d4 d7d5',
     });
     app.read();
     const again = here.start();

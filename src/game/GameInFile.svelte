@@ -7,8 +7,9 @@
   import { language, texts } from '../i18n/language.svelte';
   import { beginClicks } from '../page';
   import { answerOr } from '../progress/patience';
-  import { linesFor } from './file-wording';
+  import { describeFlaw, linesFor } from './file-wording';
   import type { Listed } from './game-file';
+  import type { FileGame, ReadableGame } from './pgn';
   import { sideOf } from './read-in';
   import Row from './Row.svelte';
 
@@ -16,19 +17,21 @@
     game: Listed;
     /** What the player calls themselves elsewhere, as far as the app knows */
     names: ReadonlySet<string>;
+    /** Reads all of it, also the moves. Nothing comes if nobody can read the file any more. */
+    read: () => Promise<FileGame | undefined>;
     /** Opens the game for whoever was this side. */
-    onopen: (side: Color) => Promise<void>;
+    onopen: (game: ReadableGame, side: Color) => Promise<void>;
   }
 
-  let { game, names, onopen }: Props = $props();
+  let { game, names, read, onopen }: Props = $props();
 
   const t = $derived(texts({ de: { file: de, game: deGame }, en: { file: en, game: enGame } }));
   const lines = $derived(linesFor(game, t, language.current));
   const sides = ['white', 'black'] as const;
   const id = $props.id();
 
-  /** The app wants to know which side the player was. */
-  let isAsking = $state(false);
+  /** All of the game, once the player wants to open it. The app asks then which side they were. */
+  let whole = $state.raw<FileGame>();
   let answer = $state<Color>();
   let isOpening = $state(false);
   let notKept = $state(false);
@@ -36,16 +39,16 @@
   /** Until the player answers, it is the one with a name of theirs. */
   const side = $derived(answer ?? sideOf(game.source, names));
 
-  function ask() {
-    isAsking = !isAsking;
+  async function ask() {
     // Otherwise, a double click would take the question away again.
     beginClicks();
+    whole = whole ? undefined : await read();
   }
 
   /** As long as the storage does not answer, the game stays closed, and the player hears about it. */
-  async function open() {
+  async function open(game: ReadableGame) {
     isOpening = true;
-    const opening = onopen(side!);
+    const opening = onopen(game, side!);
     try {
       notKept = await answerOr(
         opening.then(() => false),
@@ -61,9 +64,12 @@
 {#if game.failed}
   <Row {lines} />
 {:else}
-  <Row {lines} expanded={isAsking} onclick={ask} />
+  <Row {lines} expanded={!!whole} onclick={ask} />
 {/if}
-{#if isAsking}
+{#if whole?.failed}
+  <p role="alert" class="quiet flaw">{describeFlaw(whole.failed, t.file)}</p>
+{:else if whole}
+  {const readable = $derived(whole)}
   <div role="group" aria-labelledby={id}>
     <h3 {id}>{t.file.side}</h3>
     <div class="sides">
@@ -74,7 +80,9 @@
         </button>
       {/each}
     </div>
-    <button class="primary" disabled={!side || isOpening} onclick={open}>{t.file.open}</button>
+    <button class="primary" disabled={!side || isOpening} onclick={() => open(readable)}>
+      {t.file.open}
+    </button>
     {#if notKept}<p role="alert">{t.game.notKept}</p>{/if}
   </div>
 {/if}
@@ -115,5 +123,11 @@
 
   .quiet {
     font-size: 0.875rem;
+  }
+
+  /* It looks like a line of the row, which has this much room below its last one. */
+  .flaw {
+    margin: -0.375rem 0 0.375rem;
+    color: var(--quiet);
   }
 </style>

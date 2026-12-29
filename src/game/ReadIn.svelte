@@ -45,6 +45,7 @@
   import { scrollerOf } from '../page';
   import GameInFile from './GameInFile.svelte';
   import LongList from './LongList.svelte';
+  import type { ReadableGame } from './pgn';
   import { entriesFrom, idOf, namesIn } from './read-in';
   import { suitableFor } from './suitable';
 
@@ -83,9 +84,7 @@
     readOr(file, Promise.all(games.map((i) => file.seen(i) ?? file.look(i, signal))));
 
   /** From now on, this is one of the games of the player, and they have been this side in it. */
-  async function open(file: GameFile, i: number, side: Color) {
-    const game = await readOr(file, file.read(i));
-    if (!game || game.failed) return;
+  async function open(i: number, game: ReadableGame, side: Color) {
     let player = await looking;
     // If the app could not read all of their games, it may be able to now.
     if (!player.isAll) player = await lookAtPlayer();
@@ -125,7 +124,14 @@
     >
       {#snippet row(i)}
         {const game = $derived(file.seen(i))}
-        {#if game}<GameInFile {game} {names} onopen={(side) => open(file, i, side)} />{/if}
+        {#if game}
+          <GameInFile
+            {game}
+            {names}
+            read={() => readOr(file, file.read(i))}
+            onopen={(whole, side) => open(i, whole, side)}
+          />
+        {/if}
       {/snippet}
     </LongList>
   {/key}

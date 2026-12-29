@@ -8,7 +8,7 @@ import type { RowLine } from './wording';
 
 /**
  * What the row of a game in a file says: who has played it, how it has ended, when it was, and why
- * nobody can look at it if something is wrong with it.
+ * nobody can look at it, as far as that is known before somebody tries out its moves.
  */
 export function linesFor(
   { source, result, failed }: Listed,
@@ -26,5 +26,6 @@ export function linesFor(
 /** The way it stands in books, with a dash. */
 const written = (result: string) => result.replaceAll('1/2', '½').replace('-', '–');
 
-const describeFlaw = (failed: FileFlaw, t: typeof texts): string =>
+/** Why nobody can look at a game. */
+export const describeFlaw = (failed: FileFlaw, t: typeof texts): string =>
   failed.kind === 'move' ? t.move.replace('{n}', `${failed.number}`) : t[failed.kind];

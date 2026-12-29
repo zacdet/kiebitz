@@ -155,8 +155,12 @@ test('a game from a file gets its review, and its blunder comes again after thre
   // By now, the app knows the player.
   await page.getByRole('banner').getByRole('link', { name: 'Read in games' }).click();
   await expect(games(page)).toHaveCount(3);
-  await expect(games(page).nth(1)).toContainText('Move 2 is against the rules');
-  await expect(games(page).nth(1).getByRole('button')).toHaveCount(0);
+  const damaged = games(page).nth(1).getByRole('button');
+  await damaged.click();
+  await expect(page.getByRole('alert')).toHaveText('Move 2 is against the rules');
+  await expect(open).toBeHidden();
+  await damaged.click();
+  await expect(page.getByRole('alert')).toBeHidden();
   await games(page).last().getByRole('button').click();
   await expect(button(page, 'InventedRook Black')).toHaveAttribute('aria-pressed', 'true');
   await open.click();
@@ -231,13 +235,11 @@ test('if a file has no games, or nobody can read it any more, the player hears s
   await chooseGames(page, { path });
   await expect(status(page)).toHaveText('Games in this file: 2');
   await expect(help).toBeHidden();
-  await games(page).first().getByRole('button').click();
-  await button(page, 'NobodysBishop Black').click();
   // Somebody changes it meanwhile.
   appendFileSync(path, '\n');
-  await button(page, 'Open the game').click();
+  await games(page).first().getByRole('button').click();
   await expect(status(page)).toHaveText('The file could not be read');
-  await expect(button(page, 'Open the game')).toBeHidden();
+  await expect(games(page)).toHaveCount(0);
   await expect(help).toBeVisible();
 
   // This may happen far down in the list, where the next one does not begin.

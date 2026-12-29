@@ -73,18 +73,34 @@ test('a list has at hand what it has come past, and nothing of the moves', async
   expect(file.seen(0)).toBeUndefined();
 });
 
+test('only whoever wants to open a game hears that a move is against the rules', async () => {
+  const text = inFile({ White: 'InventedRook' }, '1. e4 e5 2. Ke3 1-0');
+  const file = await GameFile.open(new Blob([text]));
+  expect((await file.look(0, new AbortController().signal))?.failed).toBeUndefined();
+  expect((await file.read(0)).failed).toEqual({ kind: 'move', number: 2 });
+});
+
+test.each([
+  [{ Variant: 'Atomic' }, '1. e4 1-0', 'variant'],
+  [{ FEN: '8/8/8/8/8/8/8/K7 w - - 0 1' }, '1. Kb1 1-0', 'start'],
+  [{ Result: '1-0' }, '1. e4 e5', 'cutOff'],
+])('what else is wrong with it, the list says as well: %s, %s', async (tags, moves, kind) => {
+  const file = await GameFile.open(new Blob([inFile(tags, moves)]));
+  expect((await file.look(0, new AbortController().signal))?.failed).toEqual({ kind });
+});
+
 test('whoever goes past many games only reads those that are left, and not without a rest', async () => {
   const rests: number[] = [];
-  const file = await GameFile.open(new Blob([manyGames(100)]), async (milliseconds) => {
+  const file = await GameFile.open(new Blob([manyGames(200)]), async (milliseconds) => {
     rests.push(milliseconds);
   });
   const [past, here] = [new AbortController(), new AbortController()];
-  const looks = Array.from({ length: 100 }, (_, i) => file.look(i, (i < 80 ? past : here).signal));
+  const looks = Array.from({ length: 200 }, (_, i) => file.look(i, (i < 100 ? past : here).signal));
   past.abort();
   const seen = (await Promise.all(looks)).map((look) => look?.source.black);
-  const names = Array.from({ length: 20 }, (_, i) => `Made up № ${81 + i}`);
-  expect(seen).toEqual([...Array<undefined>(80).fill(undefined), ...names]);
-  // Those that are gone need none, and these 20 leave about four megabytes behind.
+  const names = Array.from({ length: 100 }, (_, i) => `Made up № ${101 + i}`);
+  expect(seen).toEqual([...Array<undefined>(100).fill(undefined), ...names]);
+  // Those that are gone need none, and the others leave more than three megabytes behind.
   expect(rests).toEqual([50, 50, 50]);
 });
 
