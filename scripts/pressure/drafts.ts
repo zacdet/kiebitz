@@ -4,6 +4,7 @@ import { lineOf } from '../../src/review/cases.test-support';
 import type { Found } from './ask';
 import { attacksIn, WEIGHTS } from './attack';
 import { fading, type Pressure } from './fading';
+import known from './found.json';
 import { examples, readMoves } from './games';
 import { draw } from './picture';
 import { reviewOf, threatsIn, type Asked } from './threats';
@@ -11,11 +12,12 @@ import { bandOf } from './yardstick';
 
 /** All games that the engine is asked about, under the same names as in `found.json`. */
 export const games: Record<'ordinary' | 'examples', Record<string, Line>> = {
-  /** The games that the review is compared with. They were chosen by lot, and one is among the six. */
+  /**
+   * The games that the review is compared with, apart from the one that is among the six. They were
+   * chosen by lot. If another one joins them there, it stays out, or the band would change.
+   */
   ordinary: Object.fromEntries(
-    cases
-      .filter(({ game }) => !examples.some(({ lichess }) => lichess === game))
-      .map((one) => [one.game, lineOf(one)]),
+    cases.filter(({ game }) => game in known.ordinary).map((one) => [one.game, lineOf(one)]),
   ),
   /** The six that there are pictures of. */
   examples: Object.fromEntries(examples.map(({ name, moves }) => [name, readMoves(moves)])),

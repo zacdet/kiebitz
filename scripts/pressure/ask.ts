@@ -71,7 +71,7 @@ async function findIn(lines: (Line | undefined)[], engine: Asking): Promise<stri
 
 /** What the review in the app finds out about a game, as if somebody new had played it with White. */
 export async function askForCurve(game: Line, engine: SharedEngine): Promise<string> {
-  // The stronger a player is, the sooner a move of theirs gets a longer look.
+  // How strong somebody is also decides which of their moves get a longer look.
   const beginning = begin('white', { strength: 1500 });
   const played = game.first().rest.reduce((before, move) => before.play(move, 0), beginning);
   const entries: Evaluation[] = [];

@@ -86,6 +86,15 @@ describe('for the curve, the engine looks as in the app', () => {
     expect(await askForCurve(game, black)).toBe('30 30 30 800 800');
   });
 
+  test('and as if they were as strong as somebody new', async () => {
+    const engine = finding({
+      100000: [30, 30, -825, -3357, -950, -3357],
+      1000000: [31, 32, -820, -3300, -940, -3300],
+    });
+    // From 1800 on, White's second move would not cost enough. Below 1500, the third one would, too.
+    expect(await askForCurve(game, engine)).toBe('30 -820 -3300 -950 -3357');
+  });
+
   test('but not for why a move was a blunder', async () => {
     const asked: number[] = [];
     const finds = { 100000: [30, 30, 30, 30, 800, 0], 1000000: [31, 32, 33, 34, 790, 5] };
