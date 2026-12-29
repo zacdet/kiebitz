@@ -78,6 +78,8 @@ async function buildPages(pages: string): Promise<void> {
   const root = join(import.meta.dirname, 'pages');
   await build({
     configFile: false,
+    // The progress of the app wants to know which version this is. Here it does not matter.
+    define: { VERSION: JSON.stringify({ commit: '', date: '' }) },
     plugins: [engineFile()],
     root,
     base: './',
