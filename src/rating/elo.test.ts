@@ -167,9 +167,12 @@ test('a game whose date lies in the future does not count until then, and takes 
   expect(whyNotCounted(games, time - 1)).toEqual(['future', ...Array(50).fill(undefined)]);
   expect(eloOf(games, time - 1)).toEqual(eloOf(games.slice(1)));
   expect(whyNotCounted(games, time)).toEqual([...Array(50).fill(undefined), 'old']);
-  // Whatever else is wrong with a game still is by then.
-  const given = summarize(kept('x', followedBy(against(3), abandoned).entries, time));
-  expect(whyNotCounted(given, time - 1)).toEqual(['abandoned']);
+  // It may be over by then. But whatever else is wrong with a game still will be.
+  const others = [against(3), followedBy(against(3), abandoned)];
+  const reasons = others.map(({ entries }) =>
+    whyNotCounted(summarize(kept('x', entries, time)), time - 1),
+  );
+  expect(reasons).toEqual([['future'], ['abandoned']]);
 });
 
 test('the range contains the true strength of players whom the app gives their opponents', () => {

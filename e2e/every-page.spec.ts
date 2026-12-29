@@ -83,7 +83,7 @@ const visitors: Visitor[] = [
     name: 'a player with an Elo',
     prepare: async (page) => {
       await page.goto('./#progress');
-      // Since the last of these games, there were twelve rounds.
+      // There were twelve rounds since all of these games but the one from the future.
       const games = gamesOfEveryKind(Date.UTC(2025, 11, 31));
       await readIn(page, toFile(playerAfter(11), games));
       await expect(page.getByRole('status')).toHaveText(/New or continued games: 7$/);

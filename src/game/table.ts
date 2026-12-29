@@ -40,7 +40,7 @@ export class Table {
    * none here, it looks for the games that are not over yet, and the latest one waits. Whoever has
    * just asked for the list of all games hands it over, so that nobody has to ask twice.
    */
-  async look(list?: Promise<{ games: readonly Summary[] }>): Promise<void> {
+  async look(list?: ReturnType<Games['list']>): Promise<void> {
     const { id, playing, unfinished } = this;
     if (playing) {
       const game = await keptGame(this.games, id);
@@ -50,10 +50,11 @@ export class Table {
         return;
       }
     } else {
-      const { games } = await (list ?? this.games.list());
+      const { games, isAll } = await (list ?? this.games.list());
       const found = await this.findUnfinished(games);
       if (!this.playing && this.unfinished === unfinished) {
-        this.wait(found);
+        // If some are missing, the one that has waited still does.
+        if (isAll) this.wait(found);
         return;
       }
     }
@@ -68,12 +69,11 @@ export class Table {
   async makeRoom(practised: readonly { time: number }[]): Promise<void> {
     const { id, playing } = this;
     if (!playing?.game.isOver) return;
-    const { end } = playing.game;
     const [here] = summarize(await this.games.entriesOf(id));
     const now = Date.now();
-    const isDone = here && practised.some(({ time }) => time > here.latest && time <= now);
-    // Meanwhile, the player may have begun another one, or taken this one up again.
-    if (isDone && this.playing === playing && playing.game.end === end) this.clear();
+    // By now, the player may have taken it up again, here or in another window.
+    const isDone = here?.end && practised.some(({ time }) => time > here.latest && time <= now);
+    if (isDone && this.playing === playing) this.clear();
   }
 
   /** The player is there from now on, until `leave`. */

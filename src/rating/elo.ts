@@ -54,12 +54,12 @@ export function whyNotCounted(games: readonly Summary[], now = Date.now()): (Why
   return games.map((game) => flawOf(game, now) ?? (count++ < LATEST ? undefined : 'old'));
 }
 
-/** Why a game says nothing about how strong the player is. Nothing, if it does. */
+/** Why a game does not count, whatever others there are. Nothing, if it may count. */
 function flawOf({ beginning, end, help, time }: Summary, now: number): WhyNot | undefined {
   if (!strengthOf(beginning.opponent)) return 'opponent';
   if (help) return help;
-  if (!end) return 'goesOn';
-  if (end.by === 'abandoned') return 'abandoned';
+  if (end?.by === 'abandoned') return 'abandoned';
   // Until that day, it would always be one of the latest.
-  return time > now ? 'future' : undefined;
+  if (time > now) return 'future';
+  return end ? undefined : 'goesOn';
 }

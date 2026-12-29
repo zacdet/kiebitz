@@ -113,6 +113,7 @@ test('only the latest 50 games count, and the list says so about those before', 
 }) => {
   await page.goto('./#progress');
   const games = Array.from({ length: 52 }, (_, i): [number, boolean] => [4, i % 2 > 0]);
+  // There is one every hour, so the last one is still to come.
   await readIn(page, toFile([], countedGames(Date.now() - 50 * HOUR, ...games)));
   await expect(status(page)).toHaveText('New or continued games: 52');
   await page.goto('./#games');
@@ -252,12 +253,12 @@ test('how strong the player is does not change when the games cannot be read', a
   await page.evaluate(failToList, 1);
   await page.goto('./#play');
   await isChosen(page, 'Opponent 1');
-  // Before a game begins, the app looks once more.
+  // It could not read them, so it looks once more before a game begins.
   await button(page, 'Stop at blunders').click();
   await button(page, 'Resign').click();
   await button(page, 'Yes, resign').click();
   await expect(status(page)).toHaveText('You have resigned');
-  // Now that does not help, but it still knows what it has found before.
+  // Now that does not help, but it still knows what it has read before.
   await page.evaluate(failToList, Infinity);
   await button(page, 'Another game').click();
   await isChosen(page, 'Opponent 6');

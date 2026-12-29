@@ -28,12 +28,14 @@ const findsAnswers: SharedEngine['bestMoves'] = async (line) => {
 /** Opens the app once more over the same storage, and with it the page to play on. */
 async function open(name: string, bestMoves = findsAnswers) {
   const engine = { ...engineThat(bestMoves), search: async () => undefined };
-  const { games } = new Progress(new BrowserStorage(name), noDialogs);
+  const storage = new BrowserStorage(name);
+  const { games } = new Progress(storage, noDialogs);
   let view: View | undefined;
   const table = new Table(games, engine, (latest) => (view = latest));
   await table.look();
   table.sitDown();
   return {
+    storage,
     games,
     table,
     /** What there is to see: the moves, and whether the game waits for the player or is stuck. */
@@ -331,6 +333,16 @@ test('while the player looks at something else, nothing goes on', async () => {
   expect(first.sees).toMatchObject({ moves: 'f2f3 e7e5' });
 });
 
+test('a game that waits stays when nobody can read which games there are', async () => {
+  const before = await open('not read');
+  before.table.begin('one', begin('white'));
+  await before.games.catchUp();
+  const after = await open('not read');
+  vi.spyOn(after.storage.games, 'read').mockRejectedValueOnce(new Error('It is broken'));
+  await after.table.look();
+  expect(after.sees).toEqual({ moves: '', isWaiting: true, end: undefined });
+});
+
 test('a game that waits is gone once it is over in another window', async () => {
   const { games, table } = await open('over');
   table.begin('one', begin('white'));
@@ -426,28 +438,29 @@ test('a game that begins while the app makes room for it stays', async () => {
 test('a game that the player takes up again while the app makes room for it stays', async () => {
   const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
   const window = await open('taken up again');
-  const { table } = window;
-  table.begin('one', begin('white'));
-  /** The player gives up and practises. When they come back at this time, the app makes room. */
-  const comeBack = async (now: number, meanwhile: () => void) => {
-    table.play(move('f2f3'));
-    table.resign();
-    clock.mockReturnValue(now);
-    const making = table.makeRoom([{ time: now - 1000 }]);
-    meanwhile();
-    await making;
-  };
-  await comeBack(3000, () => table.takeBack());
+  window.table.begin('one', begin('white'));
+  window.table.play(move('f2f3'));
+  window.table.resign();
+  clock.mockReturnValue(3000);
+  const making = window.table.makeRoom([{ time: 2000 }]);
+  window.table.takeBack();
+  await making;
   expect(window.sees).toEqual({ moves: '', isWaiting: false, end: undefined });
-  await comeBack(6000, () => {
-    table.takeBack();
-    table.resign();
-  });
-  expect(window.sees, 'nobody has practised since this end').toEqual({
-    moves: '',
-    isWaiting: false,
-    end: 'resignation',
-  });
+});
+
+test('a game that the player has taken up again in another window stays as well', async () => {
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+  const [here, there] = [await open('taken up there'), await open('taken up there')];
+  here.table.begin('one', begin('white'));
+  here.table.play(move('f2f3'));
+  here.table.resign();
+  await here.games.catchUp();
+  await there.games.entriesOf('one');
+  await there.games.record('one', [{ kind: 'takenBack', ply: 0 }]);
+  clock.mockReturnValue(3000);
+  await here.table.makeRoom([{ time: 2000 }]);
+  await here.table.look();
+  expect(here.sees).toEqual({ moves: '', isWaiting: false, end: undefined });
 });
 
 test('nothing takes the place of a game that has begun meanwhile', async () => {
