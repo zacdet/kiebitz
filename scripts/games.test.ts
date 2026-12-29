@@ -90,8 +90,6 @@ describe('a move is a blunder', () => {
   test.each<Example>([
     ['it lowers the chance to win by 15 points of a hundred', { cp: 0 }, { cp: -169 }],
     ['the same for somebody who is ahead', { cp: 500 }, { cp: 247 }],
-    // With ten pawns as the most that counts, this would only be 13.5 points.
-    ['the same for somebody who is far ahead', { cp: 3000 }, { cp: 450 }],
     ['it lets the opponent give mate', { cp: -700 }, { mate: -8 }],
     ['it gives away a mate, and with it most of the lead', { mate: 3 }, { cp: 700 }],
     ['it gives away a mate, and now the opponent has one', { mate: 3 }, { mate: -3 }],
@@ -100,6 +98,11 @@ describe('a move is a blunder', () => {
   test.each<Example>([
     ['it lowers the chance to win by less', { cp: 0 }, { cp: -168 }],
     ['the same for somebody who is ahead', { cp: 500 }, { cp: 248 }],
+    [
+      'the player is still winning, because ten pawns are as good as thirty',
+      { cp: 3000 },
+      { cp: 450 },
+    ],
     ['the player was as good as lost anyway', { cp: -701 }, { mate: -8 }],
     ['it gives away a mate, but hardly any of the lead', { mate: 3 }, { cp: 701 }],
     ['the mate only takes longer', { mate: 3 }, { mate: 9 }],
