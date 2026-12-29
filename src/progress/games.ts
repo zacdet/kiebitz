@@ -22,8 +22,11 @@ export class Games {
    * least until the app starts again.
    */
   private readonly recorded: RecordedEntry[] = [];
-  /** The last entry of every game that was read or played here. */
-  private readonly latest = new Map<string, RecordedEntry>();
+  /**
+   * The last entry of every game that was read or played here, and only what the next one needs from
+   * it. Somebody may go through hundreds of games, and all that the engine has found may be in one.
+   */
+  private readonly latest = new Map<string, Last>();
   private hasFailed = false;
 
   constructor(
@@ -65,12 +68,20 @@ export class Games {
     for (const entry of entries) {
       const time = last ? Math.max(now, last.time + 1) : now;
       const link = last && { after: shortId(last.id) };
-      last = { ...entry, ...link, version: entryVersion, id: newId(), game, time } as RecordedEntry;
+      const next = {
+        ...entry,
+        ...link,
+        version: entryVersion,
+        id: newId(),
+        game,
+        time,
+      } as RecordedEntry;
       // It would lie there for good, but never count.
-      if (flawOfEntry({ ...last, device: 'any' })) {
-        throw new Error(`This is not an entry: ${JSON.stringify(last)}`);
+      if (flawOfEntry({ ...next, device: 'any' })) {
+        throw new Error(`This is not an entry: ${JSON.stringify(next)}`);
       }
-      recorded.push(last);
+      recorded.push(next);
+      last = next;
     }
     this.goOnAfter(last);
     this.recorded.push(...recorded);
@@ -206,9 +217,11 @@ export class Games {
   }
 
   /** What happens next in this game comes after this entry, unless a later one is known already. */
-  private goOnAfter(last: RecordedEntry | undefined): void {
-    const known = last && this.latest.get(last.game);
-    if (last && (!known || inOrder(known, last) < 0)) this.latest.set(last.game, last);
+  private goOnAfter(last: Last | undefined): void {
+    if (!last) return;
+    const { id, game, time } = last;
+    const known = this.latest.get(game);
+    if (!known || inOrder(known, last) < 0) this.latest.set(game, { id, game, time });
   }
 
   /**
@@ -231,6 +244,8 @@ export class Games {
     return { entries: [...entries.values()], others, isAll: !!kept };
   }
 }
+
+type Last = Pick<RecordedEntry, 'id' | 'game' | 'time'>;
 
 /** What a list of all games is made of. */
 const forTheList: Which = { field: 'kind', values: summaryKinds };

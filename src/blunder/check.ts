@@ -62,8 +62,11 @@ export const isGood = (move: Line, look: Look, strength: number): boolean =>
 const isWon = (score: Score): boolean => chance(score) >= WINNING;
 
 /** Castling can be written in two ways, and a line has only one of them. */
-const isFirstChoice = (move: Line, { moves }: Finding): boolean =>
-  moveEquals(move.back().play(moves[0]!).lastMove!, move.lastMove!);
+function isFirstChoice(move: Line, { moves }: Finding): boolean {
+  const first = move.back().play(moves[0]!).lastMove;
+  // There is none if the game has just begun and the first choice is against the rules.
+  return !!first && moveEquals(first, move.lastMove!);
+}
 
 /** What the move has lost by the first quiet point after the reply, in pawns. */
 const lossAfter = (move: Line, { moves }: Finding): number =>

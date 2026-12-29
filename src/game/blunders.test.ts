@@ -2,7 +2,7 @@ import { makeUci } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
 import type { Line } from '../board/line';
 import { blundersIn, pastBlundersIn } from './blunders';
-import type { Entry, Halt } from './entry';
+import type { Entry, Halt, RecordedEntry } from './entry';
 import { evaluationOf } from './evaluation';
 import { Game } from './game';
 import { begin, kept, looked, lookedAtKnight, play, read } from './game.test-support';
@@ -126,6 +126,41 @@ describe('in a game that is kept', () => {
       100_000,
     );
     expect(pastBlundersIn(kept('one', short.entries, BEGAN))).toEqual([]);
+  });
+
+  describe('if somebody has changed the file that it comes from', () => {
+    /** One of the evaluations says something else now. */
+    const changed = (game: Game, at: number, change: (moves: string) => string): RecordedEntry[] =>
+      kept('one', game.entries, BEGAN).map((entry) =>
+        entry.kind !== 'evaluation'
+          ? entry
+          : {
+              ...entry,
+              found: entry.found.map((one, i) =>
+                i === at ? { ...one, moves: change(one.moves) } : one,
+              ),
+            },
+      );
+
+    test.each([
+      ['the best move', 0, /^\S+/],
+      ['what may follow it', 0, /\S+$/],
+      ['the reply to the blunder', 1, /^\S+/],
+      ['what may follow that', 1, /\S+$/],
+    ])('an evaluation with an impossible move does not count: %s', (_, at, which) => {
+      const entries = changed(knightHangs, at, (moves) => moves.replace(which, 'b5b3'));
+      expect(pastBlundersIn(entries)).toEqual([]);
+    });
+
+    test('nor does it before the first move of the game', () => {
+      const first = looked(
+        play(begin('white'), 'g2g4'),
+        { cp: 30, moves: 'e2e4 e7e5' },
+        { cp: 420, moves: 'e7e5 b1c3' },
+      );
+      expect(pastBlundersIn(kept('one', first.entries, BEGAN))).toHaveLength(1);
+      expect(pastBlundersIn(changed(first, 0, () => 'b5b3'))).toEqual([]);
+    });
   });
 });
 

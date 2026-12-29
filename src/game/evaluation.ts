@@ -91,7 +91,18 @@ function written(line: Line, { score, moves }: Finding): Evaluated {
 }
 
 /** What these entries say about any position that the engine has looked at. */
-export function knownIn(entries: readonly Entry[]): Known {
+export const knownIn = (entries: readonly Entry[]): Known => readBy(findingIn, entries);
+
+/**
+ * The same the way it is written, even if some of its moves are against the rules. This is for
+ * whoever wants to know first what is worth a check. A blunder that is none here is none there.
+ */
+export const writtenIn = (entries: readonly Entry[]): Known => readBy(asWritten, entries);
+
+function readBy(
+  read: (evaluated: Evaluated, line: Line) => Finding | undefined,
+  entries: readonly Entry[],
+): Known {
   const known = new Map<string, Evaluated>();
   for (const entry of entries) {
     if (entry.kind !== 'evaluation') continue;
@@ -99,7 +110,7 @@ export function knownIn(entries: readonly Entry[]): Known {
   }
   return (line, nodes) => {
     const evaluated = known.get(keyOf(line, nodes));
-    return evaluated && findingIn(evaluated, line);
+    return evaluated && read(evaluated, line);
   };
 }
 
@@ -117,14 +128,17 @@ function findingIn(evaluated: Evaluated, line: Line): Finding | undefined {
  * somebody has changed the file that it comes from. Then it says nothing, and the engine looks again.
  */
 function readFinding(evaluated: Evaluated, line: Line): Finding | undefined {
-  const { position, moves: words, ...score } = evaluated;
-  const moves = words.split(' ').map((uci) => parseUci(uci) as NormalMove);
+  const finding = asWritten(evaluated);
   const at = line.position.clone();
-  for (const move of moves) {
+  for (const move of finding.moves) {
     if (!at.isLegal(move)) return undefined;
     at.play(move);
   }
-  return { score, moves };
+  return finding;
+}
+
+function asWritten({ position, moves, ...score }: Evaluated): Finding {
+  return { score, moves: moves.split(' ').map((uci) => parseUci(uci) as NormalMove) };
 }
 
 /** The same for every search that finds the same. */
