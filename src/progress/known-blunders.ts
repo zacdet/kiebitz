@@ -1,6 +1,7 @@
 import type { FoundBlunder } from '../game/blunders';
 import { isRecord, isText, isTime } from './flaw';
 import { newId } from './id';
+import { isRecent } from './week';
 
 /** Where something outlasts the page, such as `localStorage`. */
 type Shelf = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -9,6 +10,10 @@ type Shelf = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
  * Which blunders there are in each game. That comes from all of its entries, and nobody can wait for
  * hundreds of games whenever the start page opens. So this remembers what somebody has found there.
  * It is only a shortcut: whatever gets lost here, the app finds once more.
+ *
+ * It may also be wrong. A browser that crashes loses what it has written here last, maybe that
+ * something was added to a game. And on a Mac, somebody can put another file in the place of the
+ * games. So after a week, the app looks again.
  */
 export class KnownBlunders {
   /** What could not be kept. It still counts until the app starts again. */
@@ -23,15 +28,16 @@ export class KnownBlunders {
   ) {}
 
   /**
-   * What is known about a game, and whether another version of the app has found it. Nothing, if
-   * nobody has looked through the game since something was added to it.
+   * What is known about a game, and whether it is time to look again, because that was long ago or
+   * another version of the app has found it. Nothing, if nobody has looked through the game since
+   * something was added to it.
    */
   of(game: string): { blunders: FoundBlunder[]; isOld: boolean } | undefined {
     const known = read(this.textOf(game));
     return (
       known && {
         blunders: known.blunders.map(({ time, position }) => ({ game, time, position })),
-        isOld: known.by !== this.version,
+        isOld: known.by !== this.version || !isRecent(known.at),
       }
     );
   }
@@ -49,7 +55,8 @@ export class KnownBlunders {
   keep(game: string, found: readonly FoundBlunder[]): boolean {
     if (this.before.get(game) !== this.textOf(game)) return false;
     const blunders = found.map(({ time, position }) => ({ time, position }));
-    this.write(game, JSON.stringify({ by: this.version, blunders } satisfies Written));
+    const written: Written = { by: this.version, at: Date.now(), blunders };
+    this.write(game, JSON.stringify(written));
     return true;
   }
 
@@ -87,6 +94,8 @@ export class KnownBlunders {
 interface Written {
   /** The version of the app that has looked. */
   by: string;
+  /** When it has looked, in milliseconds since 1970. */
+  at: number;
   blunders: Omit<FoundBlunder, 'game'>[];
 }
 

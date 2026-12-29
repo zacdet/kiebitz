@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { blunder, DAY, gameWithBlunder, START, tried } from '../practice/results.test-support';
 import { BrowserStorage } from '../progress/browser-storage';
 import { Games } from '../progress/games';
@@ -149,6 +149,47 @@ test('another version looks through all games again, and until then nothing vani
   expect(await times()).toEqual([START - DAY, START - DAY]);
   await vi.waitFor(async () => expect(await times()).toEqual([START, START + DAY]));
   expect(read().toSorted()).toEqual(['one', 'two']);
+});
+
+describe('what is remembered about a game may be wrong', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** The app has found no blunder in a game, but there is one. Since then, the clock goes this way. */
+  async function wrong(name: string, begin: string) {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(begin) });
+    const here = browser(name);
+    const entries = gameWithBlunder('one', 0, 0, { isFoundLater: true });
+    await here.add(entries.slice(0, -1));
+    expect(await here.start().found()).toEqual([]);
+    const before = [...here.remembered];
+    await here.add(entries);
+    // The browser crashes, and what it has written last is lost. But the games are kept.
+    for (const [key, text] of before) here.remembered.set(key, text);
+    return here;
+  }
+
+  test('after a crash of the browser, but a week later the app looks again', async () => {
+    const here = await wrong('crash', '2026-03-01T12:00');
+    vi.setSystemTime(new Date('2026-03-08T11:00'));
+    const early = here.start();
+    expect(await early.found()).toEqual([]);
+    expect(early.read(), 'nothing says that it is wrong').toEqual([]);
+    vi.setSystemTime(new Date('2026-03-08T13:00'));
+    const late = here.start();
+    await vi.waitFor(async () => expect(await late.found()).toEqual(['one']));
+    late.read();
+    expect(await here.start().found()).toEqual(['one']);
+    expect(late.read(), 'only once').toEqual([]);
+  });
+
+  test('and if the clock was ahead by then, the app does not wait for that day', async () => {
+    const here = await wrong('clock ahead', '2027-03-01T12:00');
+    vi.setSystemTime(new Date('2026-03-01T12:00'));
+    const { found } = here.start();
+    await vi.waitFor(async () => expect(await found()).toEqual(['one']));
+  });
 });
 
 test('a blunder stays there, however many games come after it', async () => {
