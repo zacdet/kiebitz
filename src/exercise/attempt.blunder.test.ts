@@ -208,7 +208,7 @@ describe('why it was wrong', () => {
     expect(end!.browse(end!.line.first()).why, 'long before that it says nothing').toBeUndefined();
   });
 
-  test('what the blunder loses stands next to the reply, and not at the solution', () => {
+  test('what the blunder loses stands next to the reply, and not at the solution again', () => {
     const again = ready({ ...knightHangs, lost, missed }).play(move('f3g5'));
     const steps = watch(again);
     expect(steps[0]!.why).toBeUndefined();
@@ -217,6 +217,16 @@ describe('why it was wrong', () => {
     expect(revealed.why).toEqual({ reason: missed });
     const only = rest(ready({ ...knightHangs, lost }).play(move('f3g5'))).reveal();
     expect(only.why).toBeUndefined();
+  });
+
+  test('whoever solves it at once reads what the blunder has lost in the game', () => {
+    const [solution, end] = watch(ready({ ...knightHangs, lost }).play(move('d2d4')));
+    expect(solution!.why).toEqual({ reason: lost, inGame: true });
+    expect(solution!.pause, 'there is time to read it').toBe('reading');
+    expect(end!.why, 'it stays there').toEqual({ reason: lost, inGame: true });
+    // What they have missed is about the solution, so it comes first.
+    const both = watch(ready({ ...knightHangs, lost, missed }).play(move('d2d4')));
+    expect(both[0]!.why).toEqual({ reason: missed });
   });
 
   test('if the game has stopped there and knows why, nobody has to ask', () => {
@@ -244,21 +254,45 @@ describe('why it was wrong', () => {
     const told = found.answer({ line, cost, isSure: true, missed });
     expect(told.awaitsReason).toBe(false);
     expect(told.proceed().why).toEqual({ reason: missed });
-    expect(found.proceed().why, 'by then nobody wants to read it any more').toBeUndefined();
-    expect(found.proceed().answer({ line, cost, isSure: true, missed }).why).toBeUndefined();
+    expect(found.proceed().why).toEqual({ reason: 'unsure' });
+    const late = found.proceed().answer({ line, cost, isSure: true, missed });
+    expect(late.why, 'by then nobody wants to read it any more').toEqual({ reason: 'unsure' });
   });
 
-  test('if nothing is certain, the app says nothing about it', () => {
+  test('if nothing is certain, the app says so at the solution', () => {
+    const atOnce = watch(ready().answer(undefined).play(move('d2d4')));
+    expect(atOnce.map(({ why }) => why)).toEqual([{ reason: 'unsure' }, { reason: 'unsure' }]);
+
     const again = ready().play(move('f3g5')).answer(undefined);
     for (const step of [again, ...watch(again)]) expect(step.why).toBeUndefined();
     const solution = rest(again).reveal();
-    for (const step of [solution, ...watch(solution)]) expect(step.why).toBeUndefined();
+    for (const step of [solution, ...watch(solution)]) {
+      expect(step.why).toEqual({ reason: 'unsure' });
+    }
   });
 
   test('for a new wrong move, only the reason of that one counts', () => {
     const revealed = rest(failed(missed)).reveal();
     expect(revealed.why).toEqual({ reason: missed });
-    expect(rest(failed()).reveal().why).toBeUndefined();
+    expect(rest(failed()).reveal().why).toEqual({ reason: 'unsure' });
+  });
+
+  test('that the opponent gives mate, the app says as well', () => {
+    const mated = blunderIn(
+      'f2f3 e7e5 g2g4',
+      { cp: 20, moves: 'd2d4 e5d4' },
+      { mate: 1, moves: 'd8h4' },
+    );
+    const says = (steps: Attempt[]) => steps.map(({ why }) => why);
+    const atOnce = watch(ready(mated).answer(undefined).play(move('d2d4')));
+    const inGame = { reason: 'opponentMates', inGame: true };
+    expect(says(atOnce)).toEqual([inGame, inGame]);
+    // Whoever has seen it on the board knows what it is about.
+    const again = watch(ready(mated).answer(undefined).play(move('g2g4')));
+    expect(again[1]!.why).toEqual({ reason: 'opponentMates' });
+    const solution = again.at(-1)!.reveal();
+    expect(solution.why).toEqual({ reason: 'opponentMates' });
+    expect(solution.proceed().why, 'the better move does not lead to it').toBeUndefined();
   });
 
   test('a reason that only a newer version knows is none', () => {
@@ -266,9 +300,42 @@ describe('why it was wrong', () => {
     const begun = ready({ ...knightHangs, missed: newer });
     expect(begun.question, 'this version looks for one of its own').toBeDefined();
     const [solution] = watch(begun.answer(undefined).play(move('d2d4')));
-    expect(solution!.why).toBeUndefined();
+    expect(solution!.why).toEqual({ reason: 'unsure' });
     expect(solution!.marks).toEqual([arrow('d2', 'd4')]);
   });
+});
+
+test('whoever solves it at once can have a look at the blunder, and it stays solved', () => {
+  const solved = ready().play(move('d2d4'));
+  const choices = { ownMove: true, hint: false, solution: false };
+  for (const attempt of [solved, rest(solved)]) {
+    expect(attempt.choices).toEqual(choices);
+    expect(attempt.hint()).toBe(attempt);
+    expect(attempt.reveal(), 'it comes by itself').toBe(attempt);
+
+    const blunder = attempt.replay();
+    expect(shown(blunder)).toEqual({ board: knightOut, marks: [wrong('g5')] });
+    expect(blunder.status).toBe('blunder');
+    const steps = watch(blunder);
+    expect(board(steps[1]!)).toBe('r1b1kbnr/pppp1ppp/2n5/4p1q1/4P3/8/PPPP1PPP/RNBQKB1R');
+    expect(steps[1]!.cost).toBe('material');
+    expect(steps[1]!.status).toBe('blunder');
+    // Then it goes on with the solution.
+    expect(steps.slice(-2).map(shown)).toEqual([
+      { board: toMove, marks: [arrow('d2', 'd4')] },
+      { board: best, marks: [] },
+    ]);
+    for (const step of [blunder, ...steps]) expect(step.solved).toBe(true);
+  }
+});
+
+test('whoever has asked for help sees the blunder as well, until they make another one', () => {
+  const hinted = ready().play(move('f3e5')).answer(undefined).hint();
+  expect(hinted.replay().status).toBe('blunder');
+  expect(board(hinted.replay())).toBe(knightOut);
+  const again = rest(failed()).replay();
+  expect(board(again)).toBe(pawnTaken);
+  expect(again.status).toBe('failed');
 });
 
 describe('a move that ends the game in a draw has no reply, but the app says what it costs', () => {
@@ -314,7 +381,14 @@ describe('if the engine does not work', () => {
     const again = stuck().play(move('f3e5'));
     expect(again.status).toBe('checking');
     expect(again.question!.wrong.lastMove).toEqual(move('f3e5'));
-    expect(stuck().play(move('d2d4')).solved, 'nobody has to check the best move').toBe(true);
+  });
+
+  test('nobody has to check the best move, and it counts as solved', () => {
+    const found = stuck().play(move('d2d4'));
+    expect(found.solved).toBe(true);
+    expect(found.status).toBe('solved');
+    expect(found.choices!.solution, 'nobody can take that back').toBe(false);
+    expect(found.reveal()).toBe(found);
   });
 
   test('or ask for help, and then it does not count as solved', () => {

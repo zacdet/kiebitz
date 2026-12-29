@@ -109,9 +109,18 @@ for (const { way, halts, moves } of [
     // It is not the best move, but nearly as good.
     await board.play('f1c4');
     await expect(status(page)).toHaveText('Solved');
-    // Then the board shows the best one.
+    // Then the board shows the best one, and the app says what was wrong in the game.
     await board.watchUntil((seen) => seen.includes(after(`${before} g1f3`)));
     await expect(status(page)).toHaveText('Solved');
+    const taken = 'Your bishop gets taken on its new square.';
+    await expect(page.getByText(`In the game: ${taken}`)).toBeVisible();
+    // Whoever wants to see that has a look at it, and then the solution comes back.
+    await button(page, 'Your move').click();
+    await expect(status(page)).toHaveText('Your move in the game');
+    await board.watchUntil(async () => (await status(page).innerText()) === 'This costs material');
+    await board.shows(after(`${before} f1a6 b8a6`));
+    await expect(page.getByText(taken, { exact: true })).toBeVisible();
+    await board.watchUntil(async () => (await status(page).innerText()) === 'Solved');
     await button(page, 'Outcome').click();
     await expect(title(page)).toHaveText('1 of 1 solved');
 
@@ -196,6 +205,10 @@ test.describe('in German', () => {
     expect(await placesOf(page, all)).toEqual(places);
     await button(page, 'Lösung zeigen').click();
     await expect(button(page, 'Auswertung')).toBeVisible();
+    // The game has stopped there, so it knows why that was wrong.
+    await expect(
+      page.getByText('In der Partie: Dein Läufer wird auf dem neuen Feld geschlagen.'),
+    ).toBeVisible();
     expect(await placesOf(page, all)).toEqual(places);
   });
 });

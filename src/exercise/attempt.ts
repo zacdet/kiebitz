@@ -64,6 +64,8 @@ type Status =
   | 'found'
   /** The board shows a wrong move, or what follows it. */
   | 'failed'
+  /** The same, but the move is the blunder from the game, and nobody has made it again. */
+  | 'blunder'
   /** They have asked for the solution, and it is about to come. */
   | 'comes'
   /** Everything is found without a wrong move. */
@@ -102,7 +104,8 @@ interface LastWrongMove {
   isLate?: boolean;
   /**
    * What the app says about it next to the better move. Once that is there, it never changes. With
-   * `lost` it says nothing there: what the move loses has its place next to the reply.
+   * `lost` it says nothing there if the board has shown the reply: what the move loses has its place
+   * next to that.
    */
   said?: Missed | NoReason | 'lost';
 }
@@ -234,14 +237,27 @@ export class Attempt {
     return this.phase === 'player' && this.line.ply === this.state.game.ply;
   }
 
+  /** Whether a blunder from a game has come up again. Then the engine says which moves are good. */
+  private get isFromGame(): boolean {
+    return !this.state.puzzle;
+  }
+
+  /**
+   * Whether the last wrong move is still the one that the player has made in the game. The board has
+   * not shown it so far, nor what followed it.
+   */
+  private get isOnlyInGame(): boolean {
+    return this.isFromGame && !this.state.wrongMove;
+  }
+
   get status(): Status {
-    const { game, hasNoEngine, lastWrong, puzzle, solved } = this.state;
+    const { game, hasNoEngine, lastWrong, solved } = this.state;
     switch (this.phase) {
       case 'opponent':
       case 'player':
         if (this.hasJustFound) return 'found';
         if (hasNoEngine) return 'noEngine';
-        return !puzzle || game.ply === lastWrong?.better.ply ? 'findBetter' : 'find';
+        return this.isFromGame || game.ply === lastWrong?.better.ply ? 'findBetter' : 'find';
       case 'checking':
         return 'checking';
       case 'complete':
@@ -250,7 +266,7 @@ export class Attempt {
       case 'waiting':
       case 'reply':
       case 'back':
-        return 'failed';
+        return this.isOnlyInGame ? 'blunder' : 'failed';
       case 'deciding':
         return 'comes';
       case 'solution':
@@ -261,17 +277,19 @@ export class Attempt {
   /**
    * What the player can ask for. That is nothing before the first wrong move, nor in the test. If the
    * engine does not work, nobody can tell which moves are wrong, so there has to be another way on.
+   * And whoever has solved a blunder from a game may still want to see what was wrong with it.
    */
   get choices(): Choices | undefined {
     const { after, asked, game, hasNoEngine, hinted, solved, stopped } = this.state;
-    const hasMissed = solved === false;
-    if (after === 'solution' || !(hasMissed || hasNoEngine)) return undefined;
+    const hasWrongMove = solved === false || (!!solved && this.isFromGame);
+    if (after === 'solution' || !(hasWrongMove || hasNoEngine)) return undefined;
     const isSearching = game.position.turn === this.player && !asked;
     const isWatching = this.phase === 'wrong' || this.phase === 'waiting';
     return {
-      ownMove: hasMissed && (!isWatching || !!stopped),
+      ownMove: hasWrongMove && (!isWatching || !!stopped),
       hint: isSearching && !(hinted && this.canMove),
-      solution: this.phase !== 'deciding' && this.phase !== 'solution',
+      // To whoever has solved it, it comes by itself.
+      solution: !solved && this.phase !== 'deciding' && this.phase !== 'solution',
     };
   }
 
@@ -336,7 +354,7 @@ export class Attempt {
 
   /** Whether the player has found anything so far. A blunder comes up in the middle of a game. */
   private get hasFound(): boolean {
-    return this.state.puzzle ? this.state.game.ply > 0 : this.hasFoundAll;
+    return this.isFromGame ? this.hasFoundAll : this.state.game.ply > 0;
   }
 
   /** Whether the player has made the last move of the puzzle. */
@@ -377,21 +395,16 @@ export class Attempt {
    *
    * Whoever searches on reads what they have missed as soon as the better move is on the board. What
    * the wrong move loses, they read next to the reply: it says nothing about the solution.
-   *
-   * At a blunder from a game, any good move will do. So what the player has missed only stands next
-   * to the best one, and only if that is certain.
    */
   get why(): Why | undefined {
-    const { why, lastWrong, puzzle } = this.state;
+    const { why, lastWrong } = this.state;
     const said = lastWrong?.said;
     const reason = said === 'lost' ? undefined : said;
     if (this.phase !== 'solution') {
       if (this.loses) return { reason: this.loses };
       return this.isExplained && reason && reason !== 'opponentMates' ? { reason } : undefined;
     }
-    if (!puzzle) {
-      return isMissed(reason) && this.line.ply >= lastWrong!.better.ply ? { reason } : undefined;
-    }
+    if (this.isFromGame) return this.whyBlunder;
     const { gain, motif, theme } = why!;
     const { ply } = this.line;
     if (!reason && !this.isUndecided) return motif && motif.ply > ply ? { gain } : why;
@@ -406,6 +419,22 @@ export class Attempt {
       if (reason === 'opponentMates') return { gain };
     }
     return { gain, reason };
+  }
+
+  /**
+   * The same at a blunder from a game. Any good move will do there, so it only stands next to the best
+   * one, from the position before it on. Whoever has found something better at once has seen no
+   * reply. So they also read there what the blunder has lost in the game.
+   */
+  private get whyBlunder(): Why | undefined {
+    const { answer, better, said } = this.state.lastWrong!;
+    if (!said || this.line.ply < better.ply) return undefined;
+    if (said !== 'lost' && said !== 'opponentMates') return { reason: said };
+    if (this.isOnlyInGame) {
+      return { reason: said === 'lost' ? certainLoss(answer) : said, inGame: true };
+    }
+    // Next to the better move, it would sound as if that one led to the mate.
+    return said === 'lost' || this.line.ply > better.ply ? undefined : { reason: said };
   }
 
   /**
@@ -441,8 +470,8 @@ export class Attempt {
    * say about the wrong one.
    */
   private get isExplained(): boolean {
-    const { game, lastWrong, puzzle } = this.state;
-    if (!puzzle || !lastWrong?.said) return false;
+    const { game, lastWrong } = this.state;
+    if (this.isFromGame || !lastWrong?.said) return false;
     if (!['opponent', 'player', 'complete'].includes(this.phase)) return false;
     return Math.min(game.ply, this.line.ply) >= lastWrong.line.ply;
   }
@@ -529,13 +558,13 @@ export class Attempt {
     if (!this.canMove) return this;
     const line = this.line.play(move);
     if (line === this.line) return this;
-    const { puzzle, solution } = this.state;
+    const { solution } = this.state;
     const next = solution.forward();
     const right = moveEquals(line.lastMove!, next.lastMove!);
     // A solution holds only one of several mates.
     if (line.position.isCheckmate() || (right && next === next.last())) return this.complete(line);
     if (right) return this.find(line, { phase: 'opponent', solution: next });
-    if (puzzle || this.isLastWrong(line)) return this.miss(line);
+    if (!this.isFromGame || this.isLastWrong(line)) return this.miss(line);
     const checked = { wrong: line, solution };
     return this.with({ line, phase: 'checking', checked, hasNoEngine: false });
   }
@@ -553,7 +582,7 @@ export class Attempt {
   }
 
   private find(line: Line, next: Partial<State>): Attempt {
-    return this.with({ line, game: line, hinted: false, ...next }).decide();
+    return this.with({ line, game: line, hinted: false, hasNoEngine: false, ...next }).decide();
   }
 
   /** The move that is on the board is wrong. */
@@ -733,8 +762,8 @@ export class Attempt {
 
   /** Where the solution begins: whoever has found all of it sees the whole, the others the rest. */
   private get start(): Line {
-    const { solution, player, puzzle } = this.state;
-    if (!puzzle || !this.hasFoundAll) return solution;
+    const { solution, player } = this.state;
+    if (this.isFromGame || !this.hasFoundAll) return solution;
     const first = solution.first();
     return first.position.turn === player ? first : first.forward();
   }

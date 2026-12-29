@@ -103,7 +103,8 @@
       <p
         role="status"
         class={{
-          right: attempt.solved === true || attempt.status === 'found',
+          right:
+            attempt.status === 'found' || (attempt.solved === true && attempt.status !== 'blunder'),
           wrong: attempt.status === 'failed',
         }}
       >

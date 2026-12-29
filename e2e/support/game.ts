@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { INITIAL_FEN, makeBoardFen, makeFen } from 'chessops/fen';
-import type { Color } from 'chessops/types';
+import type { Color, Role } from 'chessops/types';
 import { GLANCE } from '../../src/blunder/examine';
 import { Line } from '../../src/board/line';
 import { NODES } from '../../src/engine/engine';
@@ -11,6 +11,7 @@ import { evaluationOf } from '../../src/game/evaluation';
 import { allMoves, begin, kept, looked, move, play } from '../../src/game/game.test-support';
 import { newId } from '../../src/progress/id';
 import type { WrittenFinding } from '../../src/why/cases.test-support';
+import type { Lost } from '../../src/why/lost';
 import { ScreenBoard } from './board';
 import { knows } from './engine';
 import type { Player } from './own-puzzles';
@@ -180,6 +181,8 @@ interface Slip {
   moves: string;
   /** The pieces before the wrong one. */
   pieces: string;
+  /** What falls after it: this piece, on the square that it has just gone to. */
+  piece: Role;
   /** What would have been better, and what follows the wrong move. */
   better: string;
   reply: string;
@@ -189,6 +192,7 @@ interface Slip {
 export const bishopLost: Slip = {
   moves: 'e2e4 e7e5 f1a6',
   pieces: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR',
+  piece: 'bishop',
   better: 'g1f3 b8c6',
   reply: 'b8a6 b1c3 d7d6 d2d4 e5d4 d1d4',
 };
@@ -197,6 +201,7 @@ export const bishopLost: Slip = {
 export const queenLost: Slip = {
   moves: 'e2e4 e7e5 d1h5 b8c6 h5e5',
   pieces: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR',
+  piece: 'queen',
   better: 'f1c4 g7g6',
   reply: 'c6e5 d2d4 e5c6 g1f3 d7d6 b1c3',
 };
@@ -207,13 +212,15 @@ export const queenLost: Slip = {
  */
 export function stoppedGame(
   days: number,
-  { moves, better, reply }: Slip,
+  { moves, piece, better, reply }: Slip,
   now = Date.now(),
 ): KeptEntry[] {
   const game = play(begin('white', { opponent: { number: 3, version: 1 }, halts: true }), moves);
   const wrong = moves.split(' ').at(-1)!;
+  const { to: about } = move(wrong);
+  const lost: Lost = { kind: 'newSquare', says: 'newSquare', pieces: [piece], about };
   const halted = looked(game, { cp: 30, moves: better }, { cp: 900, moves: reply })
-    .note({ kind: 'halt', move: wrong, cost: 'material' })
+    .note({ kind: 'halt', move: wrong, cost: 'material', lost })
     .takeBack();
   const over = play(halted, better.split(' ')[0]!).resign();
   const from = now - days * 24 * 60 * 60_000;

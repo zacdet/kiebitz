@@ -7,6 +7,7 @@ export default {
   found: 'Found',
   solved: 'Solved',
   failed: 'Not solved',
+  blunder: 'Your move in the game',
   comes: 'The solution is on its way',
   checksReason: 'Checking the reason',
   // Where a blunder comes from: against which opponent, and how long ago.

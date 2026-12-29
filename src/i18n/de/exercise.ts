@@ -7,6 +7,7 @@ export default {
   found: 'Gefunden',
   solved: 'Gelöst',
   failed: 'Nicht gelöst',
+  blunder: 'Dein Zug in der Partie',
   comes: 'Die Lösung kommt gleich',
   checksReason: 'Grund wird noch geprüft',
   // Where a blunder comes from: against which opponent, and how long ago.
