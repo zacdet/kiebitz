@@ -13,11 +13,11 @@ A chess trainer that finds out where you stand, gives you the one round to do ne
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/profile-dark.webp">
-    <img src="docs/images/profile-light.webp" width="270" alt="The profile shows a rating, how it has changed, and five boxes for every area of the game">
+    <img src="docs/images/profile-light.webp" width="270" alt="The profile shows a rating, how it has changed, and five boxes each for tactics, calculation, endgame and strategy">
   </picture>
 </p>
 
-- **Where you stand:** A test with 20 puzzles finds your rating, and your profile shows what you are better or worse at. Your games against the computer give you an Elo as well.
+- **Where you stand:** A test with 20 puzzles finds your rating, and your profile shows what you are better or worse at. Your games against the computer give you an Elo as well, and you see which openings you play and what comes of them.
 - **What is next:** The start page names one round, or a game for a change, and says why.
 - **Practice:** 23 exercises, each with a short example on the board, and about 33,000 puzzles.
 - **Your mistakes:** After a wrong move you see the best reply and what your move costs, and then you search on. Once you have found what was better, or had it shown, the app says why, if it is sure of it. What you have missed in a round comes again three days later, and so does every blunder from your games.

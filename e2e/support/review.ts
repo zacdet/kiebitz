@@ -17,21 +17,24 @@ const cases: Case[] = JSON.parse(readFileSync('src/review/cases.json', 'utf8'));
 
 const caseOf = (id: string): Case => cases.find(({ game }) => game === id)!;
 
-/** A game from Lichess that gets as far as the endgame, with blunders of both sides. */
-const fromLichess = caseOf('d8FcsQWQ');
-
 /**
- * The same as it is kept once somebody has looked at its review: nobody has to ask the engine about it
- * any more. In every position, it has found the score that Lichess names, but some move or other.
+ * A game from Lichess as it is kept once somebody has looked at its review: nobody has to ask the
+ * engine about it any more. In every position, it has found the score that Lichess names, but some
+ * move or other. Unless a test needs a certain game, it is one that gets as far as the endgame, with
+ * blunders of both sides.
  */
-export function reviewedGame(player: Color): Game {
+export function reviewedGame(player: Color, id = 'd8FcsQWQ'): Game {
+  const fromLichess = caseOf(id);
   const found = foundIn(fromLichess);
   const all = lineOf(fromLichess)
     .steps()
+    // Once a game is over, nobody asks the engine about its last position.
+    .filter(({ position }) => !position.isEnd())
     .map((ask) => {
       const played = ask.rest[0] && makeUci(ask.rest[0]);
-      const other = allMoves(ask.position).find((one) => one !== played)!;
-      return { ask, finding: { score: { cp: 0 }, ...found(ask), moves: [move(other)] } };
+      // Now and then, there is only one move.
+      const some = allMoves(ask.position).find((one) => one !== played) ?? played!;
+      return { ask, finding: { score: { cp: 0 }, ...found(ask), moves: [move(some)] } };
     });
   return [NODES, TWICE].reduce(
     (game, nodes) =>

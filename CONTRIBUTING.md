@@ -34,12 +34,12 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 
 <!-- In alphabetical order, so that two branches rarely add a line at the same place. -->
 
-- `content/`: the puzzles and the demos
+- `content/`: the puzzles, the demos and the names of openings
 - `docs/adr/`: decisions, and why they were made
 - `docs/example-games.json`: [real games](#why-a-move-was-wrong) that you can read in, to see what the app says about a blunder
 - `e2e/`: the checks in real browsers
 - `mac/`: the window around the app on a Mac
-- `scripts/`: what chooses the puzzles, asks the engine, has the opponents play each other, teaches the recogniser, puts the website together and tests the tests
+- `scripts/`: what chooses the puzzles, gets the names of openings, asks the engine, has the opponents play each other, teaches the recogniser, puts the website together and tests the tests
 - `src/analysis/`: the analysis board: who is better, the best moves, the list of moves and setting up a position
 - `src/blunder/`: whether a move in a game is a blunder, and what it leads to
 - `src/board/`: the board: moves, putting pieces anywhere, arrows and circles, stepping back and forth
@@ -50,8 +50,9 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `src/i18n/`: the texts, in every language. Those of a demo stand next to its moves
 - `src/image/`: reading a position from a screenshot
 - `src/offline/`: how the website works without the internet
+- `src/openings/`: what the opening of a game is called
 - `src/practice/`: the exercises and “Your mistakes”
-- `src/profile/`: the profile
+- `src/profile/`: the profile, and a page for every opening on it
 - `src/progress/`: what is kept, and saving it as a file
 - `src/rating/`: the rating, the Elo against the computer, and their ranges
 - `src/review/`: looking back at a game: its curve, its phases, how accurate both sides were, and the player’s blunders
@@ -168,11 +169,21 @@ Nothing of this is stored. `src/rating/rating.ts` calculates it from [the list o
 
 ### Profile
 
-The profile shows your rating, the way it has come so far, and five boxes for every area of the game. Above all that is [your Elo against the computer](#elo-against-the-computer), as soon as one of your games counts. The rating stands on a rank of the board, from 600 to 2200. If its range reaches beyond that, the numbers in the squares move along, but never below 0. Three filled boxes are your own average, and each one more or less stands for 100 points. The less is known about an area, the closer it stays to the average.
+The profile shows your rating, the way it has come so far, five boxes for every area that has puzzles, and [your openings](#openings). Above all that is [your Elo against the computer](#elo-against-the-computer), as soon as one of your games counts. The rating stands on a rank of the board, from 600 to 2200. If its range reaches beyond that, the numbers in the squares move along, but never below 0. Three filled boxes are your own average, and each one more or less stands for 100 points. The less is known about an area, the closer it stays to the average.
 
-At first the boxes are pale. When an area seems to differ from the others, the page says that you are probably weaker or stronger there, and only when chance has become an unlikely reason, it calls that a weakness or a strength. If later results no longer support a word, the page goes back a step. Tactics, calculation and endgame are compared with each other, once there are 20 results in each of them. Strategy has a scale of its own, and the opening will need games, so the app never calls these two a weakness or a strength. If strategy is empty because your rating is below 1200 or above 1800, the page says so.
+At first the boxes are pale. When an area seems to differ from the others, the page says that you are probably weaker or stronger there, and only when chance has become an unlikely reason, it calls that a weakness or a strength. If later results no longer support a word, the page goes back a step. Tactics, calculation and endgame are compared with each other, once there are 20 results in each of them. Strategy has a scale of its own, so the app never calls it a weakness or a strength. If strategy is empty because your rating is below 1200 or above 1800, the page says so.
 
 `src/profile/bars.ts` holds the rule. Its limits are set with simulated players, 2,000 for every case, and the tests look at the words after every round until there are 200 results in each area. A player who is equally strong everywhere ever gets a verdict in at most 10 % of all cases. An area that is 200 points behind becomes a weakness in at least 95 %, and one that is 100 points behind in at least 55 %.
+
+### Openings
+
+Puzzles say nothing about how you open a game, so the profile lists the openings you have played instead. Those with White and those with Black are apart, the five most frequent of each come first, and a button shows the others. For each of them you see how many games there were, how they have ended, and how you stood on average when the opening was over. That comes in the words of the analysis board, such as “slightly better”, and with the same limits. The list never says that an opening is a strength or a weakness of yours, and with fewer than five games it says that they tell little. A click on an opening shows the position from which on it has its name, and its games. From there, a click leads to the [review](#looking-back-at-a-game) of a game, which names the opening above the moves.
+
+Every game counts that is over and has begun with the usual position. How you stood is only known if the engine has looked at the position in which the middlegame begins, and if the game has got there. Otherwise, only the result of the game counts.
+
+What a position is called does not depend on the moves that have led there. So `src/openings/openings.ts` takes the last position of a game that has a name. An opening on the list includes all of its variations: a “Sicilian Defense: Najdorf Variation” is a Sicilian Defense. The review names the variation as well.
+
+To find out how a game has begun takes all of its entries. So the app remembers that together with [its blunders](#your-mistakes): the first moves, and how you stood after the opening. As long as it has not looked through all of your games, the numbers are too small, and the page says so above them. It does the same if some of them cannot be read. The name is not among it, because that may change with [the collection](#names-of-openings), and the start page would have to load all of them. They only come with the profile and the review. `src/profile/naming.ts` finds those of your games, with a short rest after every 50 of them, and `src/profile/own-openings.ts` puts the list together.
 
 ### Practice
 
@@ -371,6 +382,12 @@ Most come from the [puzzle database of Lichess](https://database.lichess.org/#pu
 They lie in [small packs by area and rating](docs/adr/0007-puzzles-come-in-small-packs-and-stay.md), and the app fetches only those in which the next puzzle may be. Progress names puzzles by their ids, so a puzzle that was in the app once stays there. `shipped.txt` lists them all, and `pnpm test` fails if one is missing.
 
 The puzzles on strategy come from [a collection by neilgd](https://github.com/neilgd/chess-position-analysis-results) (MIT). Strong players have chosen them, named their themes and graded them in four steps. `pnpm strategy` downloads the collection and writes `content/strategy/strategy.json`.
+
+## Names of openings
+
+They come from [the collection of Lichess](https://github.com/lichess-org/chess-openings), and the German ones from [its translations](https://huggingface.co/datasets/Lichess/chess-openings-translations). Both are in the public domain (CC0). `pnpm openings` gets them in one fixed version, which `scripts/opening-names.ts` names, and writes `content/openings/openings.json`: 3,865 positions with their names, and what parts of these are called in German. The same version always gives the same file.
+
+There are 165 German names, and the file has 157 of them. The others belong to no opening of the collection. The two do not always spell a name the same way in English, so `scripts/german-openings.ts` says where such a German name belongs. Whatever has none keeps the English one, such as “Queen's Pawn Game”.
 
 ## Changing the opponents
 
