@@ -54,18 +54,41 @@ function lookAt(move: Line, nodes: number, known: Known): Look | Question {
  * Asks the engine until it is clear. It never is if the engine does not work. A game asks in the
  * same order, but keeps what it finds, and can stop. This is for the measurements and the checks.
  */
-export async function examineWith(
+export const examineWith = (
   engine: Pick<ComparingEngine, 'bestMoves'>,
   move: Line,
   strength: number,
-): Promise<Examined | undefined> {
+): Promise<Examined | undefined> =>
+  answered(engine, (known) => examine(move, strength, known), nothing);
+
+/**
+ * The long look at the last move of a line, which decides whether it is good enough. The engine only
+ * has to look at what is not known yet. If it does not work or the look is called off, there is none.
+ */
+export const longLook = (
+  engine: Pick<ComparingEngine, 'bestMoves'>,
+  move: Line,
+  known: Known = nothing,
+  signal?: AbortSignal,
+): Promise<Look | undefined> =>
+  answered(engine, (known) => lookAt(move, NODES, known), known, signal);
+
+const nothing: Known = () => undefined;
+
+/** Has the engine answer one question after the other, until there is none left. */
+async function answered<T extends object>(
+  engine: Pick<ComparingEngine, 'bestMoves'>,
+  next: (known: Known) => T | Question,
+  known: Known,
+  signal?: AbortSignal,
+): Promise<T | undefined> {
   const found = new Map<string, Finding>();
   const key = (line: Line, nodes: number) => `${line.ply} ${nodes}`;
   for (;;) {
-    const examined = examine(move, strength, (line, nodes) => found.get(key(line, nodes)));
-    if (!('ask' in examined)) return examined;
-    const { ask, nodes } = examined;
-    const [finding] = await engine.bestMoves(ask, 1, nodes);
+    const answer = next((line, nodes) => found.get(key(line, nodes)) ?? known(line, nodes));
+    if (!('ask' in answer)) return answer;
+    const { ask, nodes } = answer;
+    const [finding] = await engine.bestMoves(ask, 1, nodes, signal);
     if (!finding) return undefined;
     found.set(key(ask, nodes), finding);
   }

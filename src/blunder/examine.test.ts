@@ -4,7 +4,7 @@ import type { Line } from '../board/line';
 import type { ComparingEngine } from '../engine/engine';
 import { readFinding, type WrittenFinding } from '../why/cases.test-support';
 import { play } from '../why/play.test-support';
-import { examine, examineWith, type Known } from './examine';
+import { examine, examineWith, longLook, type Known } from './examine';
 
 /** The queen on h4 hangs, and White does not take it. */
 const missed = play(INITIAL_FEN, 'e2e4 e7e5 g1f3 d8h4 b1c3');
@@ -72,18 +72,25 @@ test('nobody has to look at a game that is over', () => {
   expect(examine(mate, 1500, known)).toMatchObject({ checked: { isBlunder: false } });
 });
 
-test('the engine is asked until it is clear, and it hears of all moves before', async () => {
+/** An engine that finds a won queen before the move and a lost pawn after it, and what it is asked. */
+function askedEngine() {
   const asked: string[] = [];
   const engine: Pick<ComparingEngine, 'bestMoves'> = {
-    bestMoves: (line, count, nodes) => {
+    bestMoves: (line, count, nodes, signal) => {
       const { ply, position } = line as Line;
       asked.push(`${count} after ${ply} at ${nodes}`);
+      if (signal?.aborted) return Promise.resolve([]);
       const isAfter = position.turn === 'black';
       return Promise.resolve([
         readFinding(isAfter ? seen(-40, 'h4d8 d2d4') : seen(800, 'f3h4 g8f6')),
       ]);
     },
   };
+  return { engine, asked };
+}
+
+test('the engine is asked until it is clear, and it hears of all moves before', async () => {
+  const { engine, asked } = askedEngine();
   const examined = await examineWith(engine, missed, 1500);
   expect(examined?.checked.isBlunder).toBe(true);
   expect(asked).toEqual([
@@ -97,4 +104,32 @@ test('the engine is asked until it is clear, and it hears of all moves before', 
 test('if the engine does not work, nothing is clear', async () => {
   const engine = { bestMoves: () => Promise.resolve([]) };
   expect(await examineWith(engine, missed, 1500)).toBeUndefined();
+  expect(await longLook(engine, missed)).toBeUndefined();
+});
+
+test('a long look asks only for what is not known yet', async () => {
+  const { engine, asked } = askedEngine();
+  expect(await longLook(engine, missed)).toMatchObject({
+    before: { score: { cp: 800 } },
+    after: { score: { cp: -40 } },
+  });
+  expect(asked.splice(0)).toEqual(['1 after 4 at 1000000', '1 after 5 at 1000000']);
+  const known = knownOf(missed, { 1000000: { before: seen(700, 'f3h4 g8f6') } });
+  expect(await longLook(engine, missed, known)).toMatchObject({
+    before: { score: { cp: 700 } },
+    after: { score: { cp: -40 } },
+  });
+  expect(asked.splice(0)).toEqual(['1 after 5 at 1000000']);
+  // After a mate, there is nothing left to look at.
+  const mate = play(INITIAL_FEN, 'f2f3 e7e5 g2g4 d8h4');
+  const before = seen(500, 'd8h4');
+  expect(await longLook(engine, mate, knownOf(mate, { 1000000: { before } }))).toEqual({
+    before: readFinding(before),
+  });
+  expect(asked).toEqual([]);
+});
+
+test('a long look can be called off', async () => {
+  const { engine } = askedEngine();
+  expect(await longLook(engine, missed, undefined, AbortSignal.abort())).toBeUndefined();
 });

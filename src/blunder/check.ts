@@ -27,6 +27,9 @@ const PIECE = 3;
 /** Above so many winning chances, or below as many for the other side, a game is decided. */
 const DECIDED = 90;
 
+/** A move that gives away no more points than that is about as good as the best one. */
+const FEW = 4;
+
 /**
  * Whether the last move of a line is a blunder for a player of this strength. The look says what the
  * engine has found before and after it. If the game is over then, only the board counts.
@@ -47,6 +50,13 @@ export function check(move: Line, { before, after }: Look, strength: number): Ch
   const givesPiece = points >= SOME && lossAfter(played, after!) >= PIECE;
   return { isBlunder: points >= MANY || letsMate || givesPiece, points };
 }
+
+/**
+ * Whether the last move of a line is good enough for a player who looks for something better than a
+ * blunder. It needs the same look as `check`. No blunder costs so little.
+ */
+export const isGood = (move: Line, look: Look, strength: number): boolean =>
+  isFirstChoice(move.withoutRest(), look.before) || check(move, look, strength).points <= FEW;
 
 /** Whether the analysis board would say that the side to move is winning. */
 const isWon = (score: Score): boolean => chance(score) >= WINNING;
