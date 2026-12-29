@@ -67,11 +67,9 @@ export class Stockfish implements SharedEngine {
     return this.queue({ position, count, nodes, signal, depth, inBackground: false });
   }
 
-  unload(): boolean {
-    if (!this.program) return false;
+  unload(): void {
     this.close();
     this.beginAnew();
-    return true;
   }
 
   private queue(search: Omit<Search, 'tell'>): Promise<Finding[]> {

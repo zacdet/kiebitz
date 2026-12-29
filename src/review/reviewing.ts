@@ -29,8 +29,11 @@ const STRETCH = 20_000_000;
 /** Many short searches bring that nearer as well. So each of them counts as so many positions more. */
 const START = 250_000;
 
-/** So long, in milliseconds, WebKit takes at most to clear up what the engine has left behind. */
-const CLEARING = 1000;
+/**
+ * So long, in milliseconds, WebKit takes to clear up what the engine or the page before this one has
+ * left behind, and as long to translate most of the engine once that is loaded.
+ */
+const REST = 1000;
 
 /** What there is to see of a review. */
 export interface Scene {
@@ -73,8 +76,8 @@ export class Reviewing {
   private readonly own: ReturnType<typeof checking>[];
   /** How many positions the engine has looked at since it started. Before the review, nobody knows. */
   private worked = Infinity;
-  /** Over as soon as WebKit has cleared up what the engine has left behind. */
-  private clearing: Promise<void> = Promise.resolve();
+  /** Over as soon as the engine can work again. */
+  private starting: Promise<void> = Promise.resolve();
 
   constructor(
     private game: Game,
@@ -196,8 +199,11 @@ export class Reviewing {
     const known = this.known(ask, nodes);
     if (known) return known;
     // There is only time to start it anew while nobody waits for what it finds.
-    if (engine !== this.engine) this.makeRoom(START + nodes);
-    await this.clearing;
+    if (engine !== this.engine && this.worked + START + nodes > STRETCH) {
+      this.worked = 0;
+      this.starting = this.startAnew(signal);
+    }
+    await this.starting;
     this.worked += START + nodes;
     const [finding] = await engine.bestMoves(ask, 1, nodes, signal);
     if (signal.aborted || !finding) return undefined;
@@ -208,11 +214,14 @@ export class Reviewing {
     return finding;
   }
 
-  /** Has the engine start anew before it works for longer than it should. */
-  private makeRoom(positions: number): void {
-    if (this.worked + positions <= STRETCH) return;
-    this.worked = 0;
-    if (this.engine.unload()) this.clearing = this.rest(CLEARING);
+  /** Whatever takes much memory for a moment has to happen one after the other. */
+  private async startAnew(signal: AbortSignal): Promise<void> {
+    this.engine.unload();
+    await this.rest(REST);
+    // At a single position there is nothing to find. This only loads the engine.
+    const { bestMoves } = this.engine.inBackground;
+    const [anything] = await bestMoves(this.game.line.first(), 1, 1, signal);
+    if (anything) await this.rest(REST);
   }
 
   private readonly known: Known = (line, nodes) =>

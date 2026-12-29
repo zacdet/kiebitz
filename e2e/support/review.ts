@@ -57,10 +57,21 @@ export const unseenGame = (): Game =>
 export async function openGame(page: Page, game: Game): Promise<void> {
   await bringGame(page, game);
   await page.goto('./#games/one');
+  await skipRest(page);
+}
+
+/**
+ * Before the review of a game asks the engine for anything, it rests for a second. The clock of the
+ * page jumps over that, so the test has to install it first.
+ */
+export async function skipRest(page: Page): Promise<void> {
+  await page.getByRole('slider').waitFor();
+  await page.clock.fastForward(1000);
 }
 
 /** Reads a file with nothing but this game in. After that, the page for progress is open. */
 export async function bringGame(page: Page, game: Game): Promise<void> {
+  await page.clock.install();
   await page.goto('./#progress');
   await readIn(page, toFile([], keptAs('one', game)));
   // In every language, the number comes last.

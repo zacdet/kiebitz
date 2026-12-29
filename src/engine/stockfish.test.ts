@@ -424,7 +424,7 @@ describe('an engine that is unloaded', () => {
     await settled();
     programs[0]!.say('bestmove (none)');
     await first;
-    expect(engine.unload()).toBe(true);
+    engine.unload();
     expect(programs[0]!.closed).toBe(true);
     expect(programs, 'nobody has asked for anything').toHaveLength(1);
 
@@ -443,15 +443,10 @@ describe('an engine that is unloaded', () => {
     expect(programs).toHaveLength(2);
   });
 
-  test('has nothing to end before the first search, and after it was unloaded', async () => {
+  test('need not be there', () => {
     const { engine, programs } = start();
-    expect(engine.unload()).toBe(false);
-    const search = engine.search(position(threat), 1000);
-    await settled();
-    answer(programs[0]!);
-    await search;
-    expect(engine.unload()).toBe(true);
-    expect(engine.unload()).toBe(false);
+    engine.unload();
+    expect(programs).toEqual([]);
   });
 
   test('begins the search anew that it was in the middle of, and the others wait on', async () => {

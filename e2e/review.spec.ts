@@ -17,7 +17,7 @@ import {
   sensible,
 } from './support/game';
 import { fillStorage } from './support/progress';
-import { bringGame, openGame, reviewedGame } from './support/review';
+import { bringGame, openGame, reviewedGame, skipRest } from './support/review';
 import { placesOf } from './support/window';
 
 const wide = { width: 1280, height: 720 };
@@ -74,10 +74,12 @@ test('after a game, the player sees on a curve where it has turned', async ({ pa
     'f2f3 e7e5': { cp: -65, moves: 'e2e3 d7d5' },
     'f2f3 e7e5 g2g4': { mate: 1, moves: 'd8h4' },
   });
+  await page.clock.install();
   await replaceEngine(page, known, ...findingsFor(foolsMate, 'black'));
   const { board, play } = await beginGame(page, sensible, 'white');
   await play(foolsMate);
   await page.getByRole('link', { name: 'Review' }).click();
+  await skipRest(page);
 
   // It opens where the game has begun.
   await board.shows(START);
@@ -112,7 +114,6 @@ test('after a game, the player sees on a curve where it has turned', async ({ pa
 test('the counters are as strict with everybody, and the list knows the reasons', async ({
   page,
 }) => {
-  await page.clock.install();
   await replaceEngine(page, goodMoves([twoBlunders], found));
   await openGame(page, play(begin('white'), twoBlunders).resign());
   // Worked out by hand, from the formulas of Lichess.
@@ -198,11 +199,11 @@ test('from the list of games, the keyboard is enough for everything', async ({
   browserName,
   page,
 }) => {
-  await page.clock.install();
   await replaceEngine(page, goodMoves([twoBlunders], found));
-  await openGame(page, play(begin('white'), twoBlunders).resign());
+  await bringGame(page, play(begin('white'), twoBlunders).resign());
   await page.goto('./#games');
   await page.getByRole('link', { name: 'Lost' }).press('Enter');
+  await skipRest(page);
 
   // Only on a Mac, WebKit passes over the buttons without this other key.
   const isOnMac = process.platform === 'darwin';
@@ -266,6 +267,7 @@ test('whoever leaves in the middle finds again what was there, and the engine st
   await page.getByRole('link', { name: 'Your games' }).click();
   await expect.poll(async () => (await told()).at(-1)).toBe('stop');
   await page.getByRole('link', { name: 'Lost' }).click();
+  await skipRest(page);
   await expect(table).toContainText('Still calculating');
   await page.keyboard.press('ArrowRight');
   await expect(caption(page)).toHaveText('1. e4 Winning chances 53%');
@@ -289,6 +291,7 @@ test('without room for what the engine finds, the review is there all the same',
   await bringGame(page, play(begin('white'), twoBlunders).resign());
   const storage = await page.evaluateHandle(fillStorage);
   await page.goto('./#games/one');
+  await skipRest(page);
   await expect(page.getByRole('alert')).toHaveText('Not saved');
   await expect(numbers(page).first()).toHaveText('Accuracy 40% 99%', { useInnerText: true });
   await expect(page.getByText('Still calculating')).toBeHidden();
@@ -313,7 +316,6 @@ test('a blunder that was taken back is in the list as well, but does not count',
 }) => {
   const before = 'e2e4 e7e5 g1f3 b8c6';
   const rest = 'f1b5 a7a6';
-  await page.clock.install();
   await replaceEngine(page, goodMoves([`${before} ${rest}`], found));
   const blundered = play(begin('white'), `${before} f3g5 d8g5`);
   await openGame(page, play(blundered.takeBack(), rest).resign());
@@ -385,12 +387,14 @@ test('after a look at the review, the player can take back a move and play on', 
 }) => {
   const [first, other] = ['e2e4 e7e5', 'd2d4 d7d5'];
   const known = goodMoves([first, other]);
+  await page.clock.install();
   await replaceEngine(page, known, ...findingsFor(first, 'black'));
   const { board, play } = await beginGame(page, sensible, 'white');
   await play(first);
   await button(page, 'Resign').click();
   await button(page, 'Yes, resign').click();
   await page.getByRole('link', { name: 'Review' }).click();
+  await skipRest(page);
   await expect(page.getByText('None in this game')).toBeVisible();
   // At the end, the review unloads the engine. So the rest of the game starts another one.
   await replaceEngine(page, known, ...findingsFor(other, 'black'));
@@ -413,7 +417,6 @@ test.describe('in German', () => {
   }) => {
     // It looks at every step in many windows.
     test.slow();
-    await page.clock.install();
     await replaceEngine(page, goodMoves([twoBlunders], found));
     await openGame(page, play(begin('white'), twoBlunders).resign());
     await expect(numbers(page).first()).toHaveText('Genauigkeit 40 % 99 %', { useInnerText: true });

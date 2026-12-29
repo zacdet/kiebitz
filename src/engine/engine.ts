@@ -64,10 +64,10 @@ export interface SharedEngine extends ComparingEngine {
    */
   readonly inBackground: ComparingEngine;
   /**
-   * Gives back all the memory that the engine takes, and says whether there was any. The next search
-   * loads it again. If it is in the middle of one, that one begins anew.
+   * Gives back all the memory that the engine takes. The next search loads it again. If it is in the
+   * middle of one, that one begins anew.
    */
-  unload(): boolean;
+  unload(): void;
 }
 
 /**

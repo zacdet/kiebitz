@@ -35,8 +35,6 @@ const movesOf = (line: Line) => line.first().rest.slice(0, line.ply).map(makeUci
 interface Options {
   /** The engine breaks down when it has to look at more positions than that. */
   most?: number;
-  /** It has worked for something else before. */
-  isLoaded?: boolean;
   rest?: Rest;
 }
 
@@ -44,14 +42,20 @@ interface Options {
 function open(
   game: Game,
   finds: Finds = () => undefined,
-  { most = Infinity, isLoaded = true, rest = async () => {} }: Options = {},
+  { most = Infinity, rest = async () => {} }: Options = {},
 ) {
   /** What the engine was asked: after how many moves, and how many thousands of positions. */
   const asked: string[] = [];
+  /** The same, and whatever else has happened to the engine in between. */
+  const steps: string[] = [];
   const engineOf = (sign: string): ComparingEngine => {
     const bestMoves: ComparingEngine['bestMoves'] = async (asks, _count, nodes, signal) => {
       const line = lineAt(asks instanceof Line ? asks.position : asks);
-      asked.push(`${sign}${line.ply} ${nodes / 1000}`);
+      const what = `${sign}${line.ply} ${nodes / 1000}`;
+      // Nobody can find anything at a single position. It only loads the engine.
+      const isLoading = nodes === 1;
+      if (!isLoading) asked.push(what);
+      steps.push(isLoading ? 'load' : what);
       await Promise.resolve();
       // Where the game is over, the real one finds nothing either.
       if (nodes > most || signal?.aborted || line.position.isEnd()) return [];
@@ -71,7 +75,7 @@ function open(
   const unloads: number[] = [];
   const unload = () => {
     unloads.push(asked.length);
-    return isLoaded || asked.length > 0;
+    steps.push('unload');
   };
   const engine: SharedEngine = { ...engineOf('!'), inBackground: engineOf(''), unload };
   const scenes: Scene[] = [];
@@ -81,9 +85,12 @@ function open(
     engine,
     (scene) => scenes.push(scene),
     (entries) => kept.push(...entries),
-    rest,
+    (milliseconds) => {
+      steps.push(`rest ${milliseconds}`);
+      return rest(milliseconds);
+    },
   );
-  return { asked, kept, reviewing, scenes, unloads, latest: () => scenes.at(-1)! };
+  return { asked, kept, reviewing, scenes, steps, unloads, latest: () => scenes.at(-1)! };
 }
 
 const settle = () => new Promise((done) => setTimeout(done));
@@ -366,21 +373,24 @@ describe('of two blunders', () => {
     expect(scenes.some(({ blunders: [one, other] }) => !one?.why && other?.why)).toBe(true);
   });
 
-  test('even that reason waits until the memory of the engine is cleared up', async () => {
+  test('even that reason waits until the engine has started anew', async () => {
     const { kept } = await reviewed(twice, finds);
     const reasons = kept.at(-1);
     expect(reasons).toMatchObject({ nodes: 2_000_000 });
     const known = await reopened(twice, kept.slice(0, -1));
-    let clearUp = () => {};
-    const rest = () => new Promise<void>((done) => (clearUp = done));
+    let goOn = () => {};
+    const rest = () => new Promise<void>((done) => (goOn = done));
     const { asked, latest, reviewing } = open(known, finds, { rest });
     reviewing.start();
     await settle();
     reviewing.explain(latest().blunders[1]!);
     await settle();
-    expect(asked).toEqual([]);
-    clearUp();
-    await settle();
+    // It rests before it loads the engine, and after that.
+    for (let rests = 0; rests < 2; rests++) {
+      expect(asked).toEqual([]);
+      goOn();
+      await settle();
+    }
     expect(asked.slice(0, 2)).toEqual(['4 2000', '!8 2000']);
     expect(latest().blunders.every(({ why }) => why)).toBe(true);
   });
@@ -403,29 +413,25 @@ describe('the engine is unloaded', () => {
     expect(unloads.at(-1)).toBe(asked.length);
   });
 
-  test('and has a second then until its memory is cleared up, if there was any', async () => {
-    for (const isLoaded of [true, false]) {
-      const rests: number[] = [];
-      const rest = (milliseconds: number) => {
-        rests.push(milliseconds);
-        return new Promise<void>(() => {});
-      };
-      const { asked, reviewing } = open(wild, finds, { isLoaded, rest });
-      reviewing.start();
-      await settle();
-      expect(rests[0]).toBe(1000);
-      expect(asked).toHaveLength(isLoaded ? 0 : 31);
-    }
+  test('and loaded again before anybody needs it, with a rest before and after that', async () => {
+    // So WebKit clears up in between. Each of these takes the most memory for a moment.
+    const anew = ['unload', 'rest 1000', 'load', 'rest 1000'];
+    const { asked, reviewing, steps } = open(wild, finds);
+    reviewing.start();
+    await settle();
+    expect(steps.slice(0, 5)).toEqual([...anew, '0 100']);
+    expect(steps.slice(4 + 31, 4 + 31 + 5)).toEqual([...anew, asked[31]]);
   });
 });
 
 describe('the review says so', () => {
-  test('if the engine does not work', async () => {
+  test('if the engine does not work, and does not wait after that', async () => {
     const game = play(begin('white'), 'e2e4 e7e5').resign();
-    const { latest, reviewing } = open(game, undefined, { most: 0 });
+    const { latest, reviewing, steps } = open(game, undefined, { most: 0 });
     reviewing.start();
     await settle();
     expect(latest()).toMatchObject({ isComplete: false, hasFailed: true });
+    expect(steps.filter((one) => one.startsWith('rest'))).toHaveLength(1);
   });
 
   test('if it breaks down before there is a reason', async () => {

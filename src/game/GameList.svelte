@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { engine } from '../engine';
   import de from '../i18n/de/game';
   import en from '../i18n/en/game';
   import { language, texts } from '../i18n/language.svelte';
@@ -19,6 +21,9 @@
   }
 
   void refresh();
+
+  // Many games take a lot of memory, and so does the engine. Nobody needs it here.
+  onMount(() => engine.unload());
 
   const when = $derived(
     new Intl.DateTimeFormat(language.current, { dateStyle: 'medium', timeStyle: 'short' }),

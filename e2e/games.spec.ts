@@ -62,8 +62,11 @@ test('in the middle of a game the app starts again, and the player goes on to th
   await board.play('g2g4');
   await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
 
+  expect(page.workers()).toHaveLength(1);
   await page.getByRole('link', { name: 'Your games' }).click();
   await expect(games(page)).toHaveCount(1);
+  // Many games take a lot of memory, and the engine as well. In the list, nobody needs it.
+  await expect.poll(() => page.workers()).toEqual([]);
   const year = `${new Date().getFullYear()}`;
   for (const part of [`Opponent ${sensible}`, 'Lost', 'White', year]) {
     await expect(games(page)).toContainText(part);
@@ -234,6 +237,8 @@ test('while there is no room for a game, the player knows, and nothing is missin
   await expect(warning).toBeHidden();
 
   await page.goto('./#play');
+  // After a look at the list, the engine starts anew.
+  await replaceEngine(page, mate);
   await new ScreenBoard(page).play('g2g4');
   await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
   await restart(page);
