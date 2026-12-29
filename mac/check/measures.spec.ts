@@ -247,8 +247,9 @@ for (const { name, frame, withEngine: limits } of windows) {
     await app.click('Your games');
     const count = () => app.evaluate(() => document.querySelectorAll('li').length);
     await expect.poll(count).toBe(503);
-    // The list has unloaded the engine, and WebKit takes 0.7 seconds to give back its memory. Whoever
-    // opens a game before that takes the large window beyond its limit for a moment.
+    // The list has unloaded the engine, and WebKit takes 0.7 seconds to give back its memory. Without
+    // this rest, the test jumps to the last of all these games and opens it before that. Then the
+    // large window goes beyond its limit for a moment.
     await wait(1_000);
     const slowest = await lookBack(mac, app, unseen);
     console.log('    After a look at all games and at the review of one of them:');
