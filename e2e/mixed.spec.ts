@@ -14,7 +14,14 @@ import {
   readIn,
 } from './support/progress';
 import { reveal } from './support/puzzle';
-import { answer, isStrategy, openOutcome, servePuzzles, showsOutcome } from './support/round';
+import {
+  answer,
+  currentPuzzle,
+  isStrategy,
+  openOutcome,
+  servePuzzles,
+  showsOutcome,
+} from './support/round';
 import { enlargeLetters, largeLettersFit, nothingOutside } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -410,6 +417,30 @@ test('whoever does not wait for the outcome is left alone on the next page', asy
   await expect(header).toContainText('1 of 10');
   expect(await page.evaluate(() => scrollY)).toBe(scrolled);
   // The browser remembers for a page which round is over. This one has only just begun.
+  await page.reload();
+  await expect(header).toContainText('1 of 10');
+});
+
+test('whoever leaves while the app looks for another puzzle is left alone as well', async ({
+  page,
+}) => {
+  await servePuzzles(page, { measured: 1, strategy: 0 });
+  await page.goto('./#mixed');
+  await currentPuzzle(page);
+  let load = () => {};
+  const loading = new Promise<void>((done) => (load = done));
+  await page.route(packs, async (route) => {
+    await loading;
+    await route.fallback();
+  });
+  await answer(page, () => true);
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.goto('./#mixed');
+
+  // Only now the app learns that there was no other one, so the round before was over.
+  load();
+  const header = page.getByRole('banner');
+  await expect(header).toContainText('1 of 10');
   await page.reload();
   await expect(header).toContainText('1 of 10');
 });

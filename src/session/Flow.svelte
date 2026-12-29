@@ -25,13 +25,13 @@
     lookThrough?: () => Promise<FromGames>;
     /**
      * The last result is there, and the round has this many. The puzzle stays on the board until the
-     * player goes on.
+     * player goes on. If the player has left meanwhile, nobody is told, of this or of the end below:
+     * they are on another page now.
      */
     onlast: (count: number) => void;
     /**
      * The round is over, and everything that can be kept is written. These are all results there
-     * are, and what the games say by then. If the player has left meanwhile, nobody is told: they are
-     * on another page now.
+     * are, and what the games say by then.
      */
     onover: (results: Recorded[], fromGames?: FromGames) => void;
   }
@@ -100,7 +100,7 @@
 
   function closeAfter(place: number) {
     last = true;
-    onlast(place);
+    if (!left) onlast(place);
   }
 
   async function goOn() {
