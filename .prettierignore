@@ -2,7 +2,7 @@ pnpm-lock.yaml
 # Prose, wrapped by hand
 GLOSSARY.md
 docs/
-# Written by scripts, one puzzle per line
+# Written by scripts, with one puzzle or one name per line
 content/**/*.json
 src/analysis/cases.json
 src/blunder/cases.json

@@ -13,12 +13,18 @@ const works = groups.flatMap(({ works }) => works).filter((work) => 'name' in wo
 
 const readJson = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 
-test('the page of sources names where all puzzles come from, with their licence', () => {
+test('the page of sources names where all puzzles and names come from, with their licence', () => {
   const files = readdirSync(import.meta.dirname, { recursive: true, encoding: 'utf8' });
-  expect([...packs.keys()].sort()).toEqual(files.filter((name) => name.endsWith('.json')).sort());
-  for (const [path, { source }] of packs) {
-    const { name, url, license } = source;
-    expect(works, path).toContainEqual(expect.objectContaining({ name, url, license }));
+  const openings = 'openings/openings.json';
+  const known = [...packs.keys(), openings].sort();
+  expect(known).toEqual(files.filter((name) => name.endsWith('.json')).sort());
+  const { sources } = readJson(join(import.meta.dirname, openings));
+  // The English names and those in other languages
+  expect(sources).toHaveLength(2);
+  for (const { name, url, license } of [...packs.values()]
+    .map(({ source }) => source)
+    .concat(sources)) {
+    expect(works, name).toContainEqual(expect.objectContaining({ name, url, license }));
   }
 });
 

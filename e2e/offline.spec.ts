@@ -11,8 +11,9 @@ import { skipDemo } from './support/demo';
 import { engineFiles } from './support/engine';
 import { missedAgain, missedAt, openHome, suggests } from './support/home';
 import { solveOwnPuzzle } from './support/own-puzzles';
+import { threeGames } from './support/openings';
 import { inOrder, packs, replacePacks } from './support/packs';
-import { countResults, fillStorage } from './support/progress';
+import { countResults, fillStorage, keep } from './support/progress';
 import { builtFrom, test, type Website } from './support/website';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -217,6 +218,26 @@ test('without the internet, mistakes that are due are still what is next', async
   await (await suggests(page, ...missedAgain)).click();
   await expect(page.getByRole('banner')).toContainText('1 of 6');
   await expect(page.getByRole('status')).toHaveText(begun);
+});
+
+test('without the internet, the openings of the player still have their names', async ({
+  page,
+  website,
+}) => {
+  website.cacheControl = 'no-store';
+  await page.goto('./#start');
+  await expect(ready(page)).toBeVisible();
+  await website.stop();
+  await keep(page, [], threeGames);
+  await page.reload();
+  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await page.getByRole('link', { name: 'Profile' }).click();
+  await page.getByRole('link', { name: "Bishop's Opening" }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText("Bishop's Opening");
+  await page.getByRole('link', { name: 'Won' }).click();
+  await expect(page.getByRole('heading', { name: 'Moves' }).locator('+ p')).toHaveText(
+    "Bishop's Opening",
+  );
 });
 
 test('whoever starts at once gets a puzzle, however long it takes to save the app', async ({

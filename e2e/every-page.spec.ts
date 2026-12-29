@@ -4,6 +4,7 @@ import { toFile } from '../src/progress/file';
 import { firstFileWithGames } from '../src/progress/storage.checks';
 import { replaceEngine } from './support/engine';
 import { bishopLost, gamesOfEveryKind, stoppedGame } from './support/game';
+import { manyGames } from './support/openings';
 import { playerAfter } from './support/profile';
 import { fillStorage, keep, lastingStorage, readIn } from './support/progress';
 import { openGame, reviewedGame } from './support/review';
@@ -90,6 +91,12 @@ const visitors: Visitor[] = [
     },
     visits: ['#start', '#play', '#games', '#profile'],
     sees: 'After three rounds, a game is due: opponent',
+  },
+  {
+    name: 'a player with many openings',
+    prepare: (page) => keep(page, [], manyGames),
+    visits: ['#profile', '#profile/white/Blumenfeld%20Countergambit%20Accepted'],
+    sees: 'Show all 7',
   },
   {
     name: 'a player whose last result could not be saved',

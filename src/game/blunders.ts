@@ -37,11 +37,11 @@ export const blundersIn = (entries: readonly Entry[]): (Blunder & WhyBlunder)[] 
   blundersOf(Game.of(entries), knownIn(entries));
 
 /** The same for a game that is kept. There are none if this version cannot read its beginning. */
-export function pastBlundersIn(entries: readonly RecordedEntry[]): PastBlunder[] {
+export function pastBlundersIn(entries: readonly RecordedEntry[], played?: Game): PastBlunder[] {
   if (entries[0]?.kind !== 'beginning') return [];
   // Without a long look, there is no blunder. To see that takes a fraction of the time.
   if (!entries.some((entry) => entry.kind === 'evaluation' && entry.nodes === NODES)) return [];
-  const { beginning, own } = Game.of(entries);
+  const { beginning, own } = played ?? Game.of(entries);
   const { opponent, strength } = beginning;
   // Most games have hardly any. To check everything that the engine has found in one of them takes
   // more memory than all the rest, so only what looks like a blunder is worth that.

@@ -1,15 +1,22 @@
 import type { FoundBlunder } from '../game/blunders';
-import { isRecord, isText, isTime } from './flaw';
+import type { FoundOpening } from '../game/opening';
+import { isNumber, isRecord, isText, isTime } from './flaw';
 import { newId } from './id';
 import { isRecent } from './week';
 
 /** Where something outlasts the page, such as `localStorage`. */
 type Shelf = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
+/** What somebody has found in a game. */
+export interface Found {
+  blunders: FoundBlunder[];
+  opening: FoundOpening;
+}
+
 /**
- * Which blunders there are in each game. That comes from all of its entries, and nobody can wait for
- * hundreds of games whenever the start page opens. So this remembers what somebody has found there.
- * It is only a shortcut: whatever gets lost here, the app finds once more.
+ * Which blunders there are in each game, and how it has begun. That comes from all of its entries,
+ * and nobody can wait for hundreds of games whenever the start page opens. So this remembers what
+ * somebody has found there. It is only a shortcut: whatever gets lost here, the app finds once more.
  *
  * It may also be wrong. A browser that crashes loses what it has written here last, maybe that
  * something was added to a game. And on a Mac, somebody can put another file in the place of the
@@ -30,13 +37,14 @@ export class KnownBlunders {
   /**
    * What is known about a game, and whether it is time to look again, because that was long ago or
    * another version of the app has found it. Nothing, if nobody has looked through the game since
-   * something was added to it.
+   * something was added to it. The first versions did not look at the opening.
    */
-  of(game: string): { blunders: FoundBlunder[]; isOld: boolean } | undefined {
+  of(game: string): (Pick<Found, 'blunders'> & Partial<Found> & { isOld: boolean }) | undefined {
     const known = read(this.textOf(game));
     return (
       known && {
         blunders: known.blunders.map(({ time, position }) => ({ game, time, position })),
+        ...(known.opening && { opening: known.opening }),
         isOld: known.by !== this.version || !isRecent(known.at),
       }
     );
@@ -52,10 +60,10 @@ export class KnownBlunders {
    * This is what they have found in one of them. If something was added to it meanwhile, nobody keeps
    * that, and the answer is no.
    */
-  keep(game: string, found: readonly FoundBlunder[]): boolean {
+  keep(game: string, { blunders: found, opening }: Found): boolean {
     if (this.before.get(game) !== this.textOf(game)) return false;
     const blunders = found.map(({ time, position }) => ({ time, position }));
-    const written: Written = { by: this.version, at: Date.now(), blunders };
+    const written: Written = { by: this.version, at: Date.now(), blunders, opening };
     this.write(game, JSON.stringify(written));
     return true;
   }
@@ -97,6 +105,7 @@ interface Written {
   /** When it has looked, in milliseconds since 1970. */
   at: number;
   blunders: Omit<FoundBlunder, 'game'>[];
+  opening?: FoundOpening;
 }
 
 /** Every game has a key of its own, so two windows never overwrite what the other one has found. */
@@ -115,4 +124,10 @@ function read(text = ''): Written | undefined {
 const isWritten = (value: unknown): value is Written =>
   isRecord(value) &&
   Array.isArray(value.blunders) &&
-  value.blunders.every((one) => isRecord(one) && isTime(one.time) && isText(one.position));
+  value.blunders.every((one) => isRecord(one) && isTime(one.time) && isText(one.position)) &&
+  (value.opening === undefined || isOpening(value.opening));
+
+const isOpening = (value: unknown): value is FoundOpening =>
+  isRecord(value) &&
+  typeof value.moves === 'string' &&
+  (value.chances === undefined || isNumber(value.chances));

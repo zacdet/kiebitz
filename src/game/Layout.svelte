@@ -24,6 +24,8 @@
   }
 
   .board {
+    /* In here, there is nothing beside it. So an empty board is as wide as any other. */
+    --beside: 0px;
     grid-area: board;
     align-self: start;
   }

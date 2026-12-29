@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
   import { untrack, type Snippet } from 'svelte';
+  import EmptyBoard from '../board/EmptyBoard.svelte';
   import de from '../i18n/de/exercise';
   import en from '../i18n/en/exercise';
   import { texts } from '../i18n/language.svelte';
@@ -13,11 +14,13 @@
     failed?: string;
     /** It gets code. Many browsers do not ask for that again on the same page once it has failed. */
     isCode?: boolean;
-    /** What to show with that. Until then, there is an empty board. */
+    /** What to show until then. Otherwise, an empty board keeps the place of the one that comes. */
+    waiting?: Snippet;
+    /** What to show with that. */
     children: Snippet<[T]>;
   }
 
-  let { load, failed, isCode, children }: Props = $props();
+  let { load, failed, isCode, waiting, children }: Props = $props();
 
   const t = $derived(texts({ de, en }));
 
@@ -39,7 +42,7 @@
 </script>
 
 {#await loading}
-  <div></div>
+  {#if waiting}{@render waiting()}{:else}<EmptyBoard />{/if}
 {:then loaded}
   {@render children(loaded)}
 {:catch}
@@ -48,13 +51,6 @@
 {/await}
 
 <style>
-  /* An empty board, where the one with the puzzle is going to be */
-  div {
-    width: calc(100% - var(--beside));
-    aspect-ratio: 1;
-    background: url('../board/squares.svg') 0 0 / 25% 25%;
-  }
-
   /* With large letters, the text needs a second line on a phone. */
   button,
   button:hover:enabled {

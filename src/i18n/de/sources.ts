@@ -14,6 +14,8 @@ export default {
   changedEngine: 'Eine Datei ist geändert. Was genau, steht an ihrem Anfang',
   review: 'Rückblick auf eine Partie',
   phases: 'Die Regel für die Phasen einer Partie',
+  openings: 'Namen der Eröffnungen',
+  german: 'Die deutschen, soweit es sie gibt',
   screenshots: 'Screenshots lesen',
   trained: 'Ein kleines Netz, für diese App trainiert',
   interface: 'Oberfläche',

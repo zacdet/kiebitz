@@ -17,6 +17,15 @@ const SLIGHTLY_BETTER = 55;
 const BETTER = 65;
 export const WINNING = 75;
 
+export type Lead = 'equal' | 'slightlyBetter' | 'better' | 'winning';
+
+/** How clearly the side with these winning chances is ahead. The other one must not have more. */
+export function leadFor(chances: number): Lead {
+  if (chances >= WINNING) return 'winning';
+  if (chances >= BETTER) return 'better';
+  return chances >= SLIGHTLY_BETTER ? 'slightlyBetter' : 'equal';
+}
+
 /** Who is better, and by how much. The score is for the side to move. */
 export function whoIsBetter(score: Score, turn: Color, t: Texts): string {
   const side = t[favours(score, turn)];
@@ -25,11 +34,7 @@ export function whoIsBetter(score: Score, turn: Color, t: Texts): string {
     const words = moves === 1 ? t.matesNext : t.mates.replace('{n}', `${moves}`);
     return words.replace('{side}', side);
   }
-  const chances = Math.max(chance(score), 100 - chance(score));
-  let words = t.equal;
-  if (chances >= SLIGHTLY_BETTER) words = t.slightlyBetter;
-  if (chances >= BETTER) words = t.better;
-  if (chances >= WINNING) words = t.winning;
+  const words = t[leadFor(Math.max(chance(score), 100 - chance(score)))];
   return `${words.replace('{side}', side)} (${asNumber(score, turn, t)})`;
 }
 

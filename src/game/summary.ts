@@ -88,3 +88,13 @@ export function endAfter(end: End | undefined, entry: Entry): End | undefined {
   if (entry.kind === 'takenBack') return undefined;
   return entry.kind === 'end' && (!end || end.by === 'abandoned') ? entry : end;
 }
+
+/** How a game has ended for the player. */
+export type EndForPlayer = 'won' | 'drawn' | 'lost' | 'abandoned';
+
+/** Nothing, as long as the game goes on. */
+export function endForPlayer({ beginning, end }: Summary): EndForPlayer | undefined {
+  if (end?.winner) return end.winner === beginning.player ? 'won' : 'lost';
+  if (end?.by === 'abandoned') return 'abandoned';
+  return end && 'drawn';
+}
