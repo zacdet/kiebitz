@@ -14,8 +14,11 @@ export interface Attack {
   check: number;
 }
 
-/** So much each of them counts. In 1,543 ordinary games, all three varied about as much then. */
-const WEIGHTS: Attack = { squares: 1, pieces: 3, check: 6 };
+/**
+ * So much each of them counts. In 1,543 games from the databases of October and November 2026 at
+ * Lichess, all three varied about as much then.
+ */
+export const WEIGHTS: Record<keyof Attack, number> = { squares: 1, pieces: 3, check: 6 };
 
 /** Draft B: how hard every half-move of a game attacks, for whoever has made it. It needs no engine. */
 export const attacksIn = (game: Line): (number | undefined)[] =>

@@ -4,7 +4,7 @@ import type { Color } from 'chessops/types';
 export type Pressure = Record<Color, readonly number[]>;
 
 /** So much of what was there before is left after every further move of the same side. */
-const KEPT = 0.7;
+export const KEPT = 0.7;
 
 /**
  * Takes how hard every half-move presses for whoever has made it, from the position at the start on.

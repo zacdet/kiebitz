@@ -2,6 +2,7 @@ import { makeUci } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
 import cases from '../../src/review/cases.json';
 import { lineOf } from '../../src/review/cases.test-support';
+import { movedAgain } from './again';
 import written from './found.json';
 import { examples, readMoves } from './games';
 
@@ -32,6 +33,8 @@ describe.each([...examplesByName, ...ordinary])('$name', ({ game, found }) => {
   test('has something for every half-move, except where nobody can tell', () => {
     const isUnknown = (one: string) => one.split(' ').map((score) => score === '?');
     expect(isUnknown(found.played)).toEqual(positions.map((position) => position.isEnd()));
-    expect(isUnknown(found.again)).toEqual(positions.map((position) => position.isCheck()));
+    expect(isUnknown(found.again)).toEqual(
+      positions.map((position) => position.isCheck() || movedAgain(position).isEnd()),
+    );
   });
 });

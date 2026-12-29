@@ -2,7 +2,7 @@ import { opposite } from 'chessops/util';
 import type { Line } from '../../src/board/line';
 import { forSide } from '../../src/engine/chance';
 import { foundIn } from '../../src/review/cases.test-support';
-import { review } from '../../src/review/review';
+import { review, type Review } from '../../src/review/review';
 
 /**
  * What the engine has found after every half-move of a game, for White, as in `src/review/cases.json`.
@@ -11,7 +11,10 @@ import { review } from '../../src/review/review';
 export interface Asked {
   /** In the game as it was played. */
   played: string;
-  /** If whoever has just moved could move again. Nothing if that was a check or the end of the game. */
+  /**
+   * If whoever has just moved could move again. Nothing if that was a check, or if they would have no
+   * move or nothing left to win with.
+   */
   again: string;
 }
 
@@ -21,7 +24,7 @@ export interface Asked {
  * other side has to do something about it first.
  */
 export function threatsIn(game: Line, { played, again }: Asked): (number | undefined)[] {
-  const [now, then] = [played, again].map((found) => chancesIn(game, found));
+  const [now, then] = [played, again].map((found) => reviewOf(game, found).chances);
   return game.steps().map(({ position, ply }) => {
     if (!ply || position.isCheck()) return undefined;
     const side = opposite(position.turn);
@@ -51,6 +54,6 @@ export function withoutTrades(
   );
 }
 
-/** The winning chances of White as the review counts them. */
-export const chancesIn = (game: Line, found: string): (number | undefined)[] =>
-  review(game, foundIn({ found, firstChoices: [], moves: '' })).chances;
+/** The review of a game, as far as it only depends on how good every position is. */
+export const reviewOf = (game: Line, found: string): Pick<Review, 'chances' | 'phases'> =>
+  review(game, foundIn({ found, firstChoices: [], moves: '' }));

@@ -9,14 +9,14 @@ export interface Judged {
 }
 
 /** Below that a side is losing, and the other one winning. */
-const LOSING = 25;
+export const LOSING = 25;
 
 /**
- * How often a side is beyond the band while it is losing, winning or neither. Nobody thought of this
- * before the pictures were there. So it says why the drafts are as they are, but not whether they are
- * of any use.
+ * Whose pressure a draft shows: how often a side is beyond the band while it is losing, winning or
+ * neither. Nobody thought of this before the pictures were there. So it says why the drafts are as
+ * they are, but not whether they are of any use.
  */
-export function byStanding(
+export function whosePressure(
   games: readonly Judged[],
   band: number,
 ): Record<'losing' | 'open' | 'winning', number> {

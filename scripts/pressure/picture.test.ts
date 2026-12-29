@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import type { Review } from '../../src/review/review';
 import type { Example } from './games';
 import { draw, type Draft } from './picture';
 
@@ -15,9 +16,9 @@ const example: Example = {
 };
 
 /** A picture of a game with four half-moves. */
-const picture = (draft: Partial<Draft> = {}) => {
+const picture = (draft: Partial<Draft> = {}, phases: Review['phases'] = {}) => {
   const pressure = { white: [0, 1, 1, 4, 4], black: [0, 0, 2, 2, 1] };
-  return draw(example, { chances: [50, 60, 50, 80, 90], phases: {} }, [
+  return draw(example, { chances: [50, 60, 50, 80, 90], phases }, [
     { heading: 'Entwurf', explained: '', pressure, band: 1, most: 4, ...draft },
   ]);
 };
@@ -56,7 +57,44 @@ test('says when each moment is and what happens', () => {
   expect(picture()).toContain('>2. Zug: Die Dame greift an.<');
 });
 
-test('says why a line stands, but only where it does', () => {
+test('what goes beyond the band is dark, on both sides', () => {
+  const middle = lines()[1]![0]![1]!;
+  // The band goes to 1 of 4, and that is 15 of 60.
+  const bands = all(picture(), /d="M128 [\d.]+H780V([\d.]+)H128Z" fill/g).map(Number);
+  expect(bands).toEqual([middle - 15, middle + 15]);
+  const dark = [...picture().matchAll(/<clipPath id="\w+"><path d="M128 (\S+)H780V(\S+)H128Z"/g)];
+  expect(dark.map(([, from, to]) => [Number(from), Number(to)])).toEqual([
+    [middle - 15, middle - 60],
+    [middle + 15, middle + 60],
+  ]);
+});
+
+test('has a mark where a line stands, and says why, but only there', () => {
+  const marks = (text: string) => all(text, /<text x="([\d.]+)"[^>]*>\+</g);
+  expect(marks(picture())).toEqual([]);
   expect(picture()).not.toContain('Schach');
+  // After the second half-move and after the third.
+  expect(marks(picture({ stands: [2, 3] }))).toEqual(['617', '454']);
   expect(picture({ stands: [3] })).toContain('Schach');
+});
+
+test('names the phases of the game, unless one is too short for that', () => {
+  expect(picture({}, { middlegame: 2 })).toMatch(/Eröffnung[^]*Mittelspiel/);
+  const long = { chances: Array(41).fill(50), phases: { middlegame: 10, endgame: 38 } };
+  expect(draw(example, long, [])).toMatch(/Eröffnung[^]*Mittelspiel/);
+  expect(draw(example, long, [])).not.toContain('Endspiel');
+});
+
+test('breaks a long text into lines and leaves nothing out', () => {
+  const words = Array.from({ length: 60 }, (_, i) => `Wort${i}`);
+  const picture = draw(
+    { ...example, expected: words.join(' ') },
+    { chances: [50], phases: {} },
+    [],
+  );
+  const texts = all(picture, />(Wort[^<]*)</g).map((line) => line!);
+  expect(texts.join(' ')).toBe(words.join(' '));
+  // With a wide font, more than that would stick out.
+  expect(Math.max(...texts.map(({ length }) => length))).toBeLessThanOrEqual(97);
+  expect(texts.length).toBeGreaterThan(3);
 });

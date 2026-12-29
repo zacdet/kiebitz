@@ -20,29 +20,29 @@ export interface Found {
 }
 
 type Games = Record<string, Line>;
+type Asking = Pick<ComparingEngine, 'bestMoves'>;
 
-/** Asks the engine about everything that both drafts and the curve have to know. */
-export async function ask(ordinary: Games, examples: Games): Promise<Found> {
-  const [others, drawn] = await Promise.all([
-    askEach(ordinary, askForThreats),
-    askEach(examples, async (game, engine) => ({
-      ...(await askForThreats(game, engine)),
-      curve: await askForCurve(game, engine),
-    })),
-  ]);
-  const nodes = { every: GLANCE, wrong: NODES };
-  return { engine: ENGINE_VERSION, nodes, ordinary: others, examples: drawn };
-}
+/** Asks the engine about everything that draft A and the curve have to know. */
+export const ask = async (ordinary: Games, examples: Games): Promise<Found> => ({
+  engine: ENGINE_VERSION,
+  nodes: { every: GLANCE, wrong: NODES },
+  ordinary: await askEach(ordinary, askForThreats),
+  examples: await askEach(examples, async (game, engine) => ({
+    ...(await askForThreats(game, engine)),
+    curve: await askForCurve(game, engine),
+  })),
+});
 
 async function askEach<Answer>(
   games: Games,
-  about: (game: Line, engine: ComparingEngine) => Promise<Answer>,
+  about: (game: Line, engine: Asking) => Promise<Answer>,
 ): Promise<Record<string, Answer>> {
   const answers = await withStockfish(Object.values(games), about);
   return Object.fromEntries(Object.keys(games).map((name, i) => [name, answers[i]!]));
 }
 
-async function askForThreats(game: Line, engine: ComparingEngine): Promise<Asked> {
+/** Whoever has just given check cannot move again, so nobody asks about that. */
+export async function askForThreats(game: Line, engine: Asking): Promise<Asked> {
   const played = game.steps().slice(1);
   const again = played.map(({ position }) =>
     position.isCheck() ? undefined : Line.from(movedAgain(position)),
@@ -51,7 +51,7 @@ async function askForThreats(game: Line, engine: ComparingEngine): Promise<Asked
 }
 
 /** What it finds in each of these positions, one after the other. */
-async function findIn(lines: (Line | undefined)[], engine: ComparingEngine): Promise<string> {
+async function findIn(lines: (Line | undefined)[], engine: Asking): Promise<string> {
   const found: string[] = [];
   for (const line of lines) {
     const [finding] = line ? await engine.bestMoves(line, 1, GLANCE) : [];
@@ -61,7 +61,7 @@ async function findIn(lines: (Line | undefined)[], engine: ComparingEngine): Pro
 }
 
 /** Like the review itself, it takes a longer look wherever a move seems wrong. */
-async function askForCurve(game: Line, engine: ComparingEngine): Promise<string> {
+export async function askForCurve(game: Line, engine: Asking): Promise<string> {
   const lines = game.steps();
   const found: (Finding | undefined)[] = [];
   const look = async (ply: number, nodes: number) => {

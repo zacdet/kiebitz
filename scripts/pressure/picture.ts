@@ -1,7 +1,7 @@
 /** Draws a game: the curve of the review, and below it the lines of each draft. */
 import { drawCurve, xOf } from '../../src/review/curve';
 import type { Review } from '../../src/review/review';
-import type { Pressure } from './fading';
+import { KEPT, type Pressure } from './fading';
 import type { Example } from './games';
 
 /** What a draft makes of one game, and what that has to be compared with. */
@@ -149,7 +149,7 @@ export function draw(
   }
   y += 12;
   const notes = [
-    'Alles klingt ab: Mit jedem neuen Zug einer Seite zählt das Frühere nur noch zu 70 %.',
+    `Alles klingt ab: Mit jedem neuen Zug einer Seite zählt das Frühere nur noch zu ${100 * KEPT} %.`,
     'Graues Band: Dort liegen beide Linien in gewöhnlichen Partien meistens. Dunkel ist, was darüber hinausgeht.',
   ];
   if (drafts.some(({ stands }) => stands?.length)) {
