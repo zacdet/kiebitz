@@ -8,7 +8,16 @@ import { NODES } from '../../src/engine/engine';
 import type { Case } from '../../src/game/cases.test-support';
 import { shortId, type Entry, type KeptEntry } from '../../src/game/entry';
 import { evaluationOf, evaluationsOf } from '../../src/game/evaluation';
-import { allMoves, begin, kept, looked, move, play } from '../../src/game/game.test-support';
+import { Game } from '../../src/game/game';
+import {
+  allMoves,
+  begin,
+  finished,
+  kept,
+  looked,
+  move,
+  play,
+} from '../../src/game/game.test-support';
 import de from '../../src/i18n/de/why';
 import { newId } from '../../src/progress/id';
 import type { WrittenFinding } from '../../src/why/cases.test-support';
@@ -144,15 +153,22 @@ export function goodMoves(games: string[], except: Record<string, WrittenFinding
 /**
  * So many games of 40 moves for each side, as somebody has played them one after the other. In none
  * of them there is any plan, and in the end the player resigns. What the engine has found is more
- * than half of a real game, once somebody has looked at its review. But few tests need it.
+ * than half of a real game, once somebody has looked at its review. But few tests need it, nor that
+ * each of them has stopped twice.
  */
-export function longGames(count: number, { areEvaluated = false } = {}): KeptEntry[] {
+export function longGames(
+  count: number,
+  { areEvaluated = false, haveStopped = false } = {},
+): KeptEntry[] {
   let game = begin('white');
   let review: Entry[] = [];
   for (let i = 0; game.line.ply < 80; i++) {
     const moves = allMoves(game.line.position);
-    const next = game.play(move(moves[i % moves.length]!), 2500);
+    const uci = moves[i % moves.length]!;
+    const next = game.play(move(uci), 2500);
     if (!next.end) game = next;
+    if (haveStopped && next.line.ply % 40 === 1)
+      game = game.note({ kind: 'halt', move: uci, cost: 'worse' }).note({ kind: 'hint' });
   }
   if (areEvaluated) {
     const { line, own } = game;
@@ -242,4 +258,59 @@ export function stoppedGame(
     ...entry,
     device: 'another one',
   }));
+}
+
+/**
+ * A game in which the player has lost a bishop. Four days later, at this time, that blunder has come
+ * again in a round of its own.
+ */
+export function blunderAgain(time: number): KeptEntry[] {
+  const game = stoppedGame(4, bishopLost, time);
+  const { version, id, game: name, device } = game.at(-1)!;
+  const tried = {
+    kind: 'attempt',
+    position: `${bishopLost.pieces} w KQkq - 0 2`,
+    round: 'blunders',
+    solved: true,
+    duration: 5000,
+  } as const;
+  const entry = { version, id: 'again', after: shortId(id), game: name, device, time };
+  return [...game, { ...tried, ...entry }];
+}
+
+/** These games as they come out of a file, one every hour from this time on. */
+const oneEveryHour = (from: number, games: Game[]): KeptEntry[] =>
+  games.flatMap(({ entries }, i) =>
+    kept(`g${i}`, entries, from + i * 3_600_000).map((entry) => ({
+      ...entry,
+      device: 'another one',
+    })),
+  );
+
+/** Games that count for the Elo: against whom, and whether the player has won. */
+export const countedGames = (from: number, ...games: [opponent: number, isWon: boolean][]) =>
+  oneEveryHour(
+    from,
+    games.map(([number, isWon]) => finished(number, isWon, 1)),
+  );
+
+/** One game that counts for the Elo, and one for every reason why a game that is over does not. */
+export function gamesOfEveryKind(from: number): KeptEntry[] {
+  const game = begin('white', { opponent: { number: sensible, version: 1 }, halts: true });
+  const stopped = play(game, 'f2f3 e7e5 g2g4').note({ kind: 'halt', move: 'g2g4', cost: 'mate' });
+  return oneEveryHour(from, [
+    play(game, foolsMate),
+    // Nobody has measured the opponents of this version.
+    play(begin('white'), foolsMate),
+    play(game, 'e2e4 e7e5').takeBack().resign(),
+    stopped.note({ kind: 'solution' }).resign(),
+    stopped.takeBack().resign(),
+    Game.of([...game.entries, { kind: 'end', by: 'abandoned' }]),
+  ]);
+}
+
+/** A game that has stopped at a draw. It is not over before the player has decided. */
+export function stoppedAtDraw(from: number): KeptEntry[] {
+  const game = begin('black', { opponent: { number: sensible, version: 1 }, halts: true });
+  return oneEveryHour(from, [play(game, 'g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8')]);
 }

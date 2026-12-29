@@ -20,6 +20,7 @@ import texts from '../../src/i18n/en/aftermath';
 import exercise from '../../src/i18n/en/exercise';
 import game from '../../src/i18n/en/game';
 import halt from '../../src/i18n/en/halt';
+import home from '../../src/i18n/en/home';
 
 export { expect };
 
@@ -263,7 +264,9 @@ export class App {
    */
   async beginGame({ lot, opponent, player }: Case): Promise<Player> {
     await this.click('Freibauer');
-    await this.click('Play');
+    // Until the start page is there, “Play normally” may be, and a click on that would get lost.
+    await this.shows(home.solve);
+    await this.click(home.play);
     await this.click(`${game.opponent} ${opponent}`);
     await this.click(game[player]);
     await this.evaluate(drawWithNextClick, byteOf(lot));

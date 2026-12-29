@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { playedAt } from '../src/home/played.test-support';
 import type { Result } from '../src/progress/result';
 import { skipDemo } from './support/demo';
-import { bishopLost, stoppedGame } from './support/game';
-import { goodStart, missedAt, openHome, otherLinks, suggests } from './support/home';
+import { bishopLost, blunderAgain, stoppedGame } from './support/game';
+import { goodStart, missedAt, openHome, otherLinks, suggests, threeRounds } from './support/home';
 import { packs } from './support/packs';
 import { blockStorage, lastingStorage } from './support/progress';
 import { answer, servePuzzles } from './support/round';
@@ -74,6 +74,13 @@ for (const {
     puzzles: 5,
     title: 'From your game against opponent 3, 4 days ago',
     asks: 'Find a better move',
+  },
+  {
+    name: 'with nothing but a blunder in the round after the game was suggested',
+    results: threeRounds(NOW),
+    games: blunderAgain(NOW - HOUR / 2),
+    suggestion: mixedRound,
+    puzzles: 10,
   },
 ] as const) {
   test(`${name}, the start page names exactly one round and says why, and its button starts it`, async ({

@@ -116,7 +116,8 @@ test('whoever resigns is asked once, and can analyse the last position after tha
   await page.goBack();
   await button(page, 'Another game').click();
   await board.shows(START);
-  await expect(button(page, `Opponent ${sensible}`)).toHaveAttribute('aria-pressed', 'true');
+  // Whoever has lost gets an easier one.
+  await expect(button(page, 'Opponent 3')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('if the opponent gives mate before the player has said whether they resign, nobody asks again', async ({

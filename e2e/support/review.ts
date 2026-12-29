@@ -78,10 +78,13 @@ export async function bringGame(page: Page, game: Game): Promise<void> {
   await expect(page.getByRole('status')).toHaveText(/: 1$/);
 }
 
-/** The entries of a game the way they are kept, one every second. */
-export function keptAs(id: string, { entries }: Game): KeptEntry[] {
+/** The entries of a game the way they are kept, one every second from this time on. */
+export function keptAs(
+  id: string,
+  { entries }: Game,
+  began = Date.parse('2026-01-01T12:00:00Z'),
+): KeptEntry[] {
   const idOf = (i: number) => `${i} of ${id}`;
-  const began = Date.parse('2026-01-01T12:00:00Z');
   return entries.map((entry, i) => ({
     ...entry,
     ...(i > 0 && { after: shortId(idOf(i - 1)) }),
