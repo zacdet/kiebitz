@@ -383,14 +383,16 @@ test('after a look at the review, the player can take back a move and play on', 
   page,
 }) => {
   const [first, other] = ['e2e4 e7e5', 'd2d4 d7d5'];
-  const answers = [first, other].flatMap((moves) => findingsFor(moves, 'black'));
-  await replaceEngine(page, goodMoves([first, other]), ...answers);
+  const known = goodMoves([first, other]);
+  await replaceEngine(page, known, ...findingsFor(first, 'black'));
   const { board, play } = await beginGame(page, sensible, 'white');
   await play(first);
   await button(page, 'Resign').click();
   await button(page, 'Yes, resign').click();
   await page.getByRole('link', { name: 'Review' }).click();
   await expect(page.getByText('None in this game')).toBeVisible();
+  // At the end, the review unloads the engine. So the rest of the game starts another one.
+  await replaceEngine(page, known, ...findingsFor(other, 'black'));
   await page.goBack();
   await button(page, 'Take back').click();
   await board.shows(START);

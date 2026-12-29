@@ -31,7 +31,8 @@ export const knows = (positions: Record<string, Found | ReturnType<typeof later>
  * Something else answers in place of the engine, at once and on every computer the same: its first
  * search finds the first of these, and so on. After that a search goes on until it is stopped, and
  * so does one for which there is nothing here. The first look at a move in a game never takes any of
- * them away: only `knows` can say what it finds. Returns what the app tells it from then on.
+ * them away: only `knows` can say what it finds. An engine that is started anew, as the review of a
+ * game does it, begins with the first of these again. Returns what the app tells it from then on.
  */
 export async function replaceEngine(
   page: Page,
