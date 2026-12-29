@@ -3,8 +3,10 @@
   import { tick } from 'svelte';
   import Row from '../game/Row.svelte';
   import type { Summary } from '../game/summary';
+  import deGame from '../i18n/de/game';
   import de from '../i18n/de/openings';
   import deProfile from '../i18n/de/profile';
+  import enGame from '../i18n/en/game';
   import en from '../i18n/en/openings';
   import enProfile from '../i18n/en/profile';
   import { language, texts } from '../i18n/language.svelte';
@@ -24,6 +26,7 @@
   let { games, openings }: Props = $props();
 
   const t = $derived(texts({ de, en }));
+  const gameTexts = $derived(texts({ de: deGame, en: enGame }));
   const profileTexts = $derived(texts({ de: deProfile, en: enProfile }));
 
   const found = follow(
@@ -52,6 +55,8 @@
      that nothing moves. -->
 {#if found.named && !found.named.isDone}
   <p role="status">{t.stillLooking}</p>
+{:else if found.named && !found.named.isAll}
+  <p role="alert">{gameTexts.notRead}</p>
 {:else}
   <p>{profileTexts.fromGames}</p>
 {/if}
@@ -95,5 +100,9 @@
     margin: 0;
     font-size: 0.875rem;
     color: var(--quiet);
+  }
+
+  [role='alert'] {
+    color: var(--wrong);
   }
 </style>

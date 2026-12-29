@@ -8,8 +8,10 @@ import { hasOpening, ownOpenings, type OwnOpening } from './own-openings';
 
 /** What the profile says about the openings of a player. */
 export interface Named extends Record<Color, OwnOpening[]> {
-  /** Whether that is all, because the app has nothing left to look through */
+  /** Whether the app has nothing left to look through */
   isDone: boolean;
+  /** Whether no game is missing. If the app is done, nobody can read the others at the moment. */
+  isAll: boolean;
 }
 
 /** After the names of so many games, the page rests for so many milliseconds. */
@@ -36,9 +38,10 @@ export class Naming {
     const counting = games.filter(hasOpening);
     for (let before = -1, isDone = false; !isDone;) {
       const { known, others } = await this.past.openings(counting);
+      const isAll = known.size === counting.length;
       // Even if nobody is looking for more, a game may be missing that has ended meanwhile. If the
       // next answer does not know any more, there are games that nobody can read at the moment.
-      isDone = known.size === counting.length || known.size === before;
+      isDone = isAll || known.size === before;
       before = known.size;
       await this.name(
         [...known.values()].map(({ moves }) => moves),
@@ -49,7 +52,7 @@ export class Naming {
         const opening = moves === undefined ? undefined : this.named.get(moves);
         return opening && { opening, chances };
       });
-      yield { ...own, isDone };
+      yield { ...own, isDone, isAll };
       if (!isDone) await others;
     }
   }

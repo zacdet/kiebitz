@@ -5,7 +5,7 @@ import { ScreenBoard } from './support/board';
 import { replaceEngine } from './support/engine';
 import { goodMoves } from './support/game';
 import { gamesAlike, manyGames, threeGames } from './support/openings';
-import { keep } from './support/progress';
+import { failToRead, keep } from './support/progress';
 import { bringGame, keptAs, openGame } from './support/review';
 import { everythingInReach, nothingOutside } from './support/window';
 
@@ -229,6 +229,27 @@ test('if the names cannot be loaded, the profile says so, and the player can try
   await page.unroute(names);
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(own(page, 'With White')).toHaveCount(1);
+});
+
+test('if some games cannot be read, no page claims that the others are all', async ({ page }) => {
+  await keep(page, [], manyGames);
+  // The app reads the latest ten together, and this is one of them.
+  await page.evaluate(failToRead, { which: 'g13' });
+  await page.goto('./#profile');
+  const alert = page.getByRole('alert');
+  await expect(alert).toHaveText('Your games could not be loaded');
+  const nimzo = own(page, 'With White');
+  await expect(nimzo).toHaveText(/^Nimzo-Indian Defense\s*4 games/);
+  await nimzo.getByRole('link').click();
+  const games = page.getByRole('listitem');
+  await expect(games).toHaveCount(4);
+  await expect(alert).toHaveText('Your games could not be loaded');
+
+  // And now nobody knows which games there are.
+  await page.evaluate(failToRead, { which: 'beginning' });
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(games).toHaveCount(0);
+  await expect(alert).toHaveText('Your games could not be loaded');
 });
 
 test('whoever gives up before the first move has not had any opening', async ({ page }) => {

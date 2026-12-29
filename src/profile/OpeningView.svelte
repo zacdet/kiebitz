@@ -31,13 +31,11 @@
   const gameTexts = $derived(texts({ de: deGame, en: enGame }));
 
   let games = $state.raw<Summary[]>();
-  let notRead = $state(false);
+  let isAll = $state(true);
 
   /** Has a new look at the games. Meanwhile, there may be more from another window. */
   async function refresh() {
-    const list = await progress.games.list();
-    ({ games } = list);
-    notRead = !list.isAll;
+    ({ games, isAll } = await progress.games.list());
   }
 
   void refresh();
@@ -46,6 +44,8 @@
     () => games,
     () => openings,
   );
+  /** Whether there are games that nobody can read at the moment. */
+  const notRead = $derived(!isAll || (found.named?.isDone && !found.named.isAll));
   const shown = $derived(found.named && openingAt(part, found.named));
   const since = $derived(shown?.opening.since.position);
   const position = $derived(since && Chess.fromSetup(parseFen(since).unwrap()).unwrap());
@@ -53,6 +53,7 @@
 
 <svelte:window onfocus={refresh} />
 
+{#snippet alert()}<p role="alert">{gameTexts.notRead}</p>{/snippet}
 {#if shown && position}
   {const { side, opening } = $derived(shown)}
   <Layout>
@@ -70,13 +71,14 @@
       <div class="list">
         <!-- Before the numbers, because they are too small until then -->
         {#if found.named?.isDone}<p>{t.since}</p>{:else}<p role="status">{t.stillLooking}</p>{/if}
+        {#if notRead}{@render alert()}{/if}
         <Row lines={describeOpening(t[side], opening, t)} />
         <Games games={opening.games} />
       </div>
     {/snippet}
   </Layout>
 {:else if found.named?.isDone}
-  <p>{notRead ? gameTexts.notRead : t.notHere}</p>
+  {#if notRead}{@render alert()}{:else}<p>{t.notHere}</p>{/if}
 {:else}
   <Layout>
     {#snippet board()}<EmptyBoard />{/snippet}
@@ -95,6 +97,10 @@
   p {
     margin: 0;
     color: var(--quiet);
+  }
+
+  [role='alert'] {
+    color: var(--wrong);
   }
 
   /* It scrolls on its own and never makes the page higher. */

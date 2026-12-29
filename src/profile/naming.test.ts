@@ -33,16 +33,20 @@ function knowing(
   };
 }
 
-/** What it says one after the other: each opening with the number of its games, and whether that is all. */
+const all = { isDone: true, isAll: true };
+const moreToCome = { isDone: false, isAll: false };
+const othersUnreadable = { isDone: true, isAll: false };
+
+/** What it says one after the other: each opening with the number of its games, and what is missing. */
 async function said(naming: Naming, some: Summary[]) {
-  const all: unknown[] = [];
-  for await (const { black, isDone } of naming.of(some, openings)) {
-    all.push([
+  const answers: unknown[] = [];
+  for await (const { black, isDone, isAll } of naming.of(some, openings)) {
+    answers.push([
       Object.fromEntries(black.map(({ family, games }) => [family, games.length])),
-      isDone,
+      { isDone, isAll },
     ]);
   }
-  return all;
+  return answers;
 }
 
 const sicilian = 'e2e4 c7c5';
@@ -51,7 +55,7 @@ const english = 'c2c4 e7e5';
 test('it says what a player has opened with', async () => {
   const naming = new Naming(knowing({ moves: [sicilian, english, sicilian] }));
   expect(await said(naming, games(sicilian, english, sicilian))).toEqual([
-    [{ 'Sicilian Defense': 2, 'English Opening': 1 }, true],
+    [{ 'Sicilian Defense': 2, 'English Opening': 1 }, all],
   ]);
 });
 
@@ -73,9 +77,9 @@ test('and once more when the app has looked through the other games', async () =
   );
   const naming = new Naming(past);
   expect(await said(naming, games(sicilian, english, english))).toEqual([
-    [{ 'Sicilian Defense': 1 }, false],
-    [{ 'Sicilian Defense': 1, 'English Opening': 1 }, false],
-    [{ 'English Opening': 2, 'Sicilian Defense': 1 }, true],
+    [{ 'Sicilian Defense': 1 }, moreToCome],
+    [{ 'Sicilian Defense': 1, 'English Opening': 1 }, moreToCome],
+    [{ 'English Opening': 2, 'Sicilian Defense': 1 }, all],
   ]);
 });
 
@@ -93,12 +97,12 @@ test('until then, it does not ask again', async () => {
   expect(past.asked).toHaveLength(2);
 });
 
-test('if some of the games cannot be read, it does not ask for ever', async () => {
+test('if some of the games cannot be read, it says so and does not ask for ever', async () => {
   const past = knowing({ moves: [sicilian], others: Promise.resolve() });
   const naming = new Naming(past);
   expect(await said(naming, games(sicilian, english))).toEqual([
-    [{ 'Sicilian Defense': 1 }, false],
-    [{ 'Sicilian Defense': 1 }, true],
+    [{ 'Sicilian Defense': 1 }, moreToCome],
+    [{ 'Sicilian Defense': 1 }, othersUnreadable],
   ]);
   expect(past.asked).toHaveLength(2);
 });
@@ -111,14 +115,14 @@ test('a game that ends while the app looks through others is not missing', async
     { moves: [sicilian, sicilian] },
     { moves: [sicilian, sicilian, english] },
   );
-  const all = await said(new Naming(past), games(sicilian, sicilian, english));
-  expect(all.at(-1)).toEqual([{ 'Sicilian Defense': 2, 'English Opening': 1 }, true]);
+  const answers = await said(new Naming(past), games(sicilian, sicilian, english));
+  expect(answers.at(-1)).toEqual([{ 'Sicilian Defense': 2, 'English Opening': 1 }, all]);
 });
 
 test('once it knows them all, it does not wait for whatever else the app is looking at', async () => {
   const past = knowing({ moves: [sicilian, english], others: new Promise(() => {}) });
   expect(await said(new Naming(past), games(sicilian, english))).toEqual([
-    [{ 'Sicilian Defense': 1, 'English Opening': 1 }, true],
+    [{ 'Sicilian Defense': 1, 'English Opening': 1 }, all],
   ]);
 });
 
@@ -132,7 +136,7 @@ test('nobody asks about games that do not count', async () => {
   };
   const past = knowing({ moves: [sicilian] });
   const naming = new Naming(past);
-  expect(await said(naming, [running, over!, setUp])).toEqual([[{ 'Sicilian Defense': 1 }, true]]);
+  expect(await said(naming, [running, over!, setUp])).toEqual([[{ 'Sicilian Defense': 1 }, all]]);
   expect(past.asked).toEqual([[over]]);
 });
 

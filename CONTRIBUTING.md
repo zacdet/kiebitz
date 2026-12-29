@@ -182,7 +182,7 @@ Every game counts that is over and has begun with the usual position. How you st
 
 What a position is called does not depend on the moves that have led there. So `src/openings/openings.ts` takes the last position of a game that has a name. An opening on the list includes all of its variations: a “Sicilian Defense: Najdorf Variation” is a Sicilian Defense. The review names the variation as well.
 
-To find out how a game has begun takes all of its entries. So the app remembers that together with [its blunders](#your-mistakes): the first moves, and how you stood after the opening. As long as it has not looked through all of your games, the numbers are too small, and the page says so above them. The name is not among it, because that may change with [the collection](#names-of-openings), and the start page would have to load all of them. They only come with the profile and the review. `src/profile/naming.ts` finds those of your games, with a short rest after every 50 of them, and `src/profile/own-openings.ts` puts the list together.
+To find out how a game has begun takes all of its entries. So the app remembers that together with [its blunders](#your-mistakes): the first moves, and how you stood after the opening. As long as it has not looked through all of your games, the numbers are too small, and the page says so above them. It does the same if some of them cannot be read. The name is not among it, because that may change with [the collection](#names-of-openings), and the start page would have to load all of them. They only come with the profile and the review. `src/profile/naming.ts` finds those of your games, with a short rest after every 50 of them, and `src/profile/own-openings.ts` puts the list together.
 
 ### Practice
 
