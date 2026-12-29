@@ -88,7 +88,7 @@ test('after a game, the player sees on a curve where it has turned', async ({ pa
 
   // The mouse only says which move it was.
   await page.mouse.move(...(await onCurve(page, 0.75)));
-  await expect(caption(page)).toHaveText('2. g4?? Winning chances 0%');
+  await expect(caption(page)).toHaveText('2. g4?? Winning chances 2%');
   await board.shows(START);
   await page.mouse.move(...(await onCurve(page, 0.52)));
   await expect(caption(page)).toHaveText('1… e5 Winning chances 44%');
@@ -99,9 +99,9 @@ test('after a game, the player sees on a curve where it has turned', async ({ pa
   await page.mouse.move(0, 0);
   await expect(caption(page)).toHaveText('1… e5 Winning chances 44%');
   for (const [key, position, says] of [
-    ['ArrowRight', after('f2f3 e7e5 g2g4'), '2. g4?? Winning chances 0%'],
+    ['ArrowRight', after('f2f3 e7e5 g2g4'), '2. g4?? Winning chances 2%'],
     ['ArrowRight', mated, '2… h4# Winning chances 0%'],
-    ['ArrowLeft', after('f2f3 e7e5 g2g4'), '2. g4?? Winning chances 0%'],
+    ['ArrowLeft', after('f2f3 e7e5 g2g4'), '2. g4?? Winning chances 2%'],
   ] as const) {
     await page.keyboard.press(key);
     await board.shows(position);

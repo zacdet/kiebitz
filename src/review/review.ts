@@ -14,8 +14,8 @@ import { phasesOf, type Phase, type Phases } from './phases';
 export interface Review {
   phases: Phases;
   /**
-   * The winning chances of White after so many half-moves, from 0 to 100, as on the analysis board. As
-   * long as the engine has not looked at a position, there are none.
+   * The winning chances of White after so many half-moves, from 0 to 100. As long as the engine has
+   * not looked at a position, there are none.
    */
   chances: (number | undefined)[];
   /** What the move counts as that has led there, if it counts at all. */
@@ -41,7 +41,7 @@ const START: Score = { cp: 15 };
 
 /** Whoever is so many hundredths of a pawn ahead hardly needs a mate any more. */
 const FAR = 700;
-/** That far ahead, nobody needs one. Nor does more than that count for the accuracy. */
+/** That far ahead, nobody needs one. Nor does more than that count for the curve and the accuracy. */
 const FURTHEST = 1000;
 
 export function review(game: Line, found: Found): Review {
@@ -87,14 +87,13 @@ function scoreOf(line: Line, found: Found): Score | undefined {
   return end && !end.winner ? { cp: 0 } : undefined;
 }
 
-/** What the curve shows. If the game is over and there is no score, whoever has the turn is mated. */
-function chanceIn(line: Line, score: Score | undefined): number | undefined {
-  if (!score && !endOnBoard(line)) return undefined;
-  const own = score ? chance(score) : 0;
-  return forSide(line.position.turn, own);
+/** What the curve shows. Nobody has any chances left once they are mated. */
+function chanceIn({ position }: Line, score: Score | undefined): number | undefined {
+  if (!score && position.isCheckmate()) return forSide(position.turn, 0);
+  return chanceOfWhite(score, position.turn);
 }
 
-/** The way it counts for the accuracy: a mate is worth as much as the most that counts. */
+/** A mate that is still to come is worth as much as the most that counts. */
 function chanceOfWhite(score: Score | undefined, turn: Color): number | undefined {
   if (!score) return undefined;
   const cp = 'cp' in score ? score.cp : score.mate > 0 ? FURTHEST : -FURTHEST;
@@ -128,7 +127,7 @@ export function slipBetween(before: Score, after: Score): Slip | undefined {
   return undefined;
 }
 
-/** How many of a hundred winning chances are gone after a move. */
+/** How many of a hundred winning chances are gone after a move. For that, any lead counts in full. */
 const pointsLost = (before: Score, after: Score): number => chance(before) + chance(after) - 100;
 
 const withoutMate = (ahead: number): Slip =>

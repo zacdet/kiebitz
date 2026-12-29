@@ -86,10 +86,10 @@ describe('the curve', () => {
       '59.1',
       undefined,
       '40.9',
-      // For the accuracy, this counts like ten pawns, and so does a mate. That would be 97.5.
-      '98.8',
-      '100.0',
-      '0.0',
+      // Twelve pawns count like ten, and so does a mate that is still to come.
+      '97.5',
+      '97.5',
+      '2.5',
     ]);
   });
 
