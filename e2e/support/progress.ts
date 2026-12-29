@@ -139,3 +139,13 @@ export function blockStorage(): void {
     throw new DOMException('The storage is blocked', 'SecurityError');
   };
 }
+
+/** Runs in the page: so many times, nobody can look through all games. */
+export function failToList(times: number): void {
+  const { getAll } = IDBIndex.prototype;
+  IDBIndex.prototype.getAll = function (kind, ...rest) {
+    // It asks for several kinds of entries every time, and this is one of them.
+    if (kind === 'beginning' && times-- > 0) throw new DOMException('It is broken', 'UnknownError');
+    return getAll.call(this, kind, ...rest);
+  };
+}

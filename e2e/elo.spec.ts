@@ -15,7 +15,7 @@ import {
   stoppedAtDraw,
 } from './support/game';
 import { openHome, suggests, suggestsSomething, threeRounds } from './support/home';
-import { keep, keepStorageBusy, readIn, save } from './support/progress';
+import { failToList, keep, keepStorageBusy, readIn, save } from './support/progress';
 import { goOnTo } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -234,16 +234,6 @@ test('as long as the games do not come, the rating has to do', async ({ page }) 
   const { entries } = JSON.parse((await save(page)).content);
   expect(entries[0]).toMatchObject({ halts: true, strength: Number(strength) });
 });
-
-/** Runs in the page: so many times, nobody can look through all games. */
-function failToList(times: number): void {
-  const { getAll } = IDBIndex.prototype;
-  IDBIndex.prototype.getAll = function (kind, ...rest) {
-    // It asks for several kinds of entries every time, and this is one of them.
-    if (kind === 'beginning' && times-- > 0) throw new DOMException('It is broken', 'UnknownError');
-    return getAll.call(this, kind, ...rest);
-  };
-}
 
 test('how strong the player is does not change when the games cannot be read', async ({ page }) => {
   await page.goto('./#progress');

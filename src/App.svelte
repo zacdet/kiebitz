@@ -21,6 +21,8 @@
   );
 
   let address = $state(location.hash);
+  /** Where the player was before. */
+  let before = $state('');
   /**
    * After the first slash, there may be an exercise as in "#practice/zugzwang", an area, a game, or
    * a position. All of it belongs together, even if there are more slashes in it.
@@ -34,13 +36,18 @@
   const gameTexts = $derived(texts({ de: deGame, en: enGame }));
   /**
    * Where the link at the top leads: from an exercise or a game to all of them, from the games and
-   * from a file with others to where the player plays, and otherwise to the start.
+   * from a file with others to where the player plays, and otherwise to the start. Whoever has opened
+   * a game from a file gets back to the others in it.
    */
   const up = $derived.by(() => {
     if (name === '#practice' && part && !hasExercises(part)) {
       return { address: '#practice', name: t.practise };
     }
-    if (name === '#games' && part) return { address: '#games', name: gameTexts.yourGames };
+    if (name === '#games' && part) {
+      return before === '#read-in'
+        ? { address: '#read-in', name: gameTexts.readIn }
+        : { address: '#games', name: gameTexts.yourGames };
+    }
     if (name === '#games' || name === '#read-in') return { address: '#play', name: gameTexts.play };
     return { address: '#start', name: 'Freibauer' };
   });
@@ -99,6 +106,7 @@
   async function changePage() {
     // Until it is clear what comes, the page before stays.
     if (!location.hash) await decide();
+    before = address;
     address = location.hash;
     beginPage();
   }

@@ -1,11 +1,14 @@
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { INITIAL_FEN, makeBoardFen } from 'chessops/fen';
+import type { Beginning } from '../src/game/entry';
 import { fromChessCom, fromLichess, inFile, manyGames } from '../src/game/pgn.test-support';
+import { toFile } from '../src/progress/file';
 import { play as playLine } from '../src/why/play.test-support';
 import { ScreenBoard } from './support/board';
 import { replaceEngine } from './support/engine';
-import { bishopLost, goodMoves } from './support/game';
+import { bishopLost, countedGames, goodMoves } from './support/game';
+import { failToList, readIn, save } from './support/progress';
 import { chooseGames } from './support/read-in';
 import { skipRest } from './support/review';
 import { goOnTo } from './support/window';
@@ -119,6 +122,27 @@ test('a game from a file gets its review, and its blunder comes again after thre
   await expect(page.getByText('From your game against MadeUpPawn')).toBeVisible();
   const { position } = playLine(INITIAL_FEN, 'e2e4 e7e5').last();
   await new ScreenBoard(page).shows(makeBoardFen(position.board));
+});
+
+test('a game from a file remembers how strong the player was when they opened it', async ({
+  page,
+}) => {
+  await page.goto('./#progress');
+  await readIn(page, toFile([], countedGames(Date.now() - DAY, [6, true], [6, true], [6, true])));
+  await expect(status(page)).toHaveText('New or continued games: 3');
+  // The app cannot look at their games at first, so it does that once more before it keeps this one.
+  await page.evaluate(failToList, 1);
+  await page.goto('./#read-in');
+  await chooseGames(page, inFile({ White: 'InventedRook' }, '1. e4 e5 1/2-1/2'));
+  await games(page).getByRole('button').click();
+  await button(page, 'InventedRook White').click();
+  await button(page, 'Open the game').click();
+  await expect(status(page)).toHaveText('Draw');
+  await page.goto('./#progress');
+  const { entries } = JSON.parse((await save(page)).content);
+  const beginning = entries.find(({ source }: Partial<Beginning>) => source);
+  // As in `elo.spec.ts` after the same games
+  expect(beginning).toMatchObject({ player: 'white', strength: 2089 });
 });
 
 test('if a file has no games, or nobody can read it any more, the player hears so', async ({

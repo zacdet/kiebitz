@@ -48,7 +48,7 @@
   const file = $derived(typeof found === 'object' ? found : undefined);
   /** What the player calls themselves elsewhere, as far as the app has found out. */
   let names = $state.raw<ReadonlySet<string>>(new Set());
-  const strength = lookAtPlayer();
+  const looking = lookAtPlayer();
   let isThere = true;
 
   onMount(() => {
@@ -57,13 +57,13 @@
     return () => (isThere = false);
   });
 
-  /** Finds out what the player calls themselves, and how strong they are. */
-  async function lookAtPlayer(): Promise<number> {
+  /** Finds out what the player calls themselves, and how strong they are, from all of their games. */
+  async function lookAtPlayer(): Promise<{ strength: number; isAll: boolean }> {
     const list = progress.games.list();
     const results = await progress.resultsKeptOrNot();
-    const { games } = await list;
+    const { games, isAll } = await list;
     names = namesIn(games);
-    return suitableFor(results, games).strength;
+    return { strength: suitableFor(results, games).strength, isAll };
   }
 
   /** What the list says about a game. There may be thousands, so it does without the moves. */
@@ -76,8 +76,11 @@
   async function open(file: GameFile, i: number, side: Color) {
     const game = await read(file, i);
     if (!game || game.failed) return;
+    let player = await looking;
+    // If the app could not read all of their games, it may be able to now.
+    if (!player.isAll) player = await lookAtPlayer();
     const id = idOf(game);
-    await progress.games.keep(id, entriesFrom(game, side, await strength));
+    await progress.games.keep(id, entriesFrom(game, side, player.strength));
     if (isThere) location.hash = `#games/${id}`;
   }
 </script>
