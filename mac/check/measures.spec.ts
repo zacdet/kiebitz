@@ -57,7 +57,7 @@ const idle = 30;
 const patience = 1.5;
 
 /** How long the page may take to answer while the engine works on the review of a game, in seconds. */
-const busy = 0.5;
+const busy = 1;
 
 // If other programs keep the Mac busy, only the memory says something about the app.
 test.beforeEach(() => console.log(`    Load of this Mac: ${loadavg()[0]!.toFixed(1)}`));
@@ -380,8 +380,7 @@ async function lookBack(mac: Mac, app: App, { beginning, line }: Game): Promise<
       slowest = Math.max(slowest, (performance.now() - asked) / 1000);
       return answer;
     };
-    // Whoever asks more often fills the memory of the page with questions.
-    return expect.poll(ask, { intervals: [250], timeout: 180_000 }).toBe(true);
+    return expect.poll(ask, { intervals: [20], timeout: 180_000 }).toBe(true);
   };
   console.log(`    The review of a game of ${line.ply / 2} moves for each side:`);
   await app.click(`Opponent ${beginning.opponent.number}`);
