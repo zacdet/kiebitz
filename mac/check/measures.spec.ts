@@ -280,6 +280,27 @@ test('500 games go into a file and come out of one', async ({ mac }) => {
   expect(saving.total).toBeLessThan(limits.atMost);
 });
 
+test('the start page looks for blunders in 500 games, and nobody notices', async ({ mac }) => {
+  const { withoutEngine: limits } = windows[0]!;
+  const first = await mac.start();
+  await first.click(texts.skip);
+  // After a mixed round, it can be the turn of the mistakes. Before that, nobody looks for them.
+  await first.solvePuzzle();
+  const without = await secondsToSuggest(first);
+  await first.quit();
+  await fillWithGames(mac, 500);
+  const app = await mac.start();
+  const withThem = await secondsToSuggest(app);
+  console.log(
+    `    The start page takes ${without.toFixed(2)} s, with 500 games ${withThem.toFixed(2)} s`,
+  );
+  const needs = await needsSoFar(app);
+  expect(withThem - without).toBeLessThan(0.5);
+  expect(needs.atMost).toBeLessThan(limits.atMost);
+  expect(needs.atRest).toBeLessThan(limits.atRest);
+  expect(needs.processor).toBeLessThan(processor);
+});
+
 test('the engine does not fall asleep behind another window', async ({ mac }) => {
   // Most of it is waiting.
   test.slow();
@@ -358,6 +379,26 @@ async function playRound(app: App, play: (place: number) => Promise<unknown>): P
 async function nextRound(app: App): Promise<void> {
   await app.click('Another round');
   await app.shows('Find the best move for ');
+}
+
+/** How long the start page takes to say what is next. The one in the middle of five counts. */
+async function secondsToSuggest(app: App): Promise<number> {
+  const suggest = async () => {
+    const until = async (isThere: boolean) => {
+      while (!!document.querySelector('#why') !== isThere) {
+        await new Promise((next) => requestAnimationFrame(next));
+      }
+    };
+    location.hash = '#practice';
+    await until(false);
+    const begin = performance.now();
+    location.hash = '#start';
+    await until(true);
+    return (performance.now() - begin) / 1000;
+  };
+  const times: number[] = [];
+  for (let i = 0; i < 5; i++) times.push(await app.evaluate(suggest));
+  return times.toSorted((a, b) => a - b)[2]!;
 }
 
 /** Waits until the analysis board has its last result about the position. */

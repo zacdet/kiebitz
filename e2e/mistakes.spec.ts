@@ -1,9 +1,23 @@
 import { expect, test, type Page } from '@playwright/test';
 import { INITIAL_FEN, makeBoardFen } from 'chessops/fen';
+import { playedAt } from '../src/home/played.test-support';
+import { toFile } from '../src/progress/file';
+import { byId } from '../src/progress/storage.checks';
 import type { WrittenFinding } from '../src/why/cases.test-support';
 import { play as playLine } from '../src/why/play.test-support';
-import { replaceEngine } from './support/engine';
-import { beginGame, findingsFor, goodMoves, sensible } from './support/game';
+import { ScreenBoard } from './support/board';
+import { blockEngine, replaceEngine } from './support/engine';
+import {
+  beginGame,
+  bishopLost,
+  findingsFor,
+  goodMoves,
+  sensible,
+  stoppedGame,
+} from './support/game';
+import { forget, readIn, save } from './support/progress';
+import { answer, servePuzzles } from './support/round';
+import { placesOf } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -18,15 +32,15 @@ const repeat = (page: Page) => page.getByRole('link', { name: 'Repeat' });
 /** The pieces after these moves. */
 const after = (moves: string) => makeBoardFen(playLine(INITIAL_FEN, moves).last().position.board);
 
-/** This is where the player makes their blunder, with the knight to g5. */
-const before = 'e2e4 e7e5 g1f3 b8c6';
+/** This is where the player makes their blunder, with the bishop to a6. */
+const before = 'e2e4 e7e5';
 
 /** What the real engine finds there, and after some of the moves. */
 const found: Record<string, WrittenFinding> = {
-  [before]: { cp: 23, moves: 'd2d4 e5d4 f3d4 g8f6 d4c6 b7c6' },
-  [`${before} f3g5`]: { cp: 593, moves: 'd8g5 b1c3 g5d8 c3d5 d7d6 f1c4 g8f6 d5f6' },
-  [`${before} f3e5`]: { cp: 351, moves: 'c6e5 b1c3 e5g6 h2h4 h7h5 d2d4 c7c6 f1e2' },
-  [`${before} f1b5`]: { cp: -25, moves: 'a7a6 b5a4 g8f6 d2d3' },
+  [before]: { cp: 37, moves: 'g1f3 b8c6 d2d4 e5d4 f3d4 g8f6' },
+  [`${before} f1a6`]: { cp: 601, moves: 'b8a6 b1c3 d7d6 d2d4 e5d4 d1d4 g8e7 g1f3' },
+  [`${before} d1g4`]: { cp: 96, moves: 'b8c6 g4g3 f7f5 d2d4 e5d4 e4f5 d7d5 f1d3' },
+  [`${before} f1c4`]: { cp: 1, moves: 'g8f6 d2d3 c7c6 g1f3 d7d5 c4b3' },
 };
 
 /** After this time in milliseconds, the player opens the list of what they can practise. */
@@ -37,9 +51,9 @@ async function later(page: Page, time: number): Promise<void> {
 }
 
 for (const { way, halts, moves } of [
-  { way: 'played normally', halts: false, moves: `${before} f3g5 d8g5 d2d4 g5g6` },
+  { way: 'played normally', halts: false, moves: `${before} f1a6 b8a6 g1f3 g8f6` },
   // Here the player finds something better at once.
-  { way: 'that stopped there', halts: true, moves: `${before} f1b5 a7a6` },
+  { way: 'that stopped there', halts: true, moves: `${before} f1c4 g8f6` },
 ]) {
   test(`a blunder from a game ${way} comes again after three days, until it is solved`, async ({
     page,
@@ -49,9 +63,9 @@ for (const { way, halts, moves } of [
     const { board, play } = await beginGame(page, sensible, 'white', { halts });
     if (halts) {
       await play(before);
-      await board.play('f3g5');
+      await board.play('f1a6');
       await board.watchUntil(async () => /Find a better move/.test(await status(page).innerText()));
-      await board.play('f1b5');
+      await board.play('f1c4');
       await board.shows(after(moves));
     } else {
       await play(moves);
@@ -75,7 +89,8 @@ for (const { way, halts, moves } of [
     await expect(page.getByText(origin)).toBeVisible();
     await expect(status(page)).toHaveText('Find a better move');
     await board.shows(after(before));
-    await board.play('f3e5');
+    // In a game, this would be no blunder. But it is not good enough either.
+    await board.play('d1g4');
     await expect(status(page)).toHaveText('Not solved');
     await button(page, 'Outcome').click();
     await expect(title(page)).toHaveText('0 of 1 solved');
@@ -88,10 +103,10 @@ for (const { way, halts, moves } of [
     await repeat(page).click();
     await board.shows(after(before));
     // It is not the best move, but nearly as good.
-    await board.play('f1b5');
+    await board.play('f1c4');
     await expect(status(page)).toHaveText('Solved');
     // Then the board shows the best one.
-    await board.watchUntil((seen) => seen.includes(after(`${before} d2d4`)));
+    await board.watchUntil((seen) => seen.includes(after(`${before} g1f3`)));
     await expect(status(page)).toHaveText('Solved');
     await button(page, 'Outcome').click();
     await expect(title(page)).toHaveText('1 of 1 solved');
@@ -101,3 +116,84 @@ for (const { way, halts, moves } of [
     await expect(repeat(page)).toBeHidden();
   });
 }
+
+test('a round begins with the blunder and goes on with the puzzle, and a file keeps all of it', async ({
+  page,
+}) => {
+  // Without the engine: what the player has done in the game, the app knows already.
+  await servePuzzles(page, { measured: 1, strategy: 0 });
+  const occasion = { kind: 'mixed', round: 'before' } as const;
+  const missed = playedAt(Date.now() - 5 * DAY, occasion, { tactics: [0, 1] }).map((result) => ({
+    ...result,
+    puzzle: { ...result.puzzle, id: 'measured-0' },
+  }));
+  await page.goto('./#progress');
+  await readIn(page, toFile(missed, stoppedGame(4, bishopLost)));
+  await expect(status(page)).toHaveText('New results: 1 New or continued games: 1');
+
+  await page.goto('./#practice/mistakes');
+  await expect(page.getByRole('banner')).toContainText('1 of 2');
+  await expect(page.getByText('From your game against opponent 3, 4 days ago')).toBeVisible();
+  const board = new ScreenBoard(page);
+  await board.shows(bishopLost.pieces);
+  await board.play('f1a6');
+  await expect(status(page)).toHaveText('Not solved');
+  await button(page, 'Next puzzle').click();
+  await expect(page.getByRole('banner')).toContainText('2 of 2');
+  await answer(page, () => true);
+  await button(page, 'Outcome').click();
+  await expect(title(page)).toHaveText('1 of 2 solved');
+
+  await page.goto('./#progress');
+  const { content } = await save(page);
+  await forget(page);
+  await page.reload();
+  for (const told of ['New results: 2 New or continued games: 1', 'Nothing new in this file']) {
+    await readIn(page, content);
+    await expect(status(page)).toHaveText(told);
+  }
+  const [saved, again] = [content, (await save(page)).content].map((file) => {
+    const { results, entries } = JSON.parse(file);
+    return { results: results.sort(byId), entries: entries.sort(byId) };
+  });
+  expect(saved!.entries.map(({ kind }: { kind: string }) => kind)).toEqual(
+    expect.arrayContaining(['halt', 'attempt']),
+  );
+  expect(again).toEqual(saved);
+  // Neither of them is due: one was solved, and the other has to wait again.
+  await page.goto('./#practice');
+  await expect(repeat(page)).toBeHidden();
+  await expect(page.getByText('come again after three days.')).toBeVisible();
+});
+
+test.describe('in German', () => {
+  // It has the longer words.
+  test.use({ locale: 'de-DE' });
+
+  test('everything fits at a blunder, and nothing moves, even if the engine does not start', async ({
+    page,
+  }) => {
+    // It looks at every step in many windows.
+    test.slow();
+    await blockEngine(page);
+    await page.goto('./#progress');
+    await readIn(page, toFile([], stoppedGame(340, bishopLost)));
+    await expect(status(page)).toHaveText('Neue oder weitergespielte Partien: 1');
+    await page.goto('./#practice/mistakes');
+    // There is no longer way to say when that was.
+    const origin = page.getByText('Aus deiner Partie gegen Gegner 3, vor 11 Monaten');
+    await expect(origin).toBeVisible();
+    const board = new ScreenBoard(page);
+    await board.shows(bishopLost.pieces);
+    const all = page.locator('cg-board, .steps button');
+    const places = await placesOf(page, all);
+    await board.play('d2d4');
+    await expect(status(page)).toHaveText('Die Schach-Engine startet nicht');
+    await board.shows(bishopLost.pieces);
+    await expect(origin).toBeVisible();
+    expect(await placesOf(page, all)).toEqual(places);
+    await button(page, 'Lösung zeigen').click();
+    await expect(button(page, 'Auswertung')).toBeVisible();
+    expect(await placesOf(page, all)).toEqual(places);
+  });
+});

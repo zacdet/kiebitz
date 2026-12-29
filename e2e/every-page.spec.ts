@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { toFile } from '../src/progress/file';
 import { firstFileWithGames } from '../src/progress/storage.checks';
 import { replaceEngine } from './support/engine';
+import { bishopLost, stoppedGame } from './support/game';
 import { playerAfter } from './support/profile';
 import { fillStorage, keep, lastingStorage, readIn } from './support/progress';
 import { answer, forTheTest, servePuzzles } from './support/round';
@@ -62,6 +63,17 @@ const visitors: Visitor[] = [
     },
     visits: ['#play', '#games', '#games/g1'],
     sees: 'is not over yet',
+  },
+  {
+    name: 'a player with a blunder to repeat',
+    prepare: async (page) => {
+      await page.goto('./#progress');
+      await readIn(page, toFile([], stoppedGame(4, bishopLost)));
+      await expect(page.getByRole('status')).toHaveText('New or continued games: 1');
+    },
+    // For all the others, that would be the same.
+    visits: ['#practice/mistakes'],
+    sees: 'From your game against opponent 3',
   },
   {
     name: 'a player whose last result could not be saved',

@@ -19,6 +19,7 @@ import {
   blockStorage,
   fillStorage,
   forget,
+  keep,
   keepStorageBusy,
   readIn,
   save,
@@ -394,6 +395,8 @@ test('500 games hardly delay the start page', async ({ page }) => {
     }
     return times.toSorted((a, b) => a - b)[2]!;
   };
+  // After a mixed round, it can be the turn of the mistakes. So the start page looks for blunders.
+  await keep(page, playedAt(Date.now(), { kind: 'mixed', round: 'mixed' }, { tactics: [1, 1] }));
   const without = await seen();
   await page.goto('./#progress');
   const file = toFile([], longGames(500));
