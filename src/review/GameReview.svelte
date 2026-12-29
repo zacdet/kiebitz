@@ -6,7 +6,7 @@
   import { oneByOne, spoken, writeDown, type Move } from '../analysis/notation';
   import Board from '../board/Board.svelte';
   import Controls from '../board/Controls.svelte';
-  import type { Line } from '../board/line';
+  import { once, type Line } from '../board/line';
   import { engine } from '../engine';
   import type { Game } from '../game/game';
   import { describeCost, describeHalt, whyHalt } from '../game/halt-wording';
@@ -147,8 +147,8 @@
     return plyAt((clientX - left) / width, last);
   };
 
-  /** The move that this blunder is. Black may have made it, or the player has taken it back. */
-  const nameOf = (blunder: OwnBlunder) => oneByOne(writeDown(blunder.line.withoutRest())).at(-1)!;
+  /** The last move of a line. The player may have taken it back since, so it need not be in the list. */
+  const nameOf = once((line) => oneByOne(writeDown(line.withoutRest())).at(-1)!);
 
   let head: HTMLElement;
 
@@ -243,7 +243,7 @@
       {#if scene.blunders.length}
         <ol class="blunders" aria-labelledby="blunders">
           {#each scene.blunders as blunder (blunder.id)}
-            {const move = $derived(nameOf(blunder))}
+            {const move = $derived(nameOf(blunder.line))}
             {const cost = $derived(describeCost(blunder.cost, haltTexts))}
             {const isChosen = $derived(blunder.id === chosen)}
             <li {@attach isChosen && keepInSight}>

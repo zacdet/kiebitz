@@ -380,7 +380,8 @@ async function lookBack(mac: Mac, app: App, { beginning, line }: Game): Promise<
       slowest = Math.max(slowest, (performance.now() - asked) / 1000);
       return answer;
     };
-    return expect.poll(ask, { intervals: [20], timeout: 180_000 }).toBe(true);
+    // Whoever asks more often fills the memory of the page with questions.
+    return expect.poll(ask, { intervals: [250], timeout: 180_000 }).toBe(true);
   };
   console.log(`    The review of a game of ${line.ply / 2} moves for each side:`);
   await app.click(`Opponent ${beginning.opponent.number}`);
