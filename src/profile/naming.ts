@@ -1,19 +1,13 @@
 import type { Color } from 'chessops/types';
 import { stepsOf } from '../game/opening';
-import type { PastBlunders } from '../game/past-blunders';
+import type { KnownOpenings, PastBlunders } from '../game/past-blunders';
 import type { Summary } from '../game/summary';
 import type { Opening, Openings } from '../openings/openings';
 import { byTimer, type Rest } from '../progress/rests';
 import { hasOpening, ownOpenings, type OwnOpening } from './own-openings';
 
-/** What the profile says about the openings of a player. */
-export interface Named extends Record<Color, OwnOpening[]> {
-  /**
-   * Why there are games missing here, if any: the app is still looking through them, or nobody can
-   * read them at the moment.
-   */
-  missing: 'toCome' | 'unreadable' | undefined;
-}
+/** What the profile says about the openings of a player, and why games are missing, if any. */
+export interface Named extends Record<Color, OwnOpening[]>, Pick<KnownOpenings, 'missing'> {}
 
 /** After the names of so many games, the page rests for so many milliseconds. */
 const AT_ONCE = 50;
@@ -32,19 +26,12 @@ export class Naming {
   ) {}
 
   /**
-   * The openings in these games, as far as the app has looked through them. If some are missing, it
-   * says that once more as soon as there is more to say.
+   * The openings in these games, as far as the app has looked through them, and once more whenever
+   * it knows more.
    */
   async *of(games: readonly Summary[], names: Openings): AsyncGenerator<Named> {
     const counting = games.filter(hasOpening);
-    let missing: Named['missing'] = 'toCome';
-    for (let before = -1; missing === 'toCome';) {
-      const { known, others } = await this.past.openings(counting);
-      if (known.size === counting.length) missing = undefined;
-      // Even if nobody is looking for more, a game may be missing that has ended meanwhile. If the
-      // next answer does not know any more, there are games that nobody can read at the moment.
-      else if (known.size === before) missing = 'unreadable';
-      before = known.size;
+    for await (const { known, missing } of this.past.openings(counting)) {
       await this.name(
         [...known.values()].map(({ moves }) => moves),
         names,
@@ -55,7 +42,6 @@ export class Naming {
         return opening && { opening, chances };
       });
       yield { ...own, missing };
-      if (missing === 'toCome') await others;
     }
   }
 

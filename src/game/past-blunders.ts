@@ -21,6 +21,17 @@ export interface FromGames {
   attempts: readonly RecordedAttempt[];
 }
 
+/** What is known about how some games have begun. */
+export interface KnownOpenings {
+  /** By the ids of the games */
+  known: ReadonlyMap<string, FoundOpening>;
+  /**
+   * Why games are missing there, if any: the app is still looking through them, or nobody can read
+   * them at the moment.
+   */
+  missing: 'toCome' | 'unreadable' | undefined;
+}
+
 /** So many games are read at once. On a Mac, each time means to search all of them. */
 const AT_ONCE = 10;
 
@@ -72,19 +83,38 @@ export class PastBlunders {
   }
 
   /**
-   * What is known by now about how each of these games has begun, by their ids. If the app is still
-   * looking through others, that says when there is more to know.
+   * How each of these games has begun, as far as that is known by now. If the app is still looking
+   * through some of them, it says that once more after that.
    */
-  async openings(
-    games: readonly Summary[],
-  ): Promise<{ known: Map<string, FoundOpening>; others: Promise<void> | undefined }> {
+  async *openings(games: readonly Summary[]): AsyncGenerator<KnownOpenings> {
+    let over: string[];
+    let known: Map<string, FoundOpening>;
+    let looks = 0;
+    do {
+      // Somebody may be looking already, but maybe not at all of these. So that does not count.
+      if (!this.latest) looks++;
+      over = await this.lookedThrough(games);
+      known = this.openingsOf(over);
+      const { others } = this;
+      if (others && known.size < over.length) {
+        yield { known, missing: 'toCome' };
+        await others;
+        known = this.openingsOf(over);
+      }
+      // What the storage does not say at the first look gets a second one.
+    } while (known.size < over.length && looks < 2);
+    yield { known, missing: known.size < over.length ? 'unreadable' : undefined };
+  }
+
+  /** How these games have begun, as far as somebody has looked through them. */
+  private openingsOf(games: readonly string[]): Map<string, FoundOpening> {
     const { knownBlunders } = this.games;
     const known = new Map<string, FoundOpening>();
-    for (const game of await this.lookedThrough(games)) {
+    for (const game of games) {
       const opening = knownBlunders.of(game)?.opening ?? this.notKept.get(game)?.opening;
       if (opening) known.set(game, opening);
     }
-    return { known, others: this.others };
+    return known;
   }
 
   /** All there is to know about these. Nothing comes for one that is not in its game any more. */
@@ -135,9 +165,9 @@ export class PastBlunders {
     knownBlunders.begin(games);
     const { entries: each, isAll } = await this.games.entriesOfEach(games);
     for (const [i, entries] of each.entries()) {
-      await rest?.();
       // Without its beginning, nobody can read it at the moment.
       if (entries[0]?.kind !== 'beginning') continue;
+      await rest?.();
       const game = games[i]!;
       const played = Game.of(entries);
       // Everything else about the blunders would take a lot of memory.
