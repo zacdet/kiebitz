@@ -2,6 +2,7 @@ import { INITIAL_FEN } from 'chessops/fen';
 import { describe, expect, test } from 'vitest';
 import { play, position } from '../why/play.test-support';
 import { foundIn } from './cases.test-support';
+import { phaseAt } from './phases';
 import { review, type Verdict } from './review';
 
 /** What the review says about these moves, if the engine finds this after them, for White. */
@@ -134,4 +135,18 @@ describe('the accuracy', () => {
     const perfect = { game: 100, endgame: 100 };
     expect(accuracy).toEqual({ white: perfect, black: perfect });
   });
+});
+
+test('a move belongs to the phase that has begun with it', () => {
+  const phasesIn = (phases: Parameters<typeof phaseAt>[0]) =>
+    [0, 9, 10, 29, 30].map((ply) => phaseAt(phases, ply));
+  expect(phasesIn({ middlegame: 10, endgame: 30 })).toEqual([
+    'opening',
+    'opening',
+    'middlegame',
+    'middlegame',
+    'endgame',
+  ]);
+  expect(phasesIn({ endgame: 30 })).toEqual([...Array(4).fill('opening'), 'endgame']);
+  expect(phasesIn({})).toEqual(Array(5).fill('opening'));
 });

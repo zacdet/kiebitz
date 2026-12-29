@@ -41,8 +41,8 @@ export interface OwnBlunder extends Blunder {
  * all of that belongs to the game from then on. So the next time, everything is there at once.
  */
 export class Reviewing {
-  private working: AbortController | undefined;
-  private isBusy = false;
+  private readonly working = new AbortController();
+  private isBusy = true;
   private hasFailed = false;
   private recorded: Known;
   /** What the engine has found, but what is not among the entries of the game so far. */
@@ -62,17 +62,13 @@ export class Reviewing {
 
   /** The engine works from now on, until `leave` or until nothing is open any more. */
   start(): void {
-    const { signal } = (this.working = new AbortController());
-    this.explaining.clear();
-    this.isBusy = true;
-    this.hasFailed = false;
     this.show();
-    void this.work(signal);
+    void this.work(this.working.signal);
   }
 
   /** The player looks at something else. What the engine has found by then stays. */
   leave(): void {
-    this.working?.abort();
+    this.working.abort();
     this.isBusy = false;
     this.keep();
     this.show();
@@ -80,8 +76,7 @@ export class Reviewing {
 
   /** The player looks at this blunder. Now they wait for the reason, so it comes first. */
   explain({ line }: Blunder): void {
-    const { working } = this;
-    if (working && !working.signal.aborted) void this.findReason(line, this.engine, working.signal);
+    void this.findReason(line, this.engine, this.working.signal);
   }
 
   private async work(signal: AbortSignal): Promise<void> {
@@ -193,7 +188,7 @@ export class Reviewing {
     const all = new Map<string, OwnBlunder>();
     for (const { lost, missed, ...blunder } of blundersOf(game, known)) {
       const moves = movesUpTo(blunder.line);
-      const why = lost || missed ? { lost, missed } : (reasons.get(moves) ?? all.get(moves)?.why);
+      const why = lost || missed ? { lost, missed } : reasons.get(moves);
       const isTakenBack = movesUpTo(game.line.at(blunder.line.ply)) !== moves;
       all.set(moves, { ...blunder, isTakenBack, ...(why && { why }) });
     }

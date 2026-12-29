@@ -35,9 +35,9 @@ export function accuracyOf(
   return { white: of('white'), black: of('black') };
 }
 
-/** The accuracy of a move that has given away so many points. */
+/** The accuracy of a move that has given away so many points. If it has gained some, it is 100. */
 const accuracyAfter = (lost: number): number =>
-  lost <= 0 ? 100 : between(0, 103.1668 * Math.exp(-0.04354 * lost) - 3.1669 + 1, 100);
+  between(0, 103.1668 * Math.exp(-0.04354 * lost) - 3.1669 + 1, 100);
 
 /** How much these differ: their standard deviation. */
 function spread(values: readonly number[]): number {

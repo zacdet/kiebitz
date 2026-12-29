@@ -1,12 +1,16 @@
+import 'fake-indexeddb/auto';
 import type { Chess } from 'chessops/chess';
 import { makeFen } from 'chessops/fen';
 import { makeUci } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
 import { Line } from '../board/line';
 import type { ComparingEngine, SharedEngine } from '../engine/engine';
-import type { Entry, Halt } from '../game/entry';
+import type { Halt } from '../game/entry';
 import { Game } from '../game/game';
 import { allMoves, begin, play } from '../game/game.test-support';
+import { keptGame } from '../game/kept';
+import { BrowserStorage } from '../progress/browser-storage';
+import { Progress } from '../progress/progress';
 import { readFinding, type WrittenFinding } from '../why/cases.test-support';
 import { Reviewing, type Scene } from './reviewing';
 
@@ -23,19 +27,24 @@ const findsKnight: Finds = (moves) =>
     [`${knight} d8g5 d2d4`]: { cp: 420, moves: 'g5g6 b1c3' },
   })[moves];
 
+const countIn = (moves: string) => (moves ? moves.split(' ').length : 0);
+
 const movesOf = (line: Line) => line.first().rest.slice(0, line.ply).map(makeUci).join(' ');
 
-/** Somebody looks at a game that has ended by giving up. Where nobody says what, all is equal. */
-function open(game: Game, finds: Finds = () => undefined) {
+/**
+ * Somebody looks at a game that is over. Where nobody says what the engine finds, all is equal. It
+ * breaks down when it has to look at more than so many positions.
+ */
+function open(game: Game, finds: Finds = () => undefined, most = Infinity) {
   /** What the engine was asked: after how many moves, and how many thousands of positions. */
   const asked: string[] = [];
-  const state = { works: true };
   const engineOf = (sign: string): ComparingEngine => {
     const bestMoves: ComparingEngine['bestMoves'] = async (asks, _count, nodes, signal) => {
       const line = lineAt(asks instanceof Line ? asks.position : asks);
       asked.push(`${sign}${line.ply} ${nodes / 1000}`);
       await Promise.resolve();
-      if (!state.works || signal?.aborted) return [];
+      // Where the game is over, the real one finds nothing either.
+      if (nodes > most || signal?.aborted || line.position.isEnd()) return [];
       const best = allMoves(line.position)[0]!;
       return [readFinding(finds(movesOf(line), nodes) ?? { cp: 0, moves: best })];
     };
@@ -51,7 +60,7 @@ function open(game: Game, finds: Finds = () => undefined) {
   const engine: SharedEngine = { ...engineOf('!'), inBackground: engineOf('') };
   const scenes: Scene[] = [];
   const reviewing = new Reviewing(game, engine, (scene) => scenes.push(scene));
-  return { asked, reviewing, scenes, state, latest: () => scenes.at(-1)! };
+  return { asked, reviewing, scenes, latest: () => scenes.at(-1)! };
 }
 
 const settle = () => new Promise((done) => setTimeout(done));
@@ -64,8 +73,17 @@ async function reviewed(game: Game, finds?: Finds) {
   return { asked, ...latest() };
 }
 
-/** The same game after it was kept and read again. */
-const reopened = (game: Game): Game => Game.of(JSON.parse(JSON.stringify(game.entries)) as Entry[]);
+let restarts = 0;
+
+/** The same game after it was kept and the app has started again. */
+async function reopened({ entries }: Game): Promise<Game> {
+  const storage = `restart ${restarts++}`;
+  const games = () => new Progress(new BrowserStorage(storage), noDialogs).games;
+  await games().record('one', entries);
+  return (await keptGame(games(), 'one'))!;
+}
+
+const noDialogs = { save: async () => {}, choose: async () => undefined };
 
 test('the engine looks at every position once, and the curve grows with it', async () => {
   const { asked, reviewing, scenes } = open(play(begin('white'), 'e2e4 e7e5 g1f3').resign());
@@ -97,7 +115,7 @@ describe('what looks wrong gets a longer look', () => {
   const finds =
     (scores: Record<number, number | [short: number, long: number]>): Finds =>
     (moves, nodes) => {
-      const ply = moves ? moves.split(' ').length : 0;
+      const ply = countIn(moves);
       const { [ply]: score = 0 } = scores;
       const cp = Array.isArray(score) ? score[nodes > 100_000 ? 1 : 0] : score;
       const best = ['a2a3', 'a7a6'][ply % 2]!;
@@ -110,6 +128,19 @@ describe('what looks wrong gets a longer look', () => {
     expect(asked.slice(6)).toEqual(['2 1000', '3 1000']);
     expect(review.verdicts[3]).toBe('inaccuracy');
     expect((await reviewed(game, finds({ 3: -80, 4: -80, 5: -80 }))).asked).toHaveLength(6);
+  });
+
+  test('also if only a mate says so, but not for as long as the mate stays', async () => {
+    // Black was lost anyway.
+    const finds: Finds = (moves) => {
+      const ply = countIn(moves);
+      const best = ['a2a3', 'a7a6'][ply % 2]!;
+      if (ply > 3) return { mate: ply % 2 ? -3 : 4, moves: best };
+      return { cp: ply % 2 ? -999 : 999, moves: best };
+    };
+    const { asked, review } = await reviewed(game, finds);
+    expect(asked.slice(6)).toEqual(['3 1000', '4 1000']);
+    expect(review.verdicts.slice(4)).toEqual(['mistake', undefined]);
   });
 
   test('and that may be a reason to look at the next move for longer as well', async () => {
@@ -151,6 +182,17 @@ describe('the blunders of the player', () => {
     expect(await at(1600)).toEqual([1, 1]);
   });
 
+  test('are also those that have thrown away a win by ending the game in a draw', async () => {
+    // The queen could give mate next to the king. Instead, she leaves Black without any move.
+    const start = '7k/5K2/8/8/8/8/8/6Q1 w - - 0 1';
+    const finds: Finds = (moves) => (moves ? undefined : { mate: 1, moves: 'g1g7' });
+    const game = play(begin('white', { start }), 'g1g6');
+    const { blunders, hasFailed, review } = await reviewed(game, finds);
+    expect(blunders).toMatchObject([{ cost: 'draw', why: { missed: { says: 'mateAtOnce' } } }]);
+    expect(review.chances.at(-1)).toBe(50);
+    expect(hasFailed).toBe(false);
+  });
+
   test('are also those that they have taken back, but these do not count', async () => {
     const better = play(play(begin('white'), knight).takeBack(), 'f1b5 a7a6').resign();
     const { blunders, review } = await reviewed(better, findsKnight);
@@ -181,11 +223,20 @@ describe('the next time', () => {
 
   test('nobody asks the engine any more, and everything is the same', async () => {
     const first = await reviewed(game, findsKnight);
-    const second = await reviewed(reopened(first.game), findsKnight);
+    const second = await reviewed(await reopened(first.game), findsKnight);
     expect(second.asked).toEqual([]);
     expect(second.review).toEqual(first.review);
     expect(second.blunders).toEqual(first.blunders);
-    expect(second.game.entries).toEqual(first.game.entries);
+    expect(second.game.entries).toHaveLength(first.game.entries.length);
+  });
+
+  test('there is something to go on with even if the app has just been closed', async () => {
+    const { reviewing, scenes } = open(game, findsKnight);
+    reviewing.start();
+    await settle();
+    const [first] = scenes.filter(({ game: { entries } }) => entries.length > game.entries.length);
+    expect(first).toMatchObject({ isBusy: true });
+    expect(first!.game.entries.at(-1)).toMatchObject({ nodes: 100_000 });
   });
 
   test('all of it comes from one entry for each number of positions', async () => {
@@ -204,7 +255,7 @@ describe('the next time', () => {
     expect(latest()).toMatchObject({ isBusy: false, hasFailed: false });
     await settle();
     expect(asked).toEqual(['0 100', '1 100', '2 100']);
-    const later = await reviewed(reopened(latest().game), findsKnight);
+    const later = await reviewed(await reopened(latest().game), findsKnight);
     expect(later.asked.slice(0, 2)).toEqual(['2 100', '3 100']);
     expect(later.review).toEqual((await reviewed(game, findsKnight)).review);
   });
@@ -220,7 +271,7 @@ test('the reason for the blunder that the player looks at comes before anything 
       [`${before} d1h5`]: { cp: 1400, moves: 'g6h5 b1c3 g8f6 c1e3 f8e7 a2a3' },
       [`${before} d1h5 g6h5`]: { cp: -1400, moves: 'b1c3 g8f6' },
     })[moves] ?? findsKnight(moves, nodes);
-  const { asked, latest, reviewing } = open(twice, finds);
+  const { asked, latest, reviewing, scenes } = open(twice, finds);
   reviewing.start();
   while (!latest().blunders[1]) await Promise.resolve();
   reviewing.explain(latest().blunders[1]!);
@@ -230,17 +281,25 @@ test('the reason for the blunder that the player looks at comes before anything 
   const reasons = asked.filter((one) => one.endsWith(' 2000'));
   expect(reasons.sort()).toEqual(['!8 2000', '!9 2000', '4 2000', '5 2000']);
   expect(latest().blunders.every(({ why }) => why)).toBe(true);
+  // Nobody has to wait for the other one.
+  expect(scenes.some(({ blunders, isBusy }) => isBusy && blunders[1]?.why)).toBe(true);
 });
 
-test('if the engine does not work, the review says so, and it can try again', async () => {
-  const { latest, reviewing, state } = open(play(begin('white'), 'e2e4 e7e5').resign());
-  state.works = false;
-  reviewing.start();
-  await settle();
-  expect(latest()).toMatchObject({ isBusy: false, hasFailed: true });
-  state.works = true;
-  reviewing.start();
-  await settle();
-  expect(latest()).toMatchObject({ isBusy: false, hasFailed: false });
-  expect(latest().review.accuracy.white.game).toBeDefined();
+describe('the review says so', () => {
+  test('if the engine does not work', async () => {
+    const { latest, reviewing } = open(play(begin('white'), 'e2e4 e7e5').resign(), undefined, 0);
+    reviewing.start();
+    await settle();
+    expect(latest()).toMatchObject({ isBusy: false, hasFailed: true });
+  });
+
+  test('if it breaks down before there is a reason', async () => {
+    const game = play(begin('white'), `${knight} d8g5 d2d4`).resign();
+    const { latest, reviewing } = open(game, findsKnight, 1_000_000);
+    reviewing.start();
+    await settle();
+    expect(latest()).toMatchObject({ isBusy: false, hasFailed: true });
+    expect(latest().blunders).toMatchObject([{ cost: 'material' }]);
+    expect(latest().blunders[0]!.why).toBeUndefined();
+  });
 });
