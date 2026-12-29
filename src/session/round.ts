@@ -1,5 +1,7 @@
 import { measuredAreas, type Puzzle } from '../exercise/puzzle';
 import type { Supply, Wish } from '../exercise/supply';
+import type { PastBlunder } from '../game/blunders';
+import type { Attempt } from '../game/entry';
 import type { Area, NewResult, Occasion } from '../progress/result';
 import { measures, strengthIn, type Known } from '../rating/rating';
 import { lot } from './lot';
@@ -9,13 +11,15 @@ import { firstAttempts, isFrom, profileWithout } from './played';
 export interface Round {
   /** What its puzzles are given for. It goes into every result and contains the id of the round. */
   occasion: Exclude<Occasion, { kind: 'free' }>;
-  /** How many puzzles it has. */
+  /** How many puzzles it has. A blunder counts like one. */
   length: number;
   /**
    * The themes that the player practises in it, as far as they explain anything. After a puzzle,
    * the app names one of these before any other.
    */
   practised?: readonly string[];
+  /** The blunders of the player that come before the puzzles, in this order. */
+  blunders?: readonly PastBlunder[];
   /**
    * The next puzzle, or nothing if none is left. `following` ends the round when it has all its
    * puzzles, so this does not have to. It depends only on the results so far, in the order in which
@@ -25,23 +29,26 @@ export interface Round {
   next: (results: readonly NewResult[], supply: Supply) => Promise<Puzzle | undefined>;
 }
 
-/** A puzzle of a round, and which one it is, counted from 1. */
-export interface Step {
-  puzzle: Puzzle;
-  place: number;
-}
+/** A puzzle of a round, or a blunder that comes again, and which one it is, counted from 1. */
+export type Step = { place: number } & ({ puzzle: Puzzle } | { blunder: PastBlunder });
 
 /**
  * What comes next in a round. Nothing, if it is over: it has all its puzzles, or none is left. If
- * there has not been any, it is not over but cannot begin, and that is an error.
+ * there has not been any, it is not over but cannot begin, and that is an error. What the player has
+ * done at blunders counts here, but nobody else gets to see it: it is no result.
  */
 export async function following(
   round: Round,
   results: readonly NewResult[],
   supply: Supply,
+  atBlunders: readonly Attempt[] = [],
 ): Promise<Step | undefined> {
   const attempts = firstAttempts(results);
-  const place = attempts.filter(isFrom(round.occasion.round)).length + 1;
+  const isMine = isFrom(round.occasion.round);
+  const tried = atBlunders.filter(isMine).length;
+  const place = tried + attempts.filter(isMine).length + 1;
+  const blunder = round.blunders?.[tried];
+  if (blunder) return { blunder, place };
   const puzzle = place <= round.length ? await round.next(attempts, supply) : undefined;
   if (!puzzle && place === 1) throw new Error('There are no puzzles for this round');
   return puzzle && { puzzle, place };

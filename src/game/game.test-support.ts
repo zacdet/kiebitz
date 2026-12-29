@@ -2,8 +2,10 @@ import type { Chess } from 'chessops/chess';
 import { INITIAL_FEN } from 'chessops/fen';
 import type { Color, NormalMove } from 'chessops/types';
 import { makeUci, parseUci } from 'chessops/util';
-import type { ComparingEngine, SharedEngine } from '../engine/engine';
+import type { ComparingEngine, Finding, SharedEngine } from '../engine/engine';
+import { readFinding, type WrittenFinding } from '../why/cases.test-support';
 import { entryVersion, shortId, type Beginning, type Entry, type RecordedEntry } from './entry';
+import { evaluationOf } from './evaluation';
 import { Game } from './game';
 
 export const move = (uci: string) => parseUci(uci) as NormalMove;
@@ -52,6 +54,21 @@ export function play(game: Game, moves: string): Game {
     return after;
   }, game);
 }
+
+export const read = (written?: WrittenFinding): Finding | undefined =>
+  written && readFinding(written);
+
+/** The engine has looked at the last move of the game, and found this before and after it. */
+export const looked = (
+  game: Game,
+  before: WrittenFinding,
+  after: WrittenFinding | undefined,
+  nodes = 1_000_000,
+): Game => game.note(evaluationOf(game.line, { before: read(before)!, after: read(after) }, nodes));
+
+/** The same after White has just put a knight onto g5, where the queen on d8 can take it. */
+export const lookedAtKnight = (game: Game): Game =>
+  looked(game, { cp: 30, moves: 'f1b5 a7a6' }, { cp: 420, moves: 'd8g5 d2d4 g5g6 b1c3 g8f6 d4d5' });
 
 /** The entries of a game the way they are kept. There are ten seconds between two of them. */
 export const kept = (game: Game, { id, from }: { id: string; from: number }): RecordedEntry[] =>

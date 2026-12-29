@@ -5,6 +5,7 @@ import { assess, estimate, strengthIn } from '../rating/rating';
 import { isFrom } from '../session/played';
 import { newFirst, suitable, untried, type Round } from '../session/round';
 import { belongsTo, isFor, type Exercise } from './exercises';
+import type { Mistake } from './mistakes';
 
 /** How many puzzles a player practises in one go. */
 const LENGTH = 10;
@@ -69,26 +70,41 @@ function strengthAt({ key, area }: Exercise, results: readonly NewResult[]): num
 }
 
 /**
- * The first ten puzzles of the list "Your mistakes" that the app knows, in this order. Nothing, if
- * it knows none of them: the results may come from a newer version of the app, which has more. All
- * are looked up before the round begins, so the player is told right away how many there are.
+ * The first ten of the mistakes that are due, in their order: the blunders, and then the puzzles that
+ * the app knows. Nothing, if there is none of either: the results may come from a newer version of the
+ * app, which has more puzzles. All are looked up before the round begins, so the player is told right
+ * away how many there are.
  */
 export async function mistakesRound(
-  due: readonly NewResult['puzzle'][],
+  due: readonly Mistake[],
   id: string,
   supply: Supply,
 ): Promise<Round | undefined> {
-  const known: Puzzle[] = [];
-  for (let from = 0; from < due.length && known.length < LENGTH; from += LENGTH) {
-    const found = due.slice(from, from + LENGTH).map((mistake) => supply.find(mistake));
-    known.push(...(await Promise.all(found)).filter((puzzle) => puzzle !== undefined));
-  }
-  if (known.length === 0) return undefined;
-  const puzzles = known.slice(0, LENGTH);
+  const blunders = due.flatMap((mistake) => ('blunder' in mistake ? mistake.blunder : []));
+  const missed = due.flatMap((mistake) => ('puzzle' in mistake ? mistake.puzzle : []));
+  const first = blunders.slice(0, LENGTH);
+  const puzzles = await knownOf(missed, LENGTH - first.length, supply);
+  const length = first.length + puzzles.length;
+  if (length === 0) return undefined;
   const isMine = isFrom(id);
   return {
     occasion: { kind: 'exercise', round: id, exercise: 'mistakes' },
-    length: puzzles.length,
+    length,
+    blunders: first,
     next: async (results) => puzzles.find(untried(results.filter(isMine))),
   };
+}
+
+/** Those of the puzzles that the app knows, so many at most. */
+async function knownOf(
+  missed: readonly NewResult['puzzle'][],
+  most: number,
+  supply: Supply,
+): Promise<Puzzle[]> {
+  const known: Puzzle[] = [];
+  for (let from = 0; from < missed.length && known.length < most; from += LENGTH) {
+    const found = missed.slice(from, from + LENGTH).map((puzzle) => supply.find(puzzle));
+    known.push(...(await Promise.all(found)).filter((puzzle) => puzzle !== undefined));
+  }
+  return known.slice(0, most);
 }

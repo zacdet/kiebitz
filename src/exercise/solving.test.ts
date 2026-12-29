@@ -163,7 +163,8 @@ describe('what counts is settled with the first wrong move', () => {
     const { tried, solved, latest } = standing('punish', results);
     expect([tried, solved]).toEqual([24, 9]);
     expect(latest.map((solved) => (solved ? 1 : 0)).join('')).toBe('00100100100011000110');
-    expect(mistakes(results).map(({ puzzle }) => puzzle.id)).toEqual(
+    const missed = mistakes(results).filter((mistake) => 'puzzle' in mistake);
+    expect(missed.map(({ puzzle }) => puzzle.id)).toEqual(
       `YWNb6 6NtaD lOBw6 BQn7c y1WjB fg9dF XbyX1 TUixM RHBpL MW8M6 gjIZO 4o16w FuoxS Ps9GL 8td4P
        7QC3z 84dS5 W2kmg u8GDF 9RXPO`.split(/\s+/),
     );

@@ -1,23 +1,11 @@
 import { makeUci } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
 import type { Line } from '../board/line';
-import type { Finding } from '../engine/engine';
-import { readFinding, type WrittenFinding } from '../why/cases.test-support';
 import { blundersIn, pastBlundersIn } from './blunders';
 import type { Entry, Halt } from './entry';
 import { evaluationOf } from './evaluation';
 import { Game } from './game';
-import { begin, kept, play } from './game.test-support';
-
-const read = (written?: WrittenFinding): Finding | undefined => written && readFinding(written);
-
-/** The engine has looked at the last move of the game, and found this before and after it. */
-const looked = (
-  game: Game,
-  before: WrittenFinding,
-  after: WrittenFinding | undefined,
-  nodes = 1_000_000,
-): Game => game.note(evaluationOf(game.line, { before: read(before)!, after: read(after) }, nodes));
+import { begin, kept, looked, lookedAtKnight, play, read } from './game.test-support';
 
 /** The blunders in a game, by the moves up to them. */
 const found = (game: Game) =>
@@ -28,10 +16,8 @@ const found = (game: Game) =>
 
 const movesOf = (line: Line) => line.first().rest.slice(0, line.ply).map(makeUci).join(' ');
 
-/** White gives away a knight, and Black takes it. */
+/** White gives away a knight, and Black can take it. */
 const upToTheBlunder = play(begin('white'), 'e2e4 e7e5 g1f3 b8c6 f3g5');
-const lookedAtKnight = (game: Game) =>
-  looked(game, { cp: 30, moves: 'f1b5 a7a6' }, { cp: 420, moves: 'd8g5 d2d4 g5g6 b1c3 g8f6 d4d5' });
 const knightHangs = lookedAtKnight(upToTheBlunder);
 
 /** The player takes that back, only to do it once more. */

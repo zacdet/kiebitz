@@ -99,7 +99,7 @@ export async function suggest(
  * Whether there is a round of these mistakes. Maybe only a newer version of the app knows them, or
  * they cannot be loaded without the internet.
  */
-const canRepeat = (due: readonly Mistake['puzzle'][], supply: Supply): Promise<boolean> =>
+const canRepeat = (due: readonly Mistake[], supply: Supply): Promise<boolean> =>
   mistakesRound(due, 'any', supply).then(Boolean, () => false);
 
 function focusFor(profile: Profile, practised: readonly Practised[]): Focus {

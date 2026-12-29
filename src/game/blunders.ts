@@ -28,12 +28,14 @@ export interface PastBlunder extends Blunder, WhyBlunder {
 export const blundersIn = (entries: readonly Entry[]): (Blunder & WhyBlunder)[] =>
   found(entries, knownIn(entries)).map(({ blunder }) => blunder);
 
-/** The same for a game that is kept. */
+/** The same for a game that is kept. There are none if this version cannot read its beginning. */
 export function pastBlundersIn(entries: readonly RecordedEntry[]): PastBlunder[] {
+  const [beginning] = entries;
+  if (beginning?.kind !== 'beginning') return [];
   // Without a long look, there is no blunder. To see that takes a fraction of the time.
   if (!entries.some((entry) => entry.kind === 'evaluation' && entry.nodes === NODES)) return [];
   const known = knownIn(entries);
-  const { opponent, strength } = entries[0] as Beginning;
+  const { opponent, strength } = beginning;
   return found(entries, known).map(({ blunder, at }) => {
     const { game, time } = entries[at]!;
     return { ...blunder, game, time, opponent, strength, known };
