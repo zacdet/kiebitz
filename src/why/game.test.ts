@@ -211,6 +211,11 @@ test.each<{ name: string; example: Example; lost?: string; missed?: string }>([
     missed: 'Du hattest Matt in 2 Zügen.',
   },
   {
+    name: 'kGnU5uMW#16, the king could take the bishop that has taken a pawn next to him',
+    example: bishopTakes,
+    missed: 'Du hast nicht zurückgeschlagen.',
+  },
+  {
     name: 'vMliUtjy#48, a knight could attack the king and the rook',
     example: {
       fen: 'r5k1/1q3ppp/1p6/3n4/4b1P1/1P2BN1P/2P1KP2/2QR4 w - - 0 24',
@@ -386,10 +391,21 @@ describe('it says nothing', () => {
     ),
   });
 
-  test('about a piece that was not taken back', async () => {
-    // kGnU5uMW#16: a bishop has just taken a pawn next to the king. At a puzzle the app would say
-    // so, but in games there were too few of them to tell how often that is right.
-    expect(await says(bishopTakes)).toEqual(nothing);
+  test('about a piece that was not taken back if the opponent could take back as well', async () => {
+    // zyAPoxAR#17: the queens would only be exchanged. The move was wrong because the queen no
+    // longer protects the pawn in front of the rook.
+    const queensMeet: Example = {
+      fen: 'r1bqk2r/pppp1pp1/2n2B1p/8/4P3/2Q5/PPP2PPP/R3KBNR b KQkq - 0 8',
+      last: 'd8f6',
+      move: 'c3e3',
+      looks: [
+        {
+          before: { cp: 56, moves: 'c3f6 g7f6 g1e2 d7d6 e2g3 a7a5 a2a3 c8e6 f1d3 h6h5' },
+          after: { cp: 332, moves: 'f6b2 a1d1 c6b4 f1d3 b2c2 g1e2 c2d3 d1d3 b4c2 e1d2 c2e3 d3e3' },
+        },
+      ],
+    };
+    expect(await says(queensMeet)).toEqual(nothing);
   });
 
   test('if the engine takes something else for best when it looks for longer', async () => {
