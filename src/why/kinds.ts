@@ -1,6 +1,7 @@
 import { ROLES } from 'chessops/types';
 import { canShow, type Mark } from '../board/marks';
 import sentences from '../i18n/en/why';
+import type { WhyBlunder } from './game';
 import type { Reason } from './reason';
 
 /**
@@ -18,11 +19,20 @@ export const named = <T extends Reason>(where: keyof typeof kinds, reason?: T): 
   reason && kinds[where].includes(reason.kind) ? reason : undefined;
 
 /**
- * The same for a reason that has been kept with a game. It can come from a newer version of the app,
- * which knows more of them, and more kinds of marks, or from a damaged file. Whatever this one has no
- * words for is no reason here, and what it cannot draw is left out.
+ * Why a blunder was wrong, as it has been kept with the game. Nothing, if it says nothing about that:
+ * the game has gone on before anybody has found out. But if there is a reason that this version does
+ * not name, that stands. Then nothing is certain, and nobody looks for another one.
  */
-export function namedInGame<T extends Reason>(reason?: T): T | undefined {
+export function keptWhy({ lost, missed }: WhyBlunder): WhyBlunder | undefined {
+  return lost || missed ? { lost: namedInGame(lost), missed: namedInGame(missed) } : undefined;
+}
+
+/**
+ * What has been kept can come from a newer version of the app, which knows more reasons, and more
+ * kinds of marks, or from a damaged file. Whatever this one has no words for is no reason here, and
+ * what it cannot draw is left out.
+ */
+function namedInGame<T extends Reason>(reason?: T): T | undefined {
   if (!reason || !hasWords(reason)) return undefined;
   const known = 'marks' in reason ? { ...reason, marks: drawable(reason.marks) } : reason;
   return named('games', known);

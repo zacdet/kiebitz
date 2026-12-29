@@ -16,7 +16,7 @@ import { evaluationsOf, keyOf, knownIn } from '../game/evaluation';
 import type { Game, OwnMove } from '../game/game';
 import { byTimer, type Rest } from '../progress/rests';
 import { askInGame, type WhyBlunder } from '../why/game';
-import { namedInGame } from '../why/kinds';
+import { keptWhy } from '../why/kinds';
 import { isSuspicious, review, type Review } from './review';
 
 /**
@@ -244,10 +244,7 @@ export class Reviewing {
       const { line } = blunder;
       const id = movesUpTo(line);
       const at = lastShared(game.line, line);
-      const isKept = lost || missed;
-      const why = isKept
-        ? { lost: namedInGame(lost), missed: namedInGame(missed) }
-        : reasons.get(id);
+      const why = keptWhy({ lost, missed }) ?? reasons.get(id);
       all.set(id, { ...blunder, id, at, isTakenBack: at.ply < line.ply, ...(why && { why }) });
     }
     return [...all.values()];

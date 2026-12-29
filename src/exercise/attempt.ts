@@ -10,7 +10,7 @@ import type { WrongMove } from '../progress/result';
 import { withoutSolution, type Cost } from '../why/aftermath';
 import type { Answer, Question } from '../why/ask';
 import type { WhyBlunder } from '../why/game';
-import { named, namedInGame } from '../why/kinds';
+import { keptWhy, named } from '../why/kinds';
 import type { Lost } from '../why/lost';
 import type { Motif } from '../why/motifs';
 import {
@@ -195,20 +195,18 @@ export class Attempt {
       player: better.position.turn,
     });
     // Why it was wrong is only kept if the game has stopped there and has got that far.
-    const lost = namedInGame(why.lost);
-    const missed = namedInGame(why.missed);
-    const isDecided = !!lost || !!missed;
+    const kept = keptWhy(why);
     const wrong = line.withoutRest();
     return attempt.know({
       line: wrong,
       better,
-      reason: missed,
+      reason: kept?.missed,
       question: { move: wrong, solution: better },
       answer: {
         line: withoutSolution(line, better),
         cost,
-        lost: isDecided ? lost : 'open',
-        isSure: isDecided || undefined,
+        lost: kept ? kept.lost : 'open',
+        isSure: kept && true,
       },
     });
   }
