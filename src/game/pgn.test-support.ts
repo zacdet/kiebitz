@@ -53,15 +53,11 @@ export const fromChessCom = `[Event "Live Chess"]
 1. e4 {[%clk 0:09:58.1]} 1... e6 {[%clk 0:09:57]} 2. e5 {[%clk 0:09:51.6]} 2... d5 {[%clk 0:09:33.9]} 3. exd6 {[%clk 0:09:50.2]} 3... cxd6 {[%clk 0:09:30]} 4. Nf3 {[%clk 0:09:44]} 4... Nf6 {[%clk 0:09:21.7]} 5. Be2 {[%clk 0:09:40.3]} 5... Be7 {[%clk 0:09:11]} 6. O-O {[%clk 0:09:38.8]} 6... O-O {[%clk 0:08:59.4]} 1-0
 `;
 
-/** A game with these headers and moves, like "1. e4 e5 1-0". */
-export const inFile = (headers: Partial<Record<string, string>>, moves: string): string =>
-  [
-    ...Object.entries(headers).map(([name, value]) => `[${name} "${value}"]`),
-    '',
-    moves,
-    '',
-    '',
-  ].join('\n');
+/** A game with these tags and moves, like "1. e4 e5 1-0". */
+export const inFile = (tags: Partial<Record<string, string>>, moves: string): string =>
+  [...Object.entries(tags).map(([name, value]) => `[${name} "${value}"]`), '', moves, '', ''].join(
+    '\n',
+  );
 
 /** By Paul Morphy, in the opera of Paris. */
 const OPERA =

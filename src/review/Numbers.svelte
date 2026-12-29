@@ -48,7 +48,9 @@
     <tr>
       <td>{isBusy ? t.busy : scene.isComplete ? '' : t.incomplete}</td>
       <th scope="col">{t.you}</th>
-      <th scope="col">{describeOpponent(beginning, gameTexts)}</th>
+      <th scope="col" class={{ name: beginning.source }}>
+        {describeOpponent(beginning, gameTexts)}
+      </th>
     </tr>
   </thead>
   <tbody>
@@ -95,6 +97,11 @@
   thead,
   .part {
     color: var(--quiet);
+  }
+
+  /* Nobody knows how long the name of somebody from elsewhere is. */
+  .name {
+    overflow-wrap: anywhere;
   }
 
   .part th {

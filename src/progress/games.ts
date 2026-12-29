@@ -1,4 +1,5 @@
 import {
+  beginningOf,
   flawOfEntry,
   shortId,
   versionOf,
@@ -96,7 +97,7 @@ export class Games {
     now = Date.now(),
   ): Promise<void> {
     const [beginning] = entries;
-    const before = (await this.entriesOf(game)).findLast((entry) => entry.kind === 'beginning');
+    const before = beginningOf(await this.entriesOf(game));
     if (before) {
       if (before.player !== beginning.player) await this.record(game, [beginning], now);
       return;

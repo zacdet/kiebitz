@@ -1,6 +1,5 @@
 <script lang="ts" module>
-  import { progress } from '../progress';
-  import { choose } from '../progress/browser-dialogs';
+  import { dialogs, progress } from '../progress';
   import { GameFile } from './game-file';
 
   // All of this is there as long as the app is open. So whoever comes back from one of the games can
@@ -12,7 +11,7 @@
 
   async function chooseFile() {
     // This has to come first. Browsers only open the dialog right after a click.
-    const chosen = await choose('.pgn');
+    const chosen = await dialogs.choose('.pgn');
     if (!chosen) return;
     latest = chosen;
     found = 'reading';

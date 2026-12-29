@@ -5,7 +5,15 @@ import { opposite, parseUci } from 'chessops/util';
 import { Line } from '../board/line';
 import { writeMove } from '../engine/uci';
 import { endOnBoard } from './end';
-import type { Beginning, BeginningHere, End, Entry, Halt, Note } from './entry';
+import {
+  beginningOf,
+  type Beginning,
+  type BeginningHere,
+  type End,
+  type Entry,
+  type Halt,
+  type Note,
+} from './entry';
 import { endAfter } from './summary';
 
 /** A move of the player. They may have taken it back later. */
@@ -36,10 +44,10 @@ export class Game {
     return Game.from({ kind: 'beginning', ...beginning });
   }
 
-  /** The game that these entries tell. The first one is its beginning, and the last beginning counts. */
+  /** The game that these entries tell. The first one is its beginning. */
   static of(entries: readonly Entry[]): Game {
-    const beginning = entries.findLast(({ kind }) => kind === 'beginning') as Beginning;
-    return entries.slice(1).reduce((game, entry) => game.with(entry), Game.from(beginning));
+    const game = Game.from(beginningOf(entries)!);
+    return entries.slice(1).reduce((game, entry) => game.with(entry), game);
   }
 
   private static from(beginning: Beginning): Game {

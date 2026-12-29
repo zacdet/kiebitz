@@ -2,8 +2,8 @@ import { linesOf } from '../progress/file';
 import { byTimer, type Rest } from '../progress/rests';
 import { readGame, type FileGame } from './pgn';
 
-/** A game begins with lines like [White "MadeUpPawn"], and then come its moves. */
-const HEADER = /^\[\w+\s+"/;
+/** A game begins with lines like [White "MadeUpPawn"], its tags, and then come its moves. */
+const TAG = /^\[\w+\s+"/;
 
 /** From this byte up to that one, there is a game. */
 interface Place {
@@ -25,17 +25,17 @@ export class GameFile {
   static async open(file: Blob, rest: Rest = byTimer): Promise<GameFile> {
     const places: Place[] = [];
     let at = 0;
-    let isInHeaders = false;
+    let isAmongTags = false;
     // Like this, every character is one byte, whatever language the names are in.
     for await (const lines of linesOf(file, rest, 'latin1')) {
       for (const line of lines) {
-        const isHeader = HEADER.test(line);
-        if (isHeader && !isInHeaders) {
+        const isTag = TAG.test(line);
+        if (isTag && !isAmongTags) {
           const last = places.at(-1);
           if (last) last.to = at;
           places.push({ from: at, to: file.size });
         }
-        isInHeaders = isHeader;
+        isAmongTags = isTag;
         at += line.length + 1;
       }
     }

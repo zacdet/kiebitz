@@ -238,7 +238,8 @@
         <!-- The game before could not even be abandoned. -->
         {#if notKept}<p role="alert">{t.notKept}</p>{/if}
         <div class="links">
-          <a href="#read-in">{t.readIn}</a>
+          <!-- As long as nothing can be kept, no game from a file can either. -->
+          {#if !notKept}<a href="#read-in">{t.readIn}</a>{/if}
           <a href="#games">{t.yourGames}</a>
         </div>
       </div>
@@ -323,6 +324,11 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.5rem 1rem;
+  }
+
+  /* With large letters, one of them stands below the other on a phone. */
+  .links {
+    row-gap: 0.75rem;
   }
 
   .heading h2 {

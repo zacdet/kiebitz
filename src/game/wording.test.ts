@@ -1,14 +1,22 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import deElo from '../i18n/de/elo';
 import de from '../i18n/de/game';
 import enElo from '../i18n/en/elo';
 import en from '../i18n/en/game';
 import { begin, kept, play, readIn } from './game.test-support';
 import { Game } from './game';
-import type { End } from './entry';
+import type { End, Entry } from './entry';
 import { inFile } from './pgn.test-support';
 import { summarize } from './summary';
-import { describeEnd, describeGame, describeOpponent, describeOpponents } from './wording';
+import {
+  describeEnd,
+  describeGame,
+  describeOpponent,
+  describeOpponents,
+  describeTime,
+} from './wording';
+
+afterEach(() => vi.unstubAllEnvs());
 
 const opponent = { number: 3, version: 0 };
 const mateByBlack = 'f2f3 e7e5 g2g4 d8h4';
@@ -66,6 +74,18 @@ test.each([
   expect(describeEnd(summary!, de)).toBe(words);
 });
 
+test('in a list, it says when a game was played, which is not when it came out of a file', () => {
+  vi.stubEnv('TZ', 'Europe/Berlin');
+  const inList = (entries: readonly Entry[]) => {
+    const [summary] = summarize(kept('any', entries, Date.UTC(2026, 11, 29, 18, 3)));
+    return describeTime(summary!, 'de');
+  };
+  expect(inList(begin('white').entries)).toBe('29.12.2026, 19:03');
+  const from = (tags: Record<string, string>) => inList(readIn(inFile(tags, '1. e4 1-0'), 'white'));
+  expect(from({ Date: '2026.11.12' })).toBe('12.11.2026');
+  expect(from({ Date: '????.??.??' })).toBe('');
+});
+
 describe('a game from a file', () => {
   // Nobody has to spell out what a dollar sign could mean.
   const players = { White: 'MadeUpPawn', Black: 'Ca$$h $&' };
@@ -100,8 +120,8 @@ describe('a game from a file', () => {
 
 test('whoever plays against the player has a number, a name or at least a colour', () => {
   expect(describeOpponent(begin('white', { opponent }).beginning, de)).toBe('Gegner 3');
-  const against = (headers: Record<string, string>) =>
-    describeOpponent(Game.of(readIn(inFile(headers, '1. e4 1-0'), 'black')).beginning, de);
+  const against = (tags: Record<string, string>) =>
+    describeOpponent(Game.of(readIn(inFile(tags, '1. e4 1-0'), 'black')).beginning, de);
   expect(against({ White: 'MadeUpPawn', Black: 'NobodysBishop' })).toBe('MadeUpPawn');
   expect(against({ Black: 'NobodysBishop' })).toBe('Weiß');
 });

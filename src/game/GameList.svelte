@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { engine } from '../engine';
-  import { describeDate } from '../i18n/date';
   import deElo from '../i18n/de/elo';
   import de from '../i18n/de/game';
   import enElo from '../i18n/en/elo';
@@ -12,7 +11,7 @@
   import LongList from './LongList.svelte';
   import Row from './Row.svelte';
   import type { Summary } from './summary';
-  import { describeEnd, describeOpponent, type RowLine } from './wording';
+  import { describeEnd, describeOpponent, describeTime, type RowLine } from './wording';
 
   const t = $derived(texts({ de, en }));
   const eloTexts = $derived(texts({ de: deElo, en: enElo }));
@@ -35,22 +34,13 @@
   onMount(() => engine.unload());
 
   const counting = $derived(describeCounting(games ?? [], eloTexts));
-  const when = $derived(
-    new Intl.DateTimeFormat(language.current, { dateStyle: 'medium', timeStyle: 'short' }),
-  );
 
   /** Against whom it was and how it has ended, when and with what, and whether it counts. */
-  function linesFor(game: Summary, note: string): RowLine[] {
-    const { player, source } = game.beginning;
-    const played = source
-      ? source.date && describeDate(source.date, language.current)
-      : when.format(game.time);
-    return [
-      [describeOpponent(game.beginning, t), describeEnd(game, t)],
-      [played ?? '', t[player]],
-      [note],
-    ];
-  }
+  const linesFor = (game: Summary, note: string): RowLine[] => [
+    [describeOpponent(game.beginning, t), describeEnd(game, t)],
+    [describeTime(game, language.current), t[game.beginning.player]],
+    [note],
+  ];
 </script>
 
 <svelte:window onfocus={refresh} />

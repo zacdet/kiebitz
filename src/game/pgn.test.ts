@@ -42,39 +42,39 @@ test.each([
   { moves: '1. e4 e5 *', end: { by: 'abandoned' } },
   { moves: '*', end: { by: 'abandoned' } },
   { FEN: '7k/5K2/8/8/8/8/8/6Q1 w - - 0 1', moves: '1. Qg6 1/2-1/2', end: { by: 'stalemate' } },
-])('$moves means that it has ended like this: $end', ({ moves, end, ...headers }) => {
-  expect(readGame(inFile(headers, moves))).toMatchObject({ end });
+])('$moves means that it has ended like this: $end', ({ moves, end, ...tags }) => {
+  expect(readGame(inFile(tags, moves))).toMatchObject({ end });
 });
 
 test.each([
-  { headers: {}, source: {} },
-  { headers: { White: '?', Black: '', Date: '????.??.??', Site: '?' }, source: {} },
-  { headers: { White: ' MadeUpPawn ' }, source: { white: 'MadeUpPawn' } },
+  { tags: {}, source: {} },
+  { tags: { White: '?', Black: '', Date: '????.??.??', Site: '?' }, source: {} },
+  { tags: { White: ' MadeUpPawn ' }, source: { white: 'MadeUpPawn' } },
   // Without the time, nobody knows more than the day.
-  { headers: { Date: '2026.11.12' }, source: { date: '2026-11-12' } },
-  { headers: { UTCDate: '2026.11.12', UTCTime: '?' }, source: { date: '2026-11-12' } },
+  { tags: { Date: '2026.11.12' }, source: { date: '2026-11-12' } },
+  { tags: { UTCDate: '2026.11.12', UTCTime: '?' }, source: { date: '2026-11-12' } },
   // Where the player was, it may have been another day.
   {
-    headers: { Date: '2026.11.13', UTCDate: '2026.11.12', UTCTime: '23:03:11' },
+    tags: { Date: '2026.11.13', UTCDate: '2026.11.12', UTCTime: '23:03:11' },
     source: { date: '2026-11-12T23:03:11Z' },
   },
-  { headers: { Date: '2026.11.??' }, source: {} },
-  { headers: { Date: '2026.13.12' }, source: {} },
-  { headers: { Date: '2026.02.30' }, source: {} },
+  { tags: { Date: '2026.11.??' }, source: {} },
+  { tags: { Date: '2026.13.12' }, source: {} },
+  { tags: { Date: '2026.02.30' }, source: {} },
   {
-    headers: { Date: '2026.11.12', UTCDate: '2026.11.12', UTCTime: '25:00:00' },
+    tags: { Date: '2026.11.12', UTCDate: '2026.11.12', UTCTime: '25:00:00' },
     source: { date: '2026-11-12' },
   },
-  { headers: { Site: 'Nowhere' }, source: { site: 'Nowhere' } },
-])('of $headers, the app takes over $source', ({ headers, source }) => {
-  expect(readGame(inFile(headers, '1. e4 1-0')).source).toEqual(source);
+  { tags: { Site: 'Nowhere' }, source: { site: 'Nowhere' } },
+])('of $tags, the app takes over $source', ({ tags, source }) => {
+  expect(readGame(inFile(tags, '1. e4 1-0')).source).toEqual(source);
 });
 
 test('a game may begin with a position of its own', () => {
   const FEN = 'r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 3 20';
   // Lichess calls that a variant, although the rules are the usual ones.
-  const headers = { FEN, SetUp: '1', Variant: 'From Position' };
-  const game = readGame(inFile(headers, '20... O-O-O 21. O-O Rd2 0-1'));
+  const tags = { FEN, SetUp: '1', Variant: 'From Position' };
+  const game = readGame(inFile(tags, '20... O-O-O 21. O-O Rd2 0-1'));
   expect(game).toMatchObject({ start: FEN, moves: ['e8c8', 'e1g1', 'd8d2'] });
 });
 
@@ -97,8 +97,8 @@ test.each([
   // Nobody has said it, but in the usual chess, the king could not castle from there.
   { FEN: 'nrbbqnkr/pppppppp/8/8/8/8/PPPPPPPP/NRBBQNKR w KQkq - 0 1' },
   { FEN: '1r2k3/8/8/8/8/8/8/4K3 w b - 0 1' },
-])('the app cannot do anything with a variant: %o', (headers) => {
-  const game = readGame(inFile({ White: 'MadeUpPawn', ...headers }, '1. c3 1-0'));
+])('the app cannot do anything with a variant: %o', (tags) => {
+  const game = readGame(inFile({ White: 'MadeUpPawn', ...tags }, '1. c3 1-0'));
   expect(game).toEqual({
     source: { white: 'MadeUpPawn' },
     result: '1-0',
@@ -110,8 +110,8 @@ test.each(['Standard', 'standard', 'Chess', 'From Position'])('%s is no variant'
   expect(readGame(inFile({ Variant }, '1. c3 1-0'))).toMatchObject({ moves: ['c2c3'] });
 });
 
-const failed = (headers: Partial<Record<string, string>>, moves: string) =>
-  readGame(inFile(headers, moves)).failed;
+const failed = (tags: Partial<Record<string, string>>, moves: string) =>
+  readGame(inFile(tags, moves)).failed;
 
 test.each([
   { FEN: 'somewhere' },
@@ -121,8 +121,8 @@ test.each([
   { FEN: '4k3/8/8/8/8/8/4Q3/4K3 w - - 0 1' },
   // The engine must never get to see ten queens.
   { FEN: '4k3/8/8/8/8/8/QQQQQ3/QQQQQK2 w - - 0 1' },
-])('nobody can begin with a position that cannot come up: %o', (headers) => {
-  expect(failed(headers, '1. Kf2 1-0')).toEqual({ kind: 'start' });
+])('nobody can begin with a position that cannot come up: %o', (tags) => {
+  expect(failed(tags, '1. Kf2 1-0')).toEqual({ kind: 'start' });
 });
 
 test.each([
@@ -132,8 +132,8 @@ test.each([
   // After mate, there is nothing left to play.
   { moves: '1. f3 e5 2. g4 Qh4# 3. a3 0-1', number: 3 },
   { FEN: 'r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 3 20', moves: '20... O-O 21. Kg3 1-0', number: 21 },
-])('$moves breaks the rules at move $number', ({ moves, number, ...headers }) => {
-  expect(failed(headers, moves)).toEqual({ kind: 'move', number });
+])('$moves breaks the rules at move $number', ({ moves, number, ...tags }) => {
+  expect(failed(tags, moves)).toEqual({ kind: 'move', number });
 });
 
 test.each([fromLichess, fromChessCom])('the app notices wherever a file breaks off', (whole) => {

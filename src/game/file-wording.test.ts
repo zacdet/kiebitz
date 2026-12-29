@@ -39,9 +39,9 @@ test.each([
   [{ FEN: '8/8/8/8/8/8/8/K7 w - - 0 1' }, '1. Kb1 1-0', '1–0', 'So kann keine Partie beginnen'],
   [{ Result: '0-1' }, '1. e4 e5', '0–1', 'Das Ende dieser Partie fehlt'],
   [{}, '1. e4 e5 2. Ke3 1-0', '1–0', 'Zug 2 ist gegen die Regeln'],
-])('it says as well why nobody can look at it: %s, %s', (headers, moves, result, why) => {
+])('it says as well why nobody can look at it: %s, %s', (tags, moves, result, why) => {
   const players = { White: 'InventedRook', Date: '2026.11.12' };
-  expect(inGerman(inFile({ ...players, ...headers }, moves))).toEqual([
+  expect(inGerman(inFile({ ...players, ...tags }, moves))).toEqual([
     ['InventedRook – Schwarz', result],
     ['12.11.2026'],
     [why],

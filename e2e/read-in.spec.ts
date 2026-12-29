@@ -49,9 +49,8 @@ test('a file with 1,000 games shows all of them, and meanwhile the page never st
   await expect(page.getByRole('group', { name: 'Which side were you?' })).toBeVisible();
   await goOnTo(page, 1000);
   await expect(games(page).last()).toContainText('InventedRook – Made up № 1000');
-  const longest = await pauses.evaluate(({ longest }) => longest);
-  console.log({ longest });
-  expect(longest).toBeLessThan(1000);
+  // On GitHub, these are up to 0.3 seconds.
+  expect(await pauses.evaluate(({ longest }) => longest)).toBeLessThan(1000);
 });
 
 test('a game from a file gets its review, and its blunder comes again after three days', async ({
@@ -103,7 +102,10 @@ test('a game from a file gets its review, and its blunder comes again after thre
   await games(page).last().getByRole('button').click();
   await open.click();
   await expect(status(page)).toHaveText('Draw');
-  await page.goto('./#games');
+  // Each of these is only on the page to which the one before leads.
+  for (const name of ['Read in games', 'Play', 'Your games']) {
+    await page.getByRole('link', { name }).click();
+  }
   await expect(games(page)).toHaveCount(2);
   await expect(games(page).first()).toContainText('NobodysBishop');
   await expect(games(page).last()).toContainText('MadeUpPawn');
@@ -159,7 +161,7 @@ test('if a file has no games, or nobody can read it any more, the player hears s
   await chooseGames(page, { path });
   await expect(status(page)).toHaveText('Games in this file: 2');
   await expect(help).toBeHidden();
-  await games(page).last().getByRole('button').click();
+  await games(page).first().getByRole('button').click();
   await button(page, 'NobodysBishop Black').click();
   // Somebody changes it meanwhile.
   appendFileSync(path, '\n');

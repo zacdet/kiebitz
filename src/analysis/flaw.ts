@@ -1,5 +1,7 @@
 import { attacks, kingAttacks } from 'chessops/attacks';
 import type { Board } from 'chessops/board';
+import { Chess } from 'chessops/chess';
+import { parseFen } from 'chessops/fen';
 import { SquareSet } from 'chessops/squareSet';
 import { COLORS, ROLES, type Color, type Role } from 'chessops/types';
 import { opposite } from 'chessops/util';
@@ -46,6 +48,18 @@ export function flawOf({ board, turn }: Setting): Flaw | undefined {
   if (side) return { kind: 'noKing', side, squares: SquareSet.empty() };
   return turn ? undefined : { kind: 'noTurn', squares: SquareSet.empty() };
 }
+
+/**
+ * The position that somebody has written down as a FEN, if it can come up in a game. The engine must
+ * never get to see any other.
+ */
+export const possiblePosition = (fen: string): Chess | undefined =>
+  parseFen(fen)
+    .chain((setup) => Chess.fromSetup(setup))
+    .unwrap(
+      (position) => (flawOf(position) ? undefined : position),
+      () => undefined,
+    );
 
 /** What a side begins a game with. */
 const AT_FIRST = { king: 1, queen: 1, rook: 2, bishop: 2, knight: 2, pawn: 8 };

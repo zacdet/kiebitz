@@ -1,6 +1,8 @@
 import { opposite } from 'chessops/util';
+import { describeDate } from '../i18n/date';
 import type eloTexts from '../i18n/en/elo';
 import type texts from '../i18n/en/game';
+import type { Language } from '../i18n/language.svelte';
 import type { Beginning, End } from './entry';
 import type { Game } from './game';
 import type { Summary } from './summary';
@@ -54,4 +56,11 @@ export function describeEnd({ beginning, end }: Summary, t: typeof texts): strin
   if (!end) return t.goesOn;
   if (end.winner) return end.winner === beginning.player ? t.isWon : t.isLost;
   return end.by === 'abandoned' ? t.isAbandoned : t.isDrawn;
+}
+
+/** When it was played. That is not when it came out of a file, which may not say so. */
+export function describeTime({ beginning, time }: Summary, language: Language): string {
+  const { source } = beginning;
+  const date = source ? source.date : new Date(time).toISOString();
+  return date ? describeDate(date, language) : '';
 }

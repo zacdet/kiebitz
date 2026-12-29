@@ -42,7 +42,7 @@ test('a game always has the same id, whatever else a file says about it', () => 
 
 test('another game has another one', () => {
   const players = { White: 'InventedRook', Black: 'MadeUpPawn' };
-  const games: [headers: Record<string, string>, moves: string][] = [
+  const games: [tags: Record<string, string>, moves: string][] = [
     [players, '1. f3 e5 1-0'],
     // The same moves, but somebody else has won, or nobody.
     [players, '1. f3 e5 0-1'],
@@ -59,13 +59,13 @@ test('another game has another one', () => {
       '1. f3 e5 1-0',
     ],
   ];
-  const ids = games.map(([headers, moves]) => idOf(read(inFile(headers, moves))));
+  const ids = games.map(([tags, moves]) => idOf(read(inFile(tags, moves))));
   expect(new Set(ids).size).toBe(games.length);
 });
 
 test('whoever has read in a game before is known by their name', () => {
-  const before = (headers: Record<string, string>, player: Color) =>
-    summarize(kept(JSON.stringify(headers), readIn(inFile(headers, '1. e4 1-0'), player)));
+  const before = (tags: Record<string, string>, player: Color) =>
+    summarize(kept(JSON.stringify(tags), readIn(inFile(tags, '1. e4 1-0'), player)));
   const names = namesIn([
     ...before({ White: 'InventedRook', Black: 'MadeUpPawn' }, 'white'),
     // They have another name on the other website.

@@ -105,7 +105,10 @@ export interface End {
     | 'repetition'
     | 'fiftyMoves'
     | 'resignation'
-    /** Where a game was played that comes from a file: on time, for example. The file does not say. */
+    /**
+     * Where a game from a file was played: on time, for example, or because both wanted a draw. The
+     * app takes over no more than who has won.
+     */
     | 'elsewhere'
     /** The player wants another game instead. */
     | 'abandoned';
@@ -209,8 +212,9 @@ export interface Envelope {
   /** The id of the browser, or of the app on a Mac, where it was recorded. */
   device: string;
   /**
-   * When it was recorded, in milliseconds since 1970. This is what puts the entries of a game into
-   * their order, so each of them is later than the one before, even if the clock says otherwise.
+   * When it was recorded, in milliseconds since 1970. As far as `after` leaves it open, this is what
+   * puts the entries of a game into their order. So on one device, each of them is later than the one
+   * before, even if the clock says otherwise.
    */
   time: number;
 }
@@ -228,6 +232,13 @@ const latestVersion = 2;
  */
 export const versionOf = (entry: Entry): EntryVersion =>
   entry.kind === 'beginning' && entry.source ? 2 : 1;
+
+/**
+ * The beginning of a game that counts. That is the last one, because whoever was wrong about their
+ * side in a game from a file adds another.
+ */
+export const beginningOf = <T extends Entry>(entries: readonly T[]) =>
+  entries.findLast((entry): entry is Extract<T, Beginning> => entry.kind === 'beginning');
 
 /**
  * So much of an id is enough to find an entry among the others of its game, as long as the ids

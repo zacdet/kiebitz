@@ -36,7 +36,8 @@ export default {
   fiftyMoves: 'Remis: 50 Züge ohne Schlagen und Bauernzug',
   abandoned: 'Partie abgebrochen',
   over: 'Partie zu Ende',
-  // The same for a game from a file, which may not say why. {name} is whoever has played against you.
+  // The same for a game from a file. All that it says may be that it was a draw, or who has won.
+  // {name} is whoever has played against you.
   elsewhere: 'Remis',
   wonElsewhere: 'Du hast gewonnen',
   wonBy: '{name} hat gewonnen',

@@ -1,11 +1,11 @@
 import { Chess } from 'chessops/chess';
-import { makeFen, parseFen } from 'chessops/fen';
+import { makeFen } from 'chessops/fen';
 import { parseOutcome, parsePgn } from 'chessops/pgn';
 import { parseSan } from 'chessops/san';
 import { SquareSet } from 'chessops/squareSet';
 import type { NormalMove } from 'chessops/types';
 import { opposite } from 'chessops/util';
-import { flawOf } from '../analysis/flaw';
+import { possiblePosition } from '../analysis/flaw';
 import { ending } from '../analysis/wording';
 import { writeMove } from '../engine/uci';
 import { isDate } from '../progress/flaw';
@@ -52,35 +52,29 @@ export type FileFlaw =
 export function readGame(text: string): FileGame {
   // For chessops, a blank line would be the end of the game.
   const [game] = parsePgn(text.replace(/\n\s*\n/g, '\n'));
-  const { headers, moves } = game!;
-  const result = headers.get('Result')!;
-  const named = { source: sourceIn(headers), result };
-  const start = startIn(headers);
+  const { headers: tags, moves } = game!;
+  const result = tags.get('Result')!;
+  const named = { source: sourceIn(tags), result };
+  const start = startIn(tags);
   if (!(start instanceof Chess)) return { ...named, failed: start };
   if (!WHOLE.test(text)) return { ...named, failed: { kind: 'cutOff' } };
   const sans = [...moves.mainline()].map(({ san }) => san);
   return { ...named, ...courseOf(start, sans, result) };
 }
 
-/** After the last move, every file repeats the result. It stands in the headers as well. */
+/** After the last move, every file repeats the result. It is one of the tags as well. */
 const WHOLE = /\n(?!\[\w).*(1-0|0-1|1\/2-1\/2|\*)\s*$/;
 
 /** What websites call the usual chess. The rules are the same from a position of its own. */
 const USUAL = /^(standard|chess|from position)$/i;
 
 /** The position that a game begins with. */
-function startIn(headers: Map<string, string>): Chess | FileFlaw {
-  if (!USUAL.test(headers.get('Variant') ?? 'chess')) return { kind: 'variant' };
-  const fen = headers.get('FEN');
+function startIn(tags: Map<string, string>): Chess | FileFlaw {
+  if (!USUAL.test(tags.get('Variant') ?? 'chess')) return { kind: 'variant' };
+  const fen = tags.get('FEN');
   if (!fen) return Chess.default();
-  const position = parseFen(fen)
-    .chain((setup) => Chess.fromSetup(setup))
-    .unwrap(
-      (position) => position,
-      () => undefined,
-    );
-  // The engine must never get to see one that cannot come up.
-  if (!position || flawOf(position)) return { kind: 'start' };
+  const position = possiblePosition(fen);
+  if (!position) return { kind: 'start' };
   return castlesAsUsual(position) ? position : { kind: 'variant' };
 }
 
@@ -111,12 +105,12 @@ function courseOf(
   return { start, moves, end: endOf(position, result) };
 }
 
-function sourceIn(headers: Map<string, string>): Source {
+function sourceIn(tags: Map<string, string>): Source {
   // Files write a question mark where nobody knows something.
-  const known = (name: string) => headers.get(name)?.replaceAll('?', '').trim() || undefined;
+  const known = (name: string) => tags.get(name)?.replaceAll('?', '').trim() || undefined;
   const white = known('White');
   const black = known('Black');
-  const date = dateIn(headers);
+  const date = dateIn(tags);
   const site = known('Link') ?? known('Site');
   return {
     ...(white && { white }),
@@ -127,9 +121,9 @@ function sourceIn(headers: Map<string, string>): Source {
 }
 
 /** When the game was played, as exactly as the file says it. */
-function dateIn(headers: Map<string, string>): string | undefined {
-  const day = (name: string) => headers.get(name)?.replaceAll('.', '-');
-  const all = [`${day('UTCDate')}T${headers.get('UTCTime')}Z`, day('Date'), day('UTCDate')];
+function dateIn(tags: Map<string, string>): string | undefined {
+  const day = (name: string) => tags.get(name)?.replaceAll('.', '-');
+  const all = [`${day('UTCDate')}T${tags.get('UTCTime')}Z`, day('Date'), day('UTCDate')];
   return all.find(isDate);
 }
 

@@ -176,6 +176,10 @@ test('a file with 1,000 games shows them, and one of them gets its review', asyn
   // The review is there, and the engine has begun with it.
   await app.shows('Checkmate, you have won');
   await app.shows('Accuracy');
+  // From there, the link at the top leads back to the others in the file.
+  await app.click('Read in games');
+  await app.shows('Games in this file: 1000');
+  await app.click('Play');
   await app.click('Your games');
   await expect.poll(() => app.evaluate(list)).toEqual([expect.stringMatching(/^Made up № 2 Won/)]);
   await app.quit();
