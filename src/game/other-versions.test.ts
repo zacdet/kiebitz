@@ -22,7 +22,7 @@ import { Reviewing, type OwnBlunder } from '../review/reviewing';
 import { following } from '../session/round';
 import { readFinding, type WrittenFinding } from '../why/cases.test-support';
 import { sentence } from '../why/sentence';
-import type { PastBlunder } from './blunders';
+import { pastBlundersIn, type PastBlunder } from './blunders';
 import type { Halt } from './entry';
 import type { Game } from './game';
 import { allMoves, begin, kept, looked, move, play } from './game.test-support';
@@ -32,14 +32,16 @@ import { keptGame } from './kept';
 import { PastBlunders } from './past-blunders';
 import { Playing } from './playing';
 
-// A halt that only a newer version of the app understands, all the way: into this one with a file,
-// onto every board that says why the blunder was wrong, and out again with the next file.
+// Halts that another version of the app has kept, wherever this one says why the blunder was wrong:
+// where the game has stopped, in its review, and among the mistakes of the player.
 
 /** A blunder of White, and what the engine finds before and after it. */
 interface Example {
   moves: string;
   before: WrittenFinding;
   after: WrittenFinding;
+  /** What it finds after other moves than the blunder. */
+  instead?: Record<string, WrittenFinding>;
 }
 
 /** The queen takes the knight. This version could say so itself. */
@@ -63,6 +65,14 @@ const mated: Example = {
   after: { mate: 1, moves: 'd8h4' },
 };
 
+/** A knight has taken a pawn, and White does not take it with the queen, whichever move it is. */
+const pawnTaken: Example = {
+  moves: 'e2e4 b8c6 d2d4 c6d4 f1c4',
+  before: { cp: 562, moves: 'd1d4 e7e6 g1f3 d7d5 f1e2 d5e4 d4d8 e8d8' },
+  after: { cp: 78, moves: 'd4c6 b1c3 e7e6 a2a3 g8f6 c4a2 a7a6 d1e2' },
+  instead: { b1c3: { cp: 85, moves: 'd4c6 g1f3 e7e6 a2a3 g8f6 c1f4 d7d6 d1d2' } },
+};
+
 /** A reason for which this version has neither words nor marks. */
 const fork = {
   kind: 'fork',
@@ -73,14 +83,17 @@ const fork = {
 
 const texts = { halt, aftermath, why };
 
-/** An engine that knows these two positions. Everywhere else, both sides stand equally well. */
-function engineFor({ before, after }: Example, game: Game): SharedEngine {
+/** An engine that knows these positions. Everywhere else, both sides stand equally well. */
+function engineFor({ before, after, instead = {} }: Example, game: Game): SharedEngine {
   const { line } = game.own.at(-1)!;
   const keyOf = (position: Chess) => makeFen(position.toSetup());
   const known = new Map([
     [keyOf(line.back().position), before],
     [keyOf(line.position), after],
   ]);
+  for (const [other, found] of Object.entries(instead)) {
+    known.set(keyOf(line.back().play(move(other)).position), found);
+  }
   const find = async (position: Chess) =>
     position.isEnd()
       ? undefined
@@ -134,22 +147,29 @@ async function inReview(game: Game, engine: SharedEngine) {
   return atSolution(Halting.at(blunder!).decide(blunder!.why!).reveal());
 }
 
-/** The player makes the same blunder again in a round of their mistakes, and then a better move. */
-async function inRound(blunder: PastBlunder, engine: SharedEngine) {
-  let attempt = rest(Attempt.atBlunder(blunder));
+/** Whatever is open about the last wrong move, the engine tells. */
+async function answered(attempt: Attempt, blunder: PastBlunder, engine: SharedEngine) {
+  let latest = attempt;
   const { question } = attempt;
   if (question) {
     const { signal } = new AbortController();
-    const tell = (answer?: Parameters<Attempt['answer']>[0]) => (attempt = attempt.answer(answer));
+    const tell = (answer?: Parameters<Attempt['answer']>[0]) => (latest = latest.answer(answer));
     await askInstead(blunder, engine)(question, signal, tell);
   }
-  const { cost } = watch(attempt.play(blunder.line.lastMove!)).find(({ cost }) => cost)!;
+  return latest;
+}
+
+/** What the player reads next to the better move, once they have made it. */
+function afterBetter(attempt: Attempt, blunder: PastBlunder) {
   const [solution] = watch(attempt.play(blunder.better.forward().lastMove!));
-  return {
-    cost: aftermath[cost!],
-    says: sentence(solution!.why!.reason!, why),
-    marks: solution!.marks,
-  };
+  return { says: sentence(solution!.why!.reason!, why), marks: solution!.marks };
+}
+
+/** The player makes the same blunder again in a round of their mistakes, and then a better move. */
+async function inRound(blunder: PastBlunder, engine: SharedEngine) {
+  const attempt = await answered(rest(Attempt.atBlunder(blunder)), blunder, engine);
+  const { cost } = watch(attempt.play(blunder.line.lastMove!)).find(({ cost }) => cost)!;
+  return { cost: aftermath[cost!], ...afterBetter(attempt, blunder) };
 }
 
 test.each<[string, Example, object, string, string?]>([
@@ -213,4 +233,37 @@ test.each<[string, Example, object, string, string?]>([
   const halts = first.split(/,?\n/).filter((line) => line.includes('"kind":"halt"'));
   expect(halts).toHaveLength(2);
   for (const halt of halts) expect(next, 'letter by letter').toContain(halt);
+});
+
+test('what an older version was not sure about stays so, whatever this one knows', async () => {
+  const played = looked(
+    play(begin('white', { halts: true }), pawnTaken.moves),
+    pawnTaken.before,
+    pawnTaken.after,
+  );
+  const stopped = played.note({ kind: 'halt', move: 'f1c4', cost: 'worse' });
+  const engine = engineFor(pawnTaken, played);
+  const over = (game: Game) => play(game, 'd4c6').resign();
+  const pastOf = (game: Game) => pastBlundersIn(kept('over', over(game).entries))[0]!;
+
+  const cost = 'Deine Stellung wird schlechter';
+  const arrow = { kind: 'arrow', ...move('d1d4') };
+  const unsure = { says: 'Grund nicht sicher', marks: [arrow] };
+  expect(await atTheHalt(stopped, engine)).toEqual({ cost, ...unsure, before: unsure.says });
+  expect(await inReview(over(stopped), engine)).toEqual({ cost, ...unsure });
+  expect(await inRound(pastOf(stopped), engine)).toEqual({ cost, ...unsure });
+
+  // The same game says why if it has not stopped there.
+  const circle = { kind: 'circle', square: move('d1d4').to };
+  const certain = { says: 'Du hast nicht zurückgeschlagen.', marks: [arrow, circle] };
+  expect(await inReview(over(played), engine)).toEqual({ cost, ...certain });
+  expect(await inRound(pastOf(played), engine)).toEqual({ cost, ...certain });
+
+  // And at the halt, only the blunder is an old story. Any other wrong move is a new one.
+  const past = pastOf(stopped);
+  const again = await answered(rest(Attempt.atBlunder(past)), past, engine);
+  const other = await answered(again.play(move('b1c3')), past, engine);
+  expect(afterBetter(rest(other), past)).toEqual(certain);
+  const same = await answered(rest(other).play(move('f1c4')), past, engine);
+  expect(afterBetter(rest(same), past)).toEqual(unsure);
 });

@@ -8,10 +8,15 @@ import type { Reason } from './reason';
  * The kinds of reasons that the app names at puzzles and in games. Each of them has passed a test
  * there: of 60 sentences that were drawn by chance, at least 54 were right. CONTRIBUTING.md says how
  * to repeat it.
+ *
+ * Where a game has stopped and has kept no reason, the app looks for one later. But maybe an older
+ * version has looked already and was not sure, and then that stays so. So only the kinds that halts
+ * have always named count there, and a new one never goes into that list.
  */
-const kinds: Record<'puzzles' | 'games', Reason['kind'][]> = {
+const kinds: Record<'puzzles' | 'games' | 'haltsWithoutReason', Reason['kind'][]> = {
   puzzles: ['mateThreatened', 'threatened', 'newSquare', 'mate', 'takingBack', 'winning'],
   games: ['mateThreatened', 'threatened', 'newSquare', 'mate', 'takingBack', 'winning'],
+  haltsWithoutReason: ['mateThreatened', 'threatened', 'newSquare', 'mate', 'winning'],
 };
 
 /** The reason, if the app names that kind there. */

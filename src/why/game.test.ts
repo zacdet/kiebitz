@@ -34,13 +34,13 @@ function engineFor({ looks }: Pick<Example, 'looks'>, move: Line) {
   return { searches, engine: { search } satisfies Engine };
 }
 
-function why(example: Example, line = lineOf(example)) {
-  return askInGame(line, engineFor(example, line).engine);
+function why(example: Example, line = lineOf(example), hasStopped = false) {
+  return askInGame(line, engineFor(example, line).engine, { hasStopped });
 }
 
 /** What the move loses, and what the player has missed. */
-async function says(example: Example, line?: Line) {
-  const { lost, missed } = (await why(example, line))!;
+async function says(...blunder: Parameters<typeof why>) {
+  const { lost, missed } = (await why(...blunder))!;
   return { lost: lost && sentence(lost, de), missed: missed && sentence(missed, de) };
 }
 
@@ -118,7 +118,16 @@ const both: Example = {
   ],
 };
 
-test.each<{ name: string; example: Example; lost?: string; missed?: string }>([
+interface Said {
+  name: string;
+  example: Example;
+  lost?: string;
+  missed?: string;
+  /** Older versions were not sure about it in a game, and their halts have kept nothing. */
+  isNew?: boolean;
+}
+
+test.each<Said>([
   {
     name: 'KrITwtzk#13, the queen was attacked, and White brings out a knight',
     example: queenHangs,
@@ -207,6 +216,7 @@ test.each<{ name: string; example: Example; lost?: string; missed?: string }>([
     name: 'kGnU5uMW#16, the king could take the bishop that has taken a pawn next to him',
     example: bishopTakes,
     missed: 'Du hast nicht zurückgeschlagen.',
+    isNew: true,
   },
   {
     name: 'vMliUtjy#48, a knight could attack the king and the rook',
@@ -239,8 +249,10 @@ test.each<{ name: string; example: Example; lost?: string; missed?: string }>([
     lost: 'Dein Springer wird auf dem neuen Feld geschlagen.',
     missed: 'Du konntest den ungedeckten Springer schlagen.',
   },
-])('$name', async ({ example, lost, missed }) => {
+])('$name', async ({ example, lost, missed, isNew }) => {
   expect(await says(example)).toEqual({ lost, missed });
+  const atOldHalt = isNew ? {} : { lost, missed };
+  expect(await says(example, undefined, true), 'at a halt without a reason').toEqual(atOldHalt);
 });
 
 test.each([
