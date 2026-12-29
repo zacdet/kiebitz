@@ -38,3 +38,13 @@ export function endAfter(end: End | undefined, entry: Entry): End | undefined {
   if (entry.kind === 'takenBack') return undefined;
   return entry.kind === 'end' && (!end || end.by === 'abandoned') ? entry : end;
 }
+
+/** What has come of a game for the player. */
+export type Outcome = 'won' | 'drawn' | 'lost' | 'abandoned';
+
+/** As long as the game goes on, nothing has come of it. */
+export function outcomeOf({ beginning, end }: Summary): Outcome | undefined {
+  if (end?.winner) return end.winner === beginning.player ? 'won' : 'lost';
+  if (end?.by === 'abandoned') return 'abandoned';
+  return end && 'drawn';
+}
