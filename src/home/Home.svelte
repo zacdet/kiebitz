@@ -8,6 +8,7 @@
   import enPractice from '../i18n/en/practice';
   import { texts } from '../i18n/language.svelte';
   import { isWebsite } from '../platform';
+  import { lookThrough } from '../practice/mistakes';
   import { progress } from '../progress';
   import type { Recorded } from '../progress/progress';
   import Reminder from '../progress/Reminder.svelte';
@@ -22,10 +23,12 @@
   let notKept = $state(false);
 
   /**
-   * How long the app looks for the mistakes that are due, in milliseconds. If the internet is that
-   * slow, nobody waits for them, and the next suggestion comes.
+   * How long the app looks for the mistakes that are due, in milliseconds. If the storage or the
+   * internet is that slow, nobody waits for them, and the next suggestion comes.
    */
   const PATIENCE = 2000;
+
+  const fromGames = () => lookThrough(progress.games);
 
   /** Has a new look at the results. Meanwhile, more may have come from another window. */
   async function refresh() {
@@ -36,7 +39,7 @@
     const now = Date.now();
     const tooLate = new Promise<undefined>((done) => setTimeout(done, PATIENCE));
     const next =
-      (await Promise.race([suggest(latest, now, openSupply()), tooLate])) ??
+      (await Promise.race([suggest(latest, now, openSupply(), fromGames), tooLate])) ??
       (await suggest(latest, now, new Supply([])));
     if (results === latest) suggestion = next;
   }

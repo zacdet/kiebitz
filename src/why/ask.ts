@@ -68,7 +68,7 @@ export async function askAbout(
   { wrong, solution, reason }: Question,
   engine: Engine,
   signal: AbortSignal,
-  tell: (known?: Answer) => void,
+  tell: (known?: Answer & Aftermath) => void,
 ): Promise<void> {
   const asked = performance.now();
   const after = await engine.search(wrong.position, NODES, signal);
@@ -82,7 +82,7 @@ export async function askAbout(
   const lostAfter = (found: Finding) => named('puzzles', lostBy(wrong, solution, found));
   const lost = lostAfter(after);
   const isLossOpen = lost && !isProven(lost);
-  let known: Answer = {
+  let known: Answer & Aftermath = {
     ...aftermath(wrong, after),
     isSure: isOpen ? undefined : stands,
     lost: isLossOpen ? 'open' : lost,
