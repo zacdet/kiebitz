@@ -1,3 +1,4 @@
+import type eloTexts from '../i18n/en/elo';
 import type texts from '../i18n/en/game';
 import type { Game } from './game';
 import type { Summary } from './summary';
@@ -12,6 +13,16 @@ export function describeGame({ beginning, end, isOver, turn }: Game, t: typeof t
   else if (over) words = t[over.by] ?? t.over;
   return words.replace('{n}', `${opponent.number}`);
 }
+
+/**
+ * What to know about the opponents before choosing one. The easiest one suits whoever begins, and
+ * then how strong they get says more.
+ */
+export const describeOpponents = (
+  suitable: number,
+  t: typeof texts,
+  elo: typeof eloTexts,
+): string => (suitable > 1 ? elo.suits.replace('{n}', `${suitable}`) : t.opponents);
 
 /** That a game from before waits for the player. */
 export const describeWaiting = ({ beginning }: Game, t: typeof texts): string =>

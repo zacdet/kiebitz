@@ -1,22 +1,13 @@
 import { expect, test } from 'vitest';
-import type { End, Entry, RecordedEntry } from './entry';
+import type { End, Entry, Halt, TakenBack } from './entry';
 import { Game } from './game';
-import { begin, move, play } from './game.test-support';
-import { summarize } from './summary';
-
-/** The entries of a game the way they come out of the storage, one second after the other. */
-const kept = (game: string, entries: readonly Entry[], from = 0): RecordedEntry[] =>
-  entries.map((entry, i) => ({
-    ...entry,
-    version: 1,
-    id: `${game} ${i}`,
-    after: `${game} ${i - 1}`,
-    game,
-    time: from + i * 1000,
-  }));
+import { begin, kept, move, play } from './game.test-support';
+import { haltKinds, summarize, summaryKinds, updated } from './summary';
 
 const abandoned: End = { kind: 'end', by: 'abandoned' };
 const draw: End = { kind: 'end', by: 'repetition' };
+const takenBack: TakenBack = { kind: 'takenBack', ply: 0 };
+const halt: Halt = { kind: 'halt', move: 'e2e4', cost: 'material' };
 
 test('there is one summary for each game, and the latest game comes first', () => {
   const one = play(begin('white'), 'e2e4 e7e5').resign();
@@ -29,6 +20,17 @@ test('there is one summary for each game, and the latest game comes first', () =
       { id: 'one', time: 1000, beginning: one.beginning, end: one.end! },
     ]);
   }
+});
+
+test('when there is something new in one game, the list of the others can stay as it is', () => {
+  const played = play(begin('white'), 'e2e4 e7e5');
+  const games = ['first', 'second', 'third'].map((id, i) => kept(id, played.entries, i * 60_000));
+  const list = summarize(games.flat());
+  const ended = kept('second', played.resign().entries, 60_000);
+  const now = updated(list, ended);
+  expect(now).toEqual(summarize([...games[0]!, ...ended, ...games[2]!]));
+  expect(now[1]).toMatchObject({ id: 'second', end: { by: 'resignation' } });
+  expect(updated(list.slice(1), games[2]!)).toEqual(list);
 });
 
 test('nobody can say anything about a game whose beginning cannot be read', () => {
@@ -79,4 +81,44 @@ test('it says the same about the end as the game itself, whatever has happened',
     ends.add(game.end?.by);
   }
   expect(ends).toEqual(new Set([undefined, 'resignation', 'abandoned', 'repetition']));
+});
+
+test('the latest that it knows of a game is its end, or its beginning if it still goes on', () => {
+  const { entries } = play(begin('white'), 'e2e4 e7e5');
+  const latest = (...more: Entry[]) => summarize(kept('one', [...entries, ...more]))[0]!.latest;
+  expect(latest()).toBe(0);
+  expect(latest(halt)).toBe(0);
+  expect(latest(draw)).toBe(3000);
+  expect(latest(draw, takenBack)).toBe(0);
+  // It went on in another window, and only the end there counts.
+  expect(latest(abandoned, draw)).toBe(4000);
+  expect(latest(draw, draw)).toBe(3000);
+});
+
+const hint: Entry = { kind: 'hint' };
+const solution: Entry = { kind: 'solution' };
+const next: Entry = { kind: 'move', move: 'g1f3', duration: 1000 };
+
+test.each<[string, Entry[], string | undefined]>([
+  ['nothing', [next, draw], undefined],
+  ['a move that was taken back', [next, takenBack], 'takenBack'],
+  ['a halt, and the player stays with their move', [halt, next, draw], undefined],
+  ['something else after a halt', [halt, takenBack, next], 'replaced'],
+  ['something else after a hint', [halt, hint, takenBack, next], 'replaced'],
+  ['a hint, and the player stays with their move', [halt, hint, next, draw], undefined],
+  ['the solution', [halt, solution, takenBack, next], 'solution'],
+  ['the solution after a hint', [halt, hint, solution, next], 'solution'],
+  ['the solution before anybody knew why the move was wrong', [solution, halt, next], 'solution'],
+  ['a halt, and later a move that was taken back', [halt, next, takenBack], 'takenBack'],
+  ['more than one thing', [takenBack, halt, solution, takenBack], 'takenBack'],
+  ['a game that was over before', [draw, takenBack, next, draw], 'takenBack'],
+])('it says what has helped the player first: %s', (_, more, help) => {
+  const all = kept('one', [...play(begin('white'), 'e2e4').entries, ...more]);
+  expect(summarize(all)[0]!.help).toBe(help);
+  // The list of all games never gets to see the moves.
+  const listed = all.filter(({ kind }) =>
+    [...summaryKinds, ...haltKinds].some((one) => one === kind),
+  );
+  expect(listed.length).toBeLessThan(all.length);
+  expect(summarize(listed)).toEqual(summarize(all));
 });

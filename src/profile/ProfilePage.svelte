@@ -1,11 +1,18 @@
 <script lang="ts">
   import { measuredAreas } from '../exercise/puzzle';
+  import deElo from '../i18n/de/elo';
+  import deGame from '../i18n/de/game';
   import de from '../i18n/de/profile';
+  import enElo from '../i18n/en/elo';
+  import enGame from '../i18n/en/game';
   import en from '../i18n/en/profile';
   import { texts } from '../i18n/language.svelte';
   import { progress } from '../progress';
+  import { answerOr } from '../progress/patience';
   import type { Area, NewResult } from '../progress/result';
   import Solved from '../progress/Solved.svelte';
+  import { eloOf, type Elo } from '../rating/elo';
+  import { describeElo } from '../rating/elo-wording';
   import Meaning from '../rating/Meaning.svelte';
   import { assess, trailOf } from '../rating/rating';
   import { scaleFor } from '../rating/scale';
@@ -16,6 +23,8 @@
   import Trail from './Trail.svelte';
 
   const t = $derived(texts({ de, en }));
+  const eloTexts = $derived(texts({ de: deElo, en: enElo }));
+  const gameTexts = $derived(texts({ de: deGame, en: enGame }));
 
   const areas = [...measuredAreas, 'strategy', 'opening'] as const;
 
@@ -25,12 +34,21 @@
   }
 
   let player = $state.raw<ReturnType<typeof lookAt>>();
+  let elo = $state.raw<Elo>();
   let notKept = $state(false);
+  let notRead = $state(false);
 
-  /** Has a new look at the results. Meanwhile, more may have come from another window. */
+  /** Has a new look at the results and games. Meanwhile, more may have come from another window. */
   async function refresh() {
-    player = lookAt(await progress.resultsKeptOrNot());
-    notKept = progress.notKept;
+    const listing = progress.games.list().then((games) => {
+      elo = eloOf(games);
+      ({ notRead } = progress.games);
+    });
+    const results = await progress.resultsKeptOrNot();
+    // The Elo comes together with the rest, so that nothing moves. If the games hang, it comes later.
+    await answerOr(listing, undefined);
+    player = lookAt(results);
+    ({ notKept } = progress);
   }
 
   void refresh();
@@ -58,8 +76,18 @@
   {const { overall, trail, bars } = $derived(player)}
   {const { start, fits } = $derived(scaleFor(overall))}
   {#if notKept}<p role="alert">{t.notKept}</p>{/if}
+  {#if notRead}<p role="alert">{gameTexts.notRead}</p>{/if}
+  {#if elo?.count}
+    {const { number, about } = $derived(describeElo(elo, eloTexts))}
+    <dl class="overall">
+      <dt>{eloTexts.elo}</dt>
+      <dd>{number}</dd>
+      <dd class="about">{about}</dd>
+    </dl>
+  {/if}
   <dl class="overall">
-    <dt>{t.rating}</dt>
+    <!-- Next to an Elo, it has to say where it comes from. -->
+    <dt>{elo?.count ? eloTexts.rating : t.rating}</dt>
     <dd>{textOf(overall)}</dd>
   </dl>
   <div aria-hidden="true"><Scale estimate={overall} {start} board /></div>
@@ -133,6 +161,13 @@
   .overall dd {
     font-size: 1.5rem;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* It takes the whole width below the number. */
+  .overall .about {
+    flex-basis: 100%;
+    font-size: 0.875rem;
+    color: var(--quiet);
   }
 
   .primary {

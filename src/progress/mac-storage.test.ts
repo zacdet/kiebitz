@@ -14,6 +14,7 @@ import {
   firstAttempts,
   firstFile,
   firstFileWithGames,
+  gamesWithHalts,
   played,
 } from './storage.checks';
 
@@ -63,15 +64,53 @@ test('whoever makes a list of games does not get to read their moves', async () 
   expect(mac.handedOut).not.toContain('"kind":"move"');
 });
 
-test('whoever asks for the attempts at blunders does not get to read any moves', async () => {
+test('whoever asks for the attempts at blunders gets nothing else, and nobody else gets them', async () => {
   const mac = new Mac();
   const attempts = JSON.parse(firstAttempts).map((entry: KeptEntry) => ({ ...entry, after: 'e9' }));
-  const game = [...entriesOf('g1'), ...attempts];
-  await new Games(mac.storage()).add([game]);
+  await new Games(mac.storage()).add([[...entriesOf('g1'), ...attempts]]);
   mac.handedOut = '';
   expect(await new Games(mac.storage()).attempts()).toEqual(attempts);
-  // Only the last move comes along, because the game has ended right after it.
-  expect(mac.handedOut.match(/"move":"\w+"/g)).toEqual(['"move":"d8h4"']);
+  expect(mac.handedOut).not.toMatch(/"kind":"(beginning|move|end)"/);
+  mac.handedOut = '';
+  expect(await new Games(mac.storage()).list()).toHaveLength(1);
+  expect(mac.handedOut).not.toContain('"kind":"attempt"');
+});
+
+test('nor where the games have stopped, unless somebody asks for it', async () => {
+  const mac = new Mac();
+  await new Games(mac.storage()).add([gamesWithHalts]);
+  mac.handedOut = '';
+  const list = await new Games(mac.storage()).list();
+  expect(list.map(({ id, help }) => [id, help])).toEqual([
+    ['h3', undefined],
+    ['h2', 'solution'],
+    ['h1', 'takenBack'],
+  ]);
+  expect(mac.handedOut).not.toMatch(/"kind":"(halt|hint)"/);
+});
+
+test('nor what the engine has found, if the games stop after blunders', async () => {
+  const mac = new Mac();
+  await new Games(mac.storage()).add([gamesWithHalts]);
+  // The same once more, but one step after the other, as if somebody played here
+  const here = new Games(mac.storage());
+  for (const { id, version, device, time, ...entry } of gamesWithHalts) {
+    await here.record(`${entry.game} played`, [entry]);
+  }
+  mac.handedOut = '';
+  const list = await new Games(mac.storage()).list({ withHalts: true });
+  expect(Object.fromEntries(list.map(({ id, help }) => [id, help]))).toEqual({
+    h1: 'replaced',
+    h2: 'solution',
+    h3: undefined,
+    'h1 played': 'replaced',
+    'h2 played': 'solution',
+    'h3 played': undefined,
+  });
+  expect(mac.handedOut).toContain('"kind":"halt"');
+  expect(mac.handedOut).not.toContain('"kind":"evaluation"');
+  // Of a game from a file, the last move comes together with the end.
+  expect(mac.handedOut.split('"kind":"move"')).toHaveLength(1 + 3);
 });
 
 test('however many games there are, they go into a file piece by piece', async () => {

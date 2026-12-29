@@ -23,20 +23,28 @@
   let notKept = $state(false);
 
   /**
-   * How long the app looks for the mistakes that are due, in milliseconds. If the storage or the
-   * internet is that slow, nobody waits for them, and the next suggestion comes.
+   * How long the app looks for the games and for the mistakes that are due, in milliseconds. If the
+   * storage or the internet is that slow, nobody waits for them, and the next suggestion comes.
    */
   const PATIENCE = 2000;
+
+  /** What there is to know about games, unless there may be some that nobody can read right now. */
+  async function look() {
+    const games = await progress.games.list();
+    if (progress.games.notRead) return undefined;
+    const attempts = await progress.games.attempts();
+    return progress.games.notRead ? undefined : { games, attempts };
+  }
 
   /** Has a new look at the results. Meanwhile, more may have come from another window. */
   async function refresh() {
     const latest = (results = await progress.resultsKeptOrNot());
     notKept = progress.notKept;
-    // Nothing else on this page has to wait for the last move of a game.
+    // Whether the last move of a game is kept may take longer to find out.
     void progress.games.catchUp().then(() => (notKept = progress.notKept));
     const now = Date.now();
     const tooLate = new Promise<undefined>((done) => setTimeout(done, PATIENCE));
-    const found = suggest(latest, now, openSupply(), () => pastBlunders.look());
+    const found = suggest(latest, now, openSupply(), look, (played) => pastBlunders.look(played));
     const next =
       (await Promise.race([found, tooLate])) ?? (await suggest(latest, now, new Supply([])));
     if (results === latest) suggestion = next;

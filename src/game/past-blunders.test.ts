@@ -75,6 +75,16 @@ test('the blunders of all games come in the order in which they happened, and wi
   expect(attempts).toMatchObject([{ game: 'one', solved: false, time: START + 3 * DAY }]);
 });
 
+test('whoever has asked for all games before hands them over, so that nobody asks twice', async () => {
+  const here = browser('handed over');
+  await here.add(gameWithBlunder('one', 0));
+  const { games, past } = here.start();
+  const played = { games: await games.list(), attempts: await games.attempts() };
+  const asking = [vi.spyOn(games, 'list'), vi.spyOn(games, 'attempts')];
+  expect(await past.look(played)).toMatchObject({ blunders: [{ game: 'one' }], attempts: [] });
+  for (const ask of asking) expect(ask).not.toHaveBeenCalled();
+});
+
 test('as long as a game goes on, nobody hears about its blunders', async () => {
   const here = browser('running');
   const over = gameWithBlunder('one', 0);

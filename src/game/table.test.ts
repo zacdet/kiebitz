@@ -12,7 +12,10 @@ import { Table, type View } from './table';
 
 // Only these stand still: the database needs the others.
 beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] }));
-afterEach(() => void vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 /** The best moves, by the number of moves before. The last one is mate. */
 const answers = ['b1c3', 'e7e5', 'b1c3', 'd8h4'];
@@ -384,6 +387,38 @@ test('whoever is done with a game finds another one that is not over yet', async
   window.table.clear();
   await window.table.look();
   expect(window.sees).toEqual({ moves: 'f2f3', isWaiting: true, end: undefined });
+});
+
+test('a game that is over stays until the player has practised since', async () => {
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+  const window = await open('practised');
+  window.table.begin('one', begin('white'));
+  window.table.play(move('f2f3'));
+  clock.mockReturnValue(2000);
+  await window.table.makeRoom([{ time: 1500 }]);
+  expect(window.sees, 'it still goes on').toMatchObject({ moves: 'f2f3', isWaiting: false });
+  window.table.resign();
+  clock.mockReturnValue(3000);
+  // What lies in the future was played while the clock was wrong.
+  for (const results of [[], [{ time: 2000 }], [{ time: 2000 }, { time: 3001 }]]) {
+    await window.table.makeRoom(results);
+    expect(window.sees).toMatchObject({ moves: 'f2f3', end: 'resignation' });
+  }
+  await window.table.makeRoom([{ time: 3000 }, { time: 3001 }]);
+  expect(window.sees).toBe(undefined);
+});
+
+test('a game that begins while the app makes room for it stays', async () => {
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+  const window = await open('room');
+  window.table.begin('one', begin('white'));
+  window.table.resign();
+  clock.mockReturnValue(3000);
+  const making = window.table.makeRoom([{ time: 2000 }]);
+  window.table.clear();
+  window.table.begin('two', begin('black'));
+  await making;
+  expect(window.sees).toEqual({ moves: '', isWaiting: false, end: undefined });
 });
 
 test('nothing takes the place of a game that has begun meanwhile', async () => {

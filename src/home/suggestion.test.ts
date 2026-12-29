@@ -1,8 +1,11 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type { Puzzle } from '../exercise/puzzle';
 import { Supply } from '../exercise/supply';
 import { supplyOf } from '../exercise/supply.test-support';
+import type { End, RecordedAttempt } from '../game/entry';
+import { begin, kept, play } from '../game/game.test-support';
 import type { FromGames } from '../game/past-blunders';
+import { summarize, type Summary } from '../game/summary';
 import { blunder, DAY, START, tried } from '../practice/results.test-support';
 import { barsOf, fromWeakest } from '../profile/bars';
 import type { Recorded } from '../progress/progress';
@@ -28,7 +31,7 @@ const after = (
   results: Recorded[],
   supply = supplyOf([]),
   fromGames: FromGames = { blunders: [], attempts: [] },
-) => suggest(results, START + days * DAY, supply, async () => fromGames);
+) => suggest(results, START + days * DAY, supply, undefined, async () => fromGames);
 
 test('without any results, it is the test', async () => {
   expect(await after(0, [])).toEqual({ kind: 'test' });
@@ -45,11 +48,12 @@ test('puzzles that were solved freely are no round, so the test still comes firs
 });
 
 /** A whole placement test in which all three areas went equally well. */
-const wholeTest = round({ kind: 'test', round: 'test' }, 0, {
+const wholeTestIn: Partial<Record<Area, Solved>> = {
   tactics: [4, 7],
   calculation: [4, 7],
   endgame: [3, 6],
-});
+};
+const wholeTest = round({ kind: 'test', round: 'test' }, 0, wholeTestIn);
 
 /** An exercise. If there were fewer than ten puzzles, the player has given it up. */
 const exercise = (key: string, day: number, solved = 6, area: Area = 'tactics', count = 10) =>
@@ -338,9 +342,18 @@ describe('“Your mistakes”', () => {
     const look = () => Promise.reject(new Error('Nobody has to wait for that'));
     const now = START + 9 * DAY;
     for (const results of [[], wholeTest.slice(0, 9), [...wholeTest, ...exercise('punish', 1)]]) {
-      await suggest(results, now, supplyOf([]), look);
+      await suggest(results, now, supplyOf([]), undefined, look);
     }
-    await expect(suggest(wholeTest, now, supplyOf([]), look)).rejects.toThrow();
+    // After three rounds, it is a game, however many mistakes are due.
+    const three = [...wholeTest, ...exercise('punish', 1), ...mixed(2, { tactics: [6, 10] })];
+    const played = { games: [], attempts: [] };
+    const known = async () => played;
+    expect(await suggest(three, now, supplyOf([]), known, look)).toMatchObject({ kind: 'game' });
+    await expect(suggest(wholeTest, now, supplyOf([]), undefined, look)).rejects.toThrow();
+    // What the app knows about the games by then, it does not have to look for again.
+    const lookThrough = vi.fn(async () => ({ blunders: [], attempts: [] }));
+    await suggest(wholeTest, now, supplyOf([]), known, lookThrough);
+    expect(lookThrough).toHaveBeenCalledWith(played);
   });
 
   test('that only a newer version of the app knows leave their place to the next one', async () => {
@@ -392,5 +405,167 @@ test('whoever skips the test goes on with practice after the first round of thei
   expect(await after(2, [...half, ...mixed(1, { tactics: [2, 3] }), ...back])).toEqual({
     kind: 'test',
     left: 9,
+  });
+});
+
+describe('a game', () => {
+  const abandoned: End = { kind: 'end', by: 'abandoned' };
+
+  /** A game that began on this day, against an opponent whose strength is known. */
+  const game = (day: number, how: string): Summary[] => {
+    const goesOn = play(begin('white', { opponent: { number: 2, version: 1 } }), 'e2e4 e7e5');
+    const { entries } = how === 'a game' ? goesOn.resign() : goesOn;
+    return summarize(
+      kept(`${day}`, how === 'abandoned' ? [...entries, abandoned] : entries, START + day * DAY),
+    );
+  };
+
+  const found = (games: Summary[]) => async () => ({ games, attempts: [] });
+
+  /** What the app suggests after each of these steps, with one of them every day. */
+  async function suggestedAfter(...steps: string[]) {
+    const results: Recorded[] = [];
+    const attempts: RecordedAttempt[] = [];
+    let games: Summary[] = [];
+    const suggested: string[] = [];
+    for (const [day, step] of steps.entries()) {
+      if (step === 'test')
+        results.push(...round({ kind: 'test', round: 'test' }, day, wholeTestIn));
+      else if (step === 'half a test') results.push(...wholeTest.slice(0, 9));
+      else if (step === 'exercise') results.push(...exercise('punish', day));
+      else if (step === 'mixed') results.push(...mixed(day, { tactics: [6, 10] }));
+      else if (step === 'blunders')
+        attempts.push(tried(blunder('before', -9), true, day, `${day}`));
+      else games = [...game(day, step), ...games];
+      const next = await suggest(
+        results,
+        START + (day + 0.5) * DAY,
+        supplyOf([]),
+        async () => ({ games, attempts }),
+        async () => ({ blunders: [], attempts }),
+      );
+      suggested.push(next.kind === 'game' && next.goesOn ? 'go on' : next.kind);
+    }
+    return suggested;
+  }
+
+  test.each([
+    [
+      'comes after every three rounds, and then the round that would have been next',
+      ['test', 'exercise', 'mixed', 'a game', 'exercise', 'mixed', 'exercise', 'a game', 'mixed'],
+      ['exercise', 'mixed', 'game', 'exercise', 'mixed', 'exercise', 'game', 'mixed', 'exercise'],
+    ],
+    [
+      'comes back after three more rounds, if the player prefers a round',
+      ['test', 'exercise', 'mixed', 'exercise', 'mixed', 'exercise', 'mixed'],
+      ['exercise', 'mixed', 'game', 'mixed', 'exercise', 'game', 'exercise'],
+    ],
+    [
+      'comes three rounds after the last one, whenever the player has chosen that',
+      ['test', 'a game', 'exercise', 'mixed', 'a game', 'exercise', 'mixed', 'exercise'],
+      ['exercise', 'exercise', 'mixed', 'exercise', 'exercise', 'mixed', 'exercise', 'game'],
+    ],
+    [
+      'counts as played if it was abandoned',
+      ['test', 'exercise', 'mixed', 'abandoned', 'exercise'],
+      ['exercise', 'mixed', 'game', 'exercise', 'mixed'],
+    ],
+    [
+      'can go on if it is not over yet',
+      ['test', 'unfinished', 'exercise', 'mixed', 'exercise', 'mixed'],
+      ['exercise', 'exercise', 'mixed', 'exercise', 'go on', 'exercise'],
+    ],
+    [
+      'never comes for somebody who has neither done the test nor played',
+      ['exercise', 'mixed', 'exercise', 'mixed', 'exercise', 'mixed'],
+      ['mixed', 'exercise', 'mixed', 'exercise', 'mixed', 'exercise'],
+    ],
+    [
+      'comes without the test as well, once the player has played one',
+      ['exercise', 'a game', 'mixed', 'exercise', 'mixed', 'a game'],
+      ['mixed', 'mixed', 'exercise', 'mixed', 'game', 'exercise'],
+    ],
+    [
+      'comes after rounds that had nothing but blunders as well, and not again after one more',
+      ['test', 'a game', 'blunders', 'mixed', 'blunders', 'blunders'],
+      ['exercise', 'exercise', 'mixed', 'exercise', 'game', 'mixed'],
+    ],
+    ['never comes before the test', ['a game', 'half a test', 'a game'], ['test', 'test', 'test']],
+  ])('%s', async (_, steps, expected) => {
+    expect(await suggestedAfter(...steps)).toEqual(expected);
+  });
+
+  test('comes after three rounds, also when one of them was only finished after the last game', async () => {
+    const results = [
+      ...wholeTest,
+      ...exercise('mistakes', 2, 1, 'tactics', 1),
+      ...mixed(3, { tactics: [6, 10] }),
+      ...exercise('punish', 4),
+    ];
+    // The first thing in that round was a blunder, and then the player has left it for a while.
+    const attempts = [tried(blunder('before', -9), true, 0.5, 'mistakes on day 2')];
+    const look = async () => ({ games: game(1, 'a game'), attempts });
+    expect(await suggest(results, START + 5 * DAY, supplyOf([]), look)).toMatchObject({
+      kind: 'game',
+    });
+  });
+
+  const threeRounds = [...wholeTest, ...exercise('punish', 1), ...mixed(2, { tactics: [6, 10] })];
+  const now = START + 3 * DAY;
+
+  /** 17 of 30 puzzles with 1500 make about 1547, so 1307 in games. The next easier one has 1280. */
+  const suitable = { kind: 'game', opponent: 4, goesOn: false };
+
+  test('is against somebody who suits the player', async () => {
+    expect(await suggest(threeRounds, now, supplyOf([]), found([]))).toEqual(suitable);
+    // Somebody who has lost four times against the second one gets an easier one.
+    const lost = [-1, -2, -3, -4].flatMap((day) => game(day, 'a game'));
+    expect(await suggest(threeRounds, now, supplyOf([]), found(lost))).toEqual({
+      ...suitable,
+      opponent: 1,
+    });
+  });
+
+  test('that is not over yet has the opponent it began with', async () => {
+    expect(await suggest(threeRounds, now, supplyOf([]), found(game(-1, '')))).toEqual({
+      kind: 'game',
+      opponent: 2,
+      goesOn: true,
+    });
+    // This version cannot go on with that one, so another one can begin.
+    const newer = begin('white', { opponent: { number: 9, version: 2 } });
+    const [cannotGoOn] = summarize(kept('x', newer.entries));
+    expect(await suggest(threeRounds, now, supplyOf([]), found([cannotGoOn!]))).toEqual(suitable);
+  });
+
+  test('does not come if nobody knows which ones there were', async () => {
+    expect(await after(3, threeRounds)).toMatchObject({ kind: 'exercise' });
+    const suggestion = await suggest(threeRounds, now, supplyOf([]), async () => undefined);
+    expect(suggestion).toMatchObject({ kind: 'exercise' });
+  });
+
+  test('does not come for rounds from a clock that was ahead, until it gets there', async () => {
+    const played = game(-1, 'a game');
+    const nextAt = (day: number) =>
+      suggest(threeRounds, START + day * DAY, supplyOf([]), found(played));
+    expect(await nextAt(-0.5)).toMatchObject({ kind: 'exercise' });
+    expect(await nextAt(1.5)).toMatchObject({ kind: 'exercise' });
+    expect(await nextAt(2.5)).toMatchObject({ kind: 'game' });
+  });
+
+  test('comes in spite of one from a clock that was ahead, until it gets there', async () => {
+    const played = game(9, 'a game');
+    const nextAt = (day: number) =>
+      suggest(threeRounds, START + day * DAY, supplyOf([]), found(played));
+    expect(await nextAt(2.5)).toMatchObject({ kind: 'game' });
+    expect(await nextAt(9.5)).toMatchObject({ kind: 'exercise' });
+  });
+
+  test('is not looked for as long as it cannot be next', async () => {
+    const look = () => Promise.reject(new Error('Nobody has to wait for the games'));
+    for (const results of [[], wholeTest.slice(0, 9)]) {
+      await suggest(results, now, supplyOf([]), look);
+    }
+    await expect(suggest(threeRounds, now, supplyOf([]), look)).rejects.toThrow();
   });
 });

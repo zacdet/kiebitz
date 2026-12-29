@@ -4,7 +4,14 @@ import type { Entry } from '../game/entry';
 import { keptGame } from '../game/kept';
 import { BrowserStorage } from './browser-storage';
 import { Progress } from './progress';
-import { copiesOf, everything, firstFileWithGames, played, text } from './storage.checks';
+import {
+  copiesOf,
+  everything,
+  firstFileWithGames,
+  gamesWithHalts,
+  played,
+  text,
+} from './storage.checks';
 
 afterEach(() => void vi.restoreAllMocks());
 
@@ -125,6 +132,25 @@ test('whatever was played here is still there when nothing can be read any more'
   await progress.games.list();
   expect(progress.games.notRead).toBe(false);
   expect(progress.notKept, 'whoever asks for games gives them another chance').toBe(false);
+});
+
+test('only whoever wants to know why a game does not count has the halts read as well', async () => {
+  const { games } = new Progress(new BrowserStorage('halts'), noDialogs);
+  await games.add([gamesWithHalts]);
+  const [list, exact] = [await games.list(), await games.list({ withHalts: true })];
+  const helps = (all: typeof list) => all.map(({ id, help }) => [id, help]);
+  expect(helps(list)).toEqual([
+    ['h3', undefined],
+    ['h2', 'solution'],
+    ['h1', 'takenBack'],
+  ]);
+  expect(helps(exact)).toEqual([
+    ['h3', undefined],
+    ['h2', 'solution'],
+    ['h1', 'replaced'],
+  ]);
+  const others = (all: typeof list) => all.map((one) => ({ ...one, help: undefined }));
+  expect(others(list)).toEqual(others(exact));
 });
 
 test('what comes next is after all that was known before, even if nothing can be read now', async () => {

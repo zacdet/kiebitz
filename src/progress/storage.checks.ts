@@ -1,5 +1,6 @@
 import type { Entry, Envelope, KeptEntry, RecordedEntry } from '../game/entry';
 import { Game } from '../game/game';
+import { summarize } from '../game/summary';
 import type { Dialogs } from './dialogs';
 import type { Flaw } from './flaw';
 import { Progress } from './progress';
@@ -376,7 +377,7 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
 
   'if the room runs out, each game of a file is there as a whole or not at all': async (open) => {
     const { entries }: { entries: KeptEntry[] } = JSON.parse(firstFileWithGames);
-    const all = [...entries, ...copiesOf(entries, 6)];
+    const all = [...entries, ...gamesWithHalts, ...copiesOf(entries, 5)];
     // The first game has begun here already. So the file goes on with it.
     const begun = all.slice(0, 3);
     // Some of the games go on in the next part of the file.
@@ -392,12 +393,15 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
         () => false,
       );
       const here = start(open(device));
-      const listed = new Set((await here.games.list()).map(({ id }) => id));
+      const list = await here.games.list({ withHalts: true });
       const missing: string[] = [];
       for (const [id, game] of Map.groupBy(all, ({ game }) => game)) {
         const kept = await here.games.entriesOf(id);
         if (kept.length < game.length) missing.push(id);
-        if (listed.has(id)) equal(kept, id === 'g1' && missing.includes(id) ? begun : game);
+        const listed = list.filter((one) => one.id === id);
+        if (listed[0]) equal(kept, id === 'g1' && missing.includes(id) ? begun : game);
+        // Whoever makes a list does not get to see everything, but it says the same.
+        equal(listed, summarize(kept));
       }
       // Whoever does not hear that something went wrong has all of them.
       if (fits) equal(missing, []);
@@ -427,21 +431,25 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
   },
 
   'if an older file follows one that broke off, a game is as it was at some time': async (open) => {
-    for (let room = 0; room < newerFile.length; room++) {
-      const device = `room for ${room}`;
-      await breakOff(newerFile, room, open(device));
-      const here = start(open(device));
-      // Somebody may have saved it several times.
-      for (const length of [1, 3, 5, 7]) {
-        await here.games.add([wholeGame.slice(0, length)]);
-        const kept = await here.games.entriesOf('g1');
-        equal(kept, wholeGame.slice(0, Math.max(kept.length, length)));
-        // The list does not look at the board, but it says the same about the end.
-        const [listed] = await here.games.list();
-        equal([listed?.end?.by], [Game.of(kept).end?.by]);
+    for (const whole of [wholeGame, ...gamesOf(gamesWithHalts)]) {
+      const file = oneByOne(whole);
+      for (let room = 0; room < file.length; room++) {
+        const device = `${whole[0]!.game}, room for ${room}`;
+        await breakOff(file, room, open(device));
+        const here = start(open(device));
+        // Somebody may have saved it several times.
+        for (const length of [1, 3, 5, 7]) {
+          await here.games.add([whole.slice(0, length)]);
+          const kept = await here.games.entriesOf(whole[0]!.game);
+          equal(kept, whole.slice(0, Math.max(kept.length, length)));
+          // The list does not look at the board, but it says the same about the end.
+          const list = await here.games.list({ withHalts: true });
+          equal([list[0]?.end?.by], [Game.of(kept).end?.by]);
+          equal(list, summarize(kept));
+        }
+        await here.games.add(file);
+        equal(await here.games.entriesOf(whole[0]!.game), whole);
       }
-      await here.games.add(newerFile);
-      equal(await here.games.entriesOf('g1'), wholeGame);
     }
   },
 
@@ -830,7 +838,9 @@ const wholeGame: readonly KeptEntry[] = JSON.parse(firstFileWithGames).entries.f
  * The same game in a file that comes in one entry at a time. A browser hands them out in the order
  * of their ids, and those come by chance.
  */
-const newerFile = [6, 3, 1, 7, 4, 2, 0, 5, 8].map((i) => [wholeGame[i]!]);
+const oneByOne = (game: readonly KeptEntry[]): KeptEntry[][] =>
+  [6, 3, 1, 9, 7, 4, 2, 0, 10, 5, 8].filter((i) => i < game.length).map((i) => [game[i]!]);
+const newerFile = oneByOne(wholeGame);
 
 /** Somebody reads in this file, but there is only so much room, and the app does not get to its end. */
 async function breakOff(file: KeptEntry[][], room: number, storage: ProgressStorage) {
@@ -882,6 +892,36 @@ function told({
 }: Entry & Partial<Envelope & { after: string }>): Entry {
   return entry as Entry;
 }
+
+/**
+ * Games that stop after a blunder. In the first one, the player plays something else after a hint,
+ * in the second one after the solution, and in the third one they stay with their move.
+ */
+export const gamesWithHalts: readonly KeptEntry[] = (() => {
+  const [beginning, f3, e5, a4, d5, takenBack, g4, h4, end] = played('g1') as [Entry, ...Entry[]];
+  const [evaluation, halt, hint, solution] = JSON.parse(firstHalt).map(told);
+  const stops = [beginning, f3, e5, a4, evaluation, { ...halt, move: 'a2a4' }];
+  const games = {
+    h1: [...stops, hint, takenBack, g4, h4, end],
+    h2: [...stops, solution, takenBack, g4, h4, end],
+    h3: [...stops, hint, d5, g4, h4, end],
+  };
+  return Object.entries(games).flatMap(([game, entries]) =>
+    entries.map((entry, i) => ({
+      ...entry,
+      version: 1,
+      id: `${game} ${i}`,
+      game,
+      device: 'd1',
+      time: 1798450000000 + 1000 * i,
+      ...(i > 0 && { after: `${game} ${i - 1}` }),
+    })),
+  );
+})();
+
+const gamesOf = (entries: readonly KeptEntry[]) => [
+  ...Map.groupBy(entries, ({ game }) => game).values(),
+];
 
 /** Which entry each one of a game comes after, by its place among them. The beginning has none. */
 const predecessors = (entries: readonly RecordedEntry[]): (number | undefined)[] =>
