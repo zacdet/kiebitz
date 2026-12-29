@@ -1,6 +1,6 @@
 import type { Color } from 'chessops/types';
 import { idFrom } from '../progress/id';
-import type { Entry } from './entry';
+import type { BeginningElsewhere, Entry } from './entry';
 import type { ReadableGame } from './pgn';
 
 /**
@@ -15,7 +15,7 @@ export const entriesFrom = (
   { source, start, moves, end }: ReadableGame,
   player: Color,
   strength: number,
-): Entry[] => [
+): [BeginningElsewhere, ...Entry[]] => [
   { kind: 'beginning', player, source, start, strength: Math.round(strength) },
   ...moves.map((move): Entry => ({ kind: 'move', move, duration: 0 })),
   { kind: 'end', ...end },

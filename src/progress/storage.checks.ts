@@ -1,4 +1,5 @@
-import type { Entry, Envelope, KeptEntry, RecordedEntry } from '../game/entry';
+import type { Color } from 'chessops/types';
+import type { Beginning, Entry, Envelope, KeptEntry, RecordedEntry } from '../game/entry';
 import { Game } from '../game/game';
 import { summarize } from '../game/summary';
 import type { Dialogs } from './dialogs';
@@ -589,6 +590,129 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     equal([listed!.id, listed!.beginning, listed!.end], ['r1', readIn[0], readIn.at(-1)]);
   },
 
+  'a game that was played elsewhere is there only once, however often somebody reads it in': async (
+    open,
+  ) => {
+    const here = start(open('here'));
+    await here.games.keep('r1', elsewhere, 1000);
+    const entries = await start(open('here')).games.entriesOf('r1');
+    equal(entries.map(told), elsewhere);
+    equal(predecessors(entries), [undefined, 0, 1, 2]);
+    equal(
+      entries.map(({ time }) => time),
+      [1000, 1001, 1002, 1003],
+    );
+    for (const window of [here, start(open('here'))]) {
+      await window.games.keep('r1', elsewhere, 2000);
+      equal(await window.games.entriesOf('r1'), entries);
+    }
+    equal((await everything(open('here').games)).length, elsewhere.length);
+  },
+
+  'the same goes for two devices, and each gets what the other one has found out about it': async (
+    open,
+  ) => {
+    const [ours, theirs] = [new Drawer(), new Drawer()];
+    const [here, there] = [start(open('here'), ours), start(open('there'), theirs)];
+    const [evaluation] = JSON.parse(firstHalt).map(told);
+    const [attempt] = JSON.parse(firstAttempts).map(told);
+    await here.games.keep('r1', elsewhere, 1000);
+    await here.games.record('r1', [evaluation], 2000);
+    // Everything that comes from the file is later there than what somebody has added here.
+    await there.games.keep('r1', elsewhere, 5000);
+    await there.games.record('r1', [attempt], 6000);
+    await here.save();
+    await there.save();
+    [ours.file, theirs.file] = [theirs.file, ours.file];
+    for (const window of [here, there]) {
+      equal(await window.readIn(), { results: 0, games: 1 });
+      const all = [...elsewhere, evaluation, attempt];
+      equal((await window.games.entriesOf('r1')).map(told), all);
+      equal((await window.games.list()).games.length, 1);
+      equal((await window.games.attempts()).map(told), [attempt]);
+    }
+  },
+
+  'whoever reads in a game once more for the other side has that one from then on': async (
+    open,
+  ) => {
+    const drawer = new Drawer();
+    const here = start(open('here'), drawer);
+    const [white, ...others] = elsewhere;
+    const black: Beginning = { ...white, player: 'black', strength: 1500 };
+    const sideIn = async ({ games }: Progress) => {
+      const [listed, ...more] = (await games.list()).games;
+      equal(more, []);
+      const { beginning } = Game.of(await games.entriesOf('r1'));
+      equal(listed!.beginning.player, beginning.player);
+      return beginning.player;
+    };
+    await here.games.keep('r1', elsewhere, 1000);
+    equal(await sideIn(here), 'white');
+    // The clock was put back.
+    await here.games.keep('r1', [black, ...others], 10);
+    equal(await sideIn(here), 'black');
+    equal(await sideIn(start(open('here'))), 'black');
+    // That they are stronger by now is no reason to begin once more.
+    await here.games.keep('r1', [{ ...black, strength: 1600 }, ...others], 2000);
+    equal((await here.games.entriesOf('r1')).map(told), [...elsewhere, black]);
+
+    await here.save();
+    const there = start(open('there'), drawer);
+    equal(await there.readIn(), { results: 0, games: 1 });
+    equal(await sideIn(there), 'black');
+    await there.games.keep('r1', elsewhere, 3000);
+    equal(await sideIn(there), 'white');
+  },
+
+  'if two devices disagree about that, the last choice counts on both': async (open) => {
+    const [ours, theirs] = [new Drawer(), new Drawer()];
+    const [here, there] = [start(open('here'), ours), start(open('there'), theirs)];
+    const [white, ...others] = elsewhere;
+    const black: Beginning = { ...white, player: 'black' };
+    const [evaluation] = JSON.parse(firstHalt).map(told);
+    const exchange = async (player: Color, ...end: Entry[]) => {
+      await here.save();
+      await there.save();
+      [ours.file, theirs.file] = [theirs.file, ours.file];
+      for (const window of [here, there]) {
+        await window.readIn();
+        const entries = (await window.games.entriesOf('r1')).map(told);
+        equal(entries.slice(0, elsewhere.length), elsewhere);
+        equal(entries.slice(elsewhere.length), end);
+        equal(Game.of(entries).beginning.player, player);
+        const { games } = await window.games.list();
+        equal(
+          games.map(({ beginning }) => beginning.player),
+          [player],
+        );
+      }
+    };
+    await here.games.keep('r1', elsewhere, 1000);
+    await here.games.keep('r1', [black, ...others], 2000);
+    await here.games.record('r1', [evaluation], 3000);
+    // They have only read it in there after all of that, and so nobody has chosen anything new.
+    await there.games.keep('r1', elsewhere, 5000);
+    await exchange('black', black, evaluation);
+    await there.games.keep('r1', elsewhere, 6000);
+    await exchange('white', black, evaluation, white);
+  },
+
+  'if only the moves of such a game could be kept, it does not count until it is read in again':
+    async (open) => {
+      await start(open('there')).games.keep('r1', elsewhere, 1000);
+      const all = (await everything(open('there').games)) as KeptEntry[];
+      await open('here').games.add(all.filter(({ kind }) => kind === 'move'));
+      const here = start(open('here'));
+      equal((await here.games.list()).games, []);
+      equal(await here.games.entriesOf('r1'), []);
+      await here.games.keep('r1', elsewhere, 2000);
+      for (const window of [here, start(open('here'))]) {
+        equal((await window.games.entriesOf('r1')).map(told), elsewhere);
+        equal((await window.games.list()).games.length, 1);
+      }
+    },
+
   'what this version cannot read does not count, and is only saved if a newer one can': async (
     open,
   ) => {
@@ -921,6 +1045,9 @@ export const played = (game: string): Entry[] =>
   JSON.parse(firstFileWithGames)
     .entries.filter((entry: KeptEntry) => entry.game === game)
     .map(told);
+
+/** What there is to keep of the game that was played elsewhere. */
+const elsewhere: readonly [Beginning, ...Entry[]] = JSON.parse(firstReadIn).map(told);
 
 /** What an entry tells about the game, without all that is only there to keep it. */
 function told({

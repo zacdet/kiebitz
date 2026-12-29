@@ -82,7 +82,7 @@ export const finished = (number: number, isWon: boolean, version = OPPONENTS_VER
   play(begin(isWon ? 'black' : 'white', { opponent: { number, version } }), foolsMate);
 
 /** What is kept of a game from a file, for somebody who has played this side. */
-export const readIn = (file: string, player: Color, strength = 1500): Entry[] =>
+export const readIn = (file: string, player: Color, strength = 1500) =>
   entriesFrom(readGame(file) as ReadableGame, player, strength);
 
 /** The entries of a game the way they come out of the storage, one second after the other. */
@@ -90,12 +90,9 @@ export function kept(game: string, entries: readonly Entry[], from = 0): Recorde
   // Like this, they lose whatever only the app itself could know.
   const written: Entry[] = JSON.parse(JSON.stringify(entries));
   const id = (i: number) => `${i} of ${game}`;
-  return written.map((entry, i) => ({
-    ...entry,
-    version: versionOf(entry),
-    id: id(i),
-    after: shortId(id(i - 1)),
-    game,
-    time: from + i * 1000,
-  }));
+  return written.map((entry, i) => {
+    const link = i > 0 && { after: shortId(id(i - 1)) };
+    const time = from + i * 1000;
+    return { ...entry, ...link, version: versionOf(entry), id: id(i), game, time } as RecordedEntry;
+  });
 }

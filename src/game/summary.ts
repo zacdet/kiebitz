@@ -56,7 +56,8 @@ export function summarize(entries: readonly RecordedEntry[]): Summary[] {
       const end = endAfter(game.end, entry);
       if (end !== game.end) game.latest = end ? time : game.time;
       game.end = end;
-      if (entry.kind === 'beginning') game.beginning = entry;
+      // Another device may have read the game in later than the player has chosen the other side here.
+      if (entry.kind === 'beginning' && entry.after) game.beginning = entry;
       if (entry.kind === 'halt' || entry.kind === 'hint') halts.add(shortId(entry.id));
       if (entry.kind === 'solution') game.help ??= 'solution';
       // Whoever stays with their move leaves another entry in between.

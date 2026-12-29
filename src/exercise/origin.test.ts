@@ -25,10 +25,10 @@ test('the app says against whom the player made the blunder, and how long ago', 
 });
 
 test('in a game from a file, that is a name, and the day on which it was played', () => {
-  const readInWith = (headers: Record<string, string>) =>
-    readIn(inFile({ White: 'MadeUpPawn', Black: 'Ca$$h $&', ...headers }, '1. e4 0-1'), 'white')[0];
-  const words = (headers: Record<string, string>, language?: Language) =>
-    from(readInWith(headers) as Beginning, language);
+  const words = (headers: Record<string, string>, language?: Language) => {
+    const file = inFile({ White: 'MadeUpPawn', Black: 'Ca$$h $&', ...headers }, '1. e4 0-1');
+    return from(readIn(file, 'white')[0], language);
+  };
   expect(words({ Date: '2026.12.03' })).toBe('Aus deiner Partie gegen Ca$$h $&, vor 3 Wochen');
   expect(words({ Date: '2026.12.03' }, 'en')).toBe('From your game against Ca$$h $&, 3 weeks ago');
   // Only the player themselves may know when that was.

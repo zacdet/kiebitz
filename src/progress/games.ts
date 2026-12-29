@@ -2,13 +2,14 @@ import {
   flawOfEntry,
   shortId,
   versionOf,
+  type Beginning,
   type Entry,
   type KeptEntry,
   type RecordedAttempt,
   type RecordedEntry,
 } from '../game/entry';
 import { haltKinds, summarize, summaryKinds, type Summary } from '../game/summary';
-import { newId } from './id';
+import { idFrom, newId } from './id';
 import { KnownBlunders } from './known-blunders';
 import { inOrder } from './order';
 import { isAmong, type Kept, type ProgressStorage, type Which } from './storage';
@@ -76,18 +77,43 @@ export class Games {
         game,
         time,
       } as RecordedEntry;
-      // It would lie there for good, but never count.
-      if (flawOfEntry({ ...next, device: 'any' })) {
-        throw new Error(`This is not an entry: ${JSON.stringify(next)}`);
-      }
       recorded.push(next);
       last = next;
     }
-    this.goOnAfter(last);
-    this.recorded.push(...recorded);
-    // It counts here from now on, even if nobody can write it.
-    this.forget(recorded);
+    this.count(recorded);
     await this.writer.write(...recorded);
+  }
+
+  /**
+   * Keeps a game that was played elsewhere. The ids of its entries follow from the one of the game.
+   * So it is there only once, however often somebody reads it in, also on two devices whose games
+   * come together later. If it is there already, but for the other side, the player has this one from
+   * now on.
+   */
+  async keep(
+    game: string,
+    entries: readonly [Beginning, ...Entry[]],
+    now = Date.now(),
+  ): Promise<void> {
+    const [beginning] = entries;
+    const before = (await this.entriesOf(game)).findLast((entry) => entry.kind === 'beginning');
+    if (before) {
+      if (before.player !== beginning.player) await this.record(game, [beginning], now);
+      return;
+    }
+    const ids = entries.map((_, i) => idFrom(`${game} ${i}`));
+    const recorded = entries.map((entry, i) => {
+      const link = i > 0 && { after: shortId(ids[i - 1]!) };
+      const envelope = { version: versionOf(entry), id: ids[i], game, time: now + i };
+      return { ...entry, ...link, ...envelope } as RecordedEntry;
+    });
+    this.count(recorded);
+    // What is written together may only come back together. Like this, whoever asks for the list of
+    // all games does without the moves. And as long as there are only those, the game does not count.
+    const { moves = [], others = [] } = Object.groupBy(recorded, ({ kind }) =>
+      kind === 'move' ? 'moves' : 'others',
+    );
+    await Promise.all([this.writer.write(...moves), this.writer.write(...others)]);
   }
 
   /**
@@ -113,11 +139,7 @@ export class Games {
     const unread = Map.groupBy(others, (entry) => (entry as Partial<KeptEntry>).game);
     const each = games.map((game) => {
       const known = new Set(unread.get(game)?.map(({ id }) => shortId(id)));
-      const counting = (mine.get(game) ?? []).sort(inOrder).filter((entry) => {
-        const counts = entry.kind === 'beginning' || known.has(entry.after);
-        if (counts) known.add(shortId(entry.id));
-        return counts;
-      });
+      const counting = asTheyFollow(mine.get(game) ?? [], known);
       this.goOnAfter(counting.at(-1));
       return counting;
     });
@@ -182,7 +204,7 @@ export class Games {
       for (const entry of some) {
         if (known.has(entry.id)) continue;
         if (isEntry(entry)) added.add(entry.game);
-        if (entry.kind === 'beginning') whole.add(entry.game);
+        if (entry.kind === 'beginning' && !entry.after) whole.add(entry.game);
         if (entry.kind === 'end') beforeEnd.add(entry.after);
       }
     }
@@ -206,7 +228,8 @@ export class Games {
     }
     // Of some games, there may only be what is left of a file that was not read in to its end.
     const beginnings = await this.storage.games.read({ field: 'kind', values: ['beginning'] });
-    return beginnings.filter((entry) => isEntry(entry) && added.has(entry.game)).length;
+    const games = beginnings.filter((entry) => isEntry(entry)).map(({ game }) => game);
+    return new Set(games.filter((game) => added.has(game))).size;
   }
 
   /** Waits for everything that is being written. What could not be written gets another chance. */
@@ -220,6 +243,19 @@ export class Games {
     this.forget(entries);
     await this.storage.games.add(entries);
     this.forget(entries);
+  }
+
+  /** These entries count here from now on, even if nobody can write them. */
+  private count(recorded: readonly RecordedEntry[]): void {
+    for (const entry of recorded) {
+      // It would lie there for good, but never count.
+      if (flawOfEntry({ ...entry, device: 'any' })) {
+        throw new Error(`This is not an entry: ${JSON.stringify(entry)}`);
+      }
+    }
+    this.goOnAfter(recorded.at(-1));
+    this.recorded.push(...recorded);
+    this.forget(recorded);
   }
 
   private forget(entries: readonly RecordedEntry[]): void {
@@ -258,6 +294,29 @@ export class Games {
 }
 
 type Last = Pick<RecordedEntry, 'id' | 'game' | 'time'>;
+
+/**
+ * The entries of a game that count, in their order. The entry that one of them names is among those
+ * before it or already known. That may be later by the clock: if a game was read in on two devices,
+ * one of them may have gone on with it before the other one had it at all.
+ */
+function asTheyFollow(entries: readonly RecordedEntry[], known: Set<string>): RecordedEntry[] {
+  const counting: RecordedEntry[] = [];
+  const waiting: RecordedEntry[] = [];
+  const follows = ({ after }: RecordedEntry) => !after || known.has(after);
+  for (const entry of entries.toSorted(inOrder)) {
+    let next = follows(entry) ? entry : undefined;
+    if (!next) waiting.push(entry);
+    while (next) {
+      counting.push(next);
+      known.add(shortId(next.id));
+      // Those that have waited for it are earlier than all that is still to come.
+      const first = waiting.findIndex(follows);
+      next = first < 0 ? undefined : waiting.splice(first, 1)[0];
+    }
+  }
+  return counting;
+}
 
 /** Everything that the summary of a game comes from. */
 const summarized: Which = { field: 'kind', values: [...summaryKinds, ...haltKinds] };

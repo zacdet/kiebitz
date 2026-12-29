@@ -187,8 +187,8 @@ export type RecordedEntry = Linked & Omit<Envelope, 'device'>;
 /** An attempt at a blunder, together with the game that it is from and when it was. */
 export type RecordedAttempt = Extract<RecordedEntry, Attempt>;
 
-/** What an entry tells, and which one it comes after. The beginning comes after none. */
-type Linked = Beginning | (Exclude<Entry, Beginning> & Link);
+/** What an entry tells, and which one it comes after. The first beginning comes after none. */
+type Linked = (Beginning & Partial<Link>) | (Exclude<Entry, Beginning> & Link);
 
 interface Link {
   /**
@@ -248,7 +248,7 @@ export function flawOfEntry(value: unknown): Flaw | undefined {
 function isComplete(fields: Fields): boolean {
   const { game, device, time, after, kind } = fields;
   if (!isText(game) || !isText(device) || !isTime(time) || !isText(kind)) return false;
-  if (kind !== 'beginning' && !isText(after)) return false;
+  if (after === undefined ? kind !== 'beginning' : !isText(after)) return false;
   return !Object.hasOwn(says, kind) || says[kind as Entry['kind']](fields);
 }
 
