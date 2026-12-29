@@ -79,7 +79,7 @@ function open(
   };
   const engine: SharedEngine = { ...engineOf('!'), inBackground: engineOf(''), unload };
   const scenes: Scene[] = [];
-  const kept: Entry[] = [];
+  const kept: Evaluation[] = [];
   const reviewing = new Reviewing(
     game,
     engine,
@@ -116,8 +116,6 @@ async function reopened({ entries }: Game, kept: Entry[]): Promise<Game> {
 }
 
 const noDialogs = { save: async () => {}, choose: async () => undefined };
-
-const isEvaluation = (entry: Entry): entry is Evaluation => entry.kind === 'evaluation';
 
 test('the engine looks at every position once, and the curve grows with it', async () => {
   const { asked, reviewing, scenes } = open(play(begin('white'), 'e2e4 e7e5 g1f3').resign());
@@ -317,19 +315,25 @@ describe('the next time', () => {
     expect(second.unloads, 'somebody else may still need it').toEqual([]);
   });
 
-  test('an impossible move in an evaluation is as if it were missing, and the engine looks again', async () => {
+  test('an evaluation with an impossible move is as if it were missing, and the engine looks again', async () => {
     const first = await reviewed(game, findsKnight);
     // Somebody has changed a file. The first move, or one of those that may follow.
     const changes = [/^\S+/, /\S+$/].map(
       (which) => (moves: string) => moves.replace(which, 'b5b3'),
     );
-    for (const [i, { nodes, found }] of first.kept.filter(isEvaluation).entries()) {
+    const asked: string[] = [];
+    for (const [i, { nodes, found }] of first.kept.entries()) {
       for (const [j, { position, moves }] of found.entries()) {
+        const without = structuredClone(first.kept);
+        without[i]!.found.splice(j, 1);
+        const missing = await reviewed(await reopened(game, without), findsKnight);
         for (const change of changes) {
-          const kept = structuredClone(first.kept).filter(isEvaluation);
+          const kept = structuredClone(first.kept);
           kept[i]!.found[j]!.moves = change(moves);
           const what = `${nodes} ${position} ${change(moves)}`;
           const again = await reviewed(await reopened(game, kept), findsKnight);
+          asked.push(...again.asked);
+          expect(again.asked, what).toEqual(missing.asked);
           expect(again.review, what).toEqual(first.review);
           expect(again.blunders, what).toEqual(first.blunders);
           const later = await reviewed(await reopened(game, [...kept, ...again.kept]), findsKnight);
@@ -338,6 +342,8 @@ describe('the next time', () => {
         }
       }
     }
+    // Nothing else says anything about the position at the start.
+    expect(asked).toContain('0 100');
   });
 
   test('there is something to go on with even if the app has just been closed', async () => {

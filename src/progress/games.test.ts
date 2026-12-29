@@ -59,15 +59,15 @@ function leaveRoom({ games }: BrowserStorage, room: number): void {
 }
 
 test('without room for what the engine has found, as many moves are kept as if it had found nothing', async () => {
-  /** What is there after a restart. */
-  const left = async (room: number, found: Entry[]) => {
-    const storage = new BrowserStorage(`room for ${room} and ${found.length}`);
+  /** What is there after a restart, with only these kinds of entries. */
+  const left = async (room: number, which: (entry: Entry) => boolean) => {
+    const storage = new BrowserStorage(`room for ${room}, ${which(evaluation)}`);
     const { games } = new Progress(storage, noDialogs);
-    await games.record('one', game);
+    await games.record('one', game.filter(which));
     leaveRoom(storage, room);
-    for (const entry of found) await games.record('one', [entry]);
-    for (const entry of game) await games.record('two', [entry]);
-    await games.record('one', next);
+    for (const entry of [evaluation, evaluation].filter(which)) await games.record('one', [entry]);
+    for (const entry of game.filter(which)) await games.record('two', [entry]);
+    await games.record('one', next.filter(which));
     const afterRestart = new Progress(storage, noDialogs).games;
     for (const { id, end } of await afterRestart.list()) {
       const { end: onBoard } = (await keptGame(afterRestart, id))!;
@@ -81,8 +81,8 @@ test('without room for what the engine has found, as many moves are kept as if i
     return { one: await steps('one'), two: await steps('two') };
   };
   for (const room of [100, 1000, 1500, 2000, 2500, 5000]) {
-    const kept = await left(room, []);
-    expect(await left(room, [evaluation, evaluation]), `room for ${room}`).toEqual(kept);
+    const kept = await left(room, ({ kind }) => kind !== 'evaluation');
+    expect(await left(room, () => true), `room for ${room}`).toEqual(kept);
   }
 });
 
