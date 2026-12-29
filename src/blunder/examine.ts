@@ -8,7 +8,7 @@ import { check, type Checked } from './check';
 export const GLANCE = 100_000;
 
 /** From so many points on, a move is worth a long look, at `NODES` positions. */
-const SUSPICIOUS = 8;
+export const SUSPICIOUS = 8;
 
 /** What the engine has found in the position on the board, if it has looked at that many already. */
 export type Known = (line: Line, nodes: number) => Finding | undefined;

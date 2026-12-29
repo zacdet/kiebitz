@@ -71,6 +71,15 @@ export function evaluationOf(move: Line, { before, after }: Look, nodes: number)
   return { kind: 'evaluation', nodes, found };
 }
 
+/** All of this was found at once, so there is only one entry for each number of positions. */
+export function evaluationsOf(found: Iterable<Question & { finding: Finding }>): Evaluation[] {
+  return [...Map.groupBy(found, ({ nodes }) => nodes)].map(([nodes, some]) => ({
+    kind: 'evaluation',
+    nodes,
+    found: some.map(({ ask, finding }) => written(ask, finding)),
+  }));
+}
+
 function written(line: Line, { score, moves }: Finding): Evaluated {
   let at = line.withoutRest().followedBy(moves);
   const words: string[] = [];
@@ -93,7 +102,8 @@ export function knownIn(entries: readonly Entry[]): Known {
   return (line, nodes) => known.get(keyOf(line, nodes));
 }
 
-const keyOf = (line: Line, nodes: number): string => `${nodes} ${fenOf(line)}`;
+/** The same for every search that finds the same. */
+export const keyOf = (line: Line, nodes: number): string => `${nodes} ${fenOf(line)}`;
 
 const read = (uci: string) => parseUci(uci) as NormalMove;
 

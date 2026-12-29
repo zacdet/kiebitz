@@ -126,4 +126,12 @@ describe('the accuracy', () => {
   test('says nothing about a game of a single move', () => {
     expect(reviewed('e2e4', '30').accuracy).toEqual({ white: {}, black: {} });
   });
+
+  test('is that of the endgame alone if a game begins there', () => {
+    const line = play('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', 'e2e4 e8e7 e1e2');
+    const { accuracy, phases } = review(line, () => ({ score: { cp: 0 }, moves: [] }));
+    expect(phases).toEqual({ endgame: 0 });
+    const perfect = { game: 100, endgame: 100 };
+    expect(accuracy).toEqual({ white: perfect, black: perfect });
+  });
 });

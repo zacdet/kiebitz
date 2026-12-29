@@ -1,9 +1,10 @@
 import type { Chess } from 'chessops/chess';
+import { makeFen } from 'chessops/fen';
 import { makeUci } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
 import { Line } from '../board/line';
 import type { ComparingEngine, SharedEngine } from '../engine/engine';
-import type { Entry } from '../game/entry';
+import type { Entry, Halt } from '../game/entry';
 import { Game } from '../game/game';
 import { allMoves, begin, play } from '../game/game.test-support';
 import { readFinding, type WrittenFinding } from '../why/cases.test-support';
@@ -31,7 +32,7 @@ function open(game: Game, finds: Finds = () => undefined) {
   const state = { works: true };
   const engineOf = (sign: string): ComparingEngine => {
     const bestMoves: ComparingEngine['bestMoves'] = async (asks, _count, nodes, signal) => {
-      const line = asks instanceof Line ? asks : lineOf(asks);
+      const line = lineAt(asks instanceof Line ? asks.position : asks);
       asked.push(`${sign}${line.ply} ${nodes / 1000}`);
       await Promise.resolve();
       if (!state.works || signal?.aborted) return [];
@@ -40,11 +41,13 @@ function open(game: Game, finds: Finds = () => undefined) {
     };
     return { search: async (...ask) => (await bestMoves(ask[0], 1, ask[1], ask[2]))[0], bestMoves };
   };
-  /** Not everybody who asks about a position says how it has come up. */
-  const lineOf = (position: Chess) =>
-    [...game.own.map(({ line }) => line), game.line]
+  /** Whoever asks why a move was wrong does not say how the position has come up. */
+  const lines = new Map(
+    [game.line, ...game.own.map(({ line }) => line)]
       .flatMap((line) => Array.from({ length: line.ply + 1 }, (_, ply) => line.at(ply)))
-      .find((line) => line.position.toSetup() === position.toSetup()) ?? Line.from(position);
+      .map((line) => [makeFen(line.position.toSetup()), line]),
+  );
+  const lineAt = (position: Chess) => lines.get(makeFen(position.toSetup()))!;
   const engine: SharedEngine = { ...engineOf('!'), inBackground: engineOf('') };
   const scenes: Scene[] = [];
   const reviewing = new Reviewing(game, engine, (scene) => scenes.push(scene));
@@ -52,6 +55,17 @@ function open(game: Game, finds: Finds = () => undefined) {
 }
 
 const settle = () => new Promise((done) => setTimeout(done));
+
+/** Somebody looks at this game until nothing is open any more. */
+async function reviewed(game: Game, finds?: Finds) {
+  const { asked, latest, reviewing } = open(game, finds);
+  reviewing.start();
+  await settle();
+  return { asked, ...latest() };
+}
+
+/** The same game after it was kept and read again. */
+const reopened = (game: Game): Game => Game.of(JSON.parse(JSON.stringify(game.entries)) as Entry[]);
 
 test('the engine looks at every position once, and the curve grows with it', async () => {
   const { asked, reviewing, scenes } = open(play(begin('white'), 'e2e4 e7e5 g1f3').resign());
@@ -63,4 +77,170 @@ test('the engine looks at every position once, and the curve grows with it', asy
   );
   expect(known).toEqual([1, 1, 2, 3, 4, 4]);
   expect(scenes.map(({ isBusy }) => isBusy)).toEqual([true, true, true, true, true, false]);
+});
+
+test('nobody asks the engine about a position in which the game is over', async () => {
+  const mate = await reviewed(play(begin('white'), 'f2f3 e7e5 g2g4 d8h4'));
+  expect(mate.asked.filter((one) => one.startsWith('4'))).toEqual([]);
+  expect(mate.review.chances.at(-1)).toBe(0);
+  const again = 'g1f3 g8f6 f3g1 f6g8';
+  const repetition = await reviewed(play(begin('white'), `${again} ${again}`));
+  expect(repetition.asked.filter((one) => one.startsWith('8'))).toEqual([]);
+  expect(repetition.review.chances.at(-1)).toBe(50);
+  expect(repetition.review.accuracy.white.game).toBeGreaterThan(98);
+});
+
+describe('what looks wrong gets a longer look', () => {
+  /** After one of these moves, the position is worse for whoever has made it. */
+  const game = play(begin('black'), 'e2e4 e7e5 g1f3 b8c6 f1b5').resign();
+  /** After so many moves, White is so much better, at so many positions. */
+  const finds =
+    (scores: Record<number, number | [short: number, long: number]>): Finds =>
+    (moves, nodes) => {
+      const ply = moves ? moves.split(' ').length : 0;
+      const { [ply]: score = 0 } = scores;
+      const cp = Array.isArray(score) ? score[nodes > 100_000 ? 1 : 0] : score;
+      const best = ['a2a3', 'a7a6'][ply % 2]!;
+      return { cp: ply % 2 ? -cp : cp, moves: best };
+    };
+
+  test('from 8 points on, before and after the move, whoever has made it', async () => {
+    // Every point is about eleven hundredths of a pawn here.
+    const { asked, review } = await reviewed(game, finds({ 3: -100, 4: -100, 5: -100 }));
+    expect(asked.slice(6)).toEqual(['2 1000', '3 1000']);
+    expect(review.verdicts[3]).toBe('inaccuracy');
+    expect((await reviewed(game, finds({ 3: -80, 4: -80, 5: -80 }))).asked).toHaveLength(6);
+  });
+
+  test('and that may be a reason to look at the next move for longer as well', async () => {
+    const { asked, review } = await reviewed(game, finds({ 3: [-100, -220], 4: -100, 5: -100 }));
+    expect(asked.slice(6)).toEqual(['2 1000', '3 1000', '4 1000']);
+    expect(review.verdicts.slice(3, 5)).toEqual(['blunder', 'mistake']);
+  });
+});
+
+describe('the blunders of the player', () => {
+  /** White gives away a knight, and nobody has looked at that so far. */
+  const game = play(begin('white'), `${knight} d8g5 d2d4`).resign();
+
+  test('are there with the reply, the better move, what they cost and why', async () => {
+    const { asked, blunders } = await reviewed(game, findsKnight);
+    expect(blunders).toHaveLength(1);
+    const [{ better, cost, isTakenBack, line, why }] = blunders as [(typeof blunders)[number]];
+    expect([movesOf(line), movesOf(line.forward())]).toEqual([knight, `${knight} d8g5`]);
+    expect(makeUci(better.rest[0]!)).toBe('f1b5');
+    expect([cost, isTakenBack]).toEqual(['material', false]);
+    expect(why?.lost?.says).toBe('newSquare');
+    // A reason has to stand twice, so the last look is at twice as many positions.
+    expect(asked.slice(-4)).toEqual(['4 1000', '5 1000', '4 2000', '5 2000']);
+  });
+
+  test('may be others than the counters say, because their strength decides', async () => {
+    /** Two and a half pawns less are 20 points for Lichess, but not for everybody. */
+    const finds: Finds = (moves) =>
+      ({
+        'e2e4 e7e5 a2a3': { cp: 230, moves: 'g8f6 b1c3' },
+        'e2e4 e7e5 a2a3 a7a6': { cp: -230, moves: 'b1c3 g8f6' },
+      })[moves];
+    const at = async (strength: number) => {
+      const quiet = play(begin('white', { strength }), 'e2e4 e7e5 a2a3 a7a6').resign();
+      const { blunders, review } = await reviewed(quiet, finds);
+      return [blunders.length, review.counters.white.blunder];
+    };
+    expect(await at(1300)).toEqual([0, 1]);
+    expect(await at(1600)).toEqual([1, 1]);
+  });
+
+  test('are also those that they have taken back, but these do not count', async () => {
+    const better = play(play(begin('white'), knight).takeBack(), 'f1b5 a7a6').resign();
+    const { blunders, review } = await reviewed(better, findsKnight);
+    expect(blunders.map(({ isTakenBack, line }) => [movesOf(line), isTakenBack])).toEqual([
+      [knight, true],
+    ]);
+    expect(review.counters.white.blunder).toBe(0);
+    const again = play(play(begin('white'), knight).takeBack(), 'f3g5 d8g5').resign();
+    expect((await reviewed(again, findsKnight)).blunders).toMatchObject([{ isTakenBack: false }]);
+  });
+
+  test('have the reason that the game has found when it has stopped there', async () => {
+    const lost: Halt['lost'] = { kind: 'newSquare', says: 'newSquare', pieces: ['knight'] };
+    const halt: Halt = { kind: 'halt', move: 'f3g5', cost: 'material' };
+    /** The game goes on after it has stopped there. */
+    const after = (halt: Halt) =>
+      reviewed(play(play(begin('white'), knight).note(halt), 'd8g5 d2d4').resign(), findsKnight);
+    const known = await after({ ...halt, lost });
+    expect(known.blunders[0]!.why).toEqual({ lost });
+    expect(known.asked.filter((one) => one.endsWith(' 2000'))).toEqual([]);
+    // The player may have gone on before the game has found one.
+    expect((await after(halt)).blunders[0]!.why?.lost?.says).toBe('newSquare');
+  });
+});
+
+describe('the next time', () => {
+  const game = play(begin('white'), `${knight} d8g5 d2d4`).resign();
+
+  test('nobody asks the engine any more, and everything is the same', async () => {
+    const first = await reviewed(game, findsKnight);
+    const second = await reviewed(reopened(first.game), findsKnight);
+    expect(second.asked).toEqual([]);
+    expect(second.review).toEqual(first.review);
+    expect(second.blunders).toEqual(first.blunders);
+    expect(second.game.entries).toEqual(first.game.entries);
+  });
+
+  test('all of it comes from one entry for each number of positions', async () => {
+    const { game: after } = await reviewed(game, findsKnight);
+    const added = after.entries.slice(game.entries.length);
+    expect(added).toMatchObject([{ nodes: 100_000 }, { nodes: 1_000_000 }, { nodes: 2_000_000 }]);
+    expect(after.line).toEqual(game.line);
+  });
+
+  test('the engine goes on where it was when the player has left', async () => {
+    const { asked, latest, reviewing } = open(game, findsKnight);
+    reviewing.start();
+    await Promise.resolve();
+    while (asked.length < 3) await Promise.resolve();
+    reviewing.leave();
+    expect(latest()).toMatchObject({ isBusy: false, hasFailed: false });
+    await settle();
+    expect(asked).toEqual(['0 100', '1 100', '2 100']);
+    const later = await reviewed(reopened(latest().game), findsKnight);
+    expect(later.asked.slice(0, 2)).toEqual(['2 100', '3 100']);
+    expect(later.review).toEqual((await reviewed(game, findsKnight)).review);
+  });
+});
+
+test('the reason for the blunder that the player looks at comes before anything else', async () => {
+  // Later on, White gives away the queen as well.
+  const before = `${knight} d8g5 d2d4 g5g6`;
+  const twice = play(begin('white'), `${before} d1h5 g6h5`).resign();
+  const finds: Finds = (moves, nodes) =>
+    ({
+      [before]: { cp: -400, moves: 'b1c3 g8f6' },
+      [`${before} d1h5`]: { cp: 1400, moves: 'g6h5 b1c3 g8f6 c1e3 f8e7 a2a3' },
+      [`${before} d1h5 g6h5`]: { cp: -1400, moves: 'b1c3 g8f6' },
+    })[moves] ?? findsKnight(moves, nodes);
+  const { asked, latest, reviewing } = open(twice, finds);
+  reviewing.start();
+  while (!latest().blunders[1]) await Promise.resolve();
+  reviewing.explain(latest().blunders[1]!);
+  reviewing.explain(latest().blunders[1]!);
+  await settle();
+  // The mark stands for a search that somebody waits for. The engine lets it go first.
+  const reasons = asked.filter((one) => one.endsWith(' 2000'));
+  expect(reasons.sort()).toEqual(['!8 2000', '!9 2000', '4 2000', '5 2000']);
+  expect(latest().blunders.every(({ why }) => why)).toBe(true);
+});
+
+test('if the engine does not work, the review says so, and it can try again', async () => {
+  const { latest, reviewing, state } = open(play(begin('white'), 'e2e4 e7e5').resign());
+  state.works = false;
+  reviewing.start();
+  await settle();
+  expect(latest()).toMatchObject({ isBusy: false, hasFailed: true });
+  state.works = true;
+  reviewing.start();
+  await settle();
+  expect(latest()).toMatchObject({ isBusy: false, hasFailed: false });
+  expect(latest().review.accuracy.white.game).toBeDefined();
 });

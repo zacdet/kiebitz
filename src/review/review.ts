@@ -1,6 +1,7 @@
 import { INITIAL_FEN, makeFen } from 'chessops/fen';
 import type { Color } from 'chessops/types';
 import { moveEquals } from 'chessops/util';
+import { SUSPICIOUS } from '../blunder/examine';
 import type { Line } from '../board/line';
 import { chance } from '../engine/chance';
 import type { Finding, Score } from '../engine/engine';
@@ -73,6 +74,14 @@ export function review(game: Line, found: Found): Review {
   };
 }
 
+/** Whether a move looks so wrong that the engine should take a longer look at it. */
+export function isSuspicious(move: Line, found: Found): boolean {
+  const [before, after] = [move.back(), move].map((line) => scoreOf(line, found));
+  if (move.ply === 0 || !before || !after || isFirstChoice(move, found)) return false;
+  if ('cp' in before && 'cp' in after) return pointsLost(before, after) >= SUSPICIOUS;
+  return !!verdictOn(before, after);
+}
+
 /** How good a position is for the side to move, as far as anybody knows. */
 function scoreOf(line: Line, found: Found): Score | undefined {
   if (line.ply === 0 && makeFen(line.position.toSetup()) === INITIAL_FEN) return START;
@@ -100,7 +109,7 @@ function isFirstChoice(line: Line, found: Found): boolean {
 /** How a move counts. It is the turn of the other side after it, so what is good then is bad. */
 function verdictOn(before: Score, after: Score): Verdict | undefined {
   if ('cp' in before && 'cp' in after) {
-    const lost = chance(before) + chance(after) - 100;
+    const lost = pointsLost(before, after);
     if (lost >= 15) return 'blunder';
     if (lost >= 10) return 'mistake';
     return lost >= 5 ? 'inaccuracy' : undefined;
@@ -112,6 +121,9 @@ function verdictOn(before: Score, after: Score): Verdict | undefined {
   if (isMated && 'cp' in before) return withoutMate(-before.cp);
   return undefined;
 }
+
+/** How many of a hundred winning chances are gone after a move. */
+const pointsLost = (before: Score, after: Score): number => chance(before) + chance(after) - 100;
 
 const withoutMate = (ahead: number): Verdict =>
   ahead >= FURTHEST ? 'inaccuracy' : ahead > FAR ? 'mistake' : 'blunder';
@@ -129,7 +141,9 @@ function accuracyIn(
   if (chances.length < known.length) return accuracy;
   /** The moves after which there are so many half-moves on the board, and fewer than the last. */
   const add = (part: 'game' | Phase, from: number, to = chances.length) => {
-    const all = accuracyOf(chances.slice(from - 1, to), lines[from - 1]!.position.turn);
+    // Whoever sets up an endgame begins with it, so no move has led there.
+    const before = Math.max(0, from - 1);
+    const all = accuracyOf(chances.slice(before, to), lines[before]!.position.turn);
     for (const side of ['white', 'black'] as const) {
       if (all[side] !== undefined) accuracy[side][part] = all[side];
     }
