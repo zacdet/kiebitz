@@ -277,11 +277,11 @@ for (const { name, frame, withoutEngine: limits } of windows) {
     await app.click('Choose a file');
     await app.shows('Games in this file: 1000');
     const seconds = (performance.now() - begin) / 1000;
-    // Whoever looks for the oldest one goes past all others.
+    // Whoever looks for the oldest one goes past all others, here within about ten seconds.
     await app.evaluate(async () => {
       while (!document.querySelector('[aria-posinset="1000"]')) {
-        scrollTo(0, document.documentElement.scrollHeight);
-        await new Promise((next) => setTimeout(next, 50));
+        document.body.scrollBy(0, 100);
+        await new Promise((next) => requestAnimationFrame(next));
       }
     });
     await app.shows('InventedRook – Made up № 1000');

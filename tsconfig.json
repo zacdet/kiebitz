@@ -18,7 +18,8 @@
     // Have tsconfig.worker.json
     "src/image/worker.ts",
     "src/offline/service-worker.ts",
-    // Read files, so they are in tsconfig.node.json
+    // Need Node, so they are in tsconfig.node.json
+    "src/game/game-file.memory.test.ts",
     "src/image/*.test.ts",
     "src/image/screenshots.*.ts"
   ]

@@ -16,7 +16,15 @@ let isBegun = false;
  */
 export function beginPage() {
   beginClicks();
-  scrollTo(0, 0);
+  scrollerOf(document.body).scrollTo(0, 0);
+}
+
+/** What scrolls an element: a part of the page that does so on its own, or else the window. */
+export function scrollerOf(element: Element): Element {
+  const { parentElement: parent } = element;
+  // How the root itself scrolls is up to the window.
+  if (!parent || /auto|scroll/.test(getComputedStyle(element).overflowY)) return element;
+  return scrollerOf(parent);
 }
 
 /** A click has brought something else under the mouse. What comes there needs a click of its own. */

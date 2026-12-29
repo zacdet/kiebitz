@@ -11,7 +11,7 @@ import { bishopLost, countedGames, goodMoves } from './support/game';
 import { failToList, keepStorageBusy, readIn, save } from './support/progress';
 import { chooseGames } from './support/read-in';
 import { skipRest } from './support/review';
-import { goOnTo, lineOf } from './support/window';
+import { enlargeLetters, goOnTo, lineOf } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -50,8 +50,26 @@ test('a file with 1,000 games shows all of them, and meanwhile the page never st
   await games(page).nth(2).getByRole('button').dblclick();
   const question = page.getByRole('group', { name: 'Which side were you?' });
   await expect(question).toBeVisible();
-  await goOnTo(page, 1000);
-  await expect(games(page).last()).toContainText('InventedRook – Made up № 1000');
+  // From the start, the list is as long as the file, so this leads to the oldest game.
+  await page.keyboard.press('End');
+  await expect(lineOf(page, 1000)).toBeInViewport();
+  await expect(lineOf(page, 1000)).toContainText('InventedRook – Made up № 1000');
+  // Of a long page, WebKit keeps much more drawn than of anything that scrolls within the window.
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+
+  // Now somebody goes past half of them, faster than the app can read them.
+  await page.evaluate(async () => {
+    const { body } = document;
+    const middle = body.scrollHeight / 2;
+    for (let top = 0; top < middle; top += 2 * innerHeight) {
+      body.scrollTo(0, top);
+      await new Promise(requestAnimationFrame);
+    }
+    body.scrollTo(0, middle);
+  });
+  // It reads them in turn. So by then, it is through with all of those above.
+  const line = lineOf(page, 500);
+  await expect(line).toContainText('Made up № 500');
   // All of them at once would take too much memory. But nobody takes the question away.
   await expect.poll(() => games(page).count()).toBeLessThan(100);
   await expect(question).toBeVisible();
@@ -59,7 +77,6 @@ test('a file with 1,000 games shows all of them, and meanwhile the page never st
   expect(await pauses.evaluate(({ longest }) => longest)).toBeLessThan(1000);
 
   // Whoever comes back from one of them goes on with the next one.
-  const line = lineOf(page, 990);
   await line.getByRole('button').click();
   await line.getByRole('button', { name: 'InventedRook White' }).click();
   await line.getByRole('button', { name: 'Open the game' }).click();
@@ -70,7 +87,22 @@ test('a file with 1,000 games shows all of them, and meanwhile the page never st
   await page.goBack();
   await link.click();
   await expect(line).toBeInViewport();
-  await expect(line).toContainText('Made up № 990');
+  await expect(line).toContainText('Made up № 500');
+});
+
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test('it is the window that scrolls, and it ends with the oldest game, also with large letters', async ({
+    page,
+  }) => {
+    await page.goto('./#read-in');
+    await enlargeLetters(page);
+    await chooseGames(page, manyGames(100));
+    await goOnTo(page, 100);
+    await expect(lineOf(page, 100)).toBeInViewport();
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  });
 });
 
 test('a game from a file gets its review, and its blunder comes again after three days', async ({

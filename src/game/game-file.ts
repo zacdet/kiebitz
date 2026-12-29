@@ -90,7 +90,9 @@ export class GameFile {
       const game = await this.read(i);
       if (!game.failed) await this.rests.after(game.moves.length * PER_MOVE);
       const { source, result, failed } = game;
-      return (this.listed[i] = { source, result, failed });
+      // The names are pieces of the text. As long as somebody has one of them, browsers keep all of
+      // that text, but not for a copy.
+      return (this.listed[i] = structuredClone({ source, result, failed }));
     });
   }
 

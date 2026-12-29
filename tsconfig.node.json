@@ -11,6 +11,7 @@
     "e2e",
     "mac",
     "scripts",
+    "src/game/game-file.memory.test.ts",
     "src/image/*.test.ts",
     "src/image/screenshots.*.ts"
   ],

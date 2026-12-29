@@ -72,11 +72,13 @@ export async function enlargeLetters(page: Page, times = 2): Promise<() => Promi
 function misplaced(): string[] {
   // Some parts of the page scroll on their own. What is hidden there lies behind other things, but
   // nobody sees it. So as long as this takes, all of them are at their beginning.
-  const parts = [...document.querySelectorAll('main *')];
+  const parts = [...document.querySelectorAll('body, main *')];
   const scrolled = parts.map((part) => part.scrollTop);
   for (const part of parts) part.scrollTop = 0;
 
-  const { scrollWidth, clientWidth } = document.documentElement;
+  // Where the body scrolls instead of the window, nothing makes the window too narrow.
+  const { body, documentElement: root } = document;
+  const { scrollWidth, clientWidth } = getComputedStyle(body).overflowY === 'auto' ? body : root;
   const found: string[] = [];
   if (scrollWidth > clientWidth) found.push(`${scrollWidth - clientWidth} pixels too wide`);
 

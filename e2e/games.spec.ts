@@ -416,7 +416,7 @@ test('500 games hardly delay the start page, and their list goes on to the last 
   await expect(status(page)).toHaveText('New or continued games: 500', { timeout: 30_000 });
   const withThem = await seen();
   await page.goto('./#games');
-  // In a large window, a long page takes a lot of memory. So there are only a few lines at first.
+  // All of them at once would take too much memory. So only the lines near the window are there.
   await expect(games(page).first()).toBeVisible();
   expect(await games(page).count()).toBeLessThan(50);
   await expect(games(page).first()).toHaveAttribute('aria-setsize', '500');
@@ -454,6 +454,9 @@ test('whoever goes through the list by keyboard gets to the last game, also with
   }
   await page.keyboard.press('Enter');
   await expect(status(page)).toHaveText('You have resigned');
+  // Every page begins at its top, wherever somebody was when they left it.
+  await page.getByRole('link', { name: 'Your games' }).click();
+  await expect(lineOf(page, 1)).toBeInViewport();
 });
 
 test('the list stays where it is when it goes on, and when somebody comes back to the window', async ({
@@ -479,6 +482,8 @@ test('the list stays where it is when it goes on, and when somebody comes back t
   await page.evaluate(() => dispatchEvent(new Event('focus')));
   await expect(lineOf(page, 57)).toHaveAttribute('aria-setsize', '101');
   expect(await topOf(57)).toBeCloseTo(top, 0);
+  await page.keyboard.press('End');
+  await expect(lineOf(page, 101)).toBeInViewport();
   await page.keyboard.press('Home');
   await expect(lineOf(page, 1)).toBeInViewport();
 });
