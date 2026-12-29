@@ -17,7 +17,6 @@ const legend = [
   'Pale: not sure yet',
   'your average',
 ];
-const fromGames = 'will come from your own games';
 
 // Another program has found these numbers, by a search for the most likely strength.
 const start = 'Start: 1622 ± 181';
@@ -31,7 +30,6 @@ const players = [
       Calculation: ['3 of 5'],
       Endgame: ['3 of 5'],
       Strategy: ['3 of 5', 'its own scale'],
-      Opening: ['still empty', fromGames],
     },
   },
   {
@@ -43,7 +41,6 @@ const players = [
       Calculation: ['2 of 5', 'probably weaker'],
       Endgame: ['3 of 5'],
       Strategy: ['3 of 5', 'its own scale'],
-      Opening: ['still empty', fromGames],
     },
   },
   {
@@ -55,7 +52,6 @@ const players = [
       Calculation: ['2 of 5', 'Weakness'],
       Endgame: ['3 of 5'],
       Strategy: ['3 of 5', 'its own scale'],
-      Opening: ['still empty', fromGames],
     },
   },
 ];
@@ -102,7 +98,6 @@ for (const { name, results, rating, strategy } of [
       Calculation: ['3 of 5'],
       Endgame: ['3 of 5'],
       Strategy: strategy,
-      Opening: ['still empty', fromGames],
     });
   });
 }
@@ -114,7 +109,6 @@ test('shows how to begin as long as there is nothing to see', async ({ page }, t
     Calculation: ['still empty'],
     Endgame: ['still empty'],
     Strategy: ['still empty', 'its own scale'],
-    Opening: ['still empty', fromGames],
   });
   for (const text of legend) await expect(page.getByText(text)).toBeHidden();
   await expect(page.getByRole('img', { name: 'Start' })).toBeHidden();
@@ -169,7 +163,7 @@ for (const [colorScheme, forcedColors] of [
 
 test('as many boxes look filled as the page says, and three are the average', async ({ page }) => {
   await openWith(page, playerAfter(40));
-  await expect(bars(page)).toHaveCount(5);
+  await expect(bars(page)).toHaveCount(4);
   const filled: number[] = [];
   for (const bar of await bars(page).all()) {
     const { x, y, width, height } = (await bar.boundingBox())!;
@@ -182,7 +176,7 @@ test('as many boxes look filled as the page says, and three are the average', as
     const average = (await page.getByText('your average').boundingBox())!;
     expect(Math.abs(average.x + average.width / 2 - places[2]!)).toBeLessThan(1);
   }
-  expect(filled).toEqual([4, 2, 3, 3, 0]);
+  expect(filled).toEqual([4, 2, 3, 3]);
 });
 
 test('the trail leads from the first rating up to the pawn', async ({ page }) => {
@@ -246,7 +240,7 @@ test('a weaker area leads straight to its exercises, and any other leads nowhere
 }) => {
   const links = page.getByRole('term').getByRole('link');
   await openWith(page, playerAfter(4));
-  await expect(bars(page)).toHaveCount(5);
+  await expect(bars(page)).toHaveCount(4);
   await expect(links).toHaveCount(0);
 
   await openWith(page, playerAfter(12));
@@ -281,7 +275,7 @@ for (const viewport of [
 
 test('with large letters, the average still runs through all the boxes', async ({ page }) => {
   await openWith(page, playerAfter(12));
-  await expect(bars(page)).toHaveCount(5);
+  await expect(bars(page)).toHaveCount(4);
   await page.setViewportSize({ width: 360, height: 2000 });
   await enlargeLetters(page);
   const places = await bars(page).evaluateAll((all) =>
@@ -304,18 +298,22 @@ async function openWith(page: Page, results: Result[]): Promise<void> {
   await page.goto('./#profile');
 }
 
-/** The five boxes of every area */
+/** The five boxes of every area that has some */
 const bars = (page: Page) => page.getByRole('img', { name: /of 5|still empty/ });
 
-/** Checks the rating, and for each area how many boxes are filled and what is said about it. */
+/**
+ * Checks the rating, and for each area how many boxes are filled and what is said about it. This
+ * player has no games, so there is nothing to see about the opening.
+ */
 async function shows(page: Page, rating: string, areas: Record<string, string[]>): Promise<void> {
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Profile');
-  await expect(page.getByRole('term')).toHaveText(['Rating', ...Object.keys(areas)]);
+  await expect(page.getByRole('term')).toHaveText(['Rating', ...Object.keys(areas), 'Opening']);
   const boxes = Object.values(areas).map(([filled]) => filled!);
   for (const [i, filled] of boxes.entries()) {
     await expect(bars(page).nth(i)).toHaveAccessibleName(filled);
   }
   // A bar has no text of its own.
   const said = Object.values(areas).flatMap(([, ...words]) => ['', ...words]);
-  await expect(page.getByRole('definition')).toHaveText([rating, ...said]);
+  const fromGames = 'comes from your own games';
+  await expect(page.getByRole('definition')).toHaveText([rating, ...said, fromGames]);
 }

@@ -198,6 +198,10 @@ _Avoid_: Analysis, outcome
 The winning chances after every move of a game, from the player's side.
 _Avoid_: Graph, momentum
 
+**Opening** (Eröffnung):
+What the first moves of a game are called, such as “Sicilian Defense”. The last position that has a name decides, whatever the moves before it. The list on the profile leaves out the variation, such as “Najdorf Variation”. The first phase of a game and one of the areas are called the same.
+_Avoid_: Line, opening book
+
 **Phase** (Phase):
 One of the three parts of a game: opening, middlegame and endgame. The pieces on the board decide where one ends, not the number of moves.
 _Avoid_: Area, stage
@@ -241,7 +245,7 @@ The word “strength” or “weakness” attached to an area once chance is an 
 _Avoid_: Label, grade
 
 **Profile** (Profil):
-A player's Elo, rating, ranges and five areas taken together.
+A player's Elo, rating, ranges, areas and openings taken together.
 _Avoid_: Dashboard, statistics
 
 ### Keeping

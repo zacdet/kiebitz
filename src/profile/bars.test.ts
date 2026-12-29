@@ -63,11 +63,6 @@ test('strategy has boxes as well, but they change nothing about the others', () 
   expect(barsOf(profile([nothing, nothing, nothing], known(2000))).strategy.boxes).toBe(3);
 });
 
-test('puzzles say nothing about the opening', () => {
-  const all = profile([known(1600), known(1500), known(1400)], known(1500));
-  expect(barsOf(all).opening).toEqual({ boxes: 0 });
-});
-
 /** The areas that have a word, and which. */
 const wordsOf = (profile: Profile) => {
   const { tactics, calculation, endgame } = barsOf(profile);

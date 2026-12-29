@@ -9,7 +9,7 @@ export interface Bar {
    * or less stands for 100 points. Without results, there are none.
    */
   boxes: number;
-  /** What there is to say about it. Nothing at first, and never about strategy or the opening. */
+  /** What there is to say about it. Nothing at first, and never about strategy. */
   word?: Word;
 }
 
@@ -40,7 +40,8 @@ export type Compared = (typeof measuredAreas)[number];
 export const isCompared = (area: Area | undefined): area is Compared =>
   measuredAreas.some((measured) => measured === area);
 
-export function barsOf(profile: Profile): Record<Area, Bar> {
+/** Puzzles say nothing about the opening, so there is nothing to show about it. */
+export function barsOf(profile: Profile): Record<Exclude<Area, 'opening'>, Bar> {
   const compared = measuredAreas.map((area) => profile[area]).filter(({ count }) => count > 0);
   // Where nothing else is known, strategy is all there is, and so it is the average.
   if (compared.length === 0) compared.push(profile.strategy);
@@ -54,8 +55,6 @@ export function barsOf(profile: Profile): Record<Area, Bar> {
     calculation: bar('calculation'),
     endgame: bar('endgame'),
     strategy: { boxes: boxes(profile.strategy, average) },
-    // Puzzles say nothing about it.
-    opening: { boxes: 0 },
   };
 }
 

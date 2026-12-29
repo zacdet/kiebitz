@@ -5,7 +5,7 @@ import type texts from '../i18n/en/game';
 import type { Language } from '../i18n/language.svelte';
 import type { Beginning, End } from './entry';
 import type { Game } from './game';
-import type { Summary } from './summary';
+import { endForPlayer, type Summary } from './summary';
 
 /** A line in a row of a list: what stands at its left, and maybe something at its right. */
 export type RowLine = [left: string, right?: string];
@@ -52,10 +52,10 @@ export const describeWaiting = ({ beginning }: Game, t: typeof texts): string =>
   t.waits.replace('{n}', `${beginning.opponent?.number}`);
 
 /** What has come of a game for the player, in a word or two. */
-export function describeEnd({ beginning, end }: Summary, t: typeof texts): string {
-  if (!end) return t.goesOn;
-  if (end.winner) return end.winner === beginning.player ? t.isWon : t.isLost;
-  return end.by === 'abandoned' ? t.isAbandoned : t.isDrawn;
+export function describeEnd(game: Summary, t: typeof texts): string {
+  const words = { won: t.isWon, drawn: t.isDrawn, lost: t.isLost, abandoned: t.isAbandoned };
+  const end = endForPlayer(game);
+  return end ? words[end] : t.goesOn;
 }
 
 /** When it was played. That is not when it came out of a file, which may not say so. */

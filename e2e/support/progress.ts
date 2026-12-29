@@ -133,19 +133,18 @@ export function fillStorage(): { makeRoom: () => void } {
   return { makeRoom: () => (IDBObjectStore.prototype.add = add) };
 }
 
+/** Runs in the page: so many times, nobody can read the entries of this kind, or of this game. */
+export function failToRead({ which, times = Infinity }: { which: string; times?: number }): void {
+  const { getAll } = IDBIndex.prototype;
+  IDBIndex.prototype.getAll = function (value, ...rest) {
+    if (value === which && times-- > 0) throw new DOMException('It is broken', 'UnknownError');
+    return getAll.call(this, value, ...rest);
+  };
+}
+
 /** Runs in the page: from now on, the browser refuses to keep or to read anything. */
 export function blockStorage(): void {
   IDBFactory.prototype.open = () => {
     throw new DOMException('The storage is blocked', 'SecurityError');
-  };
-}
-
-/** Runs in the page: so many times, nobody can look through all games. */
-export function failToList(times: number): void {
-  const { getAll } = IDBIndex.prototype;
-  IDBIndex.prototype.getAll = function (kind, ...rest) {
-    // It asks for several kinds of entries every time, and this is one of them.
-    if (kind === 'beginning' && times-- > 0) throw new DOMException('It is broken', 'UnknownError');
-    return getAll.call(this, kind, ...rest);
   };
 }

@@ -15,7 +15,7 @@ import {
   stoppedAtDraw,
 } from './support/game';
 import { openHome, suggests, suggestsSomething, threeRounds } from './support/home';
-import { failToList, keep, keepStorageBusy, readIn, save } from './support/progress';
+import { failToRead, keep, keepStorageBusy, readIn, save } from './support/progress';
 import { goOnTo, lineOf } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -239,7 +239,8 @@ test('how strong the player is does not change when the games cannot be read', a
   const games = countedGames(Date.now() - 9 * HOUR, [6, true], [6, true], [6, true]);
   await readIn(page, toFile([], games));
   await expect(status(page)).toHaveText('New or continued games: 3');
-  await page.evaluate(failToList, 1);
+  // To list all games takes several kinds of entries every time, and this is one of them.
+  await page.evaluate(failToRead, { which: 'beginning', times: 1 });
   await page.goto('./#play');
   await isChosen(page, 'Opponent 1');
   // It could not read them, so it looks once more before a game begins.
@@ -248,7 +249,7 @@ test('how strong the player is does not change when the games cannot be read', a
   await button(page, 'Yes, resign').click();
   await expect(status(page)).toHaveText('You have resigned');
   // Now that does not help, but it still knows what it has read before.
-  await page.evaluate(failToList, Infinity);
+  await page.evaluate(failToRead, { which: 'beginning' });
   await button(page, 'Another game').click();
   await isChosen(page, 'Opponent 6');
   await button(page, 'Stop at blunders').click();

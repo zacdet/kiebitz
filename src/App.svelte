@@ -3,8 +3,10 @@
   import Home from './home/Home.svelte';
   import deGame from './i18n/de/game';
   import de from './i18n/de/practice';
+  import deProfile from './i18n/de/profile';
   import enGame from './i18n/en/game';
   import en from './i18n/en/practice';
+  import enProfile from './i18n/en/profile';
   import { language, languages, texts } from './i18n/language.svelte';
   import OfflineReady from './offline/OfflineReady.svelte';
   import { beginPage, ignoreRest, type Pages } from './page';
@@ -24,8 +26,8 @@
   /** Where the player was before they opened this game. They may have analysed it since. */
   let before = $state('');
   /**
-   * After the first slash, there may be an exercise as in "#practice/zugzwang", an area, a game, or
-   * a position. All of it belongs together, even if there are more slashes in it.
+   * After the first slash, there may be an exercise as in "#practice/zugzwang", an area, a game, an
+   * opening, or a position. All of it belongs together, even if there are more slashes in it.
    */
   const [name = '', part] = $derived(address.split(/\/(.*)/));
   /** What there is to see without any address, as soon as that is clear. */
@@ -34,21 +36,24 @@
 
   const t = $derived(texts({ de, en }));
   const gameTexts = $derived(texts({ de: deGame, en: enGame }));
+  const profileTexts = $derived(texts({ de: deProfile, en: enProfile }));
   /**
-   * Where the link at the top leads: from an exercise or a game to all of them, from the games and
-   * from a file with others to where the player plays, and otherwise to the start. Whoever has opened
-   * a game from a file gets back to the others in it.
+   * Where the link at the top leads: from an exercise, a game or an opening to all of them, from the
+   * games and from a file with others to where the player plays, and otherwise to the start. Whoever
+   * has opened a game from a file, or looks at the games of an opening, gets from each of them back
+   * to the others.
    */
   const up = $derived.by(() => {
     if (name === '#practice' && part && !hasExercises(part)) {
       return { address: '#practice', name: t.practise };
     }
     if (name === '#games' && part) {
-      return before === '#read-in'
-        ? { address: '#read-in', name: gameTexts.readIn }
-        : { address: '#games', name: gameTexts.yourGames };
+      if (before === '#read-in') return { address: before, name: gameTexts.readIn };
+      if (before.startsWith('#profile/')) return { address: before, name: profileTexts.opening };
+      return { address: '#games', name: gameTexts.yourGames };
     }
     if (name === '#games' || name === '#read-in') return { address: '#play', name: gameTexts.play };
+    if (name === '#profile' && part) return { address: '#profile', name: profileTexts.profile };
     return { address: '#start', name: 'Freibauer' };
   });
   const other = $derived(language.current === 'de' ? 'en' : 'de');

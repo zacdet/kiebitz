@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
   import { untrack, type Snippet } from 'svelte';
+  import EmptyBoard from '../board/EmptyBoard.svelte';
   import de from '../i18n/de/exercise';
   import en from '../i18n/en/exercise';
   import { texts } from '../i18n/language.svelte';
@@ -41,7 +42,7 @@
 </script>
 
 {#await loading}
-  {#if waiting}{@render waiting()}{:else}<div></div>{/if}
+  {#if waiting}{@render waiting()}{:else}<EmptyBoard />{/if}
 {:then loaded}
   {@render children(loaded)}
 {:catch}
@@ -50,13 +51,6 @@
 {/await}
 
 <style>
-  /* An empty board, where the one with the puzzle is going to be */
-  div {
-    width: calc(100% - var(--beside));
-    aspect-ratio: 1;
-    background: url('../board/squares.svg') 0 0 / 25% 25%;
-  }
-
   /* With large letters, the text needs a second line on a phone. */
   button,
   button:hover:enabled {

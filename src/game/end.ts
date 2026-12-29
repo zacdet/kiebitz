@@ -18,6 +18,8 @@ export const endOnBoard = once((line): End | undefined => {
 
 /** Who could castle, or take a pawn in passing, has to be the same as well. */
 function comesUpForTheThirdTime(line: Line): boolean {
+  // Both sides have to move away and back twice, without any capture or move of a pawn.
+  if (line.position.halfmoves < 8) return false;
   const all = Array.from({ length: line.ply + 1 }, (_, ply) => line.at(ply).position);
   return all.filter((one) => equalsIgnoreMoves(one, line.position)).length >= 3;
 }

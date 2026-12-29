@@ -8,7 +8,7 @@ import { play as playLine } from '../src/why/play.test-support';
 import { ScreenBoard } from './support/board';
 import { replaceEngine } from './support/engine';
 import { bishopLost, countedGames, goodMoves } from './support/game';
-import { failToList, keepStorageBusy, readIn, save } from './support/progress';
+import { failToRead, keepStorageBusy, readIn, save } from './support/progress';
 import { chooseGames } from './support/read-in';
 import { skipRest } from './support/review';
 import { enlargeLetters, goOnTo, lineOf } from './support/window';
@@ -200,7 +200,7 @@ test('a game from a file remembers how strong the player was when they opened it
   await readIn(page, toFile([], countedGames(Date.now() - DAY, [6, true], [6, true], [6, true])));
   await expect(status(page)).toHaveText('New or continued games: 3');
   // The app cannot look at their games at first, so it does that once more before it keeps this one.
-  await page.evaluate(failToList, 1);
+  await page.evaluate(failToRead, { which: 'beginning', times: 1 });
   await page.goto('./#read-in');
   await chooseGames(page, inFile({ White: 'InventedRook' }, '1. e4 e5 1/2-1/2'));
   await games(page).getByRole('button').click();

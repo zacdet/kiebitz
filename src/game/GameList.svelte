@@ -5,13 +5,11 @@
   import de from '../i18n/de/game';
   import enElo from '../i18n/en/elo';
   import en from '../i18n/en/game';
-  import { language, texts } from '../i18n/language.svelte';
+  import { texts } from '../i18n/language.svelte';
   import { progress } from '../progress';
   import { describeCounting } from '../rating/elo-wording';
-  import LongList from './LongList.svelte';
-  import Row from './Row.svelte';
+  import Games from './Games.svelte';
   import type { Summary } from './summary';
-  import { describeEnd, describeOpponent, describeTime, type RowLine } from './wording';
 
   const t = $derived(texts({ de, en }));
   const eloTexts = $derived(texts({ de: deElo, en: enElo }));
@@ -32,15 +30,6 @@
 
   // Many games take a lot of memory, and so does the engine. Nobody needs it here.
   onMount(() => engine.unload());
-
-  const counting = $derived(describeCounting(games ?? [], eloTexts));
-
-  /** Against whom it was and how it has ended, when and with what, and whether it counts. */
-  const linesFor = (game: Summary, note: string): RowLine[] => [
-    [describeOpponent(game.beginning, t), describeEnd(game, t)],
-    [describeTime(game, language.current), t[game.beginning.player]],
-    [note],
-  ];
 </script>
 
 <svelte:window onfocus={refresh} />
@@ -53,11 +42,7 @@
   {#if notKept}<p role="alert">{t.notKept}</p>{/if}
   {#if notRead}<p role="alert">{t.notRead}</p>{/if}
   {#if games.length}
-    <LongList items={games} key={({ id }) => id}>
-      {#snippet row(game, i)}
-        <Row href="#games/{game.id}" lines={linesFor(game, counting[i]!)} />
-      {/snippet}
-    </LongList>
+    <Games {games} notes={describeCounting(games, eloTexts)} />
   {:else if !notRead}
     <p>{t.noGames}</p>
   {/if}
