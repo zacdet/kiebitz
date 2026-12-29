@@ -353,7 +353,8 @@ async function fillWithGames(mac: Mac, count: number, atMost = Infinity): Promis
   const app = await mac.start();
   const file = join(mac.home, 'games.json');
   writeFileSync(file, toFile([], longGames(count, { areEvaluated: true })));
-  await app.toProgress();
+  // Whether the app begins with the test or on the start page depends on the results.
+  await app.evaluate(() => void (location.hash = '#progress'));
   await app.pickNext(file);
   await app.click('Read in a file');
   await app.shows(`New or continued games: ${count}`);

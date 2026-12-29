@@ -99,7 +99,7 @@ test('a file moves halts and attempts at blunders between the Mac app and the br
   // The player has made two blunders, and first makes one of them again in the app.
   const before = join(mac.home, 'before.json');
   writeFileSync(before, toFile([], [...stoppedGame(5, bishopLost), ...stoppedGame(4, queenLost)]));
-  const app = await mac.openStartPage();
+  const app = await mac.start();
   await app.toProgress();
   await app.pickNext(before);
   await app.click('Read in a file');
