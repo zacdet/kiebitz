@@ -268,18 +268,15 @@ test('how strong the player is does not change when the games cannot be read', a
 test('the next opponent is known right after a game, not only when the player asks', async ({
   page,
 }) => {
-  await replaceEngine(page, ...findingsFor(foolsMate, 'black'));
-  const { board, play } = await beginGame(page, sensible, 'white');
-  await play('f2f3 e7e5');
-  let storage = await page.evaluateHandle(keepStorageBusy);
-  await board.play('g2g4');
-  await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
-  // Once the end is kept, the app looks at this game.
-  const warning = page.getByRole('alert');
-  await expect(warning).toHaveText('Not saved');
+  await beginGame(page, sensible, 'white');
+  await button(page, 'Resign').click();
+  const storage = await page.evaluateHandle(keepStorageBusy);
+  await button(page, 'Yes, resign').click();
+  await expect(status(page)).toHaveText('You have resigned');
+  // The app has already asked for the results. If it did so only later, it would wait in vain.
+  const hangsAgain = page.evaluate(keepStorageBusy, 'freibauer');
   await storage.evaluate(({ release }) => release());
-  await expect(warning).toBeHidden();
-  storage = await page.evaluateHandle(keepStorageBusy);
+  await hangsAgain;
   await button(page, 'Another game').click();
   await isChosen(page, 'Opponent 3');
 });

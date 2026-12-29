@@ -58,8 +58,11 @@
 
   /** The game that has just ended may count. All the others are still what they were. */
   async function countIn(id: string) {
-    const entries = await progress.games.entriesOf(id);
-    const results = await progress.resultsKeptOrNot();
+    // Both at once. If the storage hangs after the first one, the other is on its way already.
+    const [entries, results] = await Promise.all([
+      progress.games.entriesOf(id),
+      progress.resultsKeptOrNot(),
+    ]);
     games = updated(games, entries);
     suitable = suitableFor(results, games);
   }

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 888" width="800" height="888" font-family="system-ui, sans-serif">
+<title>Zwei Wendungen: Aus der offenen Datenbank von Lichess</title>
+<path d="M0 0H800V888H0Z" fill="#eeeeed"/>
+<text x="20" y="45" font-size="22" font-weight="600" fill="#2c2c2d" text-anchor="start">Zwei Wendungen</text>
+<text x="20" y="66" font-size="15" font-weight="400" fill="#5c5c5e" text-anchor="start">Aus der offenen Datenbank von Lichess</text>
+<text x="20" y="93" font-size="15" font-weight="400" fill="#2c2c2d" text-anchor="start">Die Partie kippt zweimal, weil jemand die Dame verliert. Danach soll die Linie so wie die Kurve</text>
+<text x="20" y="114" font-size="15" font-weight="400" fill="#2c2c2d" text-anchor="start">die Seite wechseln.</text>
+<circle cx="331.8" cy="142" r="10" fill="#2c2c2d"/><text x="331.8" y="146.5" font-size="13" font-weight="600" fill="#eeeeed" text-anchor="middle">1</text>
+<circle cx="535.5" cy="142" r="10" fill="#2c2c2d"/><text x="535.5" y="146.5" font-size="13" font-weight="600" fill="#eeeeed" text-anchor="middle">2</text>
+<circle cx="739.3" cy="142" r="10" fill="#2c2c2d"/><text x="739.3" y="146.5" font-size="13" font-weight="600" fill="#eeeeed" text-anchor="middle">3</text>
+<text x="20" y="177" font-size="15" font-weight="600" fill="#2c2c2d" text-anchor="start">Kurve im Rückblick</text>
+<text x="20" y="195" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="start">Die Gewinnchance von Weiß, wie die App sie heute zeigt.</text>
+<path d="M331.8 207V327" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round" stroke-dasharray="3 3"/>
+<path d="M535.5 207V327" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round" stroke-dasharray="3 3"/>
+<path d="M739.3 207V327" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round" stroke-dasharray="3 3"/>
+<path d="M128 267H780" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round"/>
+<text x="120" y="211" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">100 %</text>
+<text x="120" y="227" font-size="13" font-weight="400" fill="#2c2c2d" text-anchor="end">Weiß gewinnt</text>
+<text x="120" y="271" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">50 %</text>
+<text x="120" y="315" font-size="13" font-weight="400" fill="#2c2c2d" text-anchor="end">Schwarz gewinnt</text>
+<text x="120" y="331" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">0 %</text>
+<path d="M128 327L128 265.3L141.6 264L155.2 263.6L168.8 263.7L182.3 264.1L195.9 264.9L209.5 261.5L223.1 261.6L236.7 261.2L250.3 270.2L263.8 250L277.4 251.8L291 251.1L304.6 268L318.2 268.4L331.8 309.8L345.3 303.6L358.9 311.3L372.5 306.4L386.1 309.4L399.7 305.7L413.3 304.6L426.8 306.2L440.4 303.9L454 310.9L467.6 314.1L481.2 308.8L494.8 306.7L508.3 308.5L521.9 311.4L535.5 222.1L549.1 232.2L562.7 223.5L576.3 232.7L589.8 223.3L603.4 224.4L617 221.5L630.6 224.7L644.2 219.9L657.8 219.2L671.3 216.1L684.9 219.6L698.5 226L712.1 228L725.7 223.1L739.3 316.9L752.8 317.2L766.4 322L780 320.7L780 327Z" fill="rgb(0 0 0 / 8%)"/>
+<path d="M128 265.3L141.6 264L155.2 263.6L168.8 263.7L182.3 264.1L195.9 264.9L209.5 261.5L223.1 261.6L236.7 261.2L250.3 270.2L263.8 250L277.4 251.8L291 251.1L304.6 268L318.2 268.4L331.8 309.8L345.3 303.6L358.9 311.3L372.5 306.4L386.1 309.4L399.7 305.7L413.3 304.6L426.8 306.2L440.4 303.9L454 310.9L467.6 314.1L481.2 308.8L494.8 306.7L508.3 308.5L521.9 311.4L535.5 222.1L549.1 232.2L562.7 223.5L576.3 232.7L589.8 223.3L603.4 224.4L617 221.5L630.6 224.7L644.2 219.9L657.8 219.2L671.3 216.1L684.9 219.6L698.5 226L712.1 228L725.7 223.1L739.3 316.9L752.8 317.2L766.4 322L780 320.7" fill="none" stroke="#2c2c2d" stroke-width="2" stroke-linejoin="round"/>
+<text x="128" y="341" font-size="12" font-weight="400" fill="#5c5c5e" text-anchor="start">Eröffnung</text>
+<path d="M521.9 207V343" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round"/>
+<text x="526.9" y="341" font-size="12" font-weight="400" fill="#5c5c5e" text-anchor="start">Mittelspiel</text>
+<text x="20" y="378" font-size="15" font-weight="600" fill="#2c2c2d" text-anchor="start">Entwurf A: Drohungen</text>
+<text x="20" y="396" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="start">Was die Seite, die gerade gezogen hat, mit einem zweiten Zug gewänne, in Punkten Gewinnchance.</text>
+<path d="M331.8 408V528" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round" stroke-dasharray="3 3"/>
+<path d="M535.5 408V528" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round" stroke-dasharray="3 3"/>
+<path d="M739.3 408V528" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round" stroke-dasharray="3 3"/>
+<path d="M128 468H780" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round"/>
+<text x="120" y="412" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">60</text>
+<text x="120" y="428" font-size="13" font-weight="400" fill="#2c2c2d" text-anchor="end">Weiß drückt</text>
+<text x="120" y="472" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">0</text>
+<text x="120" y="516" font-size="13" font-weight="400" fill="#2c2c2d" text-anchor="end">Schwarz drückt</text>
+<text x="120" y="532" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">60</text>
+<path d="M128 468H780V441.8H128Z" fill="rgb(0 0 0 / 8%)"/>
+<clipPath id="white0"><path d="M128 441.8H780V408H128Z"/></clipPath>
+<path d="M128 468L128 468L141.6 466.1L168.8 463.7L195.9 464.1L223.1 464.5L250.3 461.3L277.4 453.8L304.6 452.5L331.8 434.2L358.9 439.3L386.1 447.6L413.3 445.9L440.4 437.8L467.6 445.2L494.8 433.2L521.9 442.7L549.1 447.8L576.3 451.6L603.4 455.9L630.6 458.9L657.8 461.3L684.9 462.6L712.1 462.9L739.3 442.5L766.4 424.1L780 424.1V468Z" fill="#2c2c2d59" clip-path="url(#white0)"/>
+<path d="M128 468L141.6 466.1L168.8 463.7L195.9 464.1L223.1 464.5L250.3 461.3L277.4 453.8L304.6 452.5L331.8 434.2L358.9 439.3L386.1 447.6L413.3 445.9L440.4 437.8L467.6 445.2L494.8 433.2L521.9 442.7L549.1 447.8L576.3 451.6L603.4 455.9L630.6 458.9L657.8 461.3L684.9 462.6L712.1 462.9L739.3 442.5L766.4 424.1L780 424.1" fill="none" stroke="#2c2c2d" stroke-width="2" stroke-linejoin="round"/>
+<path d="M128 468H780V494.2H128Z" fill="rgb(0 0 0 / 8%)"/>
+<clipPath id="black0"><path d="M128 494.2H780V528H128Z"/></clipPath>
+<path d="M128 468L128 468L155.2 469.5L182.3 470.3L209.5 470.4L236.7 472.2L263.8 478.2L291 479.6L318.2 487.3L345.3 483.9L372.5 480.2L399.7 479L426.8 476.9L454 475.1L481.2 474.8L508.3 474.4L535.5 497.8L562.7 490.1L589.8 487.5L617 482.5L644.2 479L671.3 476.6L698.5 474.2L725.7 472.8L752.8 474.1L780 472.7V468Z" fill="#2c2c2d59" clip-path="url(#black0)"/>
+<path d="M128 468L155.2 469.5L182.3 470.3L209.5 470.4L236.7 472.2L263.8 478.2L291 479.6L318.2 487.3L345.3 483.9L372.5 480.2L399.7 479L426.8 476.9L454 475.1L481.2 474.8L508.3 474.4L535.5 497.8L562.7 490.1L589.8 487.5L617 482.5L644.2 479L671.3 476.6L698.5 474.2L725.7 472.8L752.8 474.1L780 472.7" fill="none" stroke="#2c2c2d" stroke-width="2" stroke-linejoin="round"/>
+<text x="20" y="563" font-size="15" font-weight="600" fill="#2c2c2d" text-anchor="start">Entwurf B: Angriff</text>
+<text x="20" y="581" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="start">Ohne Engine gezählt: Angriffe auf Felder neben dem König (1), mit Gewinn schlagbare Figuren (3), Schach (6).</text>
+<path d="M331.8 593V713" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round" stroke-dasharray="3 3"/>
+<path d="M535.5 593V713" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round" stroke-dasharray="3 3"/>
+<path d="M739.3 593V713" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round" stroke-dasharray="3 3"/>
+<path d="M128 653H780" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round"/>
+<text x="120" y="597" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">15</text>
+<text x="120" y="613" font-size="13" font-weight="400" fill="#2c2c2d" text-anchor="end">Weiß drückt</text>
+<text x="120" y="657" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">0</text>
+<text x="120" y="701" font-size="13" font-weight="400" fill="#2c2c2d" text-anchor="end">Schwarz drückt</text>
+<text x="120" y="717" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">15</text>
+<path d="M128 653H780V637.6H128Z" fill="rgb(0 0 0 / 8%)"/>
+<clipPath id="white1"><path d="M128 637.6H780V593H128Z"/></clipPath>
+<path d="M128 653L128 653L141.6 653L168.8 653L195.9 653L223.1 653L250.3 653L277.4 649.4L304.6 650.5L331.8 647.6L358.9 645.6L386.1 645.5L413.3 645.3L440.4 641.6L467.6 642.6L494.8 639.7L521.9 641.3L549.1 643.6L576.3 645.2L603.4 646.4L630.6 647.2L657.8 647.7L684.9 648.1L712.1 648.4L739.3 645L766.4 642.6L780 642.6V653Z" fill="#2c2c2d59" clip-path="url(#white1)"/>
+<path d="M128 653L141.6 653L168.8 653L195.9 653L223.1 653L250.3 653L277.4 649.4L304.6 650.5L331.8 647.6L358.9 645.6L386.1 645.5L413.3 645.3L440.4 641.6L467.6 642.6L494.8 639.7L521.9 641.3L549.1 643.6L576.3 645.2L603.4 646.4L630.6 647.2L657.8 647.7L684.9 648.1L712.1 648.4L739.3 645L766.4 642.6L780 642.6" fill="none" stroke="#2c2c2d" stroke-width="2" stroke-linejoin="round"/>
+<path d="M128 653H780V668.4H128Z" fill="rgb(0 0 0 / 8%)"/>
+<clipPath id="black1"><path d="M128 668.4H780V713H128Z"/></clipPath>
+<path d="M128 653L128 653L155.2 653L182.3 653L209.5 653L236.7 653L263.8 653L291 653L318.2 656.6L345.3 655.5L372.5 654.8L399.7 657.8L426.8 656.4L454 659L481.2 660.8L508.3 658.4L535.5 660.4L562.7 658.2L589.8 656.6L617 655.5L644.2 654.8L671.3 654.2L698.5 653.9L725.7 653.6L752.8 657L780 655.8V653Z" fill="#2c2c2d59" clip-path="url(#black1)"/>
+<path d="M128 653L155.2 653L182.3 653L209.5 653L236.7 653L263.8 653L291 653L318.2 656.6L345.3 655.5L372.5 654.8L399.7 657.8L426.8 656.4L454 659L481.2 660.8L508.3 658.4L535.5 660.4L562.7 658.2L589.8 656.6L617 655.5L644.2 654.8L671.3 654.2L698.5 653.9L725.7 653.6L752.8 657L780 655.8" fill="none" stroke="#2c2c2d" stroke-width="2" stroke-linejoin="round"/>
+<text x="120" y="733" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="end">Zug</text>
+<path d="M141.6 715v5" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round"/>
+<text x="141.6" y="733" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="middle">1</text>
+<path d="M250.3 715v5" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round"/>
+<text x="250.3" y="733" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="middle">5</text>
+<path d="M386.1 715v5" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round"/>
+<text x="386.1" y="733" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="middle">10</text>
+<path d="M521.9 715v5" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round"/>
+<text x="521.9" y="733" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="middle">15</text>
+<path d="M657.8 715v5" fill="none" stroke="#848485" stroke-width="1" stroke-linejoin="round"/>
+<text x="657.8" y="733" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="middle">20</text>
+<circle cx="30" cy="767" r="10" fill="#2c2c2d"/><text x="30" y="771.5" font-size="13" font-weight="600" fill="#eeeeed" text-anchor="middle">1</text>
+<text x="48" y="772" font-size="15" font-weight="400" fill="#2c2c2d" text-anchor="start">8. Zug: Weiß schlägt einen Bauern und verliert dafür einen Turm.</text>
+<circle cx="30" cy="792" r="10" fill="#2c2c2d"/><text x="30" y="796.5" font-size="13" font-weight="600" fill="#eeeeed" text-anchor="middle">2</text>
+<text x="48" y="797" font-size="15" font-weight="400" fill="#2c2c2d" text-anchor="start">15. Zug: Schwarz gibt die Dame für einen Springer.</text>
+<circle cx="30" cy="817" r="10" fill="#2c2c2d"/><text x="30" y="821.5" font-size="13" font-weight="600" fill="#eeeeed" text-anchor="middle">3</text>
+<text x="48" y="822" font-size="15" font-weight="400" fill="#2c2c2d" text-anchor="start">23. Zug: Weiß stellt den Läufer falsch hin, einen Zug später ist die Dame weg.</text>
+<text x="20" y="852" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="start">Alles klingt ab: Mit jedem neuen Zug einer Seite zählt das Frühere nur noch zu 70 %.</text>
+<text x="20" y="870" font-size="13" font-weight="400" fill="#5c5c5e" text-anchor="start">Graues Band: Dort liegen beide Linien in gewöhnlichen Partien meistens. Dunkel ist, was darüber hinausgeht.</text>
+</svg>
