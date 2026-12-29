@@ -7,7 +7,15 @@ import { MacStorage } from './mac-storage';
 import { Progress } from './progress';
 import type { NewResult } from './result';
 import type { Kept } from './storage';
-import { byId, checks, everything, firstFile, firstFileWithGames, played } from './storage.checks';
+import {
+  byId,
+  checks,
+  everything,
+  firstAttempts,
+  firstFile,
+  firstFileWithGames,
+  played,
+} from './storage.checks';
 
 // In the window of the Mac app, `pnpm mac:check` runs them.
 for (const [name, check] of Object.entries(checks)) {
@@ -53,6 +61,17 @@ test('whoever makes a list of games does not get to read their moves', async () 
   expect(await new Games(mac.storage()).list()).toHaveLength(25);
   expect(mac.handedOut).toContain('"kind":"beginning"');
   expect(mac.handedOut).not.toContain('"kind":"move"');
+});
+
+test('whoever asks for the attempts at blunders does not get to read any moves', async () => {
+  const mac = new Mac();
+  const attempts = JSON.parse(firstAttempts).map((entry: KeptEntry) => ({ ...entry, after: 'e9' }));
+  const game = [...entriesOf('g1'), ...attempts];
+  await new Games(mac.storage()).add([game]);
+  mac.handedOut = '';
+  expect(await new Games(mac.storage()).attempts()).toEqual(attempts);
+  // Only the last move comes along, because the game has ended right after it.
+  expect(mac.handedOut.match(/"move":"\w+"/g)).toEqual(['"move":"d8h4"']);
 });
 
 test('however many games there are, they go into a file piece by piece', async () => {

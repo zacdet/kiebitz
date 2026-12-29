@@ -4,6 +4,7 @@ import {
   shortId,
   type Entry,
   type KeptEntry,
+  type RecordedAttempt,
   type RecordedEntry,
 } from '../game/entry';
 import { summarize, summaryKinds, type Summary } from '../game/summary';
@@ -72,21 +73,40 @@ export class Games {
    * left of a file that was not read in to its end lacks everything that was taken back.
    */
   async entriesOf(game: string): Promise<RecordedEntry[]> {
-    const { entries, others } = await this.read({ field: 'game', values: [game] });
+    const [entries] = await this.entriesOfEach([game]);
+    return entries!;
+  }
+
+  /** The same for several games at once, which takes less time than one after the other. */
+  async entriesOfEach(games: readonly string[]): Promise<RecordedEntry[][]> {
+    const { entries, others } = await this.read({ field: 'game', values: games });
+    const mine = Map.groupBy(entries, ({ game }) => game);
     // Nobody here can read these, but they are not missing.
-    const known = new Set(others.map(({ id }) => shortId(id)));
-    const counting = entries.sort(inOrder).filter((entry) => {
-      const counts = entry.kind === 'beginning' || known.has(entry.after);
-      if (counts) known.add(shortId(entry.id));
-      return counts;
+    const unread = Map.groupBy(others, (entry) => (entry as Partial<KeptEntry>).game);
+    return games.map((game) => {
+      const known = new Set(unread.get(game)?.map(({ id }) => shortId(id)));
+      const counting = (mine.get(game) ?? []).sort(inOrder).filter((entry) => {
+        const counts = entry.kind === 'beginning' || known.has(entry.after);
+        if (counts) known.add(shortId(entry.id));
+        return counts;
+      });
+      this.goOnAfter(counting.at(-1));
+      return counting;
     });
-    this.goOnAfter(counting.at(-1));
-    return counting;
   }
 
   /** A summary of every game, the latest first. */
   async list(): Promise<Summary[]> {
     return summarize((await this.read(forTheList)).entries);
+  }
+
+  /**
+   * All attempts at the blunders of all games, in the order in which they happened. They count even
+   * if something is missing before them: each of them says by itself what it was about.
+   */
+  async attempts(): Promise<RecordedAttempt[]> {
+    const { entries } = await this.read({ field: 'kind', values: ['attempt'] });
+    return entries.filter((entry) => entry.kind === 'attempt').sort(inOrder);
   }
 
   /**
@@ -111,9 +131,10 @@ export class Games {
    * many megabytes of them, so only some come at a time, and it goes through them twice.
    *
    * The moves of whole games come first. They are nearly all there is, and as long as a game has no
-   * beginning, it does not count. What the list of all games needs comes at the end. So does the
-   * last entry before the end of a game, or the board could show an end that the list does not know.
-   * What goes on in a game that is here already comes then as well, and all of it together.
+   * beginning, it does not count. What the list of all games needs comes at the end, together with
+   * the attempts at blunders. So does the last entry before the end of a game, or the board could
+   * show an end that the list does not know. What goes on in a game that is here already comes then
+   * as well, and all of it together.
    */
   async add(entries: Lots<KeptEntry>): Promise<number> {
     const known = await this.writer.inTurn(() => this.storage.games.ids());
@@ -135,7 +156,7 @@ export class Games {
       const moves: KeptEntry[] = [];
       for (const entry of some) {
         if (known.has(entry.id)) continue;
-        const waits = isAmong(entry, forTheList) || beforeEnd.has(shortId(entry.id));
+        const waits = isAmong(entry, askedFor) || beforeEnd.has(shortId(entry.id));
         (whole.has(entry.game) && !waits ? moves : others).push(entry);
       }
       await addSome(moves);
@@ -179,6 +200,12 @@ export class Games {
 
 /** What a list of all games is made of. */
 const forTheList: Which = { field: 'kind', values: summaryKinds };
+
+/**
+ * The kinds that somebody asks for without the moves around them. On a Mac, whatever shares a line
+ * with one of these comes along.
+ */
+const askedFor: Which = { field: 'kind', values: [...summaryKinds, 'attempt'] };
 
 /** Many of something, but only some at a time, and all of them again whenever somebody asks. */
 type Lots<T> = Iterable<readonly T[]> | AsyncIterable<readonly T[]>;

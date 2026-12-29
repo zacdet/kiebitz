@@ -237,6 +237,52 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     );
   },
 
+  'attempts at blunders come from all games, in the order in which they happened': async (open) => {
+    const here = start(open('here'), new Drawer(firstFileWithGames));
+    await here.readIn();
+    equal(await here.games.attempts(), []);
+    const [missed, solved] = JSON.parse(firstAttempts).map(told);
+    for (const game of ['g1', 'g2']) await here.games.entriesOf(game);
+    await here.games.record('g2', [solved], 1798962200000);
+    await here.games.record('g1', [missed], 1798702900000);
+    for (const window of [here, start(open('here'))]) {
+      equal(
+        (await window.games.attempts()).map((attempt) => [
+          attempt.game,
+          attempt.time,
+          told(attempt),
+        ]),
+        [
+          ['g1', 1798702900000, missed],
+          ['g2', 1798962200000, solved],
+        ],
+      );
+    }
+  },
+
+  'several games can be read at once, and each of them is the same as alone': async (open) => {
+    const { entries } = JSON.parse(firstFileWithGames);
+    // The ids of some of them begin alike.
+    await open('here').games.add([...entries, ...copiesOf(entries, 12)]);
+    // Of this one, a move is missing.
+    const { id: missing } = entries[3];
+    const left = copiesOf(entries, 13).slice(-entries.length);
+    await open('here').games.add(left.filter(({ id }) => !id.startsWith(missing)));
+    const here = start(open('here'));
+    const ids = ['g1 of 1', 'g2', 'g1 of 11', 'g1 of 12', 'nowhere', 'g1'];
+    const games = await here.games.entriesOfEach(ids);
+    equal(
+      games.map((game) => game.length),
+      [9, 3, 9, 3, 0, 9],
+    );
+    for (const [i, id] of ids.entries()) {
+      equal(games[i], await start(open('here')).games.entriesOf(id));
+    }
+    // Whoever has read a game like this can go on with it.
+    await here.games.record('g1', [JSON.parse(firstAttempts).map(told)[0]], 1798702900000);
+    equal(predecessors(await here.games.entriesOf('g1')).slice(-2), [7, 8]);
+  },
+
   'without a file nothing happens': async (open) => {
     const here = start(open('here'));
     equal([await here.readIn()], [undefined]);
@@ -499,6 +545,22 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     equal(halts.filter(isMissing), []);
   },
 
+  'halts and attempts at blunders get to another device, and twice changes nothing': async (
+    open,
+  ) => {
+    const { entries, ...file } = JSON.parse(firstFileWithGames);
+    const added = [...JSON.parse(firstHalt), ...JSON.parse(firstAttempts)];
+    const drawer = new Drawer(JSON.stringify({ ...file, entries: [...entries, ...added] }));
+    const [here, there] = [start(open('here'), drawer), start(open('there'), drawer)];
+    equal(await here.readIn(), { results: 1, games: 2 });
+    equal((await here.games.entriesOf('g1')).slice(-added.length), added);
+    drawer.file = undefined;
+    await here.save();
+    equal(await there.readIn(), { results: 1, games: 2 });
+    equal(await there.readIn(), { results: 0, games: 0 });
+    equal((await start(open('there')).games.entriesOf('g1')).slice(-added.length), added);
+  },
+
   'what this version cannot read does not count, and is only saved if a newer one can': async (
     open,
   ) => {
@@ -599,6 +661,15 @@ export const firstHalt = `[
 {"version":1,"id":"k4","game":"g1","device":"d1","time":1798443619000,"after":"k3","kind":"solution"}
 ]`;
 
+/**
+ * What the first version in which blunders come again adds to a game: the player has first missed one
+ * and then solved it. This is never to be changed either.
+ */
+export const firstAttempts = `[
+{"version":1,"id":"m1","game":"g1","device":"d1","time":1798702900000,"after":"k4","kind":"attempt","position":"rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2","round":"r4","solved":false,"duration":9000,"wrongMove":"b1a3"},
+{"version":1,"id":"m2","game":"g1","device":"d1","time":1798962200000,"after":"m1","kind":"attempt","position":"rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2","round":"r5","solved":true,"duration":5200}
+]`;
+
 function* newerFiles(): Generator<string> {
   const newer = { version: 2, id: 'a6' };
   for (const file of [firstFile, firstFileWithGames].map((file) => JSON.parse(file))) {
@@ -660,11 +731,12 @@ function* brokenFiles(): Generator<string> {
   const { winner, ...draw } = end;
   const [evaluation, { lost, missed, ...halt }] = JSON.parse(firstHalt);
   const [withMate, withPawns] = evaluation.found;
+  const [, solved] = JSON.parse(firstAttempts);
   const damagedEntries = [
     null,
     [],
     'e1',
-    ...[beginning, move, takenBack, draw, evaluation, halt].flatMap(without),
+    ...[beginning, move, takenBack, draw, evaluation, halt, solved].flatMap(without),
     ...without(beginning.opponent).map((opponent) => ({ ...beginning, opponent })),
     ...[0, 1.5].map((number) => ({ ...beginning, opponent: { ...beginning.opponent, number } })),
     { ...beginning, player: 'both' },
@@ -692,6 +764,11 @@ function* brokenFiles(): Generator<string> {
     { ...halt, move: 'Ng5' },
     { ...halt, lost: 'newSquare' },
     { ...halt, missed: true },
+    { ...solved, position: 'somewhere' },
+    { ...solved, round: '' },
+    { ...solved, solved: 'yes' },
+    { ...solved, duration: -1 },
+    ...[null, 'Na3'].map((wrongMove) => ({ ...solved, wrongMove })),
     // Not even a newer version could do anything with it.
     { ...move, version: 2, id: undefined },
   ];
