@@ -83,8 +83,8 @@ export interface Choices {
 }
 
 /**
- * The player's last wrong move, and what there is to know about it so far. If a blunder from a game
- * has come up again, that is the one until they make another.
+ * The player's last wrong move, and what there is to know about it so far. When a blunder from a
+ * game has come up again, that takes this place until they have made a wrong move here.
  */
 interface LastWrongMove {
   /** The game up to it. */
@@ -243,8 +243,8 @@ export class Attempt {
   }
 
   /**
-   * Whether the last wrong move is still the one that the player has made in the game. The board has
-   * not shown it so far, nor what followed it.
+   * Whether the player has made no wrong move here, so that all of it is about their blunder in the
+   * game. The board has not shown that so far, nor what followed it.
    */
   private get isOnlyInGame(): boolean {
     return this.isFromGame && !this.state.wrongMove;

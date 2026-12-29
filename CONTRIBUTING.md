@@ -184,7 +184,11 @@ Whatever you miss in a round comes again after three days, until you solve it. S
 
 At a blunder, the board shows the position before it, and one move is enough. It is solved if your first move is good enough: `src/blunder/check.ts` allows it to be worse than the best one by 4 of 100 winning chances, after a million positions before and after it, for a player as strong as you were when the game began. After any other move you see the reply and search on, as at a puzzle. At the end, the board shows the best move, with the reason if that is certain. `src/exercise/instead.ts` asks the engine for all of this. If the engine does not start, your move does not count, and you can have the solution shown.
 
-An attempt at a blunder is no result, but [an entry of the game](docs/adr/0009-games-are-kept-beside-the-results.md). So it changes neither your rating nor a standing or the profile. Which blunders there are is not stored either: `src/practice/mistakes.ts` works out the list from the results and the games, and the same ones always lead to the same list. For that it reads the latest 50 games, and from older ones only those with a blunder that you have missed again. A move that the engine never got to look at is no blunder.
+An attempt at a blunder is no result, but [an entry of the game](docs/adr/0009-games-are-kept-beside-the-results.md). So it changes neither your rating nor a standing or the profile. `src/practice/mistakes.ts` works out the list from the results and the games, and the same ones always lead to the same list.
+
+Which blunders a game has follows from its entries, so that belongs neither to your progress nor into a file with it. But to find out takes all entries of the game, and nobody can wait for hundreds of games whenever the start page opens. So `src/game/past-blunders.ts` looks through every game only once, and `src/progress/known-blunders.ts` remembers in `localStorage` what it has found there. When something is added to the game, or the app has another version, it looks again. The page waits for ten games at most. If there are more, such as after you have read in a file, they follow in the background, with a short rest after each. Until then, the page counts only those that it knows.
+
+Only games that are over count here. As long as one goes on, the list would tell you where to take something back. A move that the engine never got to look at does not count either.
 
 ### What is next
 
@@ -198,7 +202,7 @@ Every second practice is “Your mistakes”, as soon as five of them are due, f
 
 An exercise on the opening never comes up by itself. The sentence claims no more than the profile does: as long as its boxes are pale, an area “may be” your weakest, after that it “probably” is, and only a weakness is called one.
 
-`src/home/suggestion.ts` holds the rule. It needs the results, the time and the puzzles there are, and nothing is stored or left to chance. Only when it can be the turn of your mistakes, it has a look at the games as well, because that takes longest. `pnpm test` checks it with fixed lists of results, and plays 40 rounds with each of four simulated players who do what it says.
+`src/home/suggestion.ts` holds the rule. It needs the results, the time and the puzzles there are, and nothing is stored or left to chance. Unless the last round was practice, it also needs [what the games say](#your-mistakes) about your blunders. It asks for that last, because it takes longest. `pnpm test` checks it with fixed lists of results, and plays 40 rounds with each of four simulated players who do what it says.
 
 ### Why a solution works
 
@@ -218,6 +222,8 @@ After a wrong move the solution does not come by itself. You search on for as lo
 - “Hint” marks the piece that has to move.
 - “Show solution” plays the solution, from the position that you have reached.
 
+When a blunder comes again, “Your move” is there even if you have found something better at once: it shows what you played in the game. “Hint” and “Show solution” are there as well if the engine does not start, because then nobody can tell which moves are wrong.
+
 Nothing else gives the solution away, not even stepping forward through the moves. How it goes on after the reply may lead to a move that you have yet to find, so the board stops before that. Only in the placement test does the solution still follow the reply by itself.
 
 The first wrong move settles the result: the puzzle is not solved. That is kept at once, and whatever you do afterwards changes nothing about it. `src/exercise/attempt.ts` says what the board shows at every step and what you can do there. `src/exercise/solving.ts` adds the time: how long the board waits before it goes on, and what it asks the engine.
@@ -235,6 +241,8 @@ The engine looks twice, the second time at twice as many positions, and a senten
 Then the solution goes on, and the app says [why it works](#why-a-solution-works). A motif that was already there before the better move does not come up again, because it belongs to the reason. If that was not certain, the theme stands there instead.
 
 `src/why/game.ts` does the same for a move in a game, with [fewer kinds](#how-often-the-reasons-are-right). There is no solution there, so the best line that the engine finds takes its place. If that one loses about as much, the move is not to blame for it. Even a mate has to come up in both looks. Whoever has had the first look already, to find out whether the move was a blunder, can bring it along. It needs no page and no puzzle, and everything it says can be kept as JSON.
+
+When a blunder comes again, all of this holds as well, with the reasons for games. But any good move will do there, so what you have missed only stands next to the best one. If nothing about that is certain, what the blunder has lost stands in the same place, with “In the game” before it: whoever finds something better at once has not seen the reply.
 
 ### How often the reasons are right
 
@@ -322,7 +330,7 @@ What you solve and play stays on your device: on the website in the browser, in 
 
 Results, entries of games and the files that players save each have a version of their own. `src/progress/file.ts` says which file has which. Files with progress lie on devices that nobody can reach any more, so every version that was ever there can still be read. A new kind of entry needs no new version, because older versions of the app keep what they do not know and pass over it.
 
-[A game takes up much more room than a result.](docs/adr/0009-games-are-kept-beside-the-results.md) So only saving a file and reading one in go through all games, and no page may. `src/progress/games.ts` gives a page the entries of certain games, a summary of every game that does without the moves, or all attempts at blunders. In the Mac app, a page only gets the lines it asks for, and a file that somebody saves or reads in goes piece by piece, with a short rest after every megabyte.
+[A game takes up much more room than a result.](docs/adr/0009-games-are-kept-beside-the-results.md) So no page may read all of them at once. Only saving a file, reading one in and [the search for blunders](#your-mistakes) go through all games, piece by piece. `src/progress/games.ts` gives a page the entries of certain games, a summary of every game that does without the moves, or all attempts at blunders. In the Mac app, a page only gets the lines it asks for, and a file that somebody saves or reads in goes piece by piece, with a short rest after every megabyte.
 
 ## Puzzles
 

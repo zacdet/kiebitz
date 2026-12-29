@@ -47,7 +47,7 @@ What a player does in one go: the placement test, a mixed round, an exercise or 
 _Avoid_: Session, lesson
 
 **Outcome** (Auswertung):
-What the app shows when a round is over: how many of its puzzles were solved, and what that has changed: the profile, the standing in an exercise or the mistakes that are due.
+What the app shows when a round is over: how much of it was solved, and what that has changed: the profile, the standing in an exercise or the mistakes that are due.
 _Avoid_: Result, score
 
 **Suggestion** (Vorschlag):
@@ -57,7 +57,7 @@ _Avoid_: Recommendation, plan
 ### Learning from mistakes
 
 **Wrong move** (falscher Zug):
-A move that does not solve the puzzle. It either loses something or only misses something.
+A move that does not solve the puzzle or, when a blunder has come again, is not good enough there. It either loses something or only misses something.
 _Avoid_: Error, blunder
 
 **Aftermath** (was folgt):

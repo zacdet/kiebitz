@@ -281,24 +281,33 @@ test('500 games go into a file and come out of one', async ({ mac }) => {
 });
 
 test('the start page looks for blunders in 500 games, and nobody notices', async ({ mac }) => {
+  // It rests after every game, and the test watches it twice while nobody does anything.
+  test.setTimeout(300_000);
   const { withoutEngine: limits } = windows[0]!;
   const first = await mac.start();
   await first.click(texts.skip);
   // After a mixed round, it can be the turn of the mistakes. Before that, nobody looks for them.
   await first.solvePuzzle();
   const without = await secondsToSuggest(first);
+  console.log(`    Without any games, the start page takes ${without.toFixed(2)} s`);
   await first.quit();
   await fillWithGames(mac, 500);
-  const app = await mac.start();
-  const withThem = await secondsToSuggest(app);
-  console.log(
-    `    The start page takes ${without.toFixed(2)} s, with 500 games ${withThem.toFixed(2)} s`,
-  );
-  const needs = await needsSoFar(app);
-  expect(withThem - without).toBeLessThan(0.5);
-  expect(needs.atMost).toBeLessThan(limits.atMost);
-  expect(needs.atRest).toBeLessThan(limits.atRest);
-  expect(needs.processor).toBeLessThan(processor);
+  for (const games of ['that nobody has looked through', 'that somebody has looked through']) {
+    const app = await mac.start();
+    const begin = performance.now();
+    const withThem = await secondsToSuggest(app);
+    await expect.poll(() => app.evaluate(lookedThrough), { timeout: 120_000 }).toBe(500);
+    const seconds = (performance.now() - begin) / 1000;
+    console.log(`    With 500 games ${games}:`);
+    console.log(`      The start page takes ${withThem.toFixed(2)} s`);
+    console.log(`      It knows all of them after ${seconds.toFixed(0)} s`);
+    const needs = await needsSoFar(app);
+    expect(withThem - without).toBeLessThan(0.5);
+    expect(needs.atMost).toBeLessThan(limits.atMost);
+    expect(needs.atRest).toBeLessThan(limits.atRest);
+    expect(needs.processor).toBeLessThan(processor);
+    await app.quit();
+  }
 });
 
 test('the engine does not fall asleep behind another window', async ({ mac }) => {
@@ -401,6 +410,12 @@ async function secondsToSuggest(app: App): Promise<number> {
   for (let i = 0; i < 5; i++) times.push(await app.evaluate(suggest));
   return times.toSorted((a, b) => a - b)[2]!;
 }
+
+/** In how many games the app knows by now which blunders there are. */
+const lookedThrough = () =>
+  Object.entries(localStorage).filter(
+    ([key, known]) => key.startsWith('freibauer.blunders.') && String(known).startsWith('{'),
+  ).length;
 
 /** Waits until the analysis board has its last result about the position. */
 async function engineRests(app: App): Promise<void> {
