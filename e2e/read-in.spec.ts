@@ -34,6 +34,20 @@ function watchPauses() {
   return seen;
 }
 
+/** Runs in the page: from now on, whoever reads something from a file waits until it is released. */
+function holdFiles() {
+  const { text } = Blob.prototype;
+  let release = () => {};
+  const released = new Promise<void>((goOn) => (release = goOn));
+  const held = { waiting: 0, release: () => release() };
+  Blob.prototype.text = async function () {
+    held.waiting++;
+    await released;
+    return text.call(this);
+  };
+  return held;
+}
+
 /**
  * Opens a game from the list for somebody who was White in it, and goes back there. The game has to
  * be where it was, and whoever has no mouse goes on from there.
@@ -94,6 +108,14 @@ test('a file with 1,000 games shows all of them, and meanwhile the page never st
     page.evaluate((share) => document.body.scrollTo(0, document.body.scrollHeight * share), share);
   await goTo(1 / 4);
   await expect(lineOf(page, 250)).toContainText('Made up № 250');
+  // But what it is still reading when somebody goes on does not come any more.
+  const files = await page.evaluateHandle(holdFiles);
+  await goTo(5 / 8);
+  await expect.poll(() => files.evaluate(({ waiting }) => waiting)).toBe(1);
+  await goTo(7 / 8);
+  await files.evaluate(({ release }) => release());
+  await expect(lineOf(page, 875)).toContainText('Made up № 875');
+  await expect(lineOf(page, 625)).not.toBeAttached();
   await goTo(1 / 2);
   await expect(line).toContainText('Made up № 500');
   // All of them at once would take too much memory. But nobody takes the question away.

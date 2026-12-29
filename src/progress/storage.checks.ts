@@ -718,12 +718,15 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     open,
   ) => {
     const { entries, ...file } = JSON.parse(firstFileWithGames);
-    const move = entries[1];
+    const [beginning, move] = entries;
     // The one that it comes after is there, although only a newer version can read that one.
     const unknown = { ...move, id: 'h1', after: 'h3', kind: 'offer', of: 'draw' };
     const newer = [
       { version: 3, id: 'h2' },
       { ...move, id: 'h3', version: 3, move: ['f2f3', 'e7e5'] },
+      // Without its beginning, a game does not count, although this version can read its move.
+      { ...beginning, game: 'g3', id: 'h5', version: 3 },
+      { ...move, game: 'g3', id: 'h6', after: 'h5' },
     ];
     const drawer = new Drawer(
       JSON.stringify({ ...file, entries: [...newer, unknown, ...entries] }),
