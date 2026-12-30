@@ -448,8 +448,8 @@
     }
   }
 
-  /* With large letters, some of the sentences take two lines, and with even larger ones, so does one
-     of the headings. What stands below them never moves. */
+  /* With large letters, some of the sentences take two lines, and with even larger ones three, and one
+     of the headings two. What stands below them never moves. */
   @container (width < 18rem) {
     p {
       min-height: 2lh;
@@ -457,6 +457,10 @@
   }
 
   @container (width < 12rem) {
+    p {
+      min-height: 3lh;
+    }
+
     h2 {
       min-height: 2lh;
     }
