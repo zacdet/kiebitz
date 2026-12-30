@@ -224,9 +224,9 @@
   }
 
   /* In the Mac app, it is the title bar of the window as well. The buttons of the window are at its left
-     end, but not in full screen. */
+     end, but not in full screen. However large the letters are, those stay as they are. */
   :global(:root[data-window]:not([data-window~='full'])) header {
-    padding-left: 5.75rem;
+    padding-left: 92px;
   }
 
   /* When somebody works in another window, all of it is paler, as in every other app. */
@@ -262,7 +262,7 @@
     }
 
     :global(:root[data-window]:not([data-window~='full'])) header {
-      padding-left: 5.25rem;
+      padding-left: 84px;
     }
 
     nav {

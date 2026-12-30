@@ -299,9 +299,12 @@ test('the menu does what the buttons do when a game stops at a blunder', async (
 test('the menu knows nothing of the puzzle behind an example', async ({ mac }) => {
   const app = await mac.start();
   await app.evaluate(() => void (location.hash = '#practice/noHint'));
-  await app.shows('Skip');
+  // The first example comes before there is a puzzle.
+  await app.click('Skip');
+  await expect.poll(async () => (await app.look()).ready).toContain('Flip Board');
+  await app.click(exercise.demo);
+  await expect.poll(async () => (await app.look()).ready).not.toContain('Flip Board');
   await expect.poll(async () => (await app.look()).ready).toContain('One Move Forward');
-  expect((await app.look()).ready).not.toContain('Flip Board');
   // Back there, the board may be asking what a pawn is to become.
   await app.evaluate(() => {
     const question = document.createElement('div');
