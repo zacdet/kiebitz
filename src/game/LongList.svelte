@@ -11,6 +11,7 @@
 <script lang="ts" generics="T">
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import { scrollerOf } from '../page';
+  import { isWebsite } from '../platform';
   import { untilSlower } from './flying';
 
   interface Props {
@@ -111,7 +112,7 @@
 
 {#await ready then}
   <!-- Whoever has the list read out hears how many there are, although most of them are not here. -->
-  <div role="list" class="long-list" {@attach beginBody}>
+  <div role="list" class={{ 'long-list': true, 'on-mac': !isWebsite }} {@attach beginBody}>
     {#each groups as height, g (g)}
       {const from = g * SIZE}
       {const those = $derived(itemsOf(g))}
@@ -133,11 +134,12 @@
     margin: 0.5rem 0;
   }
 
-  /* Nobody sees this, but it saves about 11 MB in the Mac app once somebody has gone past 1,000 rows.
-     It seems that WebKit keeps how it has shaped short texts, also after their rows are gone. By its
+  /* Nobody sees this, but once somebody has gone past 1,000 rows, the page needs about 12 MB less. It
+     seems that WebKit keeps how it has shaped short texts, also after their rows are gone. By its
      source, it does not do so with extra space between the letters. The rows need it themselves:
-     those that are buttons do not inherit it. */
-  .long-list :global(.row) {
+     those that are buttons do not inherit it. On the website, the font may join letters such as “fi”,
+     and any space at all would part them. The font of a Mac does not join them. */
+  .on-mac :global(.row) {
     letter-spacing: 0.001px;
   }
 
