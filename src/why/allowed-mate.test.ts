@@ -1,0 +1,223 @@
+import { describe, expect, test } from 'vitest';
+import type { Score } from '../engine/engine';
+import de from '../i18n/de/why';
+import { lostToMate } from './allowed-mate';
+import { lineOf, says, why, type Example } from './blunders.test-support';
+import { readFinding } from './cases.test-support';
+import { play } from './play.test-support';
+import { sentence } from './sentence';
+
+/** The rook leaves its back rank and takes a pawn. */
+const leaves: Example = {
+  fen: 'r5k1/1p3ppp/1p2p3/8/4p1P1/8/P4P1P/2RR2K1 w - - 0 25',
+  last: 'c1c7',
+  move: 'a8a2',
+  looks: [
+    {
+      before: { cp: -530, moves: 'g7g5 d1d7 a8f8 g1f1 g8g7 c7b7 h7h6 b7b6 f8c8 f1e1 c8a8 d7d2' },
+      after: { mate: 1, moves: 'd1d8' },
+    },
+    {
+      before: { cp: -560, moves: 'g7g5 d1d7 a8f8 g1f1 g8g7 c7b7 h7h6 b7b6 f8c8 f1e1 c8c1 d7d1' },
+      after: { mate: 1, moves: 'd1d8' },
+    },
+  ],
+};
+
+interface Said {
+  /** The name of the game at Lichess, with the number of moves before the blunder. */
+  name: string;
+  example: Example;
+  lost: string;
+}
+
+// The sentences were written by hand while looking at the board.
+test.each<Said>([
+  {
+    name: 'sBWFsuJC#50, the rook has left its back rank',
+    example: leaves,
+    lost: 'Dein Turm hielt vorher das Matt auf.',
+  },
+  {
+    name: 'ibXbLwh1#40, the king steps to where he gets one check after the other',
+    example: {
+      fen: '2kr4/p4p1p/6p1/1bp5/5P2/2Q5/P1PNq1PP/2KR3R w - - 0 20',
+      last: 'c3c5',
+      move: 'c8d7',
+      looks: [
+        {
+          before: {
+            cp: -1062,
+            moves: 'c8b8 h1e1 e2g2 c5b5 g2b7 b5b7 b8b7 d2c4 d8d1 e1d1 h7h6 c4d6',
+          },
+          after: { mate: 4, moves: 'd2e4 e2d1 h1d1 b5d3 d1d3 d7e6 c5e5' },
+        },
+        {
+          before: {
+            cp: -1084,
+            moves: 'c8b8 h1e1 e2g2 c5b5 g2b7 b5b7 b8b7 e1e7 b7b8 e7f7 h7h6 d2b3',
+          },
+          after: { mate: 4, moves: 'd2e4 e2d1 h1d1 b5d3 d1d3 d7e6 c5e5' },
+        },
+      ],
+    },
+    lost: 'Dein König läuft ins Matt.',
+  },
+  {
+    name: 'Kapjgget#113, the pawn goes to the only square that the king in the corner has',
+    example: {
+      fen: 'K2k4/3n4/P7/8/8/8/8/R7 b - - 6 56',
+      last: 'd8c7',
+      move: 'a6a7',
+      looks: [
+        {
+          before: { cp: 767, moves: 'a8a7 d7b8 a1c1 b8c6 c1c6 c7c6 a7b8 c6d7 b8b7 d7e6 a6a7 e6f5' },
+          after: { mate: 1, moves: 'd7b6' },
+        },
+        {
+          before: { cp: 782, moves: 'a8a7 d7b8 a1c1 b8c6 c1c6 c7c6 a7b8 c6d7 a6a7 d7e6 b8c8 e6d6' },
+          after: { mate: 1, moves: 'd7b6' },
+        },
+      ],
+    },
+    lost: 'Dein Bauer nimmt deinem König das Fluchtfeld, so wird er matt.',
+  },
+  {
+    name: '60zdmjKq#61, the pawn stands between the queens',
+    example: {
+      fen: '4r1k1/1p3p2/3b2p1/3p2P1/p2q2pQ/P7/1P3RKP/5R2 b - - 3 30',
+      last: 'd4e5',
+      move: 'h2h3',
+      looks: [
+        {
+          before: {
+            cp: -110,
+            moves: 'f2f4 e5e3 f4a4 d5d4 h4f2 e3b3 a4d4 d6c5 d4d3 b3c4 f2d2 c5b6',
+          },
+          after: { mate: 1, moves: 'e5h2' },
+        },
+        {
+          before: { cp: -94, moves: 'f2f4 e5e3 f4a4 d5d4 h4f2 e3e4 g2g1 e4e7 a4c4 d6b8 c4c1 d4d3' },
+          after: { mate: 1, moves: 'e5h2' },
+        },
+      ],
+    },
+    lost: 'Dein Bauer steht jetzt im Weg, so wird dein König matt.',
+  },
+])('$name', async ({ example, lost }) => {
+  expect((await says(example)).lost).toBe(lost);
+});
+
+/** What the opponent’s mate is said to come from, after what the first look finds. */
+const about = (fen: string, moves: string, score: Score, line: string) => {
+  const lost = lostToMate(play(fen, moves), readFinding({ ...score, moves: line }));
+  return lost && sentence(lost, de);
+};
+
+describe('it says nothing in games', () => {
+  test.each<[why: string, fen: string, moves: string, mate: number, line: string]>([
+    [
+      // mhv6NPJr#66: before that, it would have been Ra8+ Rc8 Rxc8#.
+      'if the rook has left a rank on which it held off nothing',
+      '6k1/pp3ppp/4p3/R7/3P1B2/8/P1r3PP/6K1 w - - 0 33',
+      'a5a7 c2b2',
+      1,
+      'a7a8',
+    ],
+    [
+      // JJ7wkhwK#36
+      'if the king steps to where he is mated at once',
+      'r3kq2/pp2n2r/2n1Qp2/2PN2p1/8/5N2/PPP2PPP/R3K2R w KQq - 1 18',
+      'd5f6 e8d8',
+      1,
+      'e6d7',
+    ],
+    [
+      // 48q60AF5#42
+      'if the king steps into the middle of the board and is mated at once',
+      'q7/pp1bb3/7p/2np1kp1/8/4P1B1/PPPQB1PP/R5K1 w - - 0 21',
+      'a1f1 f5e4',
+      1,
+      'd2d4',
+    ],
+    [
+      // WgK2OmLD#36
+      'if the rook next to its king is what the queen takes',
+      'r1b4r/pp4kp/2n3p1/3p3B/4n3/2q1bQB1/P2N2PP/R4RK1 w - - 0 18',
+      'g1h1 h8f8',
+      1,
+      'f3f8',
+    ],
+    [
+      // nfDq2GUn#84: before that, there was a mate in two as well.
+      'if the pawn is in the way of a mate that was a threat anyway',
+      'R7/8/5Qp1/7p/2PpPp2/7k/6R1/3q2K1 w - - 1 42',
+      'g1f2 f4f3',
+      2,
+      'g2g3 h3h2 f6h4',
+    ],
+    [
+      // 16jyLHuk#51
+      'if a quiet move leads to the mate',
+      'r6k/2p2p2/2Pb2pp/p4q1b/P1Q4P/1P3pP1/2P2P2/3RR1K1 b - - 4 25',
+      'f5h3 c4d4',
+      3,
+      'h8h7 d4g7 h7g7 g3g4 h3g2',
+    ],
+    [
+      // bYLlNKER#65
+      'if a quiet move comes after a check',
+      '6k1/B4p1p/1P4pb/4p3/P1Q5/2P3Pq/5P2/3r1NK1 b - - 1 32',
+      'h6e3 c4e2',
+      4,
+      'h3g3 g1h1 e3f2 e2f2 g3f2 a4a5 d1f1',
+    ],
+  ])('%s', (_, fen, moves, mate, line) => {
+    expect(about(fen, moves, { mate }, line)).toBe(undefined);
+  });
+
+  test('if the second look finds something else', async () => {
+    const [first, second] = leaves.looks;
+    const quiet = { cp: 20, moves: 'd1d7 a2a8 d7b7 h7h6 b7b6 a8c8' };
+    const looks = [first!, { ...second!, after: quiet }];
+    expect((await says({ ...leaves, looks })).lost).toBe(undefined);
+  });
+
+  test('if the engine stops before the mate, or the mate is a long way off', () => {
+    const { fen } = leaves;
+    expect(about(fen, 'c1c7 a8a2', { mate: 1 }, 'd1d8')).toBeDefined();
+    expect(about(fen, 'c1c7 a8a2', { mate: 6 }, 'd1d8')).toBe(undefined);
+    expect(about(fen, 'c1c7 a8a2', { mate: 2 }, 'd1d7')).toBe(undefined);
+    expect(about(fen, 'c1c7 a8a2', { cp: 500 }, 'd1d8')).toBe(undefined);
+    expect(about(fen, 'c1c7 a8a2', { mate: -1 }, 'd1d8')).toBe(undefined);
+  });
+});
+
+test('nothing on the board points to a mate', async () => {
+  const { lost } = (await why(leaves, lineOf(leaves)))!;
+  expect(lost).toEqual({ kind: 'allowedMate', says: 'heldOffMate', pieces: ['rook'] });
+});
+
+describe('what the piece has to do with the mate', () => {
+  test.each<[name: string, fen: string, moves: string, mate: number, line: string, says: string]>([
+    [
+      // The rook could take the queen if the pawn were not there at all, and yet it is to blame.
+      'a pawn that protected the square of the mate',
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      'f2f3 e7e5 h2h3',
+      2,
+      'd8h4 g2g3 h4g3',
+      'Dein Bauer hielt vorher das Matt auf.',
+    ],
+    [
+      'a pawn that could have gone in between',
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      'f2f3 e7e5 g2g4',
+      1,
+      'd8h4',
+      'Dein Bauer hielt vorher das Matt auf.',
+    ],
+  ])('%s', (_, fen, moves, mate, line, says) => {
+    expect(about(fen, moves, { mate }, line)).toBe(says);
+  });
+});

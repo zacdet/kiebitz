@@ -1,4 +1,3 @@
-import type { Chess } from 'chessops/chess';
 import type { Role, Square } from 'chessops/types';
 import { opposite } from 'chessops/util';
 import type { Line } from '../board/line';
@@ -6,13 +5,18 @@ import type { Mark } from '../board/marks';
 import type { Finding } from '../engine/engine';
 import { LATE_MATE, LONGEST_MATE, lossesUntilQuiet } from './aftermath';
 import { ENOUGH, exchange, exchangeFrom, value, worth } from './material';
+import { MateSearch } from './mate-search';
 import { choices, play, steps, type Step } from './steps';
 
 /** Why a move was wrong: what it loses. */
 export interface Lost {
-  kind: 'mateThreatened' | 'threatened' | 'newSquare' | 'theirMotif' | 'trapped';
+  kind: 'mateThreatened' | 'threatened' | 'newSquare' | 'theirMotif' | 'trapped' | 'allowedMate';
   says:
     | 'mateThreatened'
+    | 'heldOffMate'
+    | 'walksIntoMate'
+    | 'takesFlight'
+    | 'standsInTheWay'
     | 'threatened'
     | 'newSquare'
     | 'theirsGetsThrough'
@@ -35,8 +39,8 @@ export interface Lost {
   marks?: Mark[];
 }
 
-/** To prove that a mate was a threat, the app looks at so many positions. More would hold it up. */
-const POSITIONS = 5000;
+/** To prove that a mate was a threat, the app tries so many moves. More would hold it up. */
+const MOVES = 5000;
 
 /**
  * What a wrong move loses, if the board proves it after what the engine has found in the position
@@ -52,7 +56,7 @@ export function lostBy(wrong: Line, solution: Line, { score, moves }: Finding): 
   const threat = asThreat(reply, wrong);
   if (mate > 0 && mate <= LONGEST_MATE) {
     const isMate = line.last().position.isCheckmate();
-    const wasThreat = isMate && threat && isMated(threat.after, mate - 1);
+    const wasThreat = isMate && threat && new MateSearch(MOVES).isMated(threat.after, mate - 1);
     return wasThreat ? { kind: 'mateThreatened', says: 'mateThreatened', pieces: [] } : undefined;
   }
   const about = fallen(line, reply);
@@ -82,24 +86,6 @@ function asThreat({ from, to, promotion }: Step, wrong: Line): Step | undefined 
   before.turn = opposite(position.turn);
   before.epSquare = undefined;
   return before.isLegal({ from, to, promotion }) ? play(before, from, to) : undefined;
-}
-
-/**
- * Whether the side to move is mated in so many moves, whatever it answers. After that, the other
- * side gives check with every move.
- */
-function isMated(position: Chess, moves: number): boolean {
-  let looked = 0;
-  const loses = (position: Chess, moves: number): boolean => {
-    const answers = choices(position);
-    return answers.length ? answers.every(({ after }) => wins(after, moves)) : position.isCheck();
-  };
-  const wins = (position: Chess, moves: number): boolean =>
-    moves > 0 &&
-    choices(position).some(
-      ({ after }) => ++looked <= POSITIONS && after.isCheck() && loses(after, moves - 1),
-    );
-  return loses(position, moves);
 }
 
 /**

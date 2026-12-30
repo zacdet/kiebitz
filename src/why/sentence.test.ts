@@ -262,6 +262,41 @@ test.each<{ reason: Parameters<typeof sentence>[0]; de: string; en: string }>([
     en: 'Your queen is trapped and falls.',
   },
   {
+    reason: { says: 'heldOffMate', pieces: ['bishop'] },
+    de: 'Dein Läufer hielt vorher das Matt auf.',
+    en: 'Before, your bishop held off the mate.',
+  },
+  {
+    reason: { says: 'heldOffMate', pieces: ['queen'] },
+    de: 'Deine Dame hielt vorher das Matt auf.',
+    en: 'Before, your queen held off the mate.',
+  },
+  {
+    reason: { says: 'walksIntoMate', pieces: [] },
+    de: 'Dein König läuft ins Matt.',
+    en: 'Your king walks into the mate.',
+  },
+  {
+    reason: { says: 'takesFlight', pieces: ['pawn'] },
+    de: 'Dein Bauer nimmt deinem König das Fluchtfeld, so wird er matt.',
+    en: 'Your pawn takes the escape square from your king, so it is mate.',
+  },
+  {
+    reason: { says: 'takesFlight', pieces: ['queen'] },
+    de: 'Deine Dame nimmt deinem König das Fluchtfeld, so wird er matt.',
+    en: 'Your queen takes the escape square from your king, so it is mate.',
+  },
+  {
+    reason: { says: 'standsInTheWay', pieces: ['rook'] },
+    de: 'Dein Turm steht jetzt im Weg, so wird dein König matt.',
+    en: 'Your rook is in the way now, so your king is mated.',
+  },
+  {
+    reason: { says: 'standsInTheWay', pieces: ['queen'] },
+    de: 'Deine Dame steht jetzt im Weg, so wird dein König matt.',
+    en: 'Your queen is in the way now, so your king is mated.',
+  },
+  {
     reason: { says: 'mateAtOnce', pieces: [], moves: 1 },
     de: 'Du konntest sofort mattsetzen.',
     en: 'You could have given mate at once.',
