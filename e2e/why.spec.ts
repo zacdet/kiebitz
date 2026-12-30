@@ -209,7 +209,8 @@ for (const { locale, exercise, aftermath, why } of [
 
       const reason = page.locator('p[aria-live]');
       const reasons = [...allReasons(why), reply, continuation, checksReason];
-      for (let width = 560; width >= 336; width -= 8) {
+      // The narrower the window, the more lines. So the narrowest one of each kind is what counts.
+      for (const width of [560, 496, 432, 424, 360, 336]) {
         await page.setViewportSize({ width, height: 1000 });
         // On a phone, there is room for a third line.
         const lines = width < 432 ? 3 : 2;
