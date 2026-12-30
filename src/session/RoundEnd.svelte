@@ -68,7 +68,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 0.5rem;
+    gap: 0.5rem 0.375rem;
     margin-top: 1.25rem;
   }
 </style>

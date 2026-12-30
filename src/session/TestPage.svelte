@@ -111,13 +111,13 @@
     grid-template-rows: 1fr auto;
     min-height: calc(100dvh - var(--taken));
     /* So high is the way out. The board leaves it that much. */
-    --under: 2.25rem;
+    --under: 2.125rem;
   }
 
   /* It lies on nothing and does not move, whatever the puzzle says. */
   .skip {
     display: grid;
-    place-content: end center;
+    place-content: center;
     min-height: var(--under);
   }
 

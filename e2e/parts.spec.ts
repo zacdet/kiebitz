@@ -180,7 +180,7 @@ test('out of a few that stand side by side, one is chosen', async ({ page }) => 
 test('a row leads somewhere, or it is only a text', async ({ page }) => {
   const box = page.getByRole('list');
   await expect(box.getByRole('link')).toHaveAccessibleName('A link More about it Due: 15');
-  await expect(box.getByRole('listitem')).toHaveCount(2);
+  await expect(box.getByRole('listitem')).toHaveCount(3);
   await expect(page.getByRole('heading', { name: 'Rows' })).toBeVisible();
   await expect(page.getByText('A sentence about them')).toBeVisible();
 });
