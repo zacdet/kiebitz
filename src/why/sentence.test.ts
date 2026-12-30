@@ -183,12 +183,12 @@ test.each<{ reason: Parameters<typeof sentence>[0]; de: string; en: string }>([
   },
   {
     reason: { says: 'theirsClearsTheWay', pieces: ['bishop', 'queen', 'rook'] },
-    de: 'Abzug: Der gegnerische Läufer gibt den Weg zu deiner Dame frei.',
+    de: 'Abzug: Der gegnerische Läufer macht Platz, so fällt deine Dame.',
     en: 'Discovered attack: The enemy bishop opens the way to your queen.',
   },
   {
     reason: { says: 'theirsClearsTheWay', pieces: ['queen', 'rook', 'bishop'] },
-    de: 'Abzug: Die gegnerische Dame gibt den Weg zu deinem Turm frei.',
+    de: 'Abzug: Die gegnerische Dame macht Platz, so fällt dein Turm.',
     en: 'Discovered attack: The enemy queen opens the way to your rook.',
   },
   {
@@ -233,13 +233,13 @@ test.each<{ reason: Parameters<typeof sentence>[0]; de: string; en: string }>([
   },
   {
     reason: { says: 'theirsAttacksBoth', pieces: ['knight', 'queen', 'rook'] },
-    de: 'Gabel: Der gegnerische Springer greift deine Dame und deinen Turm an.',
-    en: 'Fork: The enemy knight attacks your queen and your rook.',
+    de: 'Gabel: Der gegnerische Springer greift Dame und Turm an.',
+    en: 'Fork: The enemy knight attacks your queen and rook.',
   },
   {
     reason: { says: 'theirsAttacksBoth', pieces: ['queen', 'king', 'queen'] },
-    de: 'Gabel: Die gegnerische Dame greift deinen König und deine Dame an.',
-    en: 'Fork: The enemy queen attacks your king and your queen.',
+    de: 'Gabel: Die gegnerische Dame greift König und Dame an.',
+    en: 'Fork: The enemy queen attacks your king and queen.',
   },
   {
     reason: { says: 'theirsAttacksTwo', pieces: ['knight'] },

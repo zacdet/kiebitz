@@ -48,7 +48,7 @@ test.each<Said>([
   {
     name: 'OW5LsWUy#8, the knight takes a pawn and attacks the queen and the rook',
     example: fork,
-    lost: 'Gabel: Der gegnerische Springer greift deine Dame und deinen Turm an.',
+    lost: 'Gabel: Der gegnerische Springer greift Dame und Turm an.',
     marks: ['red f7d8', 'red f7h8', 'circle h8'],
   },
   {
@@ -74,7 +74,7 @@ test.each<Said>([
         },
       ],
     },
-    lost: 'Gabel: Der gegnerische Springer greift deinen König und deine Dame an.',
+    lost: 'Gabel: Der gegnerische Springer greift König und Dame an.',
     marks: ['red d2f1', 'red d2e4', 'circle e4'],
   },
   {
@@ -174,7 +174,7 @@ test.each<Said>([
         },
       ],
     },
-    lost: 'Abzug: Der gegnerische Läufer gibt den Weg zu deiner Dame frei.',
+    lost: 'Abzug: Der gegnerische Läufer macht Platz, so fällt deine Dame.',
     marks: ['red d8d3', 'circle d3'],
   },
   {
@@ -274,7 +274,7 @@ test.each<Said>([
         },
       ],
     },
-    lost: 'Gabel: Der gegnerische Springer greift deinen König und deine Dame an.',
+    lost: 'Gabel: Der gegnerische Springer greift König und Dame an.',
     marks: ['red g5f7', 'red g5e6', 'circle e6'],
   },
   {

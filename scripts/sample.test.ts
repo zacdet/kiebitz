@@ -122,7 +122,7 @@ describe('about a blunder from a game', () => {
     };
     expect(await whyItWasABlunder(play(start, 'g8h8 h2h3'), engine, 1534)).toMatchObject({
       lost: 'theirMotif',
-      loses: 'Gabel: Der gegnerische Springer greift deinen König und deinen Turm an.',
+      loses: 'Gabel: Der gegnerische Springer greift König und Turm an.',
       proof: ['a1', 'c2a1', 'c2e1'],
     });
   });

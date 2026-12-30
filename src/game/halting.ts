@@ -5,6 +5,7 @@ import type { Mark } from '../board/marks';
 import { nextMove, path } from '../board/path';
 import { writeMove } from '../engine/uci';
 import { pauses, withoutSolution } from '../why/aftermath';
+import { isWorthTheWait, PATIENCE } from '../why/ask';
 import type { WhyBlunder } from '../why/game';
 import type { Reason } from '../why/reason';
 import type { Halt } from './entry';
@@ -110,7 +111,7 @@ export class Halting {
     const { asked, blunder, hinted, line, phase, why } = this.state;
     const { better } = blunder;
     if (phase === 'blunder') return [{ kind: 'wrong', square: path(line).to }];
-    if (phase === 'reply') return nextMove(line, better.position.turn);
+    if (phase === 'reply') return this.proof ?? nextMove(line, better.position.turn);
     if (line.ply > better.ply) return [];
     const [best] = nextMove(better, better.position.turn);
     if (asked) return [best!, ...(why?.missed?.marks ?? [])];
@@ -119,12 +120,13 @@ export class Halting {
 
   /** After so many milliseconds, it goes on by itself. If it is up to the player, there are none. */
   get pause(): number | undefined {
-    const { blunder, line, phase } = this.state;
+    const { phase } = this.state;
     if (phase === 'back') return undefined;
     if (phase === 'solution') return pauses.solution;
-    // What it costs has just come up.
-    if (line.ply === blunder.line.ply + (this.hasReply ? 1 : 0)) return pauses.reading;
-    return phase === 'blunder' ? pauses.wrong : pauses.reply;
+    if (phase === 'blunder') return this.hasReply ? pauses.wrong : pauses.reading;
+    if (!this.hasJustReplied) return pauses.reply;
+    // What it costs has just come up, and maybe it is worth to wait for the reason as well.
+    return this.isDecided || !isWorthTheWait() ? pauses.reading : PATIENCE;
   }
 
   /** What happens next without the player. */
@@ -153,6 +155,17 @@ export class Halting {
   /** It is clear why it was wrong, or that nobody can say. */
   decide(why: WhyBlunder): Halting {
     return this.with({ why });
+  }
+
+  /** Whether the reply is the last move on the board. */
+  private get hasJustReplied(): boolean {
+    const { blunder, line, phase } = this.state;
+    return phase === 'reply' && line.ply === blunder.line.ply + 1;
+  }
+
+  /** What proves next to the reply that the blunder loses something. */
+  private get proof(): Mark[] | undefined {
+    return this.hasJustReplied ? this.state.why?.lost?.marks : undefined;
   }
 
   /** If the blunder has ended the game, there is none. */

@@ -35,7 +35,7 @@ export default {
   yoursHasToMove: 'Skewer: If your {1} moves, the {2} behind it falls.',
   yoursCannotTakeBack: 'Pin: Your {1} cannot take back, your king stands behind it.',
   yoursCannotLeave: 'Pin: Your {1} cannot leave, your king stands behind it.',
-  theirsAttacksBoth: 'Fork: The enemy {1} attacks your {2} and your {3}.',
+  theirsAttacksBoth: 'Fork: The enemy {1} attacks your {2} and {3}.',
   theirsAttacksTwo: 'Fork: The enemy {1} attacks two of your pieces.',
   trapped: 'Your {1} is trapped and falls.',
   mateAtOnce: 'You could have given mate at once.',

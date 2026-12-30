@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { INITIAL_FEN, makeBoardFen } from 'chessops/fen';
 import { exampleGames } from '../src/game/example-games.test-support';
 import type { WrittenFinding } from '../src/why/cases.test-support';
@@ -9,6 +9,7 @@ import { replaceEngine } from './support/engine';
 import { beginGame, findingsFor, goodMoves, sensible } from './support/game';
 import { readIn } from './support/progress';
 import { skipRest } from './support/review';
+import { says } from './support/why';
 
 // The opponent has taken something, and the player does not take back. Wherever a game says why a move
 // was wrong, it says that.
@@ -27,23 +28,6 @@ const notInGame = {
   en: 'In the game: You did not take back.',
   de: 'In der Partie: Du hast nicht zurückgeschlagen.',
 };
-
-/** The page says this in both languages, and neither of them needs more than two lines. */
-async function says(page: Page, sentence: Locator, { en, de }: typeof missed): Promise<void> {
-  for (const [text, other] of [
-    [en, 'Deutsch'],
-    [de, 'English'],
-  ]) {
-    await expect(sentence).toHaveText(text!);
-    const lines = await sentence.evaluate((element) => {
-      const text = document.createRange();
-      text.selectNodeContents(element);
-      return new Set([...text.getClientRects()].map(({ top }) => Math.round(top))).size;
-    });
-    expect(lines, text).toBeLessThanOrEqual(2);
-    await button(page, other!).click();
-  }
-}
 
 /** The pieces after these moves. */
 const after = (moves: string) => makeBoardFen(playLine(INITIAL_FEN, moves).last().position.board);

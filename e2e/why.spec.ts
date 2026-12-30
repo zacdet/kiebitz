@@ -229,7 +229,11 @@ function allReasons(t: typeof enWhy): string[] {
   const pieces = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'] as const;
   // When a blunder comes again, these also stand next to the best move, and say that it was in the
   // game: what the blunder has lost there, and that the player did not take back.
-  const inGame = ['opponentMates', 'mateThreatened', 'threatened', 'newSquare', 'notTakenBack'];
+  const inGame = [
+    ...['opponentMates', 'mateThreatened', 'threatened', 'newSquare', 'notTakenBack', 'trapped'],
+    ...['theirsGetsThrough', 'theirsClearsTheWay', 'theirsGainsTime', 'yoursHasToMove'],
+    ...['yoursCannotTakeBack', 'yoursCannotLeave', 'theirsAttacksBoth', 'theirsAttacksTwo'],
+  ];
   const texts = Object.entries(t).flatMap(([key, text]) => {
     // Only the sentences end with a full stop.
     if (!text.endsWith('.')) return `${t.theme}: ${text}`;

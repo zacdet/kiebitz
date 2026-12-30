@@ -93,14 +93,16 @@
     return step && (why || scene.hasFailed) ? step.decide(why ?? {}) : step;
   });
   const shown = $derived(halting?.line ?? line);
+  /** It is another one once the board has waited for the reason, and can go on by itself. */
+  const pause = $derived(halting?.pause);
 
   $effect(() => {
     const now = step;
-    if (now?.pause === undefined) return;
+    if (!now || pause === undefined) return;
     const timer = setTimeout(() => {
       const next = now.proceed();
       step = next.shows === 'nothing' && next.choices.solution ? next.reveal() : next;
-    }, now.pause);
+    }, pause);
     return () => clearTimeout(timer);
   });
 
