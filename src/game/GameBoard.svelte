@@ -122,6 +122,7 @@
   import Halt from './Halt.svelte';
   import { describeHalt, whyHalt } from './halt-wording';
   import Steady from './Steady.svelte';
+  import UnlessAsked from './UnlessAsked.svelte';
   import { describeGame, describeWaiting, nameGame } from './wording';
 
   const t = $derived(texts({ de, en }));
@@ -304,13 +305,21 @@
                     <Steady text={isAsking ? t.keep : t.newGame} others={[t.keep, t.newGame]} />
                   </GreyButton>
                 {:else}
-                  <GreyButton
-                    command={isAsking ? undefined : 'takeBack'}
-                    disabled={!isAsking && !view.canTakeBack}
-                    onclick={() => (isAsking ? change(() => table.resign()) : table.takeBack())}
-                  >
-                    <Steady text={isAsking ? t.yes : t.takeBack} others={[t.yes, t.takeBack]} />
-                  </GreyButton>
+                  <!-- Two buttons, not one with two names: whoever presses Enter twice on the first one
+                       would take back that they have resigned. -->
+                  {#if isAsking}
+                    <GreyButton onclick={() => change(() => table.resign())}>
+                      <Steady text={t.yes} others={[t.takeBack]} />
+                    </GreyButton>
+                  {:else}
+                    <GreyButton
+                      command="takeBack"
+                      disabled={!view.canTakeBack}
+                      onclick={() => table.takeBack()}
+                    >
+                      <Steady text={t.takeBack} others={[t.yes]} />
+                    </GreyButton>
+                  {/if}
                   {#if view.game.isOver}
                     <GreyButton href="#games/{view.id}">
                       <Steady text={t.review} others={seconds} />
@@ -333,9 +342,7 @@
                 {:else if view.game.isOver}
                   <MainButton onclick={() => change(clear)}>{t.again}</MainButton>
                 {:else if view.isStuck}
-                  <MainButton disabled={isAsking} onclick={() => table.retry()}>
-                    {t.retry}
-                  </MainButton>
+                  <UnlessAsked {isAsking} onclick={() => table.retry()}>{t.retry}</UnlessAsked>
                 {/if}
               </div>
             </div>
@@ -426,6 +433,7 @@
   /* As in `MainButton.svelte`, so that the question does not move them */
   .waiting {
     --side: min(1rem, 5vw);
+    font-weight: 500;
   }
 
   .ways {

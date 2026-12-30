@@ -121,6 +121,19 @@ test('whoever resigns is asked once, and can analyse the last position after tha
   await expect(button(page, 'Opponent 3')).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('whoever holds the key down on “Yes, resign” does not take that back', async ({ page }) => {
+  await replaceEngine(page, ...findingsFor('f2f3 e7e5', 'black'));
+  const { play } = await beginGame(page, sensible, 'white');
+  await play('f2f3 e7e5');
+  await button(page, 'Resign').press('Enter');
+  await button(page, 'Yes, resign').focus();
+  // Every further one is a repetition.
+  for (let i = 0; i < 3; i++) await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(status(page)).toHaveText('You have resigned');
+  await expect(button(page, 'Take back')).toBeEnabled();
+});
+
 test('if the opponent gives mate before the player has said whether they resign, nobody asks again', async ({
   page,
 }) => {

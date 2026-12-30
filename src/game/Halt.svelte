@@ -6,13 +6,13 @@
   import en from '../i18n/en/halt';
   import { texts } from '../i18n/language.svelte';
   import GreyButton from '../parts/GreyButton.svelte';
-  import MainButton from '../parts/MainButton.svelte';
   import type { Halting } from './halting';
   import type { HaltChoice } from './playing';
+  import UnlessAsked from './UnlessAsked.svelte';
 
   interface Props {
     halt: Halting;
-    /** Whether a question is open. Enter must not answer it with a move. */
+    /** Whether the app asks whether the player is sure that they want to resign */
     isAsking: boolean;
     onchoose: (choice: HaltChoice) => void;
   }
@@ -30,7 +30,7 @@
 </GreyButton>
 <div class="stay"><GreyButton onclick={() => onchoose('stay')}>{t.stay}</GreyButton></div>
 <div class={{ main: true, none: halt.choices.solution }}>
-  <MainButton disabled={isAsking} onclick={() => onchoose('playBest')}>{t.playBest}</MainButton>
+  <UnlessAsked {isAsking} onclick={() => onchoose('playBest')}>{t.playBest}</UnlessAsked>
 </div>
 
 <style>

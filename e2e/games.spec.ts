@@ -186,7 +186,7 @@ for (const count of [0, 1, 5, 6]) {
       '#read-in',
     ]);
     await allGames(page).click();
-    await expect(page.getByRole('heading', { name: 'Your games' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your games', level: 1 })).toBeVisible();
     await expect(games(page)).toHaveCount(count);
   });
 }
@@ -538,6 +538,8 @@ test('the list stays where it is when it goes on, and when somebody comes back t
   context,
   page,
 }) => {
+  // Here, every line is as high as any other.
+  await page.setViewportSize({ width: 540, height: 640 });
   // They come and go in groups, and the last one of these is only half full.
   await keep(page, [], longGames(90));
   await page.goto('./#games');

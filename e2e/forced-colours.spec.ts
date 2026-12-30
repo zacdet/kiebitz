@@ -106,7 +106,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test('before a game, one can tell what is chosen', async ({ page }) => {
       await page.goto('./#play');
       const opponents = page.getByRole('group', { name: 'Opponent' }).getByRole('button');
-      await hasEdge(page, opponents.last());
+      await hasEdge(page, page.getByRole('group', { name: 'Opponent' }));
       // Further in than `leftOf`, because their corners are round
       const inside = async (button: Locator) => {
         const { x, y } = await leftOf(button);

@@ -114,14 +114,17 @@ const beginNormally = (page: Page) => beginGame(page, sensible, 'white');
 
 /** The app has something to say about a move, and why it was wrong. */
 async function stopAtBlunder(page: Page): Promise<void> {
-  const { moves, better, reply } = bishopLost;
-  const before = moves.slice(0, moves.lastIndexOf(' '));
-  const found = { [before]: { cp: 37, moves: better }, [moves]: { cp: 601, moves: reply } };
+  const before = 'e2e4 e7e5 g1f3 b8c6';
+  const found = {
+    [before]: { cp: 23, moves: 'd2d4 e5d4 f3d4 g8f6 d4c6 b7c6' },
+    // The first reply already takes the knight.
+    [`${before} f3g5`]: { cp: 593, moves: 'd8g5 b1c3 g5d8 c3d5 d7d6 f1c4 g8f6 d5f6' },
+  };
   await replaceEngine(page, goodMoves([before], found), ...findingsFor(before, 'black'));
   const { board, play } = await beginGame(page, sensible, 'white', { halts: true });
   await play(before);
-  await board.play(moves.slice(-4));
-  // The reply stays on the board while the app looks for the reason, for up to five seconds.
+  await board.play('f3g5');
+  // The reply stays on the board for a while.
   await expect(page.getByRole('status')).toHaveText('This costs material Find a better move', {
     timeout: 10_000,
   });

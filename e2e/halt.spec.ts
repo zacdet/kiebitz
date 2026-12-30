@@ -377,7 +377,6 @@ test.describe('in German', () => {
     // While the app asks, Enter does not answer with a move.
     await button(page, 'Aufgeben').click();
     await expect(button(page, 'Ja, aufgeben')).toBeVisible();
-    await expect(button(page, 'Damit weiterspielen')).toBeDisabled();
     expect(await places()).toEqual(atHalt);
     await page.keyboard.press('Enter');
     await button(page, 'Ja, aufgeben').click();

@@ -231,7 +231,7 @@ test('a game from a file gets its review, and its blunder comes again after thre
     await arrow(page).click();
   }
   await allGames(page).click();
-  await expect(page.getByRole('heading', { name: 'Your games' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your games', level: 1 })).toBeVisible();
   await expect(games(page)).toHaveCount(2);
   await expect(games(page).first()).toContainText('NobodysBishop');
   await expect(games(page).last()).toContainText('MadeUpPawn');

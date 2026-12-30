@@ -58,7 +58,8 @@ for (const viewport of [
       await expect(page.getByText('1 is very easy, 3 suits you')).toBeVisible();
 
       await allGames(page).click();
-      await expect(page.getByRole('heading', { name: 'Your games' })).toBeVisible();
+      // Before a game, the last few of them have the same name.
+      await expect(page.getByRole('heading', { name: 'Your games', level: 1 })).toBeVisible();
       await expect(page.getByRole('listitem')).toContainText('Counts for the Elo');
 
       // Another program has found these numbers, by a search for the most likely strength.
