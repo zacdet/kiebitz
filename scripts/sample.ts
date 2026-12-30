@@ -85,8 +85,9 @@ export interface SaidInGame {
   fen: string;
   last?: string;
   blunder: string;
-  /** What the engine would have played, and what it expects after the blunder. */
+  /** What the engine would have played. If it has looked twice, that is what it says in the end. */
   best: string;
+  /** The reply that the board shows, and what the first look expects after it. */
   reply: string;
   /**
    * Whether the app would stop the game there, for a player of this strength. It goes by the long
@@ -97,6 +98,8 @@ export interface SaidInGame {
   /** What the blunder loses, if that is certain, and the sentence about it in German. */
   lost?: Lost['kind'];
   loses?: string;
+  /** What is drawn on the board next to that sentence, if anything. */
+  proof?: string[];
   /** What the player has missed, if that is certain, with the sentence and the marks. */
   missed?: Missed['kind'];
   misses?: string;
@@ -120,10 +123,11 @@ export async function whyItWasABlunder(
     last: before.lastMove && makeUci(before.lastMove),
     blunder: makeUci(move.lastMove!),
     best: look.before.moves.map(makeUci).join(' '),
-    reply: look.after?.moves.map(makeUci).join(' ') ?? '',
+    reply: first.after?.moves.map(makeUci).join(' ') ?? '',
     halts: check(move, first, elo).isBlunder,
     lost: lost?.kind,
     loses: lost && sentence(lost, de),
+    proof: lost?.marks && written(lost.marks),
     missed: missed?.kind,
     misses: missed && sentence(missed, de),
     marks: missed && written(missed.marks),

@@ -47,7 +47,7 @@ test.each(exampleGames)('$id can be read in, and then the app says: $says', asyn
   });
   expect(await progress.readIn()).toEqual({ results: 0, games: exampleGames.length });
   const { beginning, end, entries, line, own } = (await keptGame(progress.games, id))!;
-  expect(end).toMatchObject({ by: 'resignation' });
+  expect(end, 'only a game that is over has a review').toBeDefined();
   // At Lichess, a king that castles takes its rook, but the app tells the engine something else.
   expect(entries.flatMap((entry) => (entry.kind === 'move' ? entry.move : [])).join(' ')).toBe(
     moves,

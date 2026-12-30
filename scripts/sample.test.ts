@@ -2,6 +2,7 @@ import { makeFen } from 'chessops/fen';
 import { describe, expect, test } from 'vitest';
 import { NODES, type Engine } from '../src/engine/engine';
 import { readPack } from '../src/exercise/puzzle';
+import { engineFor, lineOf, twoReplies } from '../src/why/blunders.test-support';
 import cases from '../src/why/cases.json';
 import { gameUpTo, readFinding, type Case } from '../src/why/cases.test-support';
 import { play } from '../src/why/play.test-support';
@@ -108,6 +109,30 @@ describe('about a blunder from a game', () => {
       lost: 'newSquare',
       loses: 'Dein Springer wird auf dem neuen Feld geschlagen.',
     });
+  });
+
+  test('if the opponent wins with a motif, the list says what the board shows there', async () => {
+    // From c2, the knight attacks the king and the rook.
+    const start = '6k1/5ppp/8/8/1n6/8/5PPP/R3K3 b - - 0 1';
+    const engine: Engine = {
+      search: ({ turn }) => {
+        const before = { cp: 200, moves: 'e1d2 h7h6 a1a4 b4d5 a4a8 h8h7' };
+        const after = { cp: 500, moves: 'b4c2 e1d2 c2a1 d2d3 h7h6 d3d4 h8h7 d4d5' };
+        return Promise.resolve(readFinding(turn === 'white' ? before : after));
+      },
+    };
+    expect(await whyItWasABlunder(play(start, 'g8h8 h2h3'), engine, 1534)).toMatchObject({
+      lost: 'theirMotif',
+      loses: 'Gabel: Der gegnerische Springer greift König und Turm an.',
+      proof: ['a1', 'c2a1', 'c2e1'],
+    });
+  });
+
+  test('the list has the reply that the board shows, even if a longer look finds another one', async () => {
+    const line = lineOf(twoReplies);
+    const said = await whyItWasABlunder(line, engineFor(twoReplies, line).engine, 2627);
+    expect(said.reply.split(' ')[0]).toBe('f2e3');
+    expect(said.proof, 'the bishop goes on from there').toEqual(['c2g2', 'e3g5', 'g5']);
   });
 
   test('the app halts there if the first look is enough for it, as in a game', async () => {

@@ -2,11 +2,12 @@ import { moveEquals } from 'chessops/util';
 import type { Line } from '../board/line';
 import { NODES, type Engine, type Finding } from '../engine/engine';
 import { endsInMate, lengthUntilQuiet, lossesUntilQuiet } from './aftermath';
-import { TWICE } from './ask';
+import { timedSearch, TWICE } from './ask';
 import { named } from './kinds';
 import { lostBy, type Lost } from './lost';
 import { ENOUGH, won } from './material';
 import { agreed, holds, reasonFor, type Missed } from './reason';
+import { lostToMotif } from './their-motifs';
 
 /** What the engine has found about a move in a game, looking at as many positions each time. */
 export interface Look {
@@ -31,9 +32,11 @@ const OVER: Finding = { score: { cp: 0 }, moves: [] };
  * Asks the engine why a move in a game was wrong. As at puzzles, a reason has to stand twice: at
  * `NODES` positions and at twice as many. If the first look leads to none, there is no second one,
  * and whoever has had that look already can bring it along. Where the game has stopped before, but
- * has kept no reason, fewer kinds count. The last look comes back as well: it says which move was
- * better, and what follows the blunder. If the engine does not work, or if nobody wants to know any
- * more, nothing comes back.
+ * has kept no reason, fewer kinds count. What the board shows next to the reply belongs to the first
+ * look, because the reply on the board comes from there. The last look comes back as well: it says
+ * which move was better, and what the engine expects after the blunder in the end, which may be
+ * another reply. If the engine does not work, or if nobody wants
+ * to know any more, nothing comes back.
  */
 export async function askInGame(
   move: Line,
@@ -51,7 +54,9 @@ export async function askInGame(
   if (!deeper) return undefined;
   const why = whyAfter(played, deeper, where);
   return {
-    lost: agreed([lost, why.lost]),
+    // Both looks may find the same with different replies. The board shows the first one, so the
+    // arrows have to be from there.
+    lost: agreed([lost, why.lost]) && lost,
     missed: agreed([missed, why.missed]),
     look: deeper,
   };
@@ -64,8 +69,8 @@ export async function lookAt(
   engine: Engine,
   signal?: AbortSignal,
 ): Promise<Look | undefined> {
-  const before = await engine.search(move.back().position, nodes, signal);
-  const after = before && (await engine.search(move.position, nodes, signal));
+  const before = await timedSearch(engine, move.back().position, nodes, signal);
+  const after = before && (await timedSearch(engine, move.position, nodes, signal));
   return before && (after || move.position.isEnd()) ? { before, after } : undefined;
 }
 
@@ -79,7 +84,7 @@ function whyAfter(
   // Whoever plays the best move or would be mated anyway loses and misses nothing.
   const isMated = 'mate' in before.score && before.score.mate < 0;
   if (isMated || moveEquals(best.rest[0]!, move.lastMove!)) return {};
-  const lost = named(where, lostBy(move, best, after));
+  const lost = named(where, lostBy(move, best, after) ?? lostToMotif(move, after));
   const missed = named(where, reasonFor(move, best));
   const isPiece = lost?.about !== undefined;
   return {

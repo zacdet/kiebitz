@@ -2,10 +2,12 @@ import type { Chess } from 'chessops/chess';
 import { INITIAL_FEN, makeFen } from 'chessops/fen';
 import type { Color } from 'chessops/types';
 import { makeUci } from 'chessops/util';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import type { Line } from '../board/line';
+import type { Mark } from '../board/marks';
 import type { Finding, SharedEngine } from '../engine/engine';
 import de from '../i18n/de/why';
+import { askAbout, PATIENCE } from '../why/ask';
 import { readFinding, type WrittenFinding } from '../why/cases.test-support';
 import { play as playLine } from '../why/play.test-support';
 import { sentence } from '../why/sentence';
@@ -72,6 +74,28 @@ const mate: Example = {
     },
   },
 };
+
+/** A knight attacks the queen and the rook. This one is from a real game as well. */
+const fork: Example = {
+  start: 'rnbqkb1r/pp2pppp/3p1n2/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 4',
+  player: 'black',
+  moves: 'f3g5 b8c6',
+  finds: {
+    f3g5: { cp: 49, moves: 'e7e6 d2d3 d6d5 e4d5 e6d5 c4b5 b8c6 e1g1 f8e7 b5c6 b7c6 f1e1' },
+    'f3g5 b8c6': {
+      cp: 602,
+      moves: 'g5f7 d8c7 f7h8 d6d5 e4d5 c7e5 e1f1 f6d5 b1c3 c8e6 d1e1 d5e3',
+    },
+  },
+};
+
+/** What the opponent wins there, in words and on the board. */
+const forked = 'Gabel: Der gegnerische Springer greift Dame und Turm an.';
+const forkMarks: Mark[] = [
+  { kind: 'arrow', from: 53, to: 59, theirs: true },
+  { kind: 'arrow', from: 53, to: 63, theirs: true },
+  { kind: 'circle', square: 63 },
+];
 
 /** The position gets worse, and nobody can say why in a sentence. */
 const quiet: Example = {
@@ -314,6 +338,23 @@ describe('with halts', () => {
     expect(seen(player), 'the game waits for the player').toEqual(back);
   });
 
+  test('what the opponent wins with a motif, arrows show next to the reply', async () => {
+    const player = sitDown(fork);
+    await playUpTo(fork, player);
+    await after(1000);
+    expect(seen(player).marks, 'the reply comes first').toEqual([
+      { kind: 'arrow', from: 38, to: 53, theirs: true },
+    ]);
+    await after(1200);
+    expect(says(player)).toBe(forked);
+    expect(seen(player)).toMatchObject({ moves: `${fork.moves} g5f7`, marks: forkMarks });
+    await after(3000);
+    expect(seen(player), 'then it goes on').toMatchObject({
+      moves: `${fork.moves} g5f7 d8c7`,
+      marks: [{ kind: 'arrow', from: 53, to: 63, theirs: true }],
+    });
+  });
+
   test('if the reply alone does not show it, the board goes on for a while', async () => {
     const player = sitDown(quiet);
     await playUpTo(quiet, player);
@@ -388,6 +429,34 @@ describe('after a halt', () => {
       lost: { kind: 'newSquare', says: 'newSquare', pieces: ['knight'], about: 38 },
     });
     expect(blundersIn(entries), 'it still was a blunder').toHaveLength(1);
+  });
+
+  test('whoever opens the game again sees the same, and nobody looks for the reason again', async () => {
+    const { entries } = (await haltAt(fork)).playing.game;
+    const again = sitDown(fork, { needs: 4000, entries: structuredClone(entries) });
+    await after(2200);
+    expect(says(again)).toBe(forked);
+    expect(seen(again)).toMatchObject({ moves: `${fork.moves} g5f7`, marks: forkMarks });
+    await after(3000);
+    expect(seen(again).moves).toBe(`${fork.moves} g5f7 d8c7`);
+    expect(again.asked).toEqual([]);
+  });
+
+  test.each<[string, unknown]>([
+    ['there are none', undefined],
+    ['they are damaged', null],
+    ['only a newer version can draw them', [{ kind: 'glow', square: 53 }]],
+  ])('a reason without arrows still has its sentence: %s', async (_, marks) => {
+    const { entries } = (await haltAt(fork)).playing.game;
+    const kept = entries.map((entry) =>
+      entry.kind === 'halt' ? { ...entry, lost: { ...entry.lost, marks } } : entry,
+    );
+    const again = sitDown(fork, { entries: JSON.parse(JSON.stringify(kept)) as Entry[] });
+    await after(2200);
+    expect(says(again)).toBe(forked);
+    expect(seen(again).marks, 'the arrow is for the next move').toEqual([
+      { kind: 'arrow', from: 59, to: 50 },
+    ]);
   });
 
   test('a move that is no better stops the game again, and then all ways are open again', async () => {
@@ -628,15 +697,116 @@ describe('while the engine needs time', () => {
     expect(player.kinds()).not.toContain('halt');
   });
 
-  test('the reason may take as long as it needs, because the player does not', async () => {
-    const player = sitDown(knight, { needs: 4000 });
-    await playUpTo(knight, player);
-    await after(4500 + 15_000);
-    expect(seen(player).canMove).toBe(true);
+  test('the board waits next to the reply until the reason is there, and then one can read it', async () => {
+    // The game stops after 1.1 seconds, and the engine finds the reason 4 seconds later.
+    const player = sitDown(fork, { needs: 1000 });
+    await playUpTo(fork, player);
+    await after(1100 + 2200);
+    const reply = `${fork.moves} g5f7`;
+    expect(seen(player).moves).toBe(reply);
     expect(says(player)).toBe('open');
-    await after(1500);
-    expect(says(player)).toBe('Dein Springer wird auf dem neuen Feld geschlagen.');
-    expect(player.playing.game.entries.at(-1)).toMatchObject({ kind: 'halt', lost: {} });
+    await after(1799);
+    expect(says(player)).toBe('open');
+    await after(1);
+    expect(says(player)).toBe(forked);
+    expect(seen(player)).toMatchObject({ moves: reply, marks: forkMarks });
+    await after(2999);
+    expect(seen(player)).toMatchObject({ moves: reply, marks: forkMarks });
+    await after(1);
+    expect(seen(player).moves).toBe(`${reply} d8c7`);
+  });
+
+  test('a reason that comes before the reply does not put it off', async () => {
+    // It comes 1.2 seconds after the game has stopped, while an arrow announces the reply.
+    const player = sitDown(fork, { needs: 300 });
+    await playUpTo(fork, player);
+    await after(330 + 2199);
+    expect(seen(player).moves).toBe(fork.moves);
+    await after(1);
+    expect(seen(player)).toMatchObject({ moves: `${fork.moves} g5f7`, marks: forkMarks });
+  });
+
+  test('after five seconds it goes on, and later only the sentence comes up', async () => {
+    const player = sitDown(fork, { needs: 4000 });
+    await playUpTo(fork, player);
+    await after(4400 + 2200 + 4999);
+    const reply = `${fork.moves} g5f7`;
+    expect(seen(player).moves).toBe(reply);
+    await after(1);
+    expect(seen(player).moves).toBe(`${reply} d8c7`);
+    expect(says(player)).toBe('open');
+    await after(30_000);
+    expect(says(player)).toBe(forked);
+    expect(seen(player)).toMatchObject({ moves: 'f3g5', marks: [], canMove: true });
+    expect(player.playing.game.entries.at(-1), 'the arrows are kept').toMatchObject({
+      kind: 'halt',
+      lost: { marks: forkMarks },
+    });
+  });
+
+  /** Somebody has been at a puzzle before, and the engine took too long to look at a wrong move. */
+  const slowDown = async () => {
+    const searchFor = async (time: number) => {
+      const wrong = playLine(INITIAL_FEN, 'e2e4');
+      const takesLong = new Promise<undefined>((done) =>
+        time ? setTimeout(done, time) : done(undefined),
+      );
+      const engine = { search: () => takesLong };
+      const { signal } = new AbortController();
+      const asking = askAbout({ move: wrong, solution: wrong.back() }, engine, signal, () => {});
+      if (time) await after(time);
+      await asking;
+    };
+    onTestFinished(() => searchFor(0));
+    await searchFor(PATIENCE + 1);
+  };
+
+  test('on a slow device it does not wait, because that would be in vain every time', async () => {
+    await slowDown();
+    const player = sitDown(fork, { needs: 4000 });
+    await playUpTo(fork, player);
+    await after(4400 + 2200 + 2999);
+    expect(seen(player).moves).toBe(`${fork.moves} g5f7`);
+    await after(1);
+    expect(seen(player).moves).toBe(`${fork.moves} g5f7 d8c7`);
+  });
+
+  test('if the reason makes it in time there after all, one can read it as long as ever', async () => {
+    await slowDown();
+    const player = sitDown(fork, { needs: 1000 });
+    await playUpTo(fork, player);
+    await after(1100 + 2200 + 1800);
+    expect(says(player)).toBe(forked);
+    await after(2999);
+    expect(seen(player)).toMatchObject({ moves: `${fork.moves} g5f7`, marks: forkMarks });
+    await after(1);
+    expect(seen(player).moves).toBe(`${fork.moves} g5f7 d8c7`);
+  });
+
+  test.each<[string, (playing: Playing) => void, string]>([
+    ['a hint', (playing) => playing.hint(), 'f3g5'],
+    ['to play something else', (playing) => playing.takeBack(), 'f3g5'],
+    ['the solution', (playing) => playing.reveal(), 'f3g5 e7e6'],
+  ])('whoever wants %s does not wait for the reason', async (_, go, moves) => {
+    const player = sitDown(fork, { needs: 4000 });
+    await playUpTo(fork, player);
+    await after(4400 + 2200 + 1000);
+    expect(seen(player).moves).toBe(`${fork.moves} g5f7`);
+    go(player.playing);
+    expect(seen(player).moves).toBe('f3g5');
+    await after(1200);
+    expect(seen(player).moves).toBe(moves);
+    expect(says(player)).toBe('open');
+  });
+
+  test('whoever stays with the move does not wait for it either', async () => {
+    const player = sitDown(fork, { needs: 4000 });
+    await playUpTo(fork, player);
+    await after(4400 + 2200 + 1000);
+    player.playing.stay();
+    expect(player.halt).toBeUndefined();
+    await after(600);
+    expect(player.moves()).toBe(`${fork.moves} g5f7`);
   });
 
   test('whoever goes on earlier does without the reason', async () => {

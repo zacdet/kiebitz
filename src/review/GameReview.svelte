@@ -93,14 +93,18 @@
     return step && (why || scene.hasFailed) ? step.decide(why ?? {}) : step;
   });
   const shown = $derived(halting?.line ?? line);
+  const pause = $derived(halting?.pause);
+  /** Whether there is something new to read next to the reply. Then the pause begins anew. */
+  const isToRead = $derived(!!halting?.hasJustReplied && halting.isDecided);
 
   $effect(() => {
     const now = step;
-    if (now?.pause === undefined) return;
+    void isToRead;
+    if (!now || pause === undefined) return;
     const timer = setTimeout(() => {
       const next = now.proceed();
       step = next.shows === 'nothing' && next.choices.solution ? next.reveal() : next;
-    }, now.pause);
+    }, pause);
     return () => clearTimeout(timer);
   });
 

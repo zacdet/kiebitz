@@ -10,7 +10,7 @@ export interface ExampleGame {
   player: Color;
   /** Their Elo there. For somebody that strong, the move has to be a blunder. */
   strength: number;
-  /** All moves of both sides, written like in the file. At the end, the player resigns. */
+  /** All moves of both sides, written like in the file. Unless it is over then, the player resigns. */
   moves: string;
   /** How many of them there are up to the blunder. */
   ply: number;
@@ -41,6 +41,27 @@ export const exampleGames: ExampleGame[] = [
       {
         before: { cp: -264, moves: 'e8f7 f3e5 f7g8 e5g4 b6d4 g4f6 e7f6 d1f3 b8c6 e1c1 d4c4 d2f4' },
         after: { cp: 604, moves: 'h2h3 g4f5 f7b3 e7e6 e1g1 b8d7 d2e3 h7h6 d4d5 f8c5 f3d4 c5d4' },
+      },
+    ],
+  },
+  {
+    // A pawn moves up and attacks the queen and a bishop.
+    id: 'M95QrY84',
+    player: 'black',
+    strength: 935,
+    moves:
+      'e2e4 c7c6 b1c3 d7d5 e4d5 c6d5 d1f3 e7e6 f1b5 b8c6 g1e2 a7a6 b5d3 f8c5 e1g1 g8f6 e2f4 c6e5 ' +
+      'f3e2 e5d3 f4d3 c5b6 d3f4 c8d7 c3d5 d7b5 d2d3 f6d5 f4d5 d8d5 f1e1 e8g8 c1e3 b5c6 e3b6 d5g2',
+    ply: 32,
+    says: 'Gabel: Der gegnerische Bauer greift Dame und Läufer an.',
+    looks: [
+      {
+        before: { cp: 573, moves: 'b5c6 e2e4 d5d7 e4c4 e8g8 c1e3 b6d8 c4d4 d7d4 e3d4 f8e8 d4e3' },
+        after: { cp: -18, moves: 'c2c4 d5c6 c4b5 c6b5 c1e3 a8d8 e1d1 d8d5 b2b3 b6c7 a1c1 c7e5' },
+      },
+      {
+        before: { cp: 558, moves: 'b5c6 e2e4 d5d7 e4b4 b6c7 a2a4 d7d5 b4g4 h7h5 g4g5 d5g5 c1g5' },
+        after: { cp: -28, moves: 'c2c4 d5d7 c4b5 d7b5 c1e3 a8d8 e3b6 b5b6 a1c1 b6a5 a2a3 d8d4' },
       },
     ],
   },

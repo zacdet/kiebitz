@@ -99,9 +99,7 @@ export async function showsWhatFollows(page: Page, example: Case): Promise<numbe
   expect(seen).toEqual([...found.slice(failed.ply + 1).slice(0, shown), before]);
 
   // There the solution begins as soon as the player asks for it, with the better move and the reason.
-  // Drawings wait for the next frame, and there is none as long as the clock stands still.
-  const drawings = async () => (await Promise.all([board.drawings(), page.clock.runFor(100)]))[0];
-  expect(await drawings()).toEqual([]);
+  expect(await board.drawingsAtStop()).toEqual([]);
   await reveal(page);
   await expect(status).toHaveText(/^Solution: /);
   const said = saidAbout(example);
@@ -110,7 +108,7 @@ export async function showsWhatFollows(page: Page, example: Case): Promise<numbe
   if (lost) await expect(page.getByText(sentence(lost, reasons), { exact: true })).toBeHidden();
   const better = puzzle.moves.split(' ')[ply]!.slice(0, 4);
   const marks = typeof said === 'object' ? written(said.marks) : [];
-  expect(await drawings()).toEqual([better, ...marks].sort());
+  expect(await board.drawingsAtStop()).toEqual([better, ...marks].sort());
   const last = positions(solution).at(-1)!;
   const solved = await board.watchUntil((seen) => seen.at(-1) === last);
   expect(solved).toEqual(positions(solution).slice(ply));
