@@ -26,7 +26,8 @@
   {/if}
   {#if count}
     <span class={{ count: true, waits: !count.number }}>
-      <span class="hidden">{count.of}: </span>{count.number || 0}
+      <span class="hidden">{count.of}:</span>
+      {count.number}
     </span>
   {/if}
   {#if href || count}

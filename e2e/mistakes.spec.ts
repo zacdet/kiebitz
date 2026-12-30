@@ -15,6 +15,7 @@ import {
   sensible,
   stoppedGame,
 } from './support/game';
+import { areDue } from './support/mistakes';
 import { fillStorage, forget, keep, readIn, save } from './support/progress';
 import { answer, servePuzzles } from './support/round';
 import { placesOf } from './support/window';
@@ -87,11 +88,7 @@ for (const { way, halts, moves } of [
     await replaceEngine(page, goodMoves([], found));
     await page.goto('./#practice');
     await page.reload();
-    const nothingDue = page.getByText(
-      'Mistakes from rounds and games come again after three days.',
-    );
-    await expect(nothingDue).toBeVisible();
-    await expect(repeat(page)).toBeHidden();
+    await areDue(page, 0);
 
     await later(page, 3 * DAY);
     await expect(page.getByText('Due: 1')).toBeVisible();
@@ -108,7 +105,7 @@ for (const { way, halts, moves } of [
     await expect(title(page)).toHaveText('0 of 1 solved');
     await page.reload();
     await expect(title(page)).toHaveText('0 of 1 solved');
-    await expect(nothingDue).toBeVisible();
+    await expect(page.getByText('come again after three days.')).toBeVisible();
 
     await later(page, 3 * DAY);
     await expect(page.getByText('Due: 1')).toBeVisible();
@@ -133,8 +130,7 @@ for (const { way, halts, moves } of [
     await expect(title(page)).toHaveText('1 of 1 solved');
 
     await later(page, 3 * DAY);
-    await expect(nothingDue).toBeVisible();
-    await expect(repeat(page)).toBeHidden();
+    await areDue(page, 0);
   });
 }
 
@@ -185,8 +181,7 @@ test('a round begins with the blunder and goes on with the puzzle, and a file ke
   expect(again).toEqual(saved);
   // Neither of them is due: one was solved, and the other has to wait again.
   await page.goto('./#practice');
-  await expect(repeat(page)).toBeHidden();
-  await expect(page.getByText('come again after three days.')).toBeVisible();
+  await areDue(page, 0);
 });
 
 test.describe('in German', () => {

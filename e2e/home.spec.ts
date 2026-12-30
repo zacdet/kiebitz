@@ -4,6 +4,7 @@ import type { Occasion } from '../src/progress/result';
 import { piecesOnBoard, ScreenBoard, START } from './support/board';
 import { openHome, otherLinks, suggests, suggestsSomething } from './support/home';
 import { blockStorage, keep, keepStorageBusy, lastingStorage } from './support/progress';
+import { answer, servePuzzles } from './support/round';
 import { tab } from './support/tabs';
 import { everythingFits, everythingInReach, putIntoDock } from './support/window';
 
@@ -74,7 +75,7 @@ for (const viewport of [
       const storage = await page.evaluateHandle(keepStorageBusy);
       await tab(page, 'Start').click();
       const places = async () => [
-        await page.locator('cg-board').boundingBox(),
+        await page.locator('.picture').boundingBox(),
         await page.getByRole('link', { name: 'Quellen' }).boundingBox(),
       ];
       const pieces = page.locator('cg-board piece');
@@ -90,11 +91,16 @@ for (const viewport of [
         'Endspiel lief zuletzt gut, jetzt ist etwas anderes dran.',
       );
       await expect(pieces).not.toHaveCount(0);
+      const board = await page.locator('cg-board').boundingBox();
+      expect(board).toEqual(before[0]);
       expect(await places()).toEqual(before);
 
       // Another suggestion brings another picture, and that does not glide there either.
       const exercise = await page.evaluate(piecesOnBoard, false);
       const other = await page.context().newPage();
+      // Both speak the same language, and this one is to read in the file in English.
+      await other.goto('./#progress');
+      await other.getByRole('button', { name: 'English' }).click();
       await keep(other, [...playedAt(Date.now(), practised('noHint'), { calculation: [6, 10] })]);
       await page.evaluate(() => dispatchEvent(new Event('focus')));
       await expect(page.locator('#next')).toHaveText('Gemischte Runde');
@@ -118,12 +124,15 @@ for (const viewport of [
         const other = await browser.newPage({ baseURL, viewport, deviceScaleFactor: 1 });
         await prepare(other);
         if (message === 'Not saved') {
+          await servePuzzles(other);
           await other.goto('./#mixed');
-          await other.getByRole('button', { name: 'Show solution' }).click();
+          await answer(other, () => true);
           await tab(other, 'Start').click();
         } else {
           await openHome(other, longest());
         }
+        // The page before may have had a message as well.
+        await suggestsSomething(other);
         await expect(other.getByText(message)).toBeVisible();
         expect(await size(other), message).toBe(without);
         // It stands below the suggestion.

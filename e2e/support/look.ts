@@ -108,12 +108,12 @@ export function tooSmallForFingers(): string[] {
     one.scrollIntoView({ block: 'center' });
     const { x, y, width, height } = one.getBoundingClientRect();
     const [middle, centre] = [x + width / 2, y + height / 2];
-    // 44 pixels in both directions, but for half a pixel at every edge
+    // 44 pixels in both directions. The browser only knows whole ones, so there may be one too few.
     const misses = [
-      [0, -21.5],
-      [0, 21.5],
-      [-21.5, 0],
-      [21.5, 0],
+      [0, -21],
+      [0, 21],
+      [-21, 0],
+      [21, 0],
     ].filter(([dx, dy]) => !one.contains(document.elementFromPoint(middle + dx!, centre + dy!)));
     if (misses.length > 0) found.push(`${one.textContent!.trim()}: ${width} x ${height}`);
   }

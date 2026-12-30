@@ -55,7 +55,9 @@ type Place = keyof typeof before;
  * again. Whoever gives a page its new look takes the numbers from what GitHub finds, where this test
  * prints them.
  */
-const since: Partial<Record<Place, number[]>> = {};
+const since: Partial<Record<Place, number[]>> = {
+  '#start': [320, 352, 432, 472, 552, 584, 768, 592, 616, 768],
+};
 
 /** How a player gets to each of these places. */
 const ways: Record<Place, (page: Page) => Promise<unknown>> = {

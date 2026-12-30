@@ -283,7 +283,11 @@ for (const { what, spoil, says } of [
   {
     what: 'text that is pale because of what is around it',
     spoil: () => void (document.querySelector<HTMLElement>('.next')!.style.opacity = '0.6'),
-    says: [/^20 puzzles .*: a contrast of/, /^Begin: a contrast of/],
+    says: [
+      /^Placement test: a contrast of/,
+      /^20 puzzles .*: a contrast of/,
+      /^Begin: a contrast of/,
+    ],
   },
   {
     what: 'text that is too small',

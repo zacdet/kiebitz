@@ -222,7 +222,8 @@ test('whoever has left before a result turns out not to be kept sees it on comin
   });
   await solveOn(page, board);
   await tab(page, 'Start').click();
-  await solvePuzzles(page);
+  // The list of what somebody can practise waits for the storage too, but this address does not.
+  await page.goto('./#puzzle');
   await board.shows('7r/1pR2pb1/pP1k4/P2Pp1p1/4P1q1/4Q3/6Br/R5K1');
   const warning = page.getByRole('alert');
   await expect(warning).toBeHidden();

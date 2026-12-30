@@ -8,6 +8,7 @@ import { play as playLine } from '../src/why/play.test-support';
 import { ScreenBoard } from './support/board';
 import { replaceEngine } from './support/engine';
 import { bishopLost, countedGames, goodMoves } from './support/game';
+import { areDue } from './support/mistakes';
 import { failToRead, keepStorageBusy, readIn, save } from './support/progress';
 import { chooseGames } from './support/read-in';
 import { skipRest } from './support/review';
@@ -238,16 +239,12 @@ test('a game from a file gets its review, and its blunder comes again after thre
   await expect(games(page)).toHaveCount(1);
   await expect(games(page)).toContainText('MadeUpPawn');
 
-  const due = page.getByText('Due: 1');
   await page.goto('./#practice');
-  await expect(
-    page.getByText('Mistakes from rounds and games come again after three days.'),
-  ).toBeVisible();
-  await expect(due).toBeHidden();
+  await areDue(page, 0);
   await page.goto('./#start');
   await page.clock.fastForward(3 * DAY);
   await page.goto('./#practice');
-  await expect(due).toBeVisible();
+  await areDue(page, 1);
   await page.getByRole('link', { name: 'Your mistakes' }).click();
   await expect(page.getByText('From your game against MadeUpPawn')).toBeVisible();
   const { position } = playLine(INITIAL_FEN, 'e2e4 e7e5').last();

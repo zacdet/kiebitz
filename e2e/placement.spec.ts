@@ -183,15 +183,14 @@ test('a test that was skipped halfway can be finished later', async ({ page }) =
   await page.getByRole('button', { name: 'Outcome' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('19 of 20 solved');
   await page.goto('./#practice');
-  await expect(page.getByRole('heading', { name: 'Your mistakes' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Placement test' })).toBeHidden();
+  await expect(page.getByRole('listitem').first()).toContainText('Mixed round');
+  await expect(page.getByText('Placement test')).toBeHidden();
 });
 
 test('whoever has never taken the test can do so later', async ({ page }) => {
   await servePuzzles(page, forTheTest);
   await page.goto('./#practice');
-  await expect(page.getByRole('heading', { name: 'Placement test' })).toBeVisible();
-  await page.getByRole('link', { name: 'Begin' }).click();
+  await page.getByRole('link', { name: 'Placement test' }).click();
   await expect(question(page)).toBeVisible();
 });
 

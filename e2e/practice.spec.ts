@@ -4,6 +4,7 @@ import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { skipDemo } from './support/demo';
 import { bishopLost, stoppedGame } from './support/game';
+import { areDue } from './support/mistakes';
 import { blockStorage, keep, keepStorageBusy, readIn } from './support/progress';
 import { reveal } from './support/puzzle';
 import { answer, currentPuzzle, isStrategy, play, servePuzzles } from './support/round';
@@ -87,9 +88,10 @@ test('what was missed comes again after three days, until it is solved', async (
   const repeat = page.getByRole('link', { name: 'Your mistakes' });
   await page.goto('./#practice');
   await expect(nothingDue).toBeVisible();
+  await areDue(page, 0);
   await expect(repeat).toBeHidden();
   await later(page, 3 * DAY - 2 * MINUTE);
-  await expect(nothingDue).toBeVisible();
+  await areDue(page, 0);
   await later(page, 2 * MINUTE);
   await expect(page.getByText('Due: 2')).toBeVisible();
 
@@ -102,7 +104,7 @@ test('what was missed comes again after three days, until it is solved', async (
   await expect(nothingDue).toBeVisible();
   await expect(page.getByRole('button', { name: 'Another round' })).toBeHidden();
   await page.getByRole('link', { name: 'All exercises' }).click();
-  await expect(nothingDue).toBeVisible();
+  await areDue(page, 0);
 
   await later(page, 3 * DAY);
   await expect(page.getByText('Due: 1')).toBeVisible();
@@ -111,7 +113,7 @@ test('what was missed comes again after three days, until it is solved', async (
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 of 1 solved');
   await page.getByRole('link', { name: 'All exercises' }).click();
   await later(page, 3 * DAY);
-  await expect(nothingDue).toBeVisible();
+  await areDue(page, 0);
   // Not an exercise, so no exercise has a standing now.
   await expect(page.getByText(/ of \d/)).toHaveCount(0);
 

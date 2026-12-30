@@ -173,20 +173,25 @@ for (const { name, results = [], games, suggestion, does = 'Begin', address, exe
   }) => {
     await lastingStorage(page, true);
     await page.clock.setFixedTime(NOW);
-    await openHome(page, results, games);
+    // Nobody can read in a file without anything in it.
+    if (results.length > 0) await openHome(page, results, games);
+    else await page.goto('./#start');
     const isThere = async () => {
       const button = await suggests(page, suggestion[0], suggestion[1], does);
       await expect(page.locator('[data-main]')).toHaveCount(1);
       return button;
     };
-    const button = await isThere();
+    await isThere();
     // An exercise begins with an example. Everything else has the pieces where every game begins.
     const picture = exercise && Playback.of(demos[exercise]);
     const board = new ScreenBoard(page);
     await board.shows(picture ? makeBoardFen(picture.line.position.board) : START);
     expect(await board.drawings()).toHaveLength(picture?.marks.length ?? 0);
 
-    const isOn = () => expect.poll(() => new URL(page.url()).hash).toBe(address);
+    const isOn = async () => {
+      await expect(page.locator('#why')).toBeHidden();
+      expect(new URL(page.url()).hash).toBe(address);
+    };
     // Whoever has just clicked on the tab has not chosen it for Enter.
     await page.keyboard.press('Enter');
     await isOn();
@@ -201,8 +206,11 @@ for (const { name, results = [], games, suggestion, does = 'Begin', address, exe
     // With the keyboard, the tab itself is what is chosen.
     await tab(page, 'Start').press('Enter');
     await isThere();
+    await expect(tab(page, 'Start')).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(button).toBeVisible();
+    // Long enough for any other page
+    await page.waitForTimeout(200);
+    await isThere();
   });
 }
 
