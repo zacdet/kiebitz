@@ -118,7 +118,7 @@ test('what somebody has solved stays solved, also if they open the game on anoth
   }
   const { blunders } = await here.past.look();
   // Nobody has made these moves here. They count as if that was right before the game was opened.
-  expect(blunders.map(({ time }) => time - START)).toEqual([-4, -2]);
+  expect(blunders.map(({ time }) => time - START)).toEqual([-3, -1]);
   const [knight, pawn] = blunders;
   await here.games.record('one', [told(tried(knight!, true, 3))], START + 3 * DAY);
   await there.games.record('one', [told(tried(pawn!, true, 8))], START + 8 * DAY);
@@ -132,6 +132,32 @@ test('what somebody has solved stays solved, also if they open the game on anoth
   await first.add(theirs);
   expect(mistakes([], await first.start().past.look())).toEqual([]);
   expect(mistakes([], { blunders, attempts: [] })).toHaveLength(2);
+});
+
+test('if a later version has opened the game before, every blunder stays the one that it was', async () => {
+  const { openedAs, evaluations } = knightHangsTwice();
+  const [first, later] = [browser('this version'), browser('later version')];
+  const [here, there] = [first.start(), later.start()];
+  /** This version can read all that has happened there, but not how they have opened the game. */
+  const comesFromThere = async () => {
+    const entries = await there.games.entriesOf('one');
+    await first.add(
+      entries.map((entry) =>
+        entry.kind === 'beginning' ? ({ ...entry, version: 3 } as unknown as RecordedEntry) : entry,
+      ),
+    );
+  };
+  await there.games.keep('one', openedAs('white'), START);
+  await there.games.record('one', evaluations, START);
+  await comesFromThere();
+  await here.games.keep('one', openedAs('white'), START + 4 * DAY);
+  const { blunders } = await here.past.look();
+  expect(blunders).toHaveLength(2);
+  for (const one of (await there.past.look()).blunders) {
+    await there.games.record('one', [told(tried(one, false, 3))], START + 3 * DAY);
+  }
+  await comesFromThere();
+  expect(await here.past.recall(blunders)).toMatchObject(blunders);
 });
 
 test('if two devices disagree about the side, both have the mistakes of the one chosen last', async () => {
@@ -157,7 +183,7 @@ test('if two devices disagree about the side, both have the mistakes of the one 
   }
   const [knight] = (await here.past.look()).blunders;
   const [pawn] = (await there.past.look()).blunders;
-  expect([knight!.time, pawn!.time]).toEqual([START - 2, START + 2 * DAY - 3]);
+  expect([knight!.time, pawn!.time]).toEqual([START - 1, START + 2 * DAY - 2]);
   await here.games.record('one', [told(tried(knight!, true, 3))], START + 3 * DAY);
 
   const [ours, theirs] = [await here.games.entriesOf('one'), await there.games.entriesOf('one')];
