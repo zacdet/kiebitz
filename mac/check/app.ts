@@ -391,7 +391,7 @@ export class App {
 
   /** Waits until exactly these of the entries that belong to the page can be chosen. */
   async isReadyFor(...entries: string[]): Promise<void> {
-    const own = async () => (await this.look()).ready.filter((entry) => ownEntries.includes(entry));
+    const own = async () => (await this.look()).ready;
     const inOrder = ownEntries.filter((entry) => entries.includes(entry));
     expect(inOrder, 'the names of the entries').toHaveLength(entries.length);
     await expect.poll(own, often).toEqual(inOrder);
@@ -574,9 +574,9 @@ interface Look {
   menu: string[];
   /** Those among them that do nothing. */
   dead: string[];
-  /** Those that are not grey, without the keys. */
+  /** Those that the page does something for and that are not grey, without the keys. */
   ready: string[];
-  /** Those with a tick. */
+  /** Those among them with a tick. */
   ticked: string[];
 }
 

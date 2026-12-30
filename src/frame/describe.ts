@@ -29,15 +29,14 @@ export function describePage(header: HTMLElement, name = 'Freibauer', tab?: Tab)
   changes.observe(document.body, {
     subtree: true,
     childList: true,
+    characterData: true,
     attributeFilter: ['aria-disabled', 'class', 'data-command', 'disabled', 'hidden', 'role'],
   });
-  // The parts of the bar also move when only the window or one of the texts gets wider.
-  const sizes = new ResizeObserver(describe);
-  for (const part of [header, ...header.children]) sizes.observe(part);
+  addEventListener('resize', describe);
   describe();
   return () => {
     changes.disconnect();
-    sizes.disconnect();
+    removeEventListener('resize', describe);
   };
 }
 

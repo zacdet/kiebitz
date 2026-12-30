@@ -8,8 +8,11 @@ import { expect, test, type App } from './app';
 async function resize(app: App, width: number, height: number): Promise<void> {
   await app.move(`{{0, 0}, {${width}, ${height}}}`);
   await expect.poll(() => app.evaluate(() => [innerWidth, innerHeight])).toEqual([width, height]);
-  await expect.poll(() => app.whoGets([{ x: width / 2, y: 100 }])).toEqual(['page']);
-  await wait(200);
+  // Once the program knows about it, it gives nothing but the free places of the bar to itself.
+  await expect.poll(() => app.whoGets([{ x: 82, y: 20 }])).toEqual(['title bar']);
+  const middles = () =>
+    app.windowButtons().then((all) => all.map(([, y, , height]) => y! + height! / 2));
+  await expect.poll(middles).toEqual(width < 600 ? [20, 20, 20] : [26, 26, 26]);
 }
 
 /** All that stands in the bar at the top: its buttons, and the counter of a round. */
@@ -63,7 +66,8 @@ for (const language of ['en', 'de']) {
         expect(await app.whoGets(ofWindow.map(middleOf))).toEqual(
           ofWindow.map(() => 'button of the window'),
         );
-        for (const { y, height: high } of ofWindow) expect(y + high / 2).toBe(height / 2);
+        // They are in the middle, as everything else.
+        expect(height, `${width}`).toBe(width < 600 ? 40 : 52);
 
         // Nothing covers anything else, and between any two of them the bar is free.
         const all = [...ofWindow, ...boxes];
@@ -89,17 +93,15 @@ for (const [setting, move] of [
   test(`the bar moves the window, and with “${setting}” a double click does the same as anywhere`, async ({
     mac,
   }) => {
-    const app = await mac.openStartPage();
-    const start = await mac.start({ onDoubleClick: setting });
-    await start.goTo('start');
-    await app.crash();
-    await resize(start, 800, 700);
+    const app = await mac.start({ onDoubleClick: setting });
+    await app.evaluate(() => void (location.hash = '#start'));
+    await resize(app, 800, 700);
     const free = { x: 150, y: 20 };
-    await start.press(free);
-    await expect.poll(() => start.moves).toEqual(['follows the mouse']);
-    await start.press(free, 2);
-    await start.look();
-    expect(start.moves).toEqual(['follows the mouse', ...(move ? [move] : [])]);
+    await app.press(free);
+    await expect.poll(() => app.moves).toEqual(['follows the mouse']);
+    await app.press(free, 2);
+    await app.look();
+    expect(app.moves).toEqual(['follows the mouse', ...(move ? [move] : [])]);
   });
 }
 
@@ -131,13 +133,50 @@ test('the first window is as large as before, and called like its page', async (
   const app = await mac.start();
   expect((await app.look()).frame).toMatch(/\{800, 992\}\}$/);
   await expect.poll(async () => (await app.look()).title).toBe('Placement test');
-  await app.goTo('profile');
-  await expect.poll(async () => (await app.look()).title).toBe('Profile');
+  await app.goTo('start');
+  await expect.poll(async () => (await app.look()).title).toBe('Start');
   await app.click('Sources');
   await expect.poll(async () => (await app.look()).title).toBe('Sources');
   await app.speak('Deutsch');
   await expect.poll(async () => (await app.look()).title).toBe('Quellen');
 });
+
+/** How wide the board was in windows of this size when they still had a title bar of their own. */
+const before = {
+  '#start': [520, 728, 432, 456, 656, 464, 320],
+  '#puzzle': [576, 768, 464, 488, 712, 480, 336],
+};
+const sizes = [
+  [800, 790],
+  [800, 992],
+  [1000, 700],
+  [1280, 720],
+  [1470, 923],
+  [500, 790],
+  [360, 640],
+] as const;
+
+for (const [page, widths] of Object.entries(before)) {
+  test(`in no window, the board of ${page} is smaller than with a title bar`, async ({ mac }) => {
+    const app = await mac.openStartPage();
+    const now: number[] = [];
+    for (const [width, height] of sizes) {
+      await app.goTo('profile');
+      await resize(app, width, height);
+      await app.evaluate((page) => void (location.hash = page), page);
+      const board = () =>
+        app.evaluate(() => document.querySelector('cg-board')?.getBoundingClientRect().width ?? 0);
+      await expect.poll(board).toBeGreaterThan(0);
+      // The start page may still make room for what comes later.
+      await wait(800);
+      now.push(await board());
+    }
+    console.log(
+      `    ${page}: ${sizes.map(([w, h], i) => `${w} × ${h}: ${widths[i]} → ${now[i]}`)}`,
+    );
+    expect(now.map((width, i) => Math.min(width, widths[i]!))).toEqual(widths);
+  });
+}
 
 const everywhere = [
   ...['Read In Games …', 'Save Progress …', 'Read In Progress …'],
@@ -150,7 +189,7 @@ const ticked = async (app: App) => (await app.look()).ticked;
 
 test('the menu leads to the tabs, back and to the pages for files', async ({ mac }) => {
   const app = await mac.openStartPage();
-  await app.isReadyFor(...everywhere);
+  await app.isReadyFor(...everywhere, 'Flip Board');
   const tabs = [
     ['1', 'Start', '#start'],
     ['2', 'Practise', '#practice'],
@@ -203,13 +242,14 @@ test('the menu does what the buttons of a puzzle do', async ({ mac }) => {
 
   await app.failPuzzle();
   const asks = ['Your Move', 'Hint', 'Show Solution'];
-  await app.isReadyFor(...everywhere, 'Back', 'Flip Board', ...asks);
+  const steps = ['Back', ...wayBack, ...wayOn, 'Flip Board'];
+  await app.isReadyFor(...everywhere, ...steps, ...asks);
   await app.choose('Your Move');
   await expect.poll(() => app.has(exercise.findBetter)).toBe(false);
   await app.shows(exercise.findBetter);
-  await app.isReadyFor(...everywhere, 'Back', 'Flip Board', ...asks);
+  await app.isReadyFor(...everywhere, ...steps, ...asks);
   await app.choose('Hint');
-  await app.isReadyFor(...everywhere, 'Back', 'Flip Board', 'Your Move', 'Show Solution');
+  await app.isReadyFor(...everywhere, ...steps, 'Your Move', 'Show Solution');
   await app.choose('Show Solution');
   await expect.poll(() => app.has(exercise.reveal)).toBe(true);
   await expect.poll(async () => (await app.look()).ready).toContain('To the Start');
@@ -233,7 +273,7 @@ test('the menu does what the buttons of a game do', async ({ mac }) => {
   const player = app.playerOf('white');
   await player.move('e2', 'e4');
   await app.isReadyFor(...everywhere, 'Back', 'Resign', 'Take Back');
-  await app.shows('Your move');
+  await app.shows('It is your turn');
   await app.choose('Take Back');
   await player.sees('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
   await app.isReadyFor(...everywhere, 'Back', 'Resign');
@@ -245,6 +285,8 @@ test('the menu does what the buttons of a game do', async ({ mac }) => {
 
 test('the menu does what the buttons of the analysis board do', async ({ mac }) => {
   const app = await mac.openStartPage();
+  // The click that leads there comes later than what the test does right after it.
+  await app.isReadyFor(...everywhere, 'Flip Board');
   await app.choose('Analyse');
   const always = [...everywhere, 'Flip Board', 'Set Up Position …', 'Start Over'];
   await app.isReadyFor(...always, 'Open Screenshot …');
@@ -284,6 +326,7 @@ test('the menu does what the buttons of the analysis board do', async ({ mac }) 
 
 test('while the app asks something, everything of its own in the menu is grey', async ({ mac }) => {
   const app = await mac.openStartPage();
+  await app.isReadyFor(...everywhere, 'Flip Board');
   await app.evaluate(() => void (location.hash = '#analysis/4k3/P7/8/8/8/8/8/4K3_w_-_-_0_1'));
   await app.shows('Set up position');
   await app.playerOf('white').move('a7', 'a8');
@@ -302,7 +345,7 @@ test('while the app asks something, everything of its own in the menu is grey', 
 test('after a crash of the page, the menu still works', async ({ mac }) => {
   const app = await mac.openStartPage();
   await app.crashPage();
-  await app.isReadyFor(...everywhere);
+  await app.isReadyFor(...everywhere, 'Flip Board');
   await app.choose('Profile');
   await expect.poll(() => address(app)).toBe('#profile');
 });

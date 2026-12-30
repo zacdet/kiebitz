@@ -235,7 +235,7 @@
   }
 
   :global(:root[data-window~='behind']) nav [aria-current] {
-    background: var(--press);
+    background: light-dark(rgb(255 255 255 / 50%), rgb(255 255 255 / 10%));
     box-shadow: none;
   }
 
@@ -300,6 +300,10 @@
       color: var(--ink);
       background: none;
       box-shadow: none;
+    }
+
+    :global(:root[data-window~='behind']) nav [aria-current] {
+      background: none;
     }
 
     /* With very large letters, only the drawings have room. A screen reader still says the names. */

@@ -209,17 +209,18 @@ final class CheckedApp: App {
       (window as! UnseenWindow).focus()
     case "look":
       let entries = entries(of: NSApp.mainMenu!)
+      let ofPage = entriesOfPage()
       return [
         "active": NSApp.isActive, "alpha": window.alphaValue,
         "dialog": window.attachedSheet is NSSavePanel,
         "frame": NSStringFromRect(window.frame), "title": window.title,
         "menu": entries.map(title), "dead": entries.filter { !works($0) }.map(title),
-        "ready": entries.filter(isReady).map(\.title),
-        "ticked": entries.filter { isReady($0) && $0.state == .on }.map(\.title),
+        "ready": ofPage.filter(isReady).map(\.title),
+        "ticked": ofPage.filter { isReady($0) && $0.state == .on }.map(\.title),
       ] as [String: Any]
     case "choose":
       // In a menu that is open, nobody could choose what is grey.
-      let entry = entries(of: NSApp.mainMenu!).first { $0.title == command["entry"] as! String }!
+      let entry = entriesOfPage().first { $0.title == command["entry"] as! String }!
       guard isReady(entry) else { throw CocoaError(.featureUnsupported) }
       entry.menu!.performActionForItem(at: entry.menu!.index(of: entry))
     case "find":
@@ -336,6 +337,11 @@ final class CheckedApp: App {
       if let submenu = entry.submenu { return entries(of: submenu) }
       return entry.isSeparatorItem || entry.isHidden ? [] : [entry]
     }
+  }
+
+  /// Those for which the page does something. The window has an entry as well, called like its page.
+  private func entriesOfPage() -> [NSMenuItem] {
+    entries(of: NSApp.mainMenu!).filter { $0.representedObject is String }
   }
 
   private func title(of entry: NSMenuItem) -> String {
