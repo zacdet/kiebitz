@@ -1,12 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { makeBoardFen } from 'chessops/fen';
+import { makeUci } from 'chessops/util';
 import type { Game } from '../src/game/game';
-import { begin, play } from '../src/game/game.test-support';
-import { analysisOf } from '../src/game/place';
+import { allMoves, begin, move, play } from '../src/game/game.test-support';
+import { analysisOf, reviewOf } from '../src/game/place';
 import { moves, status } from './support/analysis';
 import { ScreenBoard, START } from './support/board';
 import { replaceEngine } from './support/engine';
 import { bringGame, openGame, reviewedGame } from './support/review';
+import { everythingFits, largeLettersFit, nothingOutside } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -20,6 +22,17 @@ const up = (page: Page) => page.getByRole('banner').getByRole('link');
 
 /** The pieces after so many half-moves of the game. */
 const after = ({ line }: Game, ply: number) => makeBoardFen(line.at(ply).position.board);
+
+/** The numbers of those entries in the list of moves that have a line below them. */
+const underlined = (page: Page) =>
+  page
+    .getByRole('list', { name: 'Moves' })
+    .getByRole('listitem')
+    .evaluateAll((all) =>
+      all
+        .filter((entry) => parseFloat(getComputedStyle(entry).borderBottomWidth) > 0)
+        .map((entry) => entry.textContent!.match(/\d+(\.|…)/)![0]),
+    );
 
 for (const player of ['white', 'black'] as const) {
   test(`the whole game comes along, and ${player} sits at the bottom`, async ({ page }) => {
@@ -49,6 +62,25 @@ for (const player of ['white', 'black'] as const) {
   });
 }
 
+test('whoever starts over leaves the game, and still sits on the same side', async ({ page }) => {
+  const game = reviewedGame('black');
+  await replaceEngine(page);
+  await bringGame(page, game);
+  await page.goto(`./${analysisOf({ id: 'one', ply: 21 })}`);
+  const board = new ScreenBoard(page);
+  board.bottom = 'black';
+  await board.shows(after(game, 21));
+  await button(page, 'Start over').click();
+  await board.shows(START);
+  await expect(up(page)).toHaveText('Freibauer');
+  await board.play('e2e4');
+  await expect(moves(page)).toHaveCount(1);
+  await expect(button(page, 'Back to the game')).toBeHidden();
+  await page.goBack();
+  await board.shows(after(game, 21));
+  await expect(moves(page)).toHaveCount(game.line.ply);
+});
+
 test('the way back leads to the same place in the review, and from there where it did before', async ({
   page,
 }) => {
@@ -72,6 +104,60 @@ test('the way back leads to the same place in the review, and from there where i
   }
 });
 
+test('moves of one’s own take nothing away from the game, and it comes back where they begin', async ({
+  page,
+}) => {
+  const game = reviewedGame('white');
+  await replaceEngine(page);
+  await bringGame(page, game);
+  await page.goto(`./${analysisOf({ id: 'one', ply: 21 })}`);
+  const board = new ScreenBoard(page);
+  await board.shows(after(game, 21));
+  // This is how the game goes on.
+  await board.play('a7a6');
+  await board.shows(after(game, 22));
+  await expect(moves(page)).toHaveCount(game.line.ply);
+  await expect(button(page, 'Back to the game')).toBeHidden();
+
+  await button(page, 'Back').click();
+  await board.play('b7b6 f3h3');
+  await expect(moves(page)).toHaveCount(23);
+  await expect(moves(page).nth(20)).toHaveAccessibleName('Castles short');
+  await expect(moves(page).nth(21)).toHaveAccessibleName('b6, own move');
+  await expect(moves(page).nth(22)).toHaveAccessibleName('queen h3, own move');
+  expect(await underlined(page)).toEqual(['11…', '12.']);
+  // It does not matter where the board is by then.
+  await button(page, 'To the start').click();
+  await board.shows(START);
+  await button(page, 'Back to the game').press('Enter');
+  await board.shows(after(game, 21));
+  await expect(moves(page)).toHaveCount(game.line.ply);
+  await expect(moves(page).nth(20)).toHaveAttribute('aria-current');
+  // Without a mouse, one goes on from there.
+  await expect(moves(page).nth(20)).toBeFocused();
+  expect(await underlined(page)).toEqual([]);
+  await expect(button(page, 'Back to the game')).toBeHidden();
+
+  // They are only there as long as the page is.
+  await board.play('b7b6');
+  await expect(moves(page)).toHaveCount(22);
+  await page.reload();
+  await board.shows(after(game, 21));
+  await expect(moves(page)).toHaveCount(game.line.ply);
+});
+
+test('after more moves than the game has, both boards show its end', async ({ page }) => {
+  const game = reviewedGame('white');
+  await replaceEngine(page);
+  await bringGame(page, game);
+  const board = new ScreenBoard(page);
+  for (const address of [analysisOf, reviewOf]) {
+    await page.goto(`./${address({ id: 'one', ply: 999 })}`);
+    await board.shows(after(game, game.line.ply));
+    await expect(moves(page).last()).toHaveAttribute('aria-current');
+  }
+});
+
 test('where there is no such game, or one that is not over yet, the page says so', async ({
   page,
 }) => {
@@ -86,4 +172,99 @@ test('where there is no such game, or one that is not over yet, the page says so
   await up(page).click();
   await expect(page.getByText('This game is not here')).toBeVisible();
   await expect(up(page)).toHaveText('Your games');
+});
+
+/** A game of 100 moves for each side. In none of them there is any plan, and then Black resigns. */
+function longGame(): Game {
+  let game = begin('black');
+  for (let i = 0; game.line.ply < 200; i++) {
+    const possible = allMoves(game.line.position);
+    const next = game.play(move(possible[i % possible.length]!), 2500);
+    if (!next.end) game = next;
+  }
+  return game.resign();
+}
+
+/** A move that is possible after so many half-moves, but not the one of the game. */
+function anotherMove({ line }: Game, ply: number): string {
+  const { position, rest } = line.at(ply);
+  return allMoves(position).find((uci) => uci !== makeUci(rest[0]!))!;
+}
+
+test.describe('in German', () => {
+  test.use({ locale: 'de-DE' });
+
+  for (const viewport of [
+    { width: 360, height: 640 },
+    // The window of the Mac app when it is opened for the first time
+    { width: 800, height: 790 },
+    { width: 1280, height: 720 },
+  ]) {
+    test.describe(`in a window of ${viewport.width} x ${viewport.height} pixels`, () => {
+      test.use({ viewport });
+
+      test('only the moves of a long game scroll, and the board never moves', async ({ page }) => {
+        const game = longGame();
+        await replaceEngine(page);
+        await bringGame(page, game);
+        await page.goto(`./${analysisOf({ id: 'one', ply: 100 })}`);
+        const board = new ScreenBoard(page);
+        board.bottom = 'black';
+        await board.shows(after(game, 100));
+        const list = page.locator('.moves');
+        const current = list.locator('[aria-current]');
+        const back = button(page, 'Zurück zur Partie');
+        const places = async () => ({
+          board: await board.box(),
+          list: (await list.boundingBox())!.y,
+          // What comes after it
+          flip: await button(page, 'Brett drehen').boundingBox(),
+        });
+        const before = await places();
+        const nothingMoves = async () => {
+          expect(await places()).toEqual(before);
+          await nothingOutside(page);
+          await expect(current).toBeInViewport({ ratio: 1 });
+          const { clientWidth, scrollWidth } = await list.evaluate((element) => ({
+            clientWidth: element.clientWidth,
+            scrollWidth: element.scrollWidth,
+          }));
+          expect(scrollWidth, 'nobody has to scroll to the side').toBe(clientWidth);
+        };
+        await nothingMoves();
+        await expect(moves(page)).toHaveCount(200);
+        await button(page, 'Zum Ende').click();
+        await expect(moves(page).last()).toHaveAttribute('aria-current');
+        await nothingMoves();
+
+        await moves(page).nth(149).click();
+        await board.play(anotherMove(game, 150));
+        await expect(back).toBeVisible();
+        await expect(moves(page)).toHaveCount(151);
+        await nothingMoves();
+        // The list has more room again as soon as the button is gone.
+        await button(page, 'Zurück').click();
+        await back.click();
+        await expect(moves(page)).toHaveCount(200);
+        await expect(back).toBeHidden();
+        await nothingMoves();
+      });
+    });
+  }
+
+  test('nobody has to scroll to get back to the game, and with large letters nothing lies on anything else', async ({
+    page,
+  }) => {
+    const game = longGame();
+    await replaceEngine(page);
+    await bringGame(page, game);
+    await page.goto(`./${analysisOf({ id: 'one', ply: 150 })}`);
+    const board = new ScreenBoard(page);
+    board.bottom = 'black';
+    await board.shows(after(game, 150));
+    await board.play(anotherMove(game, 150));
+    await expect(button(page, 'Zurück zur Partie')).toBeVisible();
+    await everythingFits(page);
+    await largeLettersFit(page);
+  });
 });

@@ -155,7 +155,7 @@ How good a position is for one side, from 0 to 100. In a game, the same material
 _Avoid_: Evaluation, probability
 
 **Analysis board** (Analysebrett):
-The board on which a player moves both sides freely and sees who is better and what the best moves are.
+The board on which a player moves both sides freely and sees who is better and what the best moves are. It begins with a position, or with a whole game of the player.
 _Avoid_: Editor, sandbox
 
 **Best moves** (beste Züge):

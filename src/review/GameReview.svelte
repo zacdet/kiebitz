@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
+  import { bring } from '../analysis/brought';
   import MoveList from '../analysis/MoveList.svelte';
   import Notation from '../analysis/Notation.svelte';
   import { oneByOne, spoken, writeDown, type Move } from '../analysis/notation';
@@ -122,8 +123,12 @@
 
   const place = $derived({ id, ply: line.ply });
 
-  /** Whoever comes back with the button of the browser finds the game where they have left it. */
-  const remember = () => history.replaceState(null, '', reviewOf(place));
+  /** The player goes on to the analysis board. */
+  function leave() {
+    // Whoever comes back with the button of the browser finds the game where they have left it.
+    history.replaceState(null, '', reviewOf(place));
+    bring(analysisOf(place), shown);
+  }
 
   const last = $derived(line.last().ply);
   const moves = $derived(oneByOne(writeDown(line)));
@@ -202,7 +207,7 @@
     </div>
     <div class="buttons">
       <Controls bind:line={() => line, goTo} bind:orientation />
-      <a href={analysisOf(place)} onclick={remember}>{gameTexts.analyse}</a>
+      <a href={analysisOf(place)} onclick={leave}>{gameTexts.analyse}</a>
     </div>
     <div class="list">
       <div class="head" bind:this={head}>

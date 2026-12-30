@@ -13,9 +13,12 @@ const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const move = (uci: string) => parseUci(uci) as NormalMove;
 const finding = (moves: string, score: Score = { cp: 30 }) => readFinding({ ...score, moves });
 
+const written = (moves: readonly NormalMove[]) => moves.map(makeUci).join(' ');
+
 /** The moves up to the position that the board shows. */
-const shown = ({ shown }: Study) =>
-  Array.from({ length: shown.ply }, (_, i) => makeUci(shown.at(i + 1).lastMove!)).join(' ');
+const shown = ({ shown }: Study) => written(shown.first().rest.slice(0, shown.ply));
+/** All moves that are there, wherever the board is. */
+const all = ({ line }: Study) => written(line.first().rest);
 
 /** Two moves have been made, and the board is back at the first one. */
 const study = Study.of(play(start, 'e2e4 e7e5 g1f3').at(1));
@@ -105,6 +108,99 @@ describe('one of the best moves', () => {
     expect(shown(same)).toBe('e2e4 c7c5 g1f3');
     expect(same.line.last().ply).toBe(3);
   });
+});
+
+describe('a game', () => {
+  const moves = 'e2e4 e7e5 g1f3 b8c6 f1b5';
+  const game = play(start, moves);
+  /** The board shows the position after two of its moves. */
+  const study = Study.ofGame(game, game.at(2));
+
+  test('comes with all of its moves, and the next of them is only a step forward', () => {
+    expect(shown(study)).toBe('e2e4 e7e5');
+    expect(all(study)).toBe(moves);
+    expect(study.parting).toBeUndefined();
+    const next = study.play(move('g1f3'));
+    expect(shown(next)).toBe('e2e4 e7e5 g1f3');
+    expect(all(next)).toBe(moves);
+    expect(next.parting).toBeUndefined();
+  });
+
+  test('is still there after moves that it does not have, wherever the board is', () => {
+    const own = study.play(move('f1c4')).play(move('b8c6'));
+    expect(all(own)).toBe('e2e4 e7e5 f1c4 b8c6');
+    expect(own.parting, 'the moves after these are somebody’s own').toBe(2);
+    for (const ply of [0, 2, 4]) {
+      const back = own.goTo(ply).backToGame();
+      expect(shown(back)).toBe('e2e4 e7e5');
+      expect(all(back)).toBe(moves);
+      expect(back.parting).toBeUndefined();
+    }
+  });
+
+  test('is back with all of its moves as soon as somebody makes the one that it goes on with', () => {
+    const own = study.play(move('f1c4')).play(move('b8c6'));
+    const back = own.goTo(2).play(move('g1f3'));
+    expect(shown(back)).toBe('e2e4 e7e5 g1f3');
+    expect(all(back)).toBe(moves);
+  });
+
+  test('can go on after its end', () => {
+    const own = Study.ofGame(game, game).play(move('a7a6'));
+    expect(all(own)).toBe(`${moves} a7a6`);
+    expect(own.parting).toBe(5);
+    expect(shown(own.backToGame())).toBe(moves);
+  });
+
+  test('can begin with moves that somebody else has shown, as if they were own ones', () => {
+    // What comes after the one on the board has not been shown.
+    const other = play(start, 'e2e4 e7e5 d2d4 e5d4 d1d4').at(4);
+    const own = Study.ofGame(game, other);
+    expect(all(own)).toBe('e2e4 e7e5 d2d4 e5d4');
+    expect(shown(own)).toBe('e2e4 e7e5 d2d4 e5d4');
+    expect(own.parting).toBe(2);
+    expect(shown(own.backToGame())).toBe('e2e4 e7e5');
+
+    const asPlayed = Study.ofGame(game, other.at(1));
+    expect(shown(asPlayed)).toBe('e2e4');
+    expect(all(asPlayed)).toBe(moves);
+  });
+
+  test('stays while the board plays through one of the best moves', () => {
+    const known: Analysis = { moves: [finding('d2d4 e5d4 d1d4')], isFinal: true };
+    const own = study.play(move('f1c4'));
+    let now = own.show(finding('b8c6 d2d3 g8f6'), known);
+    const steps = [
+      now,
+      (now = now.proceed()),
+      (now = now.pause()),
+      (now = now.browse(now.shown.back())),
+      now.stop(),
+    ];
+    for (const step of steps) {
+      expect(all(step), 'these moves are not on the board to stay').toBe('e2e4 e7e5 f1c4');
+      expect(step.parting).toBe(2);
+      const back = step.backToGame();
+      expect(shown(back)).toBe('e2e4 e7e5');
+      expect(all(back)).toBe(moves);
+      expect(back.finding).toBeUndefined();
+    }
+
+    // As soon as somebody goes on from there, the moves up to there are theirs.
+    const further = study.show(known.moves[0]!, known).proceed().play(move('g1f3'));
+    expect(all(further)).toBe('e2e4 e7e5 d2d4 e5d4 g1f3');
+    expect(further.parting).toBe(2);
+    // Unless the game has gone on like this as well.
+    const same = study.show(finding('g1f3'), known).play(move('b8c6'));
+    expect(shown(same)).toBe('e2e4 e7e5 g1f3 b8c6');
+    expect(all(same)).toBe(moves);
+  });
+});
+
+test('without a game, there is none to go back to', () => {
+  const other = study.play(move('c7c5'));
+  expect(other.parting).toBeUndefined();
+  expect(other.backToGame()).toBe(other);
 });
 
 describe('it can go on for so long:', () => {

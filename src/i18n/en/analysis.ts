@@ -23,6 +23,9 @@ export default {
   bestForBlack: 'Best moves for Black',
   moves: 'Moves',
   noMoves: 'Move for both sides. Your moves will be listed here.',
+  // One that somebody has tried out instead of the one of the game
+  ownMove: 'own move',
+  backToGame: 'Back to the game',
   startOver: 'Start over',
 
   // Instead of who is better

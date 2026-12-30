@@ -172,6 +172,49 @@ test('the counters are as strict with everybody, and the list knows the reasons'
   await expect(page.getByRole('alert')).toBeHidden();
 });
 
+test('the analysis board goes on where the review plays through a blunder', async ({ page }) => {
+  const blunder = 'e2e4 e7e5 g1f3 b8c6 f3g5';
+  // The opponent has not seen that they could take the knight.
+  const careless = `${blunder} g8f6 d2d4 e5d4`;
+  const known = {
+    ...found,
+    [`${blunder} g8f6`]: { cp: 30, moves: 'd2d4 e5d4' },
+    [`${blunder} g8f6 d2d4`]: { cp: -30, moves: 'e5d4 d1d4' },
+  };
+  await replaceEngine(page, goodMoves([careless], known));
+  await openGame(page, play(begin('white'), careless).resign());
+  const board = new ScreenBoard(page);
+  const analyse = page.getByRole('link', { name: 'Analyse' });
+  const moves = page.getByRole('list', { name: 'Moves' }).getByRole('button');
+  const backToReview = async () => {
+    await page.getByRole('link', { name: 'Review' }).click();
+    await expect(caption(page), 'this leads to the blunder').toContainText('3. g5');
+  };
+  await blunders(page).first().click();
+  const reply = after(`${blunder} d8g5`);
+  await board.watchUntil((seen) => seen.at(-1) === reply);
+  await analyse.click();
+  await board.shows(reply);
+  await expect(moves).toHaveCount(6);
+  await expect(moves.last()).toHaveAccessibleName('queen takes g5, own move');
+  await button(page, 'Back to the game').click();
+  await board.shows(after(blunder));
+  await expect(moves).toHaveCount(8);
+  await page.reload();
+  await board.shows(after(blunder));
+  await expect(moves).toHaveCount(8);
+  await backToReview();
+
+  // In the end, the review shows the position before the blunder.
+  await blunders(page).first().click();
+  const better = 'This costs material\nThe better move';
+  await board.watchUntil(async () => (await status(page).innerText()) === better);
+  await analyse.click();
+  await board.shows(after('e2e4 e7e5 g1f3 b8c6'));
+  await expect(moves).toHaveCount(8);
+  await backToReview();
+});
+
 test('a game from Lichess gets the same numbers, and once they are there, nobody needs the engine', async ({
   page,
 }) => {
