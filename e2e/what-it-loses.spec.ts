@@ -55,7 +55,7 @@ const blunders: Blunder[] = [
     better: 'd4e5 d6e5',
     found: [
       { cp: 60, moves: 'd4e5 d6e5 d1d8 e8d8 f3e5 g4e6' },
-      { cp: 800, moves: 'g4d1 e1d1 d8h4 d4e5 h4f2 f1b5' },
+      { cp: 800, moves: 'g4d1 e1d1 d8h4 d4e5 d6e5 b1c3 b8c6 c1e3 g8f6 f2f3' },
     ],
     en: 'Your queen falls because your knight no longer shields it.',
     de: 'Deine Dame fällt, weil dein Springer nicht mehr davor steht.',
