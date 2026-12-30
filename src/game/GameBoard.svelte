@@ -16,8 +16,10 @@
   let colour = $state<Choice['colour']>('white');
   /** All games when the app could last read them, and what has ended here since. */
   let games: readonly Summary[] = [];
-  /** Whether it could not read them when it last tried. */
-  let notRead = false;
+  /** All that it could read then, even if some are missing. Nothing until it has tried. */
+  let readable = $state.raw<readonly Summary[]>();
+  /** Whether it could not read all of them when it last tried. */
+  let notRead = $state(false);
   /** Who suits the player in the next one, as far as the app has found out. */
   let suitable = $state.raw(suitableFor([], games));
   /** The player wants to end the game, and still has to say that they are sure. */
@@ -51,6 +53,7 @@
     suitable = suitableFor(results, games);
     const latest = await list;
     notRead = !latest.isAll;
+    readable = latest.games;
     // If some are missing, those from before still say more about the player.
     if (latest.isAll) games = latest.games;
     suitable = suitableFor(results, games);
@@ -64,6 +67,7 @@
       progress.resultsKeptOrNot(),
     ]);
     games = updated(games, entries);
+    if (readable) readable = updated(readable, entries);
     suitable = suitableFor(results, games);
   }
 
@@ -99,29 +103,28 @@
   import { Line } from '../board/line';
   import PageName from '../frame/PageName.svelte';
   import deAftermath from '../i18n/de/aftermath';
-  import deElo from '../i18n/de/elo';
   import de from '../i18n/de/game';
   import deHalt from '../i18n/de/halt';
   import deWhy from '../i18n/de/why';
   import enAftermath from '../i18n/en/aftermath';
-  import enElo from '../i18n/en/elo';
   import en from '../i18n/en/game';
   import enHalt from '../i18n/en/halt';
   import enWhy from '../i18n/en/why';
   import { texts } from '../i18n/language.svelte';
-  import { beginPage } from '../page';
+  import { beginClicks, beginPage } from '../page';
+  import BoardAndText from '../parts/BoardAndText.svelte';
+  import GreyButton from '../parts/GreyButton.svelte';
+  import { InSight } from '../parts/in-sight';
+  import MainButton from '../parts/MainButton.svelte';
   import { newId } from '../progress/id';
+  import BeforeGame from './BeforeGame.svelte';
   import { beginGame } from './begin';
   import Halt from './Halt.svelte';
   import { describeHalt, whyHalt } from './halt-wording';
-  import Layout from './Layout.svelte';
-  import { opponents } from './opponents';
-  import { describeGame, describeOpponents, describeWaiting, nameGame } from './wording';
-
-  const colours = ['white', 'black', 'random'] as const;
+  import Steady from './Steady.svelte';
+  import { describeGame, describeWaiting, nameGame } from './wording';
 
   const t = $derived(texts({ de, en }));
-  const eloTexts = $derived(texts({ de: deElo, en: enElo }));
   const haltTexts = $derived(
     texts({
       de: { halt: deHalt, aftermath: deAftermath, why: deWhy },
@@ -147,6 +150,27 @@
     if (halt) return describeHalt(halt, haltTexts);
     return view.isStuck ? t.noEngine : describeGame(view.game, t);
   });
+
+  /** What a halt says is one line about its cost, once that is known, and one about the board. */
+  const [headline, ...more] = $derived(words.split('\n'));
+
+  /** Whatever the second of the first two buttons may say */
+  const seconds = $derived([t.resign, t.goOn, t.review]);
+
+  const reason = $derived(halt && whyHalt(halt, haltTexts));
+  let reasonBox = $state<HTMLElement>();
+  const inSight = new InSight();
+
+  $effect(() => {
+    if (reasonBox) inSight.follow(reasonBox, !!reason);
+  });
+
+  // As much as fits into the rows below, see there. A game that never stops has fewer of them.
+  const below = $derived(
+    view?.game.beginning.halts
+      ? { wide: 7.375, narrow: 12.25, phone: 12.25 }
+      : { wide: 5.25, narrow: 7.625, phone: 7.625 },
+  );
 
   onMount(() => {
     table.sitDown();
@@ -194,9 +218,10 @@
   }
 
   /** Asks whether the player is sure, or takes the question back. */
-  function toggleQuestion({ detail }: MouseEvent) {
+  function toggleQuestion() {
+    isAsking = !isAsking;
     // The second click of a double click is not meant for the other button in the same place.
-    if (detail < 2) isAsking = !isAsking;
+    beginClicks();
   }
 
   /** After this, something else is where the mouse is. */
@@ -217,263 +242,213 @@
     isHidden
   />
 {/if}
-<Layout>
-  {#snippet board()}
-    <Board
-      position={line.position}
-      lastMove={line.lastMove}
-      {orientation}
-      canMove={!view?.isWaiting && (halt ? halt.canMove : game?.turn === 'player')}
-      marks={halt?.marks}
-      onmove={(move) => {
-        isAsking = false;
-        table.play(move);
-      }}
-    />
-  {/snippet}
-  {#snippet rest()}
-    {#if !view}
-      <h2 id="opponents">{describeOpponents(suitable.opponent, t, eloTexts)}</h2>
-      <div class="choices" role="group" aria-labelledby="opponents">
-        {#each opponents, i}
-          {const number = i + 1}
-          <button
-            aria-label="{t.opponent} {number}"
-            aria-pressed={number === opponent}
-            onclick={() => (preferred = number)}
-          >
-            {number}
-          </button>
-        {/each}
-      </div>
-      <div class="heading">
-        <h2 id="colours">{t.colour}</h2>
-        <!-- The game before could not even be abandoned. -->
-        {#if notKept}<p role="alert">{t.notKept}</p>{/if}
-        <div class="links">
-          <!-- As long as nothing can be kept, no game from a file can either. -->
-          {#if !notKept}<a href="#read-in">{t.readIn}</a>{/if}
-          <a href="#games">{t.yourGames}</a>
-        </div>
-      </div>
-      <div class="choices colours" role="group" aria-labelledby="colours">
-        {#each colours as one (one)}
-          <button aria-pressed={one === colour} onclick={() => (colour = one)}>{t[one]}</button>
-        {/each}
-      </div>
-      <div class="starts">
-        <button class="primary" onclick={() => begin(false)}>{haltTexts.halt.normal}</button>
-        <button class="primary" onclick={() => begin(true)}>{haltTexts.halt.halting}</button>
-      </div>
-    {:else}
-      <div class={{ message: true, tight: notKept }}>
-        <p role="status">{words}</p>
-        {#if notKept}<p role="alert">{t.notKept}</p>{/if}
-      </div>
-      <!-- Its place is there from the start, so nothing moves at a halt. -->
-      {#if view.game.beginning.halts}
-        <p class="why" aria-live="polite">{halt && whyHalt(halt, haltTexts)}</p>
-      {/if}
-      <!-- They keep their places, and what cannot be undone is never where the mouse already is. -->
-      <div class="choices">
-        {#if view.isWaiting}
-          {#if isAsking}
-            <button onclick={() => change(abandon)}>{t.abandon}</button>
-          {:else}
-            <button class="primary" onclick={() => change(() => table.goOn())}>
-              {t.goOnWithGame}
-            </button>
-          {/if}
-          <button onclick={toggleQuestion}>{isAsking ? t.keep : t.newGame}</button>
-        {:else}
-          {#if isAsking}
-            <button onclick={() => change(() => table.resign())}>{t.yes}</button>
-          {:else}
-            <button
-              data-command="takeBack"
-              disabled={!view.canTakeBack}
-              onclick={() => table.takeBack()}
-            >
-              {t.takeBack}
-            </button>
-          {/if}
-          {#if view.game.isOver}
-            <a href="#games/{view.id}">{t.review}</a>
-          {:else}
-            <!-- A draw on the board may have ended the game, but it can still go on. -->
-            <button
-              class={{ none: view.game.end }}
-              data-command={isAsking ? undefined : 'resign'}
-              onclick={toggleQuestion}
-            >
-              {isAsking ? t.goOn : t.resign}
-            </button>
-          {/if}
+{#if !view}
+  <BeforeGame
+    suitable={suitable.opponent}
+    bind:opponent={() => opponent, (chosen) => (preferred = chosen)}
+    bind:colour
+    games={readable}
+    {notRead}
+    {notKept}
+    onbegin={begin}
+  />
+{:else}
+  <div class="look">
+    <BoardAndText {below}>
+      {#snippet board()}
+        <Board
+          position={line.position}
+          lastMove={line.lastMove}
+          {orientation}
+          canMove={!view?.isWaiting && (halt ? halt.canMove : game?.turn === 'player')}
+          marks={halt?.marks}
+          onmove={(move) => {
+            isAsking = false;
+            table.play(move);
+          }}
+        />
+      {/snippet}
+      {#snippet text()}
+        {#if view}
+          <div class="around">
+            <div class={{ rows: true, halts: view.game.beginning.halts }}>
+              <div class={{ message: true, tight: notKept }}>
+                <p role="status">
+                  <b>{headline}</b>{#if more.length}{`\n${more.join('\n')}`}{/if}
+                </p>
+                {#if notKept}<p role="alert">{t.notKept}</p>{/if}
+              </div>
+              <!-- Its place is there from the start, so nothing moves at a halt. -->
+              {#if view.game.beginning.halts}
+                <p class="why" aria-live="polite" bind:this={reasonBox}>{reason}</p>
+              {/if}
+              <!-- They keep their places, and what cannot be undone is never where the mouse already
+                   is. -->
+              <div class="tools">
+                {#if view.isWaiting}
+                  {#if isAsking}
+                    <GreyButton onclick={() => change(abandon)}>
+                      <Steady text={t.abandon} others={[t.goOnWithGame]} />
+                    </GreyButton>
+                  {:else}
+                    <MainButton onclick={() => change(() => table.goOn())}>
+                      <Steady text={t.goOnWithGame} others={[t.abandon]} />
+                    </MainButton>
+                  {/if}
+                  <GreyButton onclick={toggleQuestion}>
+                    <Steady text={isAsking ? t.keep : t.newGame} others={[t.keep, t.newGame]} />
+                  </GreyButton>
+                {:else}
+                  <GreyButton
+                    command={isAsking ? undefined : 'takeBack'}
+                    disabled={!isAsking && !view.canTakeBack}
+                    onclick={() => (isAsking ? change(() => table.resign()) : table.takeBack())}
+                  >
+                    <Steady text={isAsking ? t.yes : t.takeBack} others={[t.yes, t.takeBack]} />
+                  </GreyButton>
+                  {#if view.game.isOver}
+                    <GreyButton href="#games/{view.id}">
+                      <Steady text={t.review} others={seconds} />
+                    </GreyButton>
+                  {:else}
+                    <!-- A draw on the board may have ended the game, but it can still go on. -->
+                    <GreyButton
+                      command={isAsking ? undefined : 'resign'}
+                      disabled={!!view.game.end}
+                      onclick={toggleQuestion}
+                    >
+                      <Steady text={isAsking ? t.goOn : t.resign} others={seconds} />
+                    </GreyButton>
+                  {/if}
+                {/if}
+              </div>
+              <div class="ways">
+                {#if halt}
+                  <Halt {halt} {onchoose} />
+                {:else if view.game.isOver}
+                  <MainButton onclick={() => change(clear)}>{t.again}</MainButton>
+                {:else if view.isStuck}
+                  <MainButton onclick={() => table.retry()}>{t.retry}</MainButton>
+                {/if}
+              </div>
+            </div>
+          </div>
         {/if}
-      </div>
-    {/if}
-    {#if halt}
-      <Halt {halt} {onchoose} />
-    {:else if view}
-      <div class="next">
-        {#if view.game.isOver}
-          <button class="primary" onclick={() => change(clear)}>{t.again}</button>
-        {:else if view.isStuck}
-          <button class="primary" onclick={() => table.retry()}>{t.retry}</button>
-        {/if}
-        <a href="#games">{t.yourGames}</a>
-      </div>
-    {/if}
-  {/snippet}
-</Layout>
+      {/snippet}
+    </BoardAndText>
+  </div>
+{/if}
 
 <style>
-  h2,
-  .heading {
-    margin: 0 0 -0.25rem;
-    font-size: 0.875rem;
-    font-weight: 400;
-    line-height: 1.25;
-    color: var(--quiet);
+  /* With a mouse, small letters leave more room to the board, also in a narrow window. */
+  @media not (pointer: coarse) {
+    .look {
+      font-size: 0.8125rem;
+    }
   }
 
-  /* What stands to the right of the words would need a line of its own anywhere else, and in a low
-     window there is none left. There is only room for it next to the shorter of the two headings. */
-  .heading,
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
+  .around {
+    container-type: inline-size;
   }
 
-  /* With large letters, one of them stands below the other on a phone. */
-  .links {
-    row-gap: 0.75rem;
+  /* On a phone and beside the board. The numbers add up to what is reserved above: 4 + 40 + 2 + two
+     lines + 4 + 30 + 4 + 2 x 30 + 4 pixels, and a little more for a finger. */
+  .rows {
+    display: grid;
+    grid-template:
+      'message' minmax(2.5rem, auto)
+      'why' auto
+      'tools' auto
+      'ways' auto / minmax(0, 1fr);
+    row-gap: 0.25rem;
+    align-items: center;
+    padding-top: 0.25rem;
+    line-height: 1.3;
   }
 
-  .heading h2 {
-    margin: 0;
-  }
-
-  /* As high as it can be without touching anything else */
-  .heading a {
-    margin-block: -0.5rem -0.25rem;
-    padding-block: 0.5rem 0.25rem;
-    color: inherit;
-  }
-
-  /* So high that nothing below it moves when the game ends with a second line of text. At a halt, the
-     second line says what the board shows. */
   .message {
-    align-content: center;
-    min-height: 3rem;
+    grid-area: message;
+    min-width: 0;
   }
 
   p {
     margin: 0;
+  }
+
+  [role='status'] {
+    font-size: 0.9375rem;
     white-space: pre-line;
   }
 
-  /* Two lines high, even while it is empty */
-  .why {
-    min-height: 2lh;
-    font-size: 0.875rem;
-  }
-
-  /* None of them is the one that a player would take without thinking. */
-  .starts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
+  b {
+    font-weight: 600;
   }
 
   [role='alert'] {
     color: var(--wrong);
   }
 
-  /* So there is room for both. */
-  .tight {
-    font-size: 0.875rem;
-    line-height: 1rem;
+  /* So that the warning has room below two lines of text */
+  .tight p {
+    font-size: 0.75rem;
+    line-height: 0.875rem;
   }
 
-  .choices {
-    display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-    gap: 0.25rem;
-  }
-
-  /* With large letters, there may not be room for all of them side by side on a phone. */
-  .colours {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  .choices button:not(.primary),
-  .choices a {
-    flex: 1;
-    min-height: 2.75rem;
-    color: var(--ink);
-    background: var(--press);
-  }
-
-  .none {
-    visibility: hidden;
-  }
-
-  .choices a {
-    align-content: center;
-    border-radius: 0.375rem;
-    text-align: center;
-    text-decoration: none;
-  }
-
-  /* In the colour in which the board shows the last move */
-  .choices [aria-pressed='true']:not(.primary) {
-    background: var(--range);
-  }
-
-  /* With large letters, the text needs a second line on a phone. */
-  .primary,
-  .primary:hover:enabled {
-    padding-block: 0.75rem;
-    line-height: 1.25;
-    white-space: normal;
-  }
-
-  .next {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
-  }
-
-  /* There it has only half of the width. */
-  .choices .primary {
-    padding-inline: 0.25rem;
-  }
-
-  /* It is always at the same place, whatever there is before it. */
-  .next a {
-    margin-left: auto;
-    line-height: 2.75rem;
+  /* Two lines high, even while it is empty */
+  .why {
+    grid-area: why;
+    align-self: start;
+    min-height: 2lh;
+    margin-top: -0.125rem;
     color: var(--quiet);
   }
 
-  @media (forced-colors: active) {
-    .choices button,
-    .choices a {
-      border: 1px solid;
+  .tools,
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    gap: 0.25rem;
+    --side: 0.5rem;
+  }
+
+  .tools {
+    grid-area: tools;
+  }
+
+  .ways {
+    --row: 1.875rem;
+    grid-area: ways;
+    min-height: var(--row);
+  }
+
+  .halts .ways {
+    min-height: calc(2 * var(--row) + 0.25rem);
+  }
+
+  @media (pointer: coarse) {
+    .ways {
+      --row: 2.75rem;
+    }
+  }
+
+  /* Below a board that is wide enough, the first buttons stand beside the message, and all of the
+     others in one line. */
+  @container (width >= 32rem) {
+    .rows {
+      grid-template:
+        'message tools' minmax(2.5rem, auto)
+        'why why' auto
+        'ways ways' auto / minmax(0, 1fr) auto;
+      column-gap: 0.75rem;
     }
 
-    .choices [aria-pressed='true']:not(.primary) {
-      color: Canvas;
-      background: CanvasText;
-      outline-color: Canvas;
-      outline-offset: -4px;
-      forced-color-adjust: none;
+    .halts .ways {
+      min-height: var(--row);
+    }
+
+    .rows:not(.halts) .ways {
+      justify-content: flex-end;
     }
   }
 </style>

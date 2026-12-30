@@ -67,9 +67,9 @@ test('the page of a game is called after the opponent', () => {
 });
 
 test('above the opponents, it says which one is easy and who suits the player', () => {
-  expect(describeOpponents(1, de, deElo)).toBe('Gegner: 1 ist ganz leicht, 8 sehr stark');
-  expect(describeOpponents(2, de, deElo)).toBe('Gegner: 1 ist ganz leicht, 2 passt zu dir');
-  expect(describeOpponents(8, en, enElo)).toBe('Opponent: 1 is very easy, 8 suits you');
+  expect(describeOpponents(1, de, deElo)).toBe('1 ist ganz leicht, 8 sehr stark');
+  expect(describeOpponents(2, de, deElo)).toBe('1 ist ganz leicht, 2 passt zu dir');
+  expect(describeOpponents(8, en, enElo)).toBe('1 is very easy, 8 suits you');
 });
 
 test.each([

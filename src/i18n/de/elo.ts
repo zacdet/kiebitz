@@ -14,7 +14,7 @@ export default {
   rating: 'Wertung aus Aufgaben',
 
   // Before a game. {n} is the number of the opponent.
-  suits: 'Gegner: 1 ist ganz leicht, {n} passt zu dir',
+  suits: '1 ist ganz leicht, {n} passt zu dir',
 
   // Beside a game: whether it counts, and if not, why. {n} is a number.
   counts: 'Zählt für die Elo',

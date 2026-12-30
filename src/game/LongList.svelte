@@ -27,9 +27,11 @@
     prepare?: (items: readonly T[], signal: AbortSignal) => Promise<unknown>;
     /** Once that is clear. Whoever keeps this can show the same list again later. */
     heights?: Heights;
+    /** It has the new look: all of its rows are in one box. */
+    isBox?: boolean;
   }
 
-  let { items, key, row, prepare, heights = $bindable() }: Props = $props();
+  let { items, key, row, prepare, heights = $bindable(), isBox = false }: Props = $props();
 
   /** Rows come and go in groups of so many. Thousands of them at once would take a lot of memory. */
   const SIZE = 20;
@@ -112,7 +114,11 @@
 
 {#await ready then}
   <!-- Whoever has the list read out hears how many there are, although most of them are not here. -->
-  <div role="list" class={{ 'long-list': true, 'on-mac': !isWebsite }} {@attach beginBody}>
+  <div
+    role="list"
+    class={{ 'long-list': true, 'on-mac': !isWebsite, look: isBox }}
+    {@attach beginBody}
+  >
     {#each groups as height, g (g)}
       {const from = g * SIZE}
       {const those = $derived(itemsOf(g))}
@@ -132,6 +138,21 @@
 <style>
   .long-list {
     margin: 0.5rem 0;
+  }
+
+  /* As in `Box.svelte`. This has to be a child of the page itself, see below, so it cannot be in one. */
+  .look {
+    max-width: 38.5rem;
+    margin: 0.875rem auto 1.75rem;
+    border-radius: 0.75rem;
+    background: var(--box);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  @media (forced-colors: active) {
+    .look {
+      outline: 1px solid;
+    }
   }
 
   /* Nobody sees this, but once somebody has gone past 1,000 rows, the page needs about 12 MB less. It

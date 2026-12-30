@@ -242,7 +242,7 @@ for (const { name, frame, withEngine: limits } of windows) {
     const needs = await needsSoFar(app);
     // Then the player looks at the others, once this game is over.
     await app.click(halt.stay);
-    await app.click('Your games');
+    await app.goBackTo('Your games');
     // Only a few of them have a line so far, but each of those says how many there are.
     const count = () => app.evaluate(() => document.querySelector('[role=listitem]')?.ariaSetSize);
     await expect.poll(count).toBe('503');

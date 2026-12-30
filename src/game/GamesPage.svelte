@@ -10,6 +10,7 @@
   import type { Openings } from '../openings/openings';
   import { visited } from '../page';
   import type { Game } from './game';
+  import Failure from './Failure.svelte';
   import GameList from './GameList.svelte';
   import { loadGame } from './load';
   import { originOf, placeIn, type Place } from './place';
@@ -63,6 +64,7 @@
     <PageName name={t.review} back={wayBack(origin)} isHidden />
     <Room isLong>
       <Loaded load={() => load(part)} failed={t.notLoaded} isCode>
+        {#snippet failing(text, retry)}<Failure {text} {retry} />{/snippet}
         {#snippet children({ View, place, game, openings })}
           {#if game}
             {#if !game.isOver}
@@ -70,7 +72,7 @@
             {/if}
             <View {...place} {game} {openings} />
           {:else}
-            <p>{t.notHere}</p>
+            <div class="look"><p>{t.notHere}</p></div>
           {/if}
         {/snippet}
       </Loaded>

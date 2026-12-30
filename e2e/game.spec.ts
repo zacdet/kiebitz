@@ -8,6 +8,7 @@ import {
   findingsFor,
   foolsMate,
   games,
+  inGame,
   sensible,
   sitDown,
 } from './support/game';
@@ -116,7 +117,6 @@ test('whoever resigns is asked once, and can analyse the last position after tha
   await expect(status(page)).toHaveText('You have resigned');
   await page.goBack();
   await button(page, 'Another game').click();
-  await board.shows(START);
   // Whoever has lost gets an easier one.
   await expect(button(page, 'Opponent 3')).toHaveAttribute('aria-pressed', 'true');
 });
@@ -171,6 +171,53 @@ test('if the storage does not answer, a game begins without it, and only one', a
   await button(page, 'Play normally').dblclick();
   await sitDown(page, 'black').play(foolsMate);
   await expect(status(page)).toHaveText('Checkmate, you have won');
+});
+
+test('before a game, there are two equal buttons in colour, and Enter begins none', async ({
+  page,
+}) => {
+  await page.goto('./#play');
+  const both = [button(page, 'Play normally'), button(page, 'Stop at blunders')];
+  const looks = await Promise.all(
+    both.map((one) =>
+      one.evaluate((it) => {
+        const { backgroundColor, color, fontWeight, height } = getComputedStyle(it);
+        return { backgroundColor, color, fontWeight, height };
+      }),
+    ),
+  );
+  expect(looks[0]).toEqual(looks[1]);
+  await expect(page.locator('cg-board')).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  // Nothing happens. If a game began, this would lead to its board.
+  await tab(page, 'Start').click();
+  await suggestsSomething(page);
+  await tab(page, 'Play').click();
+  await expect(both[0]!).toBeVisible();
+  // Whoever has chosen one of them with the keyboard means it.
+  await both[1]!.press('Enter');
+  await expect(status(page)).toHaveText('It is your turn');
+});
+
+test('the first thing on the board is the starting position', async ({ page }) => {
+  await page.goto('./#play');
+  await expect(button(page, 'Black')).toBeVisible();
+  // In every frame from the click on: how many pieces there are, once there is a board
+  const seen = await page.evaluateHandle(() => {
+    const seen: number[] = [];
+    const look = () => {
+      if (document.querySelector('.frame, cg-board')) {
+        seen.push(document.querySelectorAll('cg-board piece').length);
+      }
+      if (seen.length < 10) requestAnimationFrame(look);
+    };
+    look();
+    return seen;
+  });
+  await button(page, 'Play normally').click();
+  await expect.poll(() => seen.evaluate(({ length }) => length)).toBe(10);
+  expect(await seen.evaluate((all) => all)).toEqual(Array(10).fill(32));
+  await new ScreenBoard(page).shows(START);
 });
 
 test('whoever leaves before a game can begin has begun none', async ({ page }) => {
@@ -243,7 +290,7 @@ test('the second click of a double click does nothing else', async ({ page }) =>
   await expect(status(page)).toHaveText('Do you want to resign?');
   await button(page, 'Yes, resign').dblclick();
   await expect(status(page)).toHaveText('You have resigned');
-  // After that, the choice of the other colour is where the mouse is.
+  // After that, something else is where the mouse is.
   await button(page, 'Another game').dblclick();
   await expect(button(page, 'Play normally')).toBeVisible();
   await expect(button(page, 'Black')).toHaveAttribute('aria-pressed', 'true');
@@ -257,25 +304,23 @@ test.describe('in German', () => {
     test.slow();
     await replaceEngine(page, ...findingsFor(foolsMate, 'black'));
     await page.goto('./#play');
-    const all = page.locator('cg-board, .choices > *');
-    const [board] = await placesOf(page, '#play, before a game', all);
-
     await button(page, 'Normal spielen').click();
     await expect(status(page)).toHaveText('Du bist am Zug');
-    const inGame = () => placesOf(page, '#play, a game', all);
-    const places = await inGame();
-    expect(places[0]).toEqual(board);
+    // Whatever else comes, these three are there from the start.
+    const always = async () => (await placesOf(page, '#play, a game', inGame(page))).slice(0, 3);
+    const places = await always();
+    expect(places).toHaveLength(3);
     await new ScreenBoard(page).play('f2f3');
     await expect(status(page)).toHaveText('Du bist am Zug');
     await button(page, 'Aufgeben').click();
     await expect(status(page)).toHaveText('Willst du aufgeben?');
-    expect(await inGame()).toEqual(places);
+    expect(await always()).toEqual(places);
 
     await button(page, 'Ja, aufgeben').click();
     await expect(button(page, 'Noch eine Partie')).toBeVisible();
     // None of the texts there is longer.
     await status(page).evaluate((one, text) => (one.textContent = text), de.fiftyMoves);
-    expect(await inGame()).toEqual(places);
+    expect(await always()).toEqual(places);
   });
 
   test('with large letters, no colour is torn apart, and none sticks out', async ({ page }) => {
@@ -285,7 +330,7 @@ test.describe('in German', () => {
     await enlargeLetters(page);
     const lines = await colours.getByRole('button', { name: 'Schwarz' }).evaluate((black) => {
       const text = document.createRange();
-      text.selectNodeContents(black);
+      text.selectNodeContents(black.querySelector('span')!.firstChild!);
       return text.getClientRects().length;
     });
     expect(lines).toBe(1);

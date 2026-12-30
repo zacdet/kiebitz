@@ -67,3 +67,21 @@ export function describeTime({ beginning, time }: Summary, writeDate: WriteDate)
   const date = source ? source.date : new Date(time).toISOString();
   return date ? writeDate(date) : '';
 }
+
+/**
+ * What a row of the new look says about a game: whom it was against, when it was and with what, what
+ * else there is to say, and how it has ended.
+ */
+export function rowOf(
+  game: Summary,
+  t: typeof texts,
+  writeDate: WriteDate,
+  note?: string,
+): { name: string; small: string; aside: string } {
+  const small = [describeTime(game, writeDate), t[game.beginning.player], note];
+  return {
+    name: describeOpponent(game.beginning, t),
+    small: small.filter(Boolean).join(' · '),
+    aside: describeEnd(game, t),
+  };
+}

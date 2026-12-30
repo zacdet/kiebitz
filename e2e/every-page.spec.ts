@@ -6,8 +6,16 @@ import { idOf } from '../src/game/read-in';
 import { named, pathOf } from '../src/image/screenshots.test-support';
 import { toFile } from '../src/progress/file';
 import { bestMoves, hand, isRead } from './support/analysis';
-import { replaceEngine } from './support/engine';
-import { bishopLost, gamesOfEveryKind, stoppedGame } from './support/game';
+import { blockEngine, replaceEngine } from './support/engine';
+import {
+  beginGame,
+  bishopLost,
+  findingsFor,
+  gamesOfEveryKind,
+  goodMoves,
+  sensible,
+  stoppedGame,
+} from './support/game';
 import { looksRight, tooSmallForFingers, wrongLook } from './support/look';
 import { oldLook } from './support/old-look';
 import { manyGames } from './support/openings';
@@ -85,6 +93,7 @@ const gamesFromElsewhere = [
   elsewhere.replace(' 0-1', ''),
   inFile({ Variant: 'Racing Kings', Date: '2026.11.11' }, '1. Kh3 1/2-1/2'),
   inFile({ FEN: '8/8/8/8/8/8/8/K7 w - - 0 1' }, '1. Kb1 *'),
+  elsewhere.replace('2026.11.12', '2026.11.10'),
 ].join('');
 
 interface Visit {
@@ -100,6 +109,52 @@ async function makeMistake(page: Page): Promise<void> {
   await answer(page, () => false);
   await expect(page.getByRole('status')).toHaveText('Find a better move');
 }
+
+const beginNormally = (page: Page) => beginGame(page, sensible, 'white');
+
+/** The app has something to say about a move, and why it was wrong. */
+async function stopAtBlunder(page: Page): Promise<void> {
+  const { moves, better, reply } = bishopLost;
+  const before = moves.slice(0, moves.lastIndexOf(' '));
+  const found = { [before]: { cp: 37, moves: better }, [moves]: { cp: 601, moves: reply } };
+  await replaceEngine(page, goodMoves([before], found), ...findingsFor(before, 'black'));
+  const { board, play } = await beginGame(page, sensible, 'white', { halts: true });
+  await play(before);
+  await board.play(moves.slice(-4));
+  await expect(page.getByRole('status')).toHaveText('This costs material Find a better move');
+}
+
+/** A game in every state that has something else to show or to do */
+const inGames: [who: string, goOn: (page: Page) => Promise<unknown>][] = [
+  ['in the middle of a game', beginNormally],
+  ['whose game has stopped at a blunder', stopAtBlunder],
+  [
+    'who has seen what would have been better',
+    async (page) => {
+      await stopAtBlunder(page);
+      await page.getByRole('button', { name: 'Show solution' }).click();
+      await expect(page.getByRole('button', { name: 'Play on with it' })).toBeVisible();
+    },
+  ],
+  [
+    'whose game is over',
+    async (page) => {
+      await beginNormally(page);
+      await page.getByRole('button', { name: 'Resign' }).click();
+      await page.getByRole('button', { name: 'Yes, resign' }).click();
+      await expect(page.getByRole('button', { name: 'Another game' })).toBeVisible();
+    },
+  ],
+  [
+    'without an engine to play against',
+    async (page) => {
+      await blockEngine(page);
+      const { board } = await beginNormally(page);
+      await board.play('e2e4');
+      await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    },
+  ],
+];
 
 interface Visitor {
   name: string;
@@ -166,6 +221,11 @@ const visitors: Visitor[] = [
     ],
     sees: 'Find the best move for White',
   },
+  ...inGames.map(([who, goOn]): Visitor => ({
+    name: `a player ${who}`,
+    visits: [{ address: '#play', place: '#play, a game', goOn }],
+    sees: '1 is very easy, 8 is very strong',
+  })),
   {
     name: 'a player who looks back at a long game',
     prepare: (page) => openGame(page, reviewedGame('white')),
@@ -186,7 +246,11 @@ const visitors: Visitor[] = [
       await page.getByRole('button', { name: 'Open the game' }).click();
       await expect(page.locator('cg-board')).toBeVisible();
       await page.goBack();
-      await first.click();
+      // Several of them at once
+      for (const row of ['first', 'last'] as const) {
+        await page.getByRole('listitem')[row]().getByRole('button').first().click();
+      }
+      await expect(page.getByRole('button', { name: 'Open the game' })).toHaveCount(2);
     },
     visits: [
       { address: '#read-in', place: '#read-in' },
@@ -196,7 +260,7 @@ const visitors: Visitor[] = [
         place: '#games/…, a review',
       },
     ],
-    sees: 'Which side were you?',
+    sees: 'Games in this file: 6',
   },
   {
     name: 'a player with a position',
@@ -281,7 +345,8 @@ for (const { name, prepare, visits, sees } of visitors) {
       await goOn?.(page);
       await isThere(page);
       await isInOrder(page, address);
-      if (!oldLook.has(place)) await looksRight(page);
+      const both = ['Play normally', 'Stop at blunders'];
+      if (!oldLook.has(place)) await looksRight(page, place === '#play, before a game' ? both : []);
       await everythingInReach(page, place, () => tabsStay(page, onStart));
       // By now, it is in the other language.
       await isInOrder(page, address);
@@ -340,10 +405,14 @@ for (const { what, spoil, says } of [
 test.describe('with a finger', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 640 } });
 
-  const mistake = { address: '#puzzle', place: '#puzzle', goOn: makeMistake };
-  for (const { address, place, goOn } of [...everywhere, mistake]) {
+  const more: (Visit & { who?: string })[] = [
+    ...everywhere,
+    { who: 'who has made a mistake', address: '#puzzle', place: '#puzzle', goOn: makeMistake },
+    ...inGames.map(([who, goOn]) => ({ who, address: '#play', place: '#play, a game', goOn })),
+  ];
+  for (const { who, address, place, goOn } of more) {
     if (oldLook.has(place)) continue;
-    test(`everything is large enough: ${place}${goOn ? ', after a mistake' : ''}`, async ({
+    test(`everything is large enough: ${place}${who ? `, for a player ${who}` : ''}`, async ({
       page,
     }) => {
       await servePuzzles(page, forTheTest);

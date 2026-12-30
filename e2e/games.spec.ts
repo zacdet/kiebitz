@@ -7,9 +7,11 @@ import { ScreenBoard, START } from './support/board';
 import { replaceEngine } from './support/engine';
 import {
   afterTwo,
+  allGames,
   beginGame,
   findingsFor,
   foolsMate,
+  inGame,
   longGames,
   mated,
   sensible,
@@ -129,7 +131,6 @@ test('whoever wants another game is asked first, and the one before stays in the
   await expect(button(page, 'Go on with the game')).toBeVisible();
   await ask();
   await button(page, 'Yes, abandon it').click();
-  await board.shows(START);
   await button(page, `Opponent ${sensible}`).click();
   await button(page, 'Black').click();
   await replaceEngine(page, ...findingsFor(foolsMate, 'white'));
@@ -140,7 +141,7 @@ test('whoever wants another game is asked first, and the one before stays in the
   await restart(page);
   // None of them waits.
   await expect(button(page, 'Play normally')).toBeVisible();
-  await page.getByRole('link', { name: 'Your games' }).click();
+  await allGames(page).click();
   await expect(games(page)).toHaveCount(2);
   await expect(games(page).first()).toContainText('Won');
   await expect(games(page).last()).toContainText('Abandoned');
@@ -161,6 +162,33 @@ test('whoever wants another game is asked first, and the one before stays in the
   await arrow(page).click();
   await expect(button(page, 'Play normally')).toBeVisible();
 });
+
+for (const count of [0, 1, 5, 6]) {
+  test(`before a game, the latest five of ${count} are there, and the way to all of them`, async ({
+    page,
+  }) => {
+    const entries = longGames(count);
+    if (count > 0) await keep(page, [], entries);
+    await page.goto('./#play');
+    const box = page.getByRole('list').last();
+    await expect(box.getByRole('listitem')).toHaveText([
+      // The entries of a game stand together, and the games begin with the oldest one.
+      ...Array.from({ length: Math.min(count, 5) }, () => /^Opponent 1 .*2026.* White Lost$/),
+      `All games ${count}`,
+      'Read in games …',
+    ]);
+    const links = box.getByRole('link');
+    const ids = [...new Set(entries.map(({ game }) => game))].reverse().slice(0, 5);
+    expect(await links.evaluateAll((all) => all.map((one) => one.getAttribute('href')))).toEqual([
+      ...ids.map((id) => `#games/${id}`),
+      '#games',
+      '#read-in',
+    ]);
+    await allGames(page).click();
+    await expect(page.getByRole('heading', { name: 'Your games' })).toBeVisible();
+    await expect(games(page)).toHaveCount(count);
+  });
+}
 
 test('whoever comes back to a window finds what has happened to the game in the other one', async ({
   context,
@@ -261,7 +289,7 @@ test('while there is no room for a game, the player knows, and nothing is missin
   await new ScreenBoard(page).play('g2g4');
   await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
   await restart(page);
-  await page.getByRole('link', { name: 'Your games' }).click();
+  await allGames(page).click();
   await expect(games(page)).toHaveCount(1);
   await games(page).getByRole('link').click();
   await button(page, 'To the end').click();
@@ -480,7 +508,7 @@ test('whoever goes through the list by keyboard gets to the last game, also with
   await page.keyboard.press('Enter');
   await expect(status(page)).toHaveText('You have resigned');
   // Every page begins at its top, wherever somebody was when they left it.
-  await page.getByRole('link', { name: 'Your games' }).click();
+  await allGames(page).click();
   await expect(lineOf(page, 1)).toBeInViewport();
 });
 
@@ -557,8 +585,9 @@ test.describe('in German', () => {
     const places = async () => {
       await everythingFits(page, '#play, a game');
       await page.setViewportSize({ width: 360, height: 640 });
-      const things = await page.locator('cg-board, .choices > *').all();
-      return Promise.all(things.map((thing) => thing.boundingBox()));
+      const always = (await inGame(page).all()).slice(0, 3);
+      expect(always).toHaveLength(3);
+      return Promise.all(always.map((thing) => thing.boundingBox()));
     };
     const waiting = await places();
     await largeLettersFit(page);
@@ -582,7 +611,7 @@ test.describe('in German', () => {
     // Before the next game, it still says so.
     await button(page, 'Noch eine Partie').click();
     await expect(page.getByRole('alert')).toHaveText('Nicht gespeichert');
-    await everythingFits(page, '#play, before a game');
+    await expect(page.getByRole('link', { name: 'Partien einlesen' })).toBeDisabled();
     await largeLettersFit(page);
   });
 
@@ -612,9 +641,7 @@ test.describe('in German', () => {
  * of the tests only shows it where a date has too little room.
  */
 function widthsWithCommaAhead(): number[] {
-  const place = document.querySelector<HTMLElement>('[role=list] .quiet')!;
-  // Otherwise, it would make room for the colour next to it.
-  place.style.flexShrink = '0';
+  const place = document.querySelector<HTMLElement>('[role=list] small')!;
   const date = place.firstChild as Text;
   const comma = date.data.indexOf(',');
   const range = document.createRange();
