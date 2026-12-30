@@ -152,12 +152,13 @@
 
   /* Where the button is below, it stays in its place when another suggestion has a shorter reason. */
   .around {
+    --line-of-reason: 1.4em;
     container-type: inline-size;
   }
 
   @container (width < 35rem) {
     .next > div {
-      min-height: calc(1.375rem + 2lh);
+      min-height: calc(1.375rem + 2 * var(--line-of-reason));
     }
   }
 
@@ -165,6 +166,10 @@
     margin: 0;
     font-size: 1.0625rem;
     line-height: 1.375rem;
+  }
+
+  #why {
+    line-height: var(--line-of-reason);
   }
 
   p {

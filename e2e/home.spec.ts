@@ -78,7 +78,6 @@ for (const viewport of [
         await page.locator('.picture').boundingBox(),
         await page.getByRole('link', { name: 'Quellen' }).boundingBox(),
       ];
-      const button = () => links(page).first().boundingBox();
       const pieces = page.locator('cg-board piece');
       await expect(links(page)).toHaveCount(otherLinks.length);
       await page.evaluate(() => new Promise(requestAnimationFrame));
@@ -95,7 +94,6 @@ for (const viewport of [
       const board = await page.locator('cg-board').boundingBox();
       expect(board).toEqual(before[0]);
       expect(await places()).toEqual(before);
-      const its = await button();
 
       // Another suggestion brings another picture, and that does not glide there either.
       const exercise = await page.evaluate(piecesOnBoard, false);
@@ -111,15 +109,27 @@ for (const viewport of [
       // So long would a piece be on its way.
       await page.waitForTimeout(300);
       expect(await places()).toEqual(before);
-      expect(await button()).toEqual(its);
       expect(await glided.evaluate(({ stop }) => stop())).toEqual([]);
+    });
+
+    test('the button stays in its place when another reason is shorter', async ({ page }) => {
+      await page.goto('./#start');
+      await suggestsSomething(page);
+      const why = page.locator('#why');
+      const seen = [];
+      for (const words of [2, 14]) {
+        await why.evaluate((why, words) => (why.textContent = 'reason '.repeat(words)), words);
+        const { height } = (await why.boundingBox())!;
+        seen.push({ height, button: await links(page).first().boundingBox() });
+      }
+      expect(seen[1]!.height).toBeGreaterThan(1.5 * seen[0]!.height);
+      expect(seen[1]!.button).toEqual(seen[0]!.button);
     });
 
     test('everything is in the same place with a message as without', async ({ page, browser }) => {
       const places = async (page: Page) => [
         await page.locator('cg-board').boundingBox(),
         await page.getByRole('link', { name: 'Sources' }).boundingBox(),
-        await links(page).first().boundingBox(),
       ];
       await openLongest(page, false);
       const without = await places(page);

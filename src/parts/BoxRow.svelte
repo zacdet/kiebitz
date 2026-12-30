@@ -58,7 +58,8 @@
     gap: 0.75rem;
     box-sizing: border-box;
     min-height: 2.25rem;
-    padding: 0.375rem 0.875rem;
+    /* A long name takes two lines in a narrow window. */
+    padding: 0.5rem 0.875rem;
     color: inherit;
     text-decoration: none;
   }
@@ -151,6 +152,7 @@
 
     .two {
       min-height: 3rem;
+      padding-block: 0.5625rem;
     }
   }
 

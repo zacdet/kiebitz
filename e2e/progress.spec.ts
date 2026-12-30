@@ -234,7 +234,7 @@ test('whoever has left before a result turns out not to be kept sees it on comin
 
   // Once it is known, nobody has to wait for the next refusal to see it.
   await tab(page, 'Start').click();
-  await solvePuzzles(page);
+  await page.goto('./#puzzle');
   await expect(warning).toHaveText('Not saved');
 });
 

@@ -194,21 +194,27 @@ test('the list begins with what counts for the rating, and says more about an ex
 test('in a row with more than one line, there is room above and below the letters', async ({
   page,
 }) => {
-  await page.goto('./#practice');
-  await expect(page.getByRole('listitem').first()).toBeVisible();
+  // With its numbers beside it, a long name takes two lines.
+  const occasion = { kind: 'exercise', round: 'one', exercise: 'doubleAttack' } as const;
+  const results = Array.from({ length: 20 }, (_, i) => ({
+    ...result(Date.now() - MINUTE + i, `practice ${i}`, 1400, true),
+    ...occasion,
+  }));
+  await keep(page, results);
+  await tab(page, 'Practise').click();
+  await expect(page.getByText('20 of 20')).toBeVisible();
   for (const language of ['Deutsch', 'English']) {
     await page.getByRole('button', { name: language }).click();
-    const rooms = await page.locator('li:has(small)').evaluateAll((all) =>
+    const rooms = await page.getByRole('listitem').evaluateAll((all) =>
       all.map((row) => {
         const range = document.createRange();
-        range.selectNodeContents(row.querySelector('small')!.parentElement!);
+        range.selectNodeContents(row.querySelector('.name, .main')!);
         const { top, bottom } = row.getBoundingClientRect();
         const lines = [...range.getClientRects()];
         const above = Math.min(...lines.map((line) => line.top)) - top;
         return Math.min(above, bottom - Math.max(...lines.map((line) => line.bottom)));
       }),
     );
-    expect(rooms).toHaveLength(4);
     expect(Math.min(...rooms)).toBeGreaterThanOrEqual(8);
   }
 });
