@@ -11,6 +11,20 @@
   --right: light-dark(#15781b, #7fb36a);
   --wrong: light-dark(#882020, #e08a80);
 
+  /* The ground of a grey button or of several that belong together, and that of the chosen one */
+  --fill: light-dark(rgb(0 0 0 / 6%), rgb(255 255 255 / 9%));
+  --chosen: light-dark(#ffffff, rgb(255 255 255 / 17%));
+  /* What stands out from the page, and the line at its edge */
+  --box: light-dark(#ffffff, #29292a);
+  --line: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 9%));
+
+  /* So high is the bar at the top. The tabs are in it, but in a narrow window, they have a bar of
+     their own at the bottom. Both of them together take this from the height of the window. */
+  --header: 3.5rem;
+  --tabs: 0rem;
+  --taken: calc(var(--header) + var(--tabs));
+  scroll-padding: var(--header) 0 var(--tabs);
+
   /* What is drawn on a rank of the board: the range in the colour of the last move, and numbers like
      the coordinates, light on dark squares and dark on light ones. The squares themselves come from
      board/squares.svg. However large the letters are, a number stays in its square. */
@@ -26,8 +40,16 @@
   background: var(--ground);
 }
 
+@media (width < 35rem) {
+  :root {
+    --header: 2.5rem;
+    --tabs: 2.75rem;
+  }
+}
+
+/* The end of every page is above the tabs. */
 body {
-  margin: 0;
+  margin: 0 0 var(--tabs);
 }
 
 /* What a page is called */

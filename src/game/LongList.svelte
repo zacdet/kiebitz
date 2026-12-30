@@ -144,7 +144,7 @@
     }
 
     :global(:root:has(main > .long-list) body) {
-      height: 100dvh;
+      height: calc(100dvh - var(--tabs));
       overflow-y: auto;
       outline: none;
     }

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Component } from 'svelte';
+  import Bar from './frame/Bar.svelte';
   import { gameIn, reviewOf } from './game/place';
   import Home from './home/Home.svelte';
   import deGame from './i18n/de/game';
@@ -8,13 +9,12 @@
   import enGame from './i18n/en/game';
   import en from './i18n/en/practice';
   import enProfile from './i18n/en/profile';
-  import { language, languages, texts } from './i18n/language.svelte';
+  import { language, texts } from './i18n/language.svelte';
   import OfflineReady from './offline/OfflineReady.svelte';
-  import { beginPage, ignoreRest, type Pages } from './page';
+  import { beginPage, ignoreRest, type Pages, type Tab } from './page';
   import { hasExercises } from './practice/exercises';
   import { progress } from './progress';
   import { isTestDue } from './session/placement';
-  import RoundCounter from './session/RoundCounter.svelte';
   import TestPage, { hasJustEnded } from './session/TestPage.svelte';
 
   /** The pages of all folders. Any other address leads to the start page. */
@@ -57,9 +57,16 @@
     if (name === '#profile' && part) return { address: '#profile', name: profileTexts.profile };
     const analysed = name === '#analysis' ? gameIn(part) : undefined;
     if (analysed) return { address: reviewOf(analysed), name: gameTexts.review };
-    return { address: '#start', name: 'Freibauer' };
+    return Page === Home ? undefined : { address: '#start', name: 'Start' };
   });
-  const other = $derived(language.current === 'de' ? 'en' : 'de');
+  /** The tab of each page. In the end, this will stand next to its address. */
+  const tab = $derived.by((): Tab => {
+    if (Page === Home) return 'start';
+    if (['#play', '#games', '#read-in'].includes(name)) return 'play';
+    if (name === '#analysis') return 'analyse';
+    if (['#profile', '#progress', '#sources'].includes(name)) return 'profile';
+    return 'practise';
+  });
 
   $effect(() => {
     document.documentElement.lang = language.current;
@@ -126,30 +133,17 @@
   onclickcapture={ignoreRest}
 />
 
-<!-- Until it is clear which page comes, nobody can know how wide its header is. So all of it comes at
+<!-- Until it is clear which page comes, nobody can know which tab it belongs to. So all of it comes at
      once. -->
-<div class="page" hidden={!Page} {@attach Page === Home && fit}>
-  <header>
-    <h1>
-      {#if Page === Home}
-        Freibauer
-      {:else}
-        <a href={up.address}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-          {up.name}
-        </a>
-      {/if}
-    </h1>
-    <RoundCounter />
-    <div class="end">
+<div hidden={!Page}>
+  <Bar {tab} back={up} />
+  <div class="page" {@attach Page === Home && fit}>
+    <main>
       {#if Page === Home}<OfflineReady />{/if}
-      <button lang={other} onclick={() => (language.current = other)}>{languages[other]}</button>
-    </div>
-  </header>
-  <main>
-    <!-- Most pages have no property for it. They ignore it. -->
-    <Page {...{ part }} />
-  </main>
+      <!-- Most pages have no property for it. They ignore it. -->
+      <Page {...{ part }} />
+    </main>
+  </div>
 </div>
 
 <style>
@@ -157,10 +151,9 @@
      the page scrolls before the board becomes too small to use. The texts need more width than that
      when the letters are large. Then the board stands in the middle of the page. */
   .page {
-    --header: 3.5rem;
     /* This is enough for a puzzle. What the start page needs is measured. */
-    --puzzle: 11rem;
-    --around: max(var(--puzzle), var(--measured, 0px));
+    --puzzle: 7.5rem;
+    --around: calc(var(--taken) + max(var(--puzzle), var(--measured, 0px)));
     --board: max(320px, 100dvh - var(--around));
     /* Only the analysis board and the boards for games have something there. */
     --beside: 0px;
@@ -185,27 +178,27 @@
   /* In a lower window the board is so narrow that the reason stands above the arrows. */
   @media (height < 44rem) {
     .page {
-      --puzzle: 12.5rem;
+      --puzzle: 9rem;
     }
   }
 
   /* Where it is as narrow as on a phone, what the player can ask for has a row of its own. */
   @media (height < 37.5rem), (width < 26rem) {
     .page {
-      --puzzle: 15.25rem;
+      --puzzle: 11.75rem;
     }
   }
 
   /* The test has a row of its own at the bottom. What stands around the board is always the same
      there, so nothing has to be measured, and the board keeps its size to the last puzzle. */
   .page:has(:global(.test)) {
-    --around: 14rem;
+    --around: calc(var(--taken) + 10.5rem);
   }
 
   /* The same as above, but it already happens in a higher window. */
   @media (height < 47rem) {
     .page:has(:global(.test)) {
-      --around: 15rem;
+      --around: calc(var(--taken) + 11.5rem);
     }
   }
 
@@ -215,54 +208,5 @@
       hyphens: auto;
       overflow-wrap: break-word;
     }
-  }
-
-  /* There, the title needs a line of its own as well. */
-  header,
-  .end {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
-  header {
-    min-height: var(--header);
-  }
-
-  .end {
-    justify-content: flex-end;
-    margin-left: auto;
-  }
-
-  h1 {
-    margin: 0 auto 0 0;
-    font-size: 1.25rem;
-    font-weight: 600;
-  }
-
-  /* With large letters, a name of two words needs two lines. */
-  a {
-    display: flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding-right: 0.5rem;
-    margin-left: -0.5rem;
-    color: inherit;
-    text-decoration: none;
-  }
-
-  svg {
-    width: 1.5rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  button {
-    height: 2.75rem;
-    padding: 0 0.5rem;
-    margin-right: -0.5rem;
   }
 </style>

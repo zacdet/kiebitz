@@ -1,5 +1,16 @@
 import type { Component } from 'svelte';
 
+/** The tabs, each with the address of its first page. They are the same on every page. */
+export const tabs = {
+  start: '#start',
+  practise: '#practice',
+  play: '#play',
+  analyse: '#analysis',
+  profile: '#profile',
+} as const;
+
+export type Tab = keyof typeof tabs;
+
 /**
  * Pages by the first part of their addresses. Every folder lists its own in `pages.ts`, and the app
  * takes them from there. A page with a property `part` gets whatever comes after the first slash, as

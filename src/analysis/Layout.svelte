@@ -47,7 +47,7 @@
 
   .long .board {
     position: var(--stays, relative);
-    top: 0;
+    top: var(--header);
     /* What somebody drags off the board is above everything else. */
     z-index: 2;
     background: var(--ground);

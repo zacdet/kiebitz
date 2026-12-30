@@ -59,12 +59,12 @@
   :global(:root:has(.analysis) .page) {
     --bar: 16px;
     --beside: var(--bar);
-    --around: 17.5rem;
+    --around: calc(var(--taken) + 14rem);
   }
 
   .analysis {
     --places: 'board' auto 'rest' 1fr / minmax(0, 1fr);
-    --height: calc(100dvh - var(--header) - 0.5rem);
+    --height: calc(100dvh - var(--taken) - 0.5rem);
     --apart: 0.5rem 0 0;
     /* So wide is each of the best moves at least. */
     --move: 5.75rem;
@@ -96,7 +96,7 @@
   @media (width >= calc(320px + 25rem)) and (min-aspect-ratio: 6/5) {
     :global(:root:has(.analysis) .page) {
       --beside: calc(var(--bar) + 23rem);
-      --around: 4.5rem;
+      --around: calc(var(--taken) + 1rem);
     }
 
     .analysis {
