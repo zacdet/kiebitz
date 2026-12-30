@@ -90,4 +90,75 @@ export const exampleGames: ExampleGame[] = [
     ],
     unmoved: { cp: 598, moves: 'h4h7 g8f8 h7g6 d8e8 g6h7 d7f6 h7h8 f6g8 e3e4 d5e4 f1f2 e8g6' },
   },
+  {
+    // A knight goes on the attack, and the bishop behind it takes the queen.
+    id: '6Zi1POD6',
+    player: 'white',
+    strength: 1127,
+    moves:
+      'e2e4 e7e5 g1f3 b8c6 d2d3 d7d6 g2g3 c8g4 f1g2 g8f6 e1g1 d6d5 f3g5 g4d1 f1d1 d5e4 g5e4 f6e4 ' +
+      'g2e4 f8c5 e4f3 c6d4 d1d2 d4f3',
+    ply: 13,
+    says: 'Deine Dame fällt, weil dein Springer nicht mehr davor steht.',
+    looks: [
+      {
+        before: {
+          cp: 65,
+          moves:
+            'e4d5 d8d5 f1e1 e8c8 h2h3 g4f3 g2f3 d5e6 f3g2 f8c5 b1d2 h8e8 d1f3 e6d5 f3d5 f6d5 c2c3 a7a6 d2b3',
+        },
+        after: {
+          cp: 690,
+          moves:
+            'g4d1 f1d1 c6d4 b1c3 f8e7 e4d5 e8g8 d5d6 c7d6 g5e4 f6e4 g2e4 f7f5 e4h1 f5f4 c3d5 d4c2 d5e7 d8e7',
+        },
+      },
+      {
+        before: {
+          cp: 62,
+          moves:
+            'e4d5 d8d5 f1e1 e8c8 h2h3 g4f3 g2f3 d5d7 f3g2 e5e4 b1c3 e4d3 c1e3 d3d2 e1e2 f8b4 e2d2 d7e6 d1f3 b4c3 d2d8 h8d8 b2c3 d8d5 c3c4 d5f5 f3e2 f5e5 e2d3 g7g6 a1d1',
+        },
+        after: {
+          cp: 700,
+          moves: 'g4d1 f1d1 c6d4 b1d2 d4c2 a1b1 c2d4 d2b3 c7c5 b3d4 c5d4 g5f3 f8d6',
+        },
+      },
+    ],
+  },
+  {
+    // The queen and a bishop both attack a pawn that only the king covers.
+    id: '0dq9bXZo',
+    player: 'black',
+    strength: 914,
+    moves: 'e2e4 e7e5 g1f3 g7g6 c2c3 f8g7 f1c4 h7h6 d1b3 d7d6 c4f7 e8f8 f7g6 g8f6 b3f7',
+    ply: 10,
+    says: 'Das drohte schon vorher: Dein Bauer fällt.',
+    looks: [
+      {
+        before: {
+          cp: -50,
+          moves:
+            'd8e7 d2d4 d7d6 e1g1 b8d7 a2a4 g8f6 f1e1 a7a5 b1d2 e8g8 b3c2 b7b6 b2b3 c8b7 c1a3 f6h7 d2f1 h7g5 f3g5 h6g5 a1d1 g5g4 f1e3 e7h4 e3d5 b7d5 c4d5',
+        },
+        after: {
+          cp: 472,
+          moves:
+            'c4f7 e8f8 f7g6 d8f6 g6h5 f6e6 f3h4 g8e7 d2d3 g7f6 h4f3 b8c6 c1e3 f8g7 h2h3 a7a5 h5g4 e6b3 a2b3 d6d5 b1a3 d5d4 e3d2 e7g6 g2g3 c8g4 h3g4',
+        },
+      },
+      {
+        before: {
+          cp: -60,
+          moves:
+            'd8e7 d2d4 d7d6 e1g1 b8d7 a2a4 g8f6 f1e1 e8g8 a4a5 b7b6 a5a6 c7c6 h2h3 f8d8 b1d2 f6e8',
+        },
+        after: {
+          cp: 472,
+          moves:
+            'c4f7 e8f8 f7g6 d8f6 g6h5 f6e6 f3h4 g8e7 d2d3 g7f6 h4f3 b8c6 c1e3 f8g7 e1g1 a7a5 b1a3 a5a4 b3b5',
+        },
+      },
+    ],
+  },
 ];
