@@ -7,6 +7,7 @@
   import { tabs, type Tab } from '../page';
   import { isWebsite } from '../platform';
   import RoundCounter from '../session/RoundCounter.svelte';
+  import { describePage } from './describe';
   import { latest } from './PageName.svelte';
 
   interface Props {
@@ -26,6 +27,13 @@
     return { name: t[page.back], address: tabs[page.back] };
   });
   const backTo = $derived(back && t.backTo.replace('{page}', back.name));
+
+  let header: HTMLElement;
+
+  // The Mac app wants to know about every change, for its window and its menu.
+  $effect(() => {
+    if (!isWebsite) return describePage(header, page?.name, tab);
+  });
 
   const arrow = 'M15 5l-7 7 7 7';
   /** A house, a target, a pawn, a magnifying glass and bars. Only a narrow window has room for them. */
@@ -56,17 +64,22 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
 {/snippet}
 
-<header>
+<header bind:this={header}>
   {#if back && 'address' in back}
-    <a class="back" href={back.address} aria-label={backTo}>{@render drawing(arrow)}</a>
+    <a class="back" data-command="back" href={back.address} aria-label={backTo}>
+      {@render drawing(arrow)}
+    </a>
   {:else if back}
-    <button class="back" onclick={back.go} aria-label={backTo}>{@render drawing(arrow)}</button>
+    <button class="back" data-command="back" onclick={back.go} aria-label={backTo}>
+      {@render drawing(arrow)}
+    </button>
   {/if}
   <nav aria-label={t.tabs}>
     {#each Object.entries(tabs) as [name, address] (name)}
       {const label = $derived(t[name as Tab])}
       <a
         href={address}
+        data-command={name}
         aria-current={name === tab ? (isFirst ? 'page' : 'true') : undefined}
         onclick={(event) => stayIfThere(name as Tab, event)}
       >
@@ -210,6 +223,22 @@
     margin-right: -0.5rem;
   }
 
+  /* In the Mac app, it is the title bar of the window as well. The buttons of the window are at its left
+     end, but not in full screen. */
+  :global(:root[data-window]:not([data-window~='full'])) header {
+    padding-left: 5.75rem;
+  }
+
+  /* When somebody works in another window, all of it is paler, as in every other app. */
+  :global(:root[data-window~='behind']) :is(.back, nav a, nav [aria-current]) {
+    color: var(--behind);
+  }
+
+  :global(:root[data-window~='behind']) nav [aria-current] {
+    background: var(--press);
+    box-shadow: none;
+  }
+
   @media (pointer: coarse) {
     .back {
       --size: min(2.75rem, var(--header));
@@ -230,6 +259,10 @@
   @media (width < 35rem) {
     header {
       padding: 0 0.5rem;
+    }
+
+    :global(:root[data-window]:not([data-window~='full'])) header {
+      padding-left: 5.25rem;
     }
 
     nav {

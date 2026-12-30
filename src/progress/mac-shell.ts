@@ -1,3 +1,4 @@
+import type { Tab } from '../page';
 import type { Dialogs } from './dialogs';
 import type { Rest } from './rests';
 import { Turns } from './turns';
@@ -26,6 +27,51 @@ export interface Shell extends Pick<Dialogs, 'save'> {
    * WebKit clears away what nobody needs any more.
    */
   rest: Rest;
+  /** Tells the window and the menu what there is of the page now. */
+  describe(page: Description): void;
+}
+
+/**
+ * What the player can choose in the menu of the Mac app. All but the last three belong to a button or a
+ * link that has the same name as its `data-command`. The menu itself is in mac/Freibauer/Menu.swift.
+ */
+export type Command =
+  | Tab
+  | 'back'
+  // What a player can ask for, in a puzzle or when a game has stopped at a blunder
+  | 'ownMove'
+  | 'hint'
+  | 'solution'
+  // In a game
+  | 'takeBack'
+  | 'resign'
+  // On every board
+  | 'first'
+  | 'previous'
+  | 'next'
+  | 'last'
+  | 'flip'
+  // On the analysis board
+  | 'setUp'
+  | 'screenshot'
+  | 'startOver'
+  // These lead to a page, wherever the player is.
+  | 'readInGames'
+  | 'saveProgress'
+  | 'readInProgress';
+
+export interface Description {
+  /** What it is called. The window has the same title. */
+  name: string;
+  /** The tab that it belongs to, as soon as that is clear. */
+  tab?: Tab | undefined;
+  /** What the player can choose at the moment. Everything else in the menu is grey. */
+  commands: Command[];
+  /**
+   * The bar at the top, which is the title bar of the window: so wide is the window, so high is the
+   * bar, and there are its buttons, each as x, y, width and height. The rest of it moves the window.
+   */
+  bar: { width: number; height: number; buttons: [number, number, number, number][] };
 }
 
 /**
@@ -38,6 +84,7 @@ export type Request =
   | { do: 'find'; file: string; texts: readonly string[] }
   | { do: 'append'; file: string; text: string }
   | { do: 'rest'; milliseconds: number }
+  | ({ do: 'describe' } & Description)
   | { do: 'save'; name: string };
 
 declare global {
@@ -56,6 +103,8 @@ declare global {
      * gets at once.
      */
     nextPieceOfFile?: () => Promise<string | undefined>;
+    /** The Mac app calls this when the player has chosen something in its menu. */
+    obey?: (command: Command) => void;
   }
 }
 
@@ -79,6 +128,7 @@ export function shellBehind(ask: (request: Request) => Promise<unknown>): Shell 
       haveWebKitClearAway();
       await inTime(ask({ do: 'rest', milliseconds }));
     },
+    describe: (page) => void ask({ do: 'describe', ...page }),
     // Otherwise the pieces of the next file would come in between.
     save: (name, content) =>
       saves.inTurn(async () => {

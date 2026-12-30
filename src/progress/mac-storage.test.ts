@@ -460,7 +460,7 @@ class Mac {
 
   private async answer(request: Request): Promise<unknown> {
     this.onrequest();
-    if (request.do === 'save') throw new Error('There is no dialog');
+    if (request.do === 'save' || request.do === 'describe') throw new Error('There is no window');
     if (request.do === 'rest') return void this.timesRested++;
     if (this.isSlow) await new Promise((resolve) => setTimeout(resolve));
     const content = this.files.get(request.file) ?? '';

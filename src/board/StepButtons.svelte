@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
   import type { Snippet } from 'svelte';
+  import type { Command } from '../progress/mac-shell';
   import IconButton from './IconButton.svelte';
 
   interface Step {
@@ -9,6 +10,7 @@
     /** Drawn with a line, 24 units wide and high. */
     icon: string;
     to: T;
+    command?: Command;
   }
 
   interface Props {
@@ -34,8 +36,8 @@
 <svelte:window {onkeydown} />
 
 <div>
-  {#each steps as { key, label, icon, to } (key)}
-    <IconButton {label} {icon} disabled={to === at} onclick={() => (at = to)} />
+  {#each steps as { key, label, icon, to, command } (key)}
+    <IconButton {label} {icon} {command} disabled={to === at} onclick={() => (at = to)} />
   {/each}
   {@render children?.()}
 </div>
