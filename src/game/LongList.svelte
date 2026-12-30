@@ -133,6 +133,14 @@
     margin: 0.5rem 0;
   }
 
+  /* Nobody sees this, but it saves about 11 MB in the Mac app once somebody has gone past 1,000 rows.
+     It seems that WebKit keeps how it has shaped short texts, also after their rows are gone. By its
+     source, it does not do so with a space between the letters. The rows need it themselves: those
+     that are buttons do not inherit it. */
+  .long-list :global(.row) {
+    letter-spacing: 0.001px;
+  }
+
   /* WebKit keeps three windows of a long page drawn, each of them as wide as the window. In a large
      one of the Mac app, that alone takes 70 MB. Of what scrolls within the window, it only keeps a
      little more than one can see, and nothing beside a layer of its own. So where a page consists of
