@@ -412,9 +412,9 @@ export class App {
     await this.ask({ do: 'press', x, y, count });
   }
 
-  /** What changes when the window fills the screen or does not any more. Nobody sees it. */
-  async fillScreen(filled: boolean): Promise<void> {
-    await this.ask({ do: 'fill the screen', filled });
+  /** What changes when the window goes to full screen or back, or fails to. Nobody sees it. */
+  async fillScreen(filled: boolean, fails = false): Promise<void> {
+    await this.ask({ do: 'fill the screen', filled, fails });
   }
 
   /** Presses a key together with ⌘. */
@@ -554,7 +554,7 @@ type Command =
   | { do: 'find'; places: number[][] }
   | { do: 'press'; x: number; y: number; count: number }
   | { do: 'press key'; key: string }
-  | { do: 'fill the screen'; filled: boolean }
+  | { do: 'fill the screen'; filled: boolean; fails: boolean }
   | { do: 'cover'; covered: boolean }
   | { do: 'hesitate' | 'focus' | 'look' | 'buttons' | 'quit' | 'close' };
 

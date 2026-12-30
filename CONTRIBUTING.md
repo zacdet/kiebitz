@@ -479,7 +479,7 @@ The window has no title bar of its own. The bar with the tabs takes its place, a
 - **What the page says:** `src/frame/describe.ts` tells the app, whenever something changes, what the page is called, which tab it belongs to, what the player can do right now, and where the buttons in the bar are. `Description` in `src/progress/mac-shell.ts` has all of it.
 - **Clicks:** `TitleBar.swift` lies in front of the bar. Where a button is, it lets the click through to the page. Everywhere else, it moves the window, and a double click does what the settings of the system say. So whatever you put into the bar has to be a link or a button, or a click on it only moves the window.
 
-A command in the menu clicks on a button of the page. It is grey as long as nobody sees this button, the button is `disabled` or `aria-disabled`, or a dialog is open. So you never have to tell the menu about anything. If you rebuild a button, keep its `data-command`. For a new command:
+A command in the menu clicks on a button of the page. It is grey as long as nobody sees this button, the button is `disabled` or `aria-disabled`, or a dialog is open. So you never have to tell the menu about anything. If you rebuild a button, keep its `data-command`. Only the commands that open the page for a file have no button, because they are always there: `src/frame/describe.ts` says where they lead. For a new command:
 
 1. Add its name to `Command` in `src/progress/mac-shell.ts`.
 2. Give the button this name as `data-command`, or `IconButton` as `command`.

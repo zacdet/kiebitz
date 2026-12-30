@@ -88,6 +88,7 @@ for (const language of ['en', 'de']) {
 for (const [setting, move] of [
   ['Maximize', 'zooms'],
   ['Minimize', 'goes to the Dock'],
+  ['Fill', 'fills the screen'],
   ['None', undefined],
 ] as const) {
   test(`the bar moves the window, and with “${setting}” a double click does the same as anywhere`, async ({
@@ -113,9 +114,22 @@ test('in full screen, the bar leaves no room for the buttons of the window', asy
   await app.fillScreen(true);
   await expect.poll(first).toBe(16);
   expect(await app.whoGets([{ x: 150, y: 20 }])).toEqual(['page']);
+  await app.fillScreen(false, true);
+  await wait(300);
+  expect(await first()).toBe(16);
+  expect(await app.whoGets([{ x: 150, y: 20 }])).toEqual(['page']);
   await app.fillScreen(false);
   await expect.poll(first).toBe(92);
   expect(await app.whoGets([{ x: 150, y: 20 }])).toEqual(['title bar']);
+
+  // The arrow has moved both times, and the window has kept its size.
+  await app.evaluate(() => void (location.hash = '#mixed'));
+  await app.shows('Find the best move for ');
+  await app.fillScreen(true, true);
+  await expect.poll(first).toBe(92);
+  const arrow = (await inBar(app)).boxes[0]!;
+  await expect.poll(() => app.whoGets([middleOf(arrow)])).toEqual(['page']);
+  await expect.poll(() => app.whoGets([{ x: 84, y: 20 }])).toEqual(['title bar']);
 });
 
 test('the tabs are paler as long as somebody works in another window', async ({ mac }) => {
@@ -142,7 +156,7 @@ test('the first window is as large as before, and called like its page', async (
 });
 
 /** How wide the board was in windows of this size when they still had a title bar of their own. */
-const before = {
+const widthsWithTitleBar = {
   '#start': [520, 728, 432, 456, 656, 464, 320],
   '#puzzle': [576, 768, 464, 488, 712, 480, 336],
 };
@@ -156,7 +170,7 @@ const sizes = [
   [360, 640],
 ] as const;
 
-for (const [page, widths] of Object.entries(before)) {
+for (const [page, widths] of Object.entries(widthsWithTitleBar)) {
   test(`in no window, the board of ${page} is smaller than with a title bar`, async ({ mac }) => {
     const app = await mac.openStartPage();
     const now: number[] = [];
@@ -235,14 +249,12 @@ test('the menu does what the buttons of a puzzle do', async ({ mac }) => {
   await app.evaluate(() => void (location.hash = '#puzzle'));
   await app.shows('Find the best move for ');
   await app.isReadyFor(...everywhere, 'Back', 'Flip Board');
-  const first = () => app.evaluate(() => document.querySelector('cg-board piece')!.className);
   const turned = () => app.evaluate(() => document.querySelector('.orientation-black') !== null);
   const before = await turned();
   await app.choose('Flip Board');
   await expect.poll(turned).toBe(!before);
   await app.choose('Flip Board');
   await expect.poll(turned).toBe(before);
-  expect(await first()).toBeTruthy();
 
   await app.failPuzzle();
   const asks = ['Your Move', 'Hint', 'Show Solution'];

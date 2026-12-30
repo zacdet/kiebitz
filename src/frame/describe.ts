@@ -32,6 +32,8 @@ export function describePage(header: HTMLElement, name = 'Freibauer', tab?: Tab)
     characterData: true,
     attributeFilter: ['aria-disabled', 'class', 'data-command', 'disabled', 'hidden', 'role'],
   });
+  // This moves what is in the bar. If the window does not get to full screen, it keeps its size.
+  changes.observe(document.documentElement, { attributeFilter: ['data-window'] });
   addEventListener('resize', describe);
   describe();
   return () => {

@@ -32,6 +32,9 @@ final class UnseenWindow: Window {
   override func performDrag(with event: NSEvent) { onmove("follows the mouse") }
   override func performZoom(_ sender: Any?) { onmove("zooms") }
   override func performMiniaturize(_ sender: Any?) { onmove("goes to the Dock") }
+  override func setFrame(_ frame: NSRect, display: Bool, animate: Bool) {
+    onmove("fills the screen")
+  }
   // Like the screens of most Macs. It takes more memory than 1.
   override var backingScaleFactor: CGFloat { 2 }
   // The settings of an app do not lie in its home, and several of them may run at the same time.
@@ -239,8 +242,10 @@ final class CheckedApp: App {
       // For real, everybody would see it.
       if command["filled"] as! Bool {
         windowWillEnterFullScreen(Notification(name: NSWindow.willEnterFullScreenNotification))
+        if command["fails"] as! Bool { windowDidFailToEnterFullScreen(window) }
       } else {
         windowWillExitFullScreen(Notification(name: NSWindow.willExitFullScreenNotification))
+        if command["fails"] as! Bool { windowDidFailToExitFullScreen(window) }
       }
     case "photograph":
       let picture = try await page.takeSnapshot(configuration: nil)
@@ -317,8 +322,8 @@ final class CheckedApp: App {
     _ = try await page.callAsyncJavaScript(script, contentWorld: .defaultClient)
   }
 
-  /// A key with ⌘ as AppKit hands it on after a click into the page: first to the window in front, and to the
-  /// menu only if the window does nothing with it.
+  /// A key with ⌘ as AppKit hands it on after a click into the page: first to the window in front,
+  /// and to the menu only if the window does nothing with it.
   @objc private func press(_ key: String) {
     window.makeFirstResponder(page)
     let event = NSEvent.keyEvent(
