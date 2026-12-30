@@ -145,7 +145,7 @@ test('after three rounds the start page suggests a game, and then goes on with t
   await button(page, 'Yes, resign').click();
   await expect(status(page)).toHaveText('You have resigned');
   await tab(page, 'Start').click();
-  await expect(page.getByRole('link', { name: /^Endgame: / })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Endgame: / })).toBeVisible();
 
   // Three rounds later in the same window, the game from before is no longer in the way.
   const later = [1, 2, 3].flatMap((i) =>
@@ -182,7 +182,7 @@ test('a game that is not over yet comes before another one', async ({ page }) =>
   await expect(status(page)).toHaveText('New results: 40 New or continued games: 1');
   await tab(page, 'Start').click();
   const why = 'Your game against opponent 2 is not over yet.';
-  await (await suggests(page, 'Go on with the game', why)).click();
+  await (await suggests(page, 'Game against opponent 2', why, 'Continue')).click();
   await expect(status(page)).toHaveText('Your game against opponent 2 is not over yet');
 });
 
@@ -196,7 +196,7 @@ test('as long as nobody can read the games, the start page suggests a round', as
     };
   });
   await page.reload();
-  await expect(page.getByRole('link', { name: /^Endgame: / })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Endgame: / })).toBeVisible();
   await tab(page, 'Profile').click();
   await expect(page.getByRole('alert')).toHaveText('Your games could not be loaded');
 });

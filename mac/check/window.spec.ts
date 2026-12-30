@@ -214,7 +214,8 @@ const ticked = async (app: App) => (await app.look()).ticked;
 
 test('the menu leads to the tabs, back and to the pages for files', async ({ mac }) => {
   const app = await mac.openStartPage();
-  await app.isReadyFor(...everywhere, 'Flip Board');
+  // Its board is only a picture, so nobody can turn it.
+  await app.isReadyFor(...everywhere);
   // So the tests below leave none of them out.
   expect((await app.look()).own).toEqual(ownEntries);
   const tabs = [
@@ -341,7 +342,7 @@ test('the menu does what the buttons of a game do', async ({ mac }) => {
 test('the menu does what the buttons of the analysis board do', async ({ mac }) => {
   const app = await mac.openStartPage();
   // The click that leads there comes later than what the test does right after it.
-  await app.isReadyFor(...everywhere, 'Flip Board');
+  await app.isReadyFor(...everywhere);
   await app.choose('Analyse');
   const always = [...everywhere, 'Flip Board', 'Set Up Position …', 'Start Over'];
   await app.isReadyFor(...always, 'Open Screenshot …');
@@ -383,7 +384,7 @@ test('the menu does what the buttons of the analysis board do', async ({ mac }) 
 
 test('while the app asks something, everything of its own in the menu is grey', async ({ mac }) => {
   const app = await mac.openStartPage();
-  await app.isReadyFor(...everywhere, 'Flip Board');
+  await app.isReadyFor(...everywhere);
   await app.evaluate(() => void (location.hash = '#analysis/4k3/P7/8/8/8/8/8/4K3_w_-_-_0_1'));
   await app.shows('Set up position');
   await app.playerOf('white').move('a7', 'a8');
@@ -402,7 +403,7 @@ test('while the app asks something, everything of its own in the menu is grey', 
 test('after a crash of the page, the menu still works', async ({ mac }) => {
   const app = await mac.openStartPage();
   await app.crashPage();
-  await app.isReadyFor(...everywhere, 'Flip Board');
+  await app.isReadyFor(...everywhere);
   await app.choose('Profile');
   await expect.poll(() => address(app)).toBe('#profile');
 });

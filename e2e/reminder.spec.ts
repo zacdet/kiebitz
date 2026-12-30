@@ -3,7 +3,7 @@ import { playedAt } from '../src/home/played.test-support';
 import { toFile } from '../src/progress/file';
 import { firstFile } from '../src/progress/storage.checks';
 import { longGames } from './support/game';
-import { goodStart, suggests, suggestsSomething } from './support/home';
+import { goodStart, solvePuzzles, suggests, suggestsSomething } from './support/home';
 import { solveOwnPuzzle } from './support/own-puzzles';
 import { lastingStorage, readIn, save } from './support/progress';
 import { tab } from './support/tabs';
@@ -127,7 +127,7 @@ test('the browser is asked for it with the first result, and once a week at most
   expect(await asked(page)).toBe(0);
   await page.clock.fastForward(8 * DAY);
   await tab(page, 'Start').click();
-  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await solvePuzzles(page);
   await solveOwnPuzzle(page);
   await expect.poll(() => asked(page)).toBe(1);
 });

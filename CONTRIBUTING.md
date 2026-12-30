@@ -54,6 +54,7 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `src/image/`: reading a position from a screenshot
 - `src/offline/`: how the website works without the internet
 - `src/openings/`: what the opening of a game is called
+- `src/parts/`: [what all pages have in common](#what-a-page-is-made-of): buttons, boxes and rows, and the board with its text
 - `src/practice/`: the exercises and “Your mistakes”
 - `src/profile/`: the profile, and a page for every opening on it
 - `src/progress/`: what is kept, and saving it as a file
@@ -176,9 +177,32 @@ Everything stands on a page that belongs to one of the five [tabs](GLOSSARY.md#g
 
    The name is the heading of the page and the title of its document. Where nobody needs to see it, `isHidden` leaves it to screen readers. The arrow leads to the first page of a tab, to any other address, or one step back on the same page. A page without `back` has no arrow. If a part of the page has another name, such as a game that has begun, it brings a `PageName` of its own, and as long as that is there, it counts. `src/frame/PageName.svelte` has the details.
 
-3. `e2e/every-page.spec.ts` lists the tab that every page belongs to, and `e2e/tabs.spec.ts` its name and where the arrow leads.
+3. It has the class `look`, which gives it its letters and all of the window, and it is put together from [the parts](#what-a-page-is-made-of) that all pages have in common. Pages without that class still have [their old look](e2e/support/old-look.ts).
+
+4. `e2e/every-page.spec.ts` lists the tab that every page belongs to, and `e2e/tabs.spec.ts` its name and where the arrow leads.
 
 At the top and, in a narrow window, at the bottom, the bar and the tabs take some of the height. `src/app.css` says how much: `--taken` is both together. Whatever stays in its place while the page scrolls, or is as high as the window, has to leave them that. Where the body scrolls instead of the window, as in `src/game/LongList.svelte`, it needs a `scroll-padding` of its own, or the keyboard leads to lines behind the bar.
+
+### What a page is made of
+
+The parts are in `src/parts/`, and each of them says at its top what it is for. `src/app.css` has their colours. `e2e/pages/parts.html` shows them in every state, and `e2e/parts.spec.ts` checks them there. Only `BoardAndText` is not on it: `e2e/home.spec.ts` and `e2e/board-width.spec.ts` check that on the start page.
+
+- `BoardAndText`: a board, and its text below or beside it, whichever leaves more room to the board. `below` reserves the height for the text, so no message ever makes the board smaller.
+- `Box`: a box around what belongs together, with a name above it and a sentence below. `BoxRow` is one row in it. It may lead somewhere, have a second line and show in colour how many of something wait there.
+- `Choice`: a few things side by side, of which one is chosen.
+- `GreyButton`: any other button.
+- `MainButton`: the one thing to do next. It is the only button in colour, and a page has at most one of them in sight. Only before a game there are two, and Enter does nothing.
+
+Enter does the same as a click on the main button. It does nothing if
+
+- somebody holds the key down, or another one with it,
+- a link, a button or a field is chosen with the keyboard, because then the key belongs to that,
+- a question is open, such as which piece a pawn becomes,
+- the button is disabled or hidden, or something lies on it, or there are two of them.
+
+A click on a tab with the mouse does not choose it. `src/parts/main-button.ts` has all of this, so a page has nothing to do for it.
+
+Text has a contrast of at least 4.5 to 1, by day and by night, and at least 11 pixels. Whatever a finger can touch has at least 44 pixels in both directions. `e2e/every-page.spec.ts` checks that, and the button in colour, on every page with the new look.
 
 ## How it works
 
@@ -220,7 +244,7 @@ To find out how a game has begun takes all of its entries. So the app remembers 
 
 A round has ten puzzles of one exercise, and you can stop at any time. They get as hard as suits you at this very exercise. The puzzles on strategy hardly go below 1200 or above 1800, so the list says if they are hard or easy for you. Practice never changes your rating, because the name of an exercise gives half of the solution away.
 
-“Solve a puzzle” on the start page gives puzzles outside of rounds, from easy to hard. What you miss there does not come again, because they are for everybody and many may be far too hard for you.
+“Single puzzle” under “Practise” gives puzzles outside of rounds, from easy to hard. What you miss there does not come again, because they are for everybody and many may be far too hard for you.
 
 ### Your mistakes
 
@@ -236,7 +260,7 @@ Only games that are over count here. As long as one goes on, the list would tell
 
 ### What is next
 
-The start page names one round or one game and says in a sentence why it is next. While the placement test is due, that is the test. After practice it is a mixed round, and after the test or a mixed round it is practice. Rounds that you have chosen yourself count as well.
+The start page names one round or one game and says in a sentence why it is next. While the placement test is due, that is the test. After practice it is a mixed round, and after the test or a mixed round it is practice. Rounds that you have chosen yourself count as well. The board beside it is a picture: the first step of the example that the exercise has, and the starting position for everything else.
 
 After every three rounds without a game, it is a game: the one that you have not finished yet, or another one against the opponent who [suits you](#elo-against-the-computer). Whoever plays another round instead gets the usual suggestions, and after three more rounds it is a game again. As long as you have neither finished the test nor begun any game, it is always a round. To [read in a game](#reading-in-games) does not count as playing one.
 
@@ -477,7 +501,7 @@ Everything is inside the app, so it needs neither a server nor the internet. Its
 
 The window has no title bar of its own. The bar with the tabs takes its place, and the page draws it, up to the edge of the window. This is how the two work together:
 
-- **What the page finds out:** `App.swift` puts `data-window` on the root element, which never has it on the website. It is empty as long as the window is the one in front, and otherwise says `behind`, `full` for full screen, or both. The styles in `src/app.css` and `src/frame/Bar.svelte` go by it: they leave room for the three buttons of the window, make the bar as high as the system expects it and the tabs paler. For the app, `mac/build.ts` also changes one condition in the styles, so that the tabs go to the bottom below 600 points and not only below 560.
+- **What the page finds out:** `App.swift` puts `data-window` on the root element, which never has it on the website. It is empty as long as the window is the one in front, and otherwise says `behind`, `full` for full screen, or both. The styles in `src/app.css` and `src/frame/Bar.svelte` go by it: they leave room for the three buttons of the window, make the bar as high as the system expects it and the tabs paler. For the app, `mac/build.ts` also changes the condition `(width < 35rem)` wherever the styles have it, so that the tabs go to the bottom below 600 points and not only below 560.
 - **What the page says:** `src/frame/describe.ts` tells the app, whenever something changes, what the page is called, which tab it belongs to, what the player can do right now, and where the buttons in the bar are. `Description` in `src/progress/mac-shell.ts` has all of it.
 - **Clicks:** `TitleBar.swift` lies in front of the bar. Where a button is, it lets the click through to the page. Everywhere else, it moves the window, and a double click does what the settings of the system say. So whatever you put into the bar has to be a link or a button, or a click on it only moves the window.
 

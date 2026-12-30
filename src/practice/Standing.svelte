@@ -10,29 +10,49 @@
     name: string;
     standing: Standing;
     now: Date;
+    /** Whether it is one of many. Then the totals are only a tooltip, and there for screen readers. */
+    isInList?: boolean;
   }
 
-  let { name, standing, now }: Props = $props();
+  let { name, standing, now, isInList = false }: Props = $props();
 
   const t = $derived(texts({ de, en }));
 
   const right = $derived(standing.latest.filter(Boolean).length);
+  const when = $derived(
+    standing.last === undefined ? '' : `${t.last} ${ago(standing.last, now, language.current)}`,
+  );
 </script>
 
-<span class="standing">
-  <span class="name">{name}</span>
-  {#if standing.last !== undefined}
-    <!-- Two ranks of ten squares, because a round has ten puzzles -->
-    <span class="latest" aria-hidden="true">
-      {#each standing.latest as solved, i (i)}<i class={{ solved }}></i>{/each}
-    </span>
+{#snippet squares()}
+  <!-- Two ranks of ten squares, because a round has ten puzzles -->
+  <span class="latest" aria-hidden="true">
+    {#each standing.latest as solved, i (i)}<i class={{ solved }}></i>{/each}
+  </span>
+{/snippet}
+
+{#snippet share()}<span class="quiet">{right} {t.of} {standing.latest.length}</span>{/snippet}
+
+{#if standing.last === undefined}
+  {name}
+{:else if isInList}
+  <span class="in-list" title="{standing.solved} {t.solved}, {when}">
+    <span class="name">{name}</span>
+    <span class="hidden">{standing.solved} {t.solved}, {when}</span>
+    {@render share()}
+    {@render squares()}
+  </span>
+{:else}
+  <span class="standing">
+    <span>{name}</span>
+    {@render squares()}
     <span class="quiet">
       {standing.solved}
-      {t.solved}, <span class="last">{t.last} {ago(standing.last, now, language.current)}</span>
+      {t.solved}, <span class="last">{when}</span>
     </span>
-    <span class="quiet">{right} {t.of} {standing.latest.length}</span>
-  {/if}
-</span>
+    {@render share()}
+  </span>
+{/if}
 
 <style>
   .standing {
@@ -42,19 +62,44 @@
     align-items: center;
   }
 
+  .in-list {
+    display: flex;
+    align-items: center;
+    column-gap: 0.75rem;
+  }
+
+  .name {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .in-list .quiet {
+    font-size: var(--small);
+    white-space: nowrap;
+  }
+
+  .hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* On a phone with large letters, one stands below the other. */
   @container (width < 18rem) {
     .standing {
       grid-template-columns: minmax(0, 1fr);
     }
-  }
 
-  /* Where all of it is a link, the name looks like one. */
-  :global(a) .name {
-    text-decoration: underline;
-    text-decoration-color: var(--quiet);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
+    .in-list {
+      flex-wrap: wrap;
+    }
+
+    .name {
+      flex-basis: 100%;
+    }
   }
 
   .quiet {
@@ -78,10 +123,12 @@
 
   i {
     height: 0.4375rem;
+    border-radius: 0.0938rem;
     box-shadow: inset 0 0 0 1px var(--quiet);
   }
 
   .solved {
-    background: var(--quiet);
+    background: var(--accent);
+    box-shadow: none;
   }
 </style>

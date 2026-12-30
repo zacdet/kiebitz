@@ -96,7 +96,7 @@ for (const { name, frame, ...limits } of windows) {
     console.log(`    Memory on the start page: ${onStartPage.text}`);
 
     await app.goTo('practise');
-    await app.click(practice.play);
+    await app.click(practice.mixed);
     await playRound(app, () => app.solvePuzzle());
     console.log('    After a whole round:');
     const withoutEngine = await needsSoFar(app, nextRound);

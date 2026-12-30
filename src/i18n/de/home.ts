@@ -2,12 +2,13 @@ export default {
   sources: 'Quellen',
   notKept: 'Nicht gespeichert',
 
+  // What the button does
+  begin: 'Beginnen',
+  goOn: 'Fortsetzen',
+
   // What is next, unless it has a name among the exercises
-  beginTest: 'Test beginnen',
-  goOnWithTest: 'Test fortsetzen',
   mixed: 'Gemischte Runde',
   game: 'Partie gegen Gegner {n}',
-  goOnWithGame: 'Partie fortsetzen',
 
   // Why it is next. {n} is a number and {area} the name of an area.
   test: '20 Aufgaben zeigen dir, wo du stehst.',

@@ -13,11 +13,6 @@
 {#if isWebsite}<span class={{ waiting: !offline.ready }}>{t.ready}</span>{/if}
 
 <style>
-  span {
-    display: inline-block;
-    margin: 0 0.5rem;
-  }
-
   .waiting {
     visibility: hidden;
   }

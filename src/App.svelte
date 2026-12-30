@@ -1,6 +1,7 @@
 <script lang="ts">
   import Bar from './frame/Bar.svelte';
   import { language } from './i18n/language.svelte';
+  import { leaveBar } from './parts/main-button';
   import { beginPage, ignoreRest, visited, type Pages } from './page';
   import { progress } from './progress';
   import { isTestDue } from './session/placement';
@@ -41,41 +42,6 @@
 
   if (!location.hash) void decide();
 
-  /**
-   * Makes the board of the start page as large as the window allows. Nobody can know that size
-   * beforehand: how many lines the links and the reminder take depends on how wide the page is and on
-   * the language. So whenever something changes, it starts with the largest board and makes it smaller
-   * until there is room for the rest. The sizes in between never show. What does show is a board that
-   * gets smaller because the reminder comes later than the page.
-   */
-  function fit(page: HTMLElement) {
-    let around = 0;
-    let frame = 0;
-    const observer = new ResizeObserver(() => {
-      const before = around;
-      const board = page.querySelector('.board')!;
-      let needed = 0;
-      do {
-        around = needed;
-        page.style.setProperty('--measured', `${around}px`);
-        const [all, square] = [page, board].map((box) => box.getBoundingClientRect().height);
-        // This is what stands above and below the board.
-        needed = Math.ceil(all! - square!);
-      } while (needed > around);
-      if (around === before) return;
-      // So the page itself has another size now. If that happens while a browser is watching, it
-      // reports an error. This looks away until the next frame.
-      observer.disconnect();
-      frame = requestAnimationFrame(() => observer.observe(page));
-    });
-    observer.observe(page);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      page.style.removeProperty('--measured');
-    };
-  }
-
   async function changePage() {
     // Until it is clear what comes, the page before stays.
     if (!location.hash) await decide();
@@ -89,12 +55,13 @@
   onhashchange={changePage}
   onmousedowncapture={ignoreRest}
   onclickcapture={ignoreRest}
+  onclick={leaveBar}
 />
 
 <!-- It is there from the first moment on. As long as it is not clear which page comes, none of the tabs
      is the current one. -->
 <Bar tab={current?.tab} />
-<div class="page" {@attach current === pages['#start'] && fit}>
+<div class="page">
   <main>
     <!-- Most pages have no property for it. They ignore it. -->
     <Page {...{ part }} />
@@ -106,9 +73,9 @@
      the page scrolls before the board becomes too small to use. The texts need more width than that
      when the letters are large. Then the board stands in the middle of the page. */
   .page {
-    /* This is enough for a puzzle. What the start page needs is measured. */
+    /* This is enough for a puzzle. */
     --puzzle: 7.5rem;
-    --around: calc(var(--taken) + max(var(--puzzle), var(--measured, 0px)));
+    --around: calc(var(--taken) + var(--puzzle));
     --board: max(320px, 100dvh - var(--around));
     /* Only the analysis board and the boards for games have something there. */
     --beside: 0px;
@@ -154,6 +121,18 @@
   @media (height < 47rem) {
     .page:has(:global(.test)) {
       --around: calc(var(--taken) + 11.5rem);
+    }
+  }
+
+  /* Pages with the new look have the whole window but for its edges, and divide it themselves. */
+  .page:has(:global(.look)) {
+    width: auto;
+    margin: 0 1rem;
+  }
+
+  @media (width < 35rem) {
+    .page:has(:global(.look)) {
+      margin: 0 0.5rem;
     }
   }
 

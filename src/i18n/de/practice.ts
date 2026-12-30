@@ -4,20 +4,17 @@ export default {
 
   test: 'Test',
   findsRating: '20 Aufgaben bestimmen deine Wertung.',
-  begin: 'Beginnen',
   goOnWith: 'Weiter mit Aufgabe',
-  goOn: 'Weitermachen',
 
   mixed: 'Gemischte Runde',
   allKinds: 'Zehn Aufgaben, bunt gemischt. Sie zählen für deine Wertung.',
-  play: 'Spielen',
 
-  solve: 'Aufgabe lösen',
+  solve: 'Einzelne Aufgabe',
+  oneByOne: 'Eine nach der anderen, ohne Runde.',
 
   mistakes: 'Deine Fehler',
   comesAgain: 'Fehler aus Runden und Partien kommen nach drei Tagen wieder.',
   due: 'Fällig',
-  repeat: 'Wiederholen',
   newer: 'Diese Aufgaben kennt erst eine neuere Version von Freibauer.',
 
   tactics: 'Taktik',

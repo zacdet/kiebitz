@@ -93,8 +93,9 @@ test('a test that is interrupted goes on with the same puzzle, and asks nothing 
   await tab(page, 'Start').click();
   const rest = await suggests(
     page,
-    'Go on with the test',
+    'Placement test',
     '15 more puzzles, and you know where you stand.',
+    'Continue',
   );
   await rest.click();
   await expect(header).toContainText('6 of 20');
@@ -142,7 +143,7 @@ test('whoever skips the test gets a mixed round, and is not asked again after it
   await expect(header).toContainText('1 of 10');
   // Nothing has been solved yet, so there is nothing instead of the test.
   await tab(page, 'Start').click();
-  await suggests(page, 'Begin the test', '20 puzzles show you where you stand.');
+  await suggests(page, 'Placement test', '20 puzzles show you where you stand.');
   await page.goto('./');
   await expect(question(page)).toBeVisible();
 
@@ -170,7 +171,7 @@ test('a test that was skipped halfway can be finished later', async ({ page }) =
   await expect.poll(() => page.evaluate(countResults)).toBe(4);
   await page.goto('./#practice');
   await expect(page.getByText('Go on with puzzle 4 of 20')).toBeVisible();
-  await page.getByRole('link', { name: 'Go on', exact: true }).click();
+  await page.getByRole('link', { name: 'Placement test' }).click();
   await expect(header).toContainText('4 of 20');
   await play(page, [true]);
 
@@ -182,15 +183,14 @@ test('a test that was skipped halfway can be finished later', async ({ page }) =
   await page.getByRole('button', { name: 'Outcome' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('19 of 20 solved');
   await page.goto('./#practice');
-  await expect(page.getByRole('heading', { name: 'Your mistakes' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Placement test' })).toBeHidden();
+  await expect(page.getByRole('listitem').first()).toContainText('Mixed round');
+  await expect(page.getByText('Placement test')).toBeHidden();
 });
 
 test('whoever has never taken the test can do so later', async ({ page }) => {
   await servePuzzles(page, forTheTest);
   await page.goto('./#practice');
-  await expect(page.getByRole('heading', { name: 'Placement test' })).toBeVisible();
-  await page.getByRole('link', { name: 'Begin' }).click();
+  await page.getByRole('link', { name: 'Placement test' }).click();
   await expect(question(page)).toBeVisible();
 });
 
@@ -262,7 +262,7 @@ test('whoever leaves after the last puzzle has still finished the test', async (
   // In a new window, the app starts as on any other day.
   const later = await context.newPage();
   await later.goto('./');
-  await expect(later.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
+  await expect(later.getByRole('link', { name: 'Sources' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('20 of 20 solved');
 });
@@ -308,7 +308,12 @@ test('without a place to keep results, the test goes on until the app starts aga
   await play(page, [true, false]);
   await expect(page.getByRole('alert')).toHaveText('Not saved');
   await tab(page, 'Start').click();
-  await suggests(page, 'Go on with the test', '18 more puzzles, and you know where you stand.');
+  await suggests(
+    page,
+    'Placement test',
+    '18 more puzzles, and you know where you stand.',
+    'Continue',
+  );
   await page.goBack();
   await expect(page.getByRole('banner')).toContainText('3 of 20');
   await page.reload();

@@ -52,8 +52,9 @@ function tabsGoDownSooner(): Plugin {
       return { code: code.replaceAll(website, '(width < 37.5rem)'), map: null };
     },
     buildEnd(error) {
-      // One in src/app.css, one in src/frame/Bar.svelte
-      if (!error && found !== 2) throw new Error(`${website} is in ${found} files instead of 2`);
+      // src/app.css, src/App.svelte, src/frame/Bar.svelte, src/home/Home.svelte and
+      // src/parts/BoardAndText.svelte
+      if (!error && found !== 5) throw new Error(`${website} is in ${found} files instead of 5`);
     },
   };
 }

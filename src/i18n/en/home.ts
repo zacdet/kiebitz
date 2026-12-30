@@ -2,12 +2,13 @@ export default {
   sources: 'Sources',
   notKept: 'Not saved',
 
+  // What the button does
+  begin: 'Begin',
+  goOn: 'Continue',
+
   // What is next, unless it has a name among the exercises
-  beginTest: 'Begin the test',
-  goOnWithTest: 'Go on with the test',
   mixed: 'Mixed round',
   game: 'Game against opponent {n}',
-  goOnWithGame: 'Go on with the game',
 
   // Why it is next. {n} is a number and {area} the name of an area.
   test: '20 puzzles show you where you stand.',

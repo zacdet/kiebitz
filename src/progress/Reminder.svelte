@@ -29,11 +29,25 @@
 
 <style>
   p {
-    margin: 0.5rem 0 0;
+    margin: 0;
     color: var(--quiet);
   }
 
   a {
     color: var(--ink);
+  }
+
+  /* For a finger, a line is too low. So whatever is above and below the link belongs to it as well. */
+  @media (pointer: coarse) {
+    a {
+      display: inline-block;
+      position: relative;
+    }
+
+    a::after {
+      content: '';
+      position: absolute;
+      inset: -0.9375rem 0;
+    }
   }
 </style>
