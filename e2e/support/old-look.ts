@@ -25,6 +25,7 @@ export const oldLook: ReadonlySet<string> = new Set([
   '#progress',
   '#read-in',
   '#sources',
+  // The puzzle itself has the new look, but not yet what stands around it.
   '#test, a puzzle',
   '#test, the outcome',
   '#test, the question',

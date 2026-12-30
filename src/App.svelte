@@ -73,9 +73,10 @@
      the page scrolls before the board becomes too small to use. The texts need more width than that
      when the letters are large. Then the board stands in the middle of the page. */
   .page {
-    /* This is enough for a puzzle. */
-    --puzzle: 7.5rem;
-    --around: calc(var(--taken) + var(--puzzle));
+    /* Pages with a board of their own say how much stands around it. The others are only as wide as if
+       they had one, and that is all this is for. */
+    --others: 7.5rem;
+    --around: calc(var(--taken) + var(--others));
     --board: max(320px, 100dvh - var(--around));
     /* Only the analysis board and the boards for games have something there. */
     --beside: 0px;
@@ -97,17 +98,15 @@
     }
   }
 
-  /* In a lower window the board is so narrow that the reason stands above the arrows. */
   @media (height < 44rem) {
     .page {
-      --puzzle: 9rem;
+      --others: 9rem;
     }
   }
 
-  /* Where it is as narrow as on a phone, what the player can ask for has a row of its own. */
   @media (height < 37.5rem), (width < 26rem) {
     .page {
-      --puzzle: 11.75rem;
+      --others: 11.75rem;
     }
   }
 

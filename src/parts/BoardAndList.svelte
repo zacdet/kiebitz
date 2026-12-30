@@ -1,6 +1,6 @@
 <!-- A board, what belongs to it, and a list. All of it fits into the window, and only the list scrolls.
-     In a wide window, both stand at the right of the board, in a high one side by side below it, and in a
-     narrow one below each other. -->
+     The tools stand below the board, and the list at its right. In a wide window, both are at the right,
+     in a high one side by side below the board, and in a narrow one below each other. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
@@ -104,6 +104,34 @@
       grid-template: auto minmax(5rem, 1fr) / minmax(0, 1fr);
       justify-self: stretch;
       width: auto;
+    }
+  }
+
+  /* As high as wide: the board gets no larger with the list below it, and the list much higher here. */
+  @media (width >= 41rem) and (min-aspect-ratio: 101/100) and (not (min-aspect-ratio: 53/50)) {
+    .stage {
+      --least: 16rem;
+      --most: min(
+        100cqi - var(--bar) - var(--gap) - var(--least),
+        48rem,
+        max(320px, var(--height) - var(--below))
+      );
+      grid-template: auto minmax(min-content, 1fr) / auto minmax(var(--least), 30rem);
+      column-gap: var(--gap);
+      justify-content: center;
+    }
+
+    .rest {
+      display: contents;
+    }
+
+    .tools {
+      padding: 0.5rem 0;
+    }
+
+    .list {
+      grid-area: 1 / 2 / 3;
+      margin-bottom: 0.5rem;
     }
   }
 

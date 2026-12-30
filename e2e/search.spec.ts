@@ -192,8 +192,9 @@ test('with the keyboard, the buttons come in the order they stand in, and keep t
     await expect(button(name)).toBeDisabled();
     await expect(button(name)).toBeFocused();
     const { x, y, height } = (await button(name).boundingBox())!;
-    const ring = { x: x - 5, y: y + height / 2 - 3, width: 6, height: 6 };
-    expect.soft(await contrast(page, ring), name).toBeGreaterThan(3);
+    const ring = { x: x - 4, y: y + height / 2 - 3, width: 8, height: 6 };
+    // The browser may need another moment until it has drawn it.
+    await expect.poll(() => contrast(page, ring), name).toBeGreaterThan(3);
   }
 });
 

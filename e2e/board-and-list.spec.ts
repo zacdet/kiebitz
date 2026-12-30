@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { enlargeLetters, nothingOutside } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -50,6 +50,36 @@ for (const kind of ['', '#bar']) {
     }
   });
 }
+
+test('where the tools and the list stand goes by the shape of the window', async ({ page }) => {
+  await page.goto('./e2e/pages/board-and-list.html');
+  const box = async (locator: Locator) => (await locator.boundingBox())!;
+  for (const [width, height, toolsAre, listIs] of [
+    [360, 640, 'below the board', 'below the tools'],
+    [500, 758, 'below the board', 'below the tools'],
+    [590, 758, 'below the board', 'beside the tools'],
+    [800, 960, 'below the board', 'beside the tools'],
+    [800, 758, 'below the board', 'beside the board'],
+    [1000, 668, 'beside the board', 'below the tools'],
+    [1470, 891, 'beside the board', 'below the tools'],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(async () => {
+      const board = await box(page.locator('cg-board'));
+      const tools = await box(page.getByRole('status'));
+      const list = await box(page.getByRole('list').locator('..'));
+      const [bottom, right] = [board.y + board.height, board.x + board.width];
+      expect(tools.y >= bottom ? 'below the board' : 'beside the board').toBe(toolsAre);
+      if (toolsAre === 'beside the board') expect(tools.x).toBeGreaterThan(right);
+      const places = {
+        'below the tools': list.y > tools.y && Math.abs(list.x - tools.x) < 1,
+        'beside the tools': list.y >= bottom && list.x > tools.x,
+        'beside the board': list.x > right && Math.abs(list.y - board.y) < 1,
+      };
+      expect(places[listIs], listIs).toBe(true);
+    }, `${width} x ${height}`).toPass({ timeout: 2_000 });
+  }
+});
 
 test('with large letters on a phone, the page scrolls as well, and everything is in reach', async ({
   page,

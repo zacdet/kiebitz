@@ -77,20 +77,24 @@
   }
 
   let reasonBox = $state<HTMLElement>();
-  /** Where the page has gone by itself. */
-  let broughtTo: number | undefined;
+  /** The reason that the page has shown last, where the page was then, and whether it went there. */
+  let shown: { reason: string; at: number; went: boolean } | undefined;
 
-  // With very large letters, not everything has room. Then the page goes to the reason as soon as
-  // there is one, and back to the board when the player goes on, unless they have scrolled meanwhile.
+  // With very large letters, not everything has room. Then the page goes to the reason as soon as it
+  // is there, and back when the player goes on. Whoever scrolls away meanwhile, such as to see the
+  // board again, stays there, even if the reason becomes more exact.
   $effect(() => {
     if (!reasonBox) return;
+    const stayed = shown?.at === scrollY;
     if (attempt.why) {
+      const reason = reasonBox.textContent.trim();
+      if (!reason || reason === shown?.reason || (shown && !stayed)) return;
       const before = scrollY;
       reasonBox.scrollIntoView({ block: 'nearest' });
-      if (scrollY !== before) broughtTo = scrollY;
+      shown = { reason, at: scrollY, went: shown?.went || scrollY !== before };
     } else {
-      if (broughtTo !== undefined && broughtTo === scrollY) scrollTo(0, 0);
-      broughtTo = undefined;
+      if (shown?.went && stayed) scrollTo(0, 0);
+      shown = undefined;
     }
   });
 

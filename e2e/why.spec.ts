@@ -130,7 +130,7 @@ for (const [id, says] of [
 for (const viewport of [
   { width: 360, height: 640 },
   { width: 1280, height: 720 },
-  // So low that the page is as narrow as on a phone.
+  // So low that the page scrolls.
   { width: 1280, height: 500 },
 ]) {
   test.describe(`on a screen of ${viewport.width} x ${viewport.height} pixels`, () => {
@@ -178,7 +178,9 @@ for (const { locale, exercise, aftermath, why } of [
   test.describe(`in a browser that speaks ${locale}`, () => {
     test.use({ locale });
 
-    test('nothing the app says after a puzzle needs more than two lines', async ({ page }) => {
+    test('nothing the app says after a puzzle needs more lines than there are', async ({
+      page,
+    }) => {
       const board = await openPuzzle(page, 'fork');
       await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
       await board.drag('f4', 'h5');
@@ -199,27 +201,20 @@ for (const { locale, exercise, aftermath, why } of [
       const losses = Object.values(costs).map((cost) => `✗ ${cost}`);
       const others = [findBetter, `✓ ${found}`, comes, checking, noEngine, blunder];
       const messages = [...gains, ...losses, ...others];
-      // On a phone, and where it has just enough room to share its row with all buttons
+      // On a phone, and where the main button stands beside it
       for (const width of [360, 33 * 16 + 16]) {
         await page.setViewportSize({ width, height: 1000 });
-        expect(await tooLong(status, messages), `${width} pixels`).toEqual([]);
+        expect(await tooLong(status, messages, 2), `${width} pixels`).toEqual([]);
       }
 
-      // The narrower the page, the less room is next to the arrows. Then it stands above them.
       const reason = page.locator('p[aria-live]');
       const reasons = [...allReasons(why), reply, continuation, checksReason];
-      // It is only as wide as its text, but the place that it is in has a width of its own.
-      const room = async () => (await reason.locator('..').boundingBox())!.width;
-      let width = 560;
-      let before = Infinity;
-      await page.setViewportSize({ width, height: 1000 });
-      while ((await room()) < before) {
-        before = await room();
-        expect(await tooLong(reason, reasons), `next to the arrows, ${before} pixels`).toEqual([]);
-        width -= 8;
+      for (let width = 560; width >= 336; width -= 8) {
         await page.setViewportSize({ width, height: 1000 });
+        // On a phone, there is room for a third line.
+        const lines = width < 432 ? 3 : 2;
+        expect(await tooLong(reason, reasons, lines), `${width} pixels`).toEqual([]);
       }
-      expect(await tooLong(reason, reasons), 'above the arrows').toEqual([]);
     });
   });
 }
@@ -249,13 +244,14 @@ function allReasons(t: typeof enWhy): string[] {
   return [...new Set(texts)];
 }
 
-/** Those of the texts that need more than two lines where an element stands. */
-function tooLong(element: Locator, texts: string[]): Promise<string[]> {
-  return element.evaluate((element, texts) => {
-    const twoLines = 2 * parseFloat(getComputedStyle(element).lineHeight);
+/** Those of the texts that need more than so many lines where an element stands. */
+function tooLong(element: Locator, texts: string[], lines: number): Promise<string[]> {
+  const all = { texts, lines };
+  return element.evaluate((element, { texts, lines }) => {
+    const room = lines * parseFloat(getComputedStyle(element).lineHeight);
     return texts.filter((text) => {
       element.textContent = text;
-      return element.scrollHeight > twoLines + 1;
+      return element.scrollHeight > room + 1;
     });
-  }, texts);
+  }, all);
 }

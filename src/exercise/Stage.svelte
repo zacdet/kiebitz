@@ -22,9 +22,12 @@
 
   // As much as fits into the rows below, see there.
   const below = $derived({ wide: 7.375, narrow: 7.25, phone: isShort ? 8.875 : 11.25 });
+
+  /** An example has nothing to ask for, but the place for it stays. */
+  const isExample = $derived(!isShort && !choices);
 </script>
 
-<div class={{ look: true, exercise: true, short: isShort }}>
+<div class={{ look: true, exercise: true, short: isShort, example: isExample }}>
   <BoardAndText {below} {board}>
     {#snippet text()}
       <div class="around">
@@ -180,6 +183,26 @@
 
       .choices {
         margin-bottom: 0.25rem;
+      }
+
+      /* An example says more, and has fewer steps. So with a finger, the button goes beside them. */
+      .example .rows {
+        grid-template:
+          'message message' auto
+          'reason reason' auto
+          'choices choices' auto
+          'steps next' auto / auto minmax(0, 1fr);
+      }
+    }
+
+    @container (width >= 26rem) {
+      .example .message {
+        grid-column: 1 / -1;
+      }
+
+      .example .next {
+        grid-area: choices;
+        justify-self: start;
       }
     }
   }

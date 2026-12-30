@@ -36,7 +36,7 @@
     return () => clearTimeout(timer);
   });
 
-  const all = $derived([
+  const ways = $derived([
     {
       key: 'ArrowUp',
       label: t.again,
@@ -81,7 +81,7 @@
     {/if}
   {/snippet}
   {#snippet reason()}<p class="about">{t.demo}<br />{about}</p>{/snippet}
-  {#snippet steps()}<StepButtons steps={all} bind:at={playback} />{/snippet}
+  {#snippet steps()}<StepButtons steps={ways} bind:at={playback} />{/snippet}
 </Stage>
 
 <style>

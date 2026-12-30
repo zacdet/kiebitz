@@ -18,7 +18,7 @@
 </script>
 
 {#if href}
-  <a {href} data-command={command}>{@render children()}</a>
+  <a {href}>{@render children()}</a>
 {:else}
   <button
     data-command={command}

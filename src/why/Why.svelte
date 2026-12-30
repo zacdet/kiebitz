@@ -34,7 +34,7 @@
   /* Its place is there even while it is empty, so that nothing moves when there is something to say:
      `--lines` is how many lines the longest sentence takes there. With large letters it may need more. */
   p {
-    min-height: calc(var(--lines, 2) * 1lh);
+    min-height: calc(var(--lines) * 1lh);
     margin: 0;
     color: var(--quiet);
   }

@@ -72,6 +72,14 @@
     }
   }
 
+  /* So low that the board has its smallest size in any case. Then the text is as narrow as on a phone, or
+     beside the board. */
+  @media (width >= 35rem) and (height < 31rem) {
+    .stage {
+      --text: calc(var(--phone) * var(--finger));
+    }
+  }
+
   @media (pointer: coarse) {
     .stage {
       --finger: 1.15;

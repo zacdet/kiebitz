@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { cases, openCase } from './support/cases';
 import { packs } from './support/packs';
-import { afterKnight, openAt, reveal } from './support/puzzle';
+import { afterKnight, openAt, reveal, stopAfterWrongMove } from './support/puzzle';
 import { replaceEngine } from './support/engine';
 import { answer, forTheTest, openFirstPuzzle, puzzlePages, servePuzzles } from './support/round';
 import { enlargeLetters, isInSight, largeLettersFit, usePhoneLetters } from './support/window';
@@ -133,8 +134,43 @@ for (const [width, height] of [
     await expect(reason).toBeVisible();
     await isInSight(reason);
 
+    // Whoever looks at the board again stays there, also while the same reason goes on.
+    const scrolled = () => page.evaluate(() => scrollY);
+    await page.evaluate(() => scrollTo(0, 0));
+    const step = (name: string) => page.getByRole('button', { name, exact: true });
+    for (const name of ['Vor', 'Zurück']) {
+      await expect(step(name)).toBeEnabled();
+      await step(name).dispatchEvent('click');
+      await page.clock.runFor(1000);
+      await expect(reason).toBeVisible();
+      expect(await scrolled(), name).toBe(0);
+    }
+
     // The next puzzle begins with all of its board.
     await page.getByRole('button', { name: 'Nächste Aufgabe' }).dispatchEvent('click');
-    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    await expect.poll(scrolled).toBe(0);
   });
 }
+
+test.describe('in English', () => {
+  test.use({ locale: 'en-GB' });
+
+  for (const [width, height] of [
+    [360, 640],
+    [1280, 600],
+  ] as const) {
+    test(`whoever has large letters also sees the reason next to the reply: ${width} x ${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      const example = cases.find(({ puzzle }) => puzzle.id === 'XbyX1')!;
+      const board = await openCase(page, example);
+      await enlargeLetters(page);
+      await board.play(example.wrong);
+      await stopAfterWrongMove(page);
+      const reason = page.getByText('Your queen gets taken on its new square.');
+      await board.watchUntil(() => reason.isVisible());
+      await isInSight(reason);
+    });
+  }
+});
