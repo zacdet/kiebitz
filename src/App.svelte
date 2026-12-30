@@ -78,7 +78,7 @@
     --others: 7.5rem;
     --around: calc(var(--taken) + var(--others));
     --board: max(320px, 100dvh - var(--around));
-    /* Only the analysis board and the boards for games have something there. */
+    /* Only the boards for games have something there. */
     --beside: 0px;
     width: min(100% - 1rem, max(20rem, var(--board) + var(--beside)), 48rem + var(--beside));
     margin: auto;

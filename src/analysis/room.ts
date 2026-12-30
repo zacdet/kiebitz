@@ -1,6 +1,8 @@
 import { MediaQuery } from 'svelte/reactivity';
 
-/** Here, `BoardAndList` has the list at the right of the board, and it is as high as that. */
+/**
+ * Here, `BoardAndList` has the list at the right of the board, and it is as high as that. The same
+ * condition stands there. */
 const beside = new MediaQuery('(width >= 41rem) and (min-aspect-ratio: 101/100)');
 /**
  * Here, the list and the tools stand side by side below the board, and they are wide enough for three

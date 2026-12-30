@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { best, moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START, type Point } from './support/board';
+import { tooSmallForFingers } from './support/look';
 import { arrow } from './support/tabs';
 import {
   enlargeLetters,
@@ -596,6 +597,30 @@ test('Enter goes on, but only one step, however long somebody holds it down', as
   await expect(page).toHaveURL(/_w_-_-_0_1$/);
 });
 
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true, locale: 'de-DE' });
+
+  test('everything is large enough and in sight in every window', async ({ page }) => {
+    test.slow();
+    await openAnalysis(page);
+    const isLargeEnough = async (...controls: Locator[]) => {
+      for (const size of tenWindows) {
+        await test.step(`${size.width} x ${size.height}`, async () => {
+          await page.setViewportSize(size);
+          await expect(() => nothingOutside(page)).toPass({ timeout: 2_000 });
+          for (const one of controls) await expect(one).toBeInViewport({ ratio: 1 });
+          expect(await page.evaluate(tooSmallForFingers)).toEqual([]);
+        });
+      }
+    };
+    await isLargeEnough(setUp(page), button(page, 'Zum Ende'));
+    await setUp(page).click();
+    await isLargeEnough(done(page), button(page, 'Löschen'), button(page, 'Brett drehen'));
+    await done(page).click();
+    await isLargeEnough(done(page), canCastle(page).last());
+  });
+});
+
 test.describe('with the longer German words', () => {
   test.use({ locale: 'de-DE' });
 
@@ -629,6 +654,8 @@ test.describe('with the longer German words', () => {
   test('the board never moves, nor does anything below it, and nobody has to scroll', async ({
     page,
   }) => {
+    // All ten windows, nine times
+    test.slow();
     await openAnalysis(page);
     const board = page.locator('cg-board');
     const before = await places(page, board);

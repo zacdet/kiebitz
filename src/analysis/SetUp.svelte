@@ -247,6 +247,7 @@
 />
 <Layout
   isLong={!!picture}
+  isWide
   tools={room.isLarge ? undefined : question}
   list={room.isLarge ? everything : picture ? toCompare : controls}
 >
@@ -500,12 +501,14 @@
 
   /* Beside the pieces, each of the two has two lines. */
   .turn {
+    --side: 0.25rem;
     font-size: var(--small);
     line-height: 1.2;
     text-wrap: balance;
   }
 
   .large .box {
+    max-width: none;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.625rem;
   }
@@ -515,6 +518,7 @@
   }
 
   .large .turn {
+    --side: 0.75rem;
     width: fit-content;
     font-size: inherit;
   }

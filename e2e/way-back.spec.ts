@@ -6,6 +6,7 @@ import { named, pathOf } from '../src/image/screenshots.test-support';
 import { hand, isRead, moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START } from './support/board';
 import { replaceEngine } from './support/engine';
+import { drawFrame } from './support/picture';
 import { bringGame, reviewedGame } from './support/review';
 import { arrow, tab } from './support/tabs';
 import { pressBack } from './support/window';
@@ -64,6 +65,12 @@ const paste = async (page: Page, name: string) => {
 const areThere = (page: Page) => expect(button(page, 'Clear board')).toBeVisible();
 const isAsked = (page: Page) => expect(canCastle(page).first()).toBeVisible();
 const isWithoutBoard = (page: Page) => expect(status(page)).toHaveText(/^No board found/);
+const boards = (page: Page) => page.getByRole('button', { name: /^Board \d$/ });
+const canChoose = (page: Page) => expect(boards(page)).toHaveCount(2);
+const drawOwnFrame = async (page: Page) => {
+  await drawFrame(page, (await boards(page).last().boundingBox())!);
+  await isRead(page);
+};
 
 /** Every step, with what leads there and how one can tell. They come one after the other. */
 const ways: Record<string, [(page: Page) => Promise<unknown>, (page: Page) => Promise<void>][]> = {
@@ -76,12 +83,17 @@ const ways: Record<string, [(page: Page) => Promise<unknown>, (page: Page) => Pr
     [(page) => button(page, 'Set up position …').click(), areThere],
     [(page) => button(page, 'Done').click(), isAsked],
   ],
+  'an own frame in a picture': [
+    [(page) => paste(page, 'first/two-1'), canChoose],
+    [drawOwnFrame, areThere],
+    [(page) => button(page, 'Done').click(), isAsked],
+  ],
   'a picture with a board': [[(page) => paste(page, 'first/light-1'), areThere]],
 };
 
 for (const [what, begin] of Object.entries(beginnings)) {
   test(`every step leads back to ${what}`, async ({ page, browserName }) => {
-    // Six pictures, one after the other
+    // Many pictures, one after the other
     test.slow();
     const { board, shown, count } = await begin(page);
     await board.shows(shown);

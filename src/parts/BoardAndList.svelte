@@ -18,12 +18,17 @@
      * `top` that is as high as the board.
      */
     isLong?: boolean;
+    /**
+     * With a finger, the list has too much in it for a narrow column. So it stands below the tools
+     * there as well, as on a phone.
+     */
+    isWide?: boolean;
   }
 
-  let { board, bar, tools, list, isLong = false }: Props = $props();
+  let { board, bar, tools, list, isLong = false, isWide = false }: Props = $props();
 </script>
 
-<div class={{ stage: true, barred: bar, long: isLong }}>
+<div class={{ stage: true, barred: bar, long: isLong, wide: isWide }}>
   <div class="picture">
     <div class="board">{@render board()}</div>
     {#if bar}<div class="bar">{@render bar()}</div>{/if}
@@ -98,7 +103,7 @@
   /* However long it is, it never makes the page any higher. */
   .list {
     position: relative;
-    min-height: 5rem;
+    min-height: 4rem;
     overflow-y: auto;
     contain: size;
   }
@@ -109,7 +114,7 @@
     }
 
     .rest {
-      grid-template: auto minmax(5rem, 1fr) / minmax(0, 1fr);
+      grid-template: auto minmax(4rem, 1fr) / minmax(0, 1fr);
       justify-self: stretch;
       width: auto;
     }
@@ -121,6 +126,27 @@
     .long .rest {
       grid-template-columns: minmax(0, 21.5rem) minmax(0, 1fr);
       width: 100%;
+    }
+  }
+
+  @media (width >= 35rem) and (width < 44rem) and (pointer: coarse) {
+    .wide:not(.long) .rest {
+      grid-template: auto minmax(5rem, 1fr) / minmax(0, 1fr);
+    }
+  }
+
+  /* In a narrow window, six pieces side by side are only wide enough for a finger with this. */
+  @media (pointer: coarse) {
+    .stage {
+      --gap: 1rem;
+    }
+  }
+
+  /* Whatever a finger has to hit is higher, and the board is not to become smaller for it. */
+  @media (width < 44rem) and (pointer: coarse) {
+    .rest {
+      row-gap: 0.25rem;
+      padding-block: 0.25rem;
     }
   }
 
@@ -161,6 +187,7 @@
   }
 
   /* As high as wide: the board gets no larger with the list below it, and the list much higher here. */
+  /* `src/analysis/room.ts` goes by where this begins. */
   @media (width >= 41rem) and (min-aspect-ratio: 101/100) and (not (min-aspect-ratio: 53/50)) {
     .stage {
       --least: 16rem;

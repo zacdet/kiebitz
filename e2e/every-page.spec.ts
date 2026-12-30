@@ -11,6 +11,7 @@ import { bishopLost, gamesOfEveryKind, stoppedGame } from './support/game';
 import { looksRight, tooSmallForFingers, wrongLook } from './support/look';
 import { oldLook } from './support/old-look';
 import { manyGames } from './support/openings';
+import { unclear } from './support/picture';
 import { playerAfter } from './support/profile';
 import { fillStorage, keep, lastingStorage, readIn, readUnfinishedGame } from './support/progress';
 import { chooseGames } from './support/read-in';
@@ -111,10 +112,23 @@ async function askWhoCastles(page: Page): Promise<void> {
   await expect(page.getByRole('checkbox')).toHaveCount(4);
 }
 
-async function readPicture(page: Page): Promise<void> {
-  await hand(page, 'paste', readFileSync(pathOf(named('first/light-1'))));
+const paste = async (page: Page, picture: Buffer) => {
+  await hand(page, 'paste', picture);
   await isRead(page);
-}
+};
+const readPicture = (page: Page) => paste(page, readFileSync(pathOf(named('first/light-1'))));
+
+/** What the app may say or ask about a picture instead */
+const aboutPictures: Record<string, (page: Page) => Promise<unknown>> = {
+  'a picture without a board': (page) => paste(page, readFileSync(pathOf(named('first/none-1')))),
+  'a picture with two boards': (page) => paste(page, readFileSync(pathOf(named('first/two-1')))),
+  'a picture that is not clear': (page) => paste(page, unclear()),
+  'a picture that nothing can read': async (page) => {
+    await page.route(/\/recogniser-[^/]*\.bin$/, (route) => route.abort());
+    await readPicture(page);
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  },
+};
 
 interface Visitor {
   name: string;
@@ -282,6 +296,14 @@ const visitors: Visitor[] = [
   },
 ];
 
+for (const [what, goOn] of Object.entries(aboutPictures)) {
+  visitors.push({
+    name: `a player with ${what}`,
+    visits: [{ address: '#analysis', place: '#analysis, a picture', goOn }],
+    sees: 'Best moves for White',
+  });
+}
+
 for (const { name, prepare, visits, sees } of visitors) {
   for (const { address, place, goOn } of visits) {
     test(`everything on the page is in reach for ${name}: ${place}`, async ({
@@ -363,6 +385,7 @@ test.describe('with a finger', () => {
     { ...analysis, goOn: setUp, then: 'setting up' },
     { ...analysis, goOn: askWhoCastles, then: 'who can still castle' },
     { ...analysis, goOn: readPicture, then: 'a picture' },
+    ...Object.entries(aboutPictures).map(([then, goOn]) => ({ ...analysis, goOn, then })),
   ];
   for (const visit of [...everywhere, ...more]) {
     const { address, place, goOn } = visit;
@@ -385,13 +408,13 @@ test.describe('with a finger', () => {
   }
 });
 
-/** Every page shows a board or what it is about, but not before it is there. */
+/** Every page shows a board, a picture or what it is about, but not before it is there. */
 const isThere = (page: Page) =>
   expect
     .poll(() =>
       page
         .getByRole('main')
-        .locator('cg-board, h1, h2')
+        .locator('cg-board, img, h1, h2')
         // The name of a page may only be there for screen readers.
         .evaluateAll((all) => all.some(({ clientWidth }) => clientWidth > 1)),
     )

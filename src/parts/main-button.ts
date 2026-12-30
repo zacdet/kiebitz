@@ -31,8 +31,8 @@ export function pressMain(event: KeyboardEvent): void {
 }
 
 /**
- * Some browsers go on to take a link in the bar or a button for chosen after a click with the mouse,
- * and others do not. The page is what counts then, so Enter belongs to its main button. Only pages
+ * Some browsers go on to take a link in the bar, a button or a checkbox for chosen after a click with
+ * the mouse, and others do not. The page is what counts then, so Enter belongs to its main button. Only pages
  * with the new look have one, so on any other, a button may stay chosen.
  */
 export function letGo({ detail, target }: MouseEvent): void {

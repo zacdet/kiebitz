@@ -274,37 +274,45 @@ test.describe('in German', () => {
     });
   }
 
-  test('of 100 moves for each side, only the list scrolls in every window', async ({ page }) => {
-    const board = await openAt(page, longGame(), 100, bestMoves);
-    await expect(best(page)).toHaveCount(3);
-    const others = ['Stellung aufbauen …', 'Screenshot öffnen …', 'Neu anfangen'];
-    const inSight = [
-      status(page),
-      ...(await best(page).all()),
-      ...others.map((name) => button(page, name)),
-      button(page, 'Zum Ende'),
-    ];
-    for (const size of tenWindows) {
-      await test.step(`${size.width} x ${size.height}`, async () => {
-        await page.setViewportSize(size);
-        await expect(() => nothingOutside(page)).toPass({ timeout: 2_000 });
-        for (const one of inSight) await expect(one).toBeInViewport({ ratio: 1 });
-        const scrolling = await page.evaluate(() =>
-          [...document.querySelectorAll('main *')]
-            .filter((one) => /auto|scroll/.test(getComputedStyle(one).overflowY))
-            .filter((one) => one.scrollHeight > one.clientHeight)
-            .map((one) => one.className.split(' ')[0]),
-        );
-        expect(scrolling).toEqual(['moves']);
-        // So many moves of the game one can see at once.
-        const list = page.locator('.moves');
-        const { height } = (await list.boundingBox())!;
-        expect(height).toBeGreaterThanOrEqual(80);
-        await expect(list.locator('[aria-current]')).toBeInViewport({ ratio: 1 });
+  for (const hasTouch of [false, true]) {
+    test.describe(hasTouch ? 'with a finger' : 'with a mouse', () => {
+      test.use({ hasTouch });
+
+      test('of 100 moves for each side, only the list scrolls in every window', async ({
+        page,
+      }) => {
+        const board = await openAt(page, longGame(), 100, bestMoves);
+        await expect(best(page)).toHaveCount(3);
+        const others = ['Stellung aufbauen …', 'Screenshot öffnen …', 'Neu anfangen'];
+        const inSight = [
+          status(page),
+          ...(await best(page).all()),
+          ...others.map((name) => button(page, name)),
+          button(page, 'Zum Ende'),
+        ];
+        for (const size of tenWindows) {
+          await test.step(`${size.width} x ${size.height}`, async () => {
+            await page.setViewportSize(size);
+            await expect(() => nothingOutside(page)).toPass({ timeout: 2_000 });
+            for (const one of inSight) await expect(one).toBeInViewport({ ratio: 1 });
+            const scrolling = await page.evaluate(() =>
+              [...document.querySelectorAll('main *')]
+                .filter((one) => /auto|scroll/.test(getComputedStyle(one).overflowY))
+                .filter((one) => one.scrollHeight > one.clientHeight)
+                .map((one) => one.className.split(' ')[0]),
+            );
+            expect(scrolling).toEqual(['moves']);
+            // So many moves of the game one can see at once.
+            const list = page.locator('.moves');
+            const { height } = (await list.boundingBox())!;
+            expect(height).toBeGreaterThanOrEqual(80);
+            await expect(list.locator('[aria-current]')).toBeInViewport({ ratio: 1 });
+          });
+        }
+        await board.shows(after(longGame(), 100));
       });
-    }
-    await board.shows(after(longGame(), 100));
-  });
+    });
+  }
 
   test('in a window of another size, the move on the board stays in sight', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });

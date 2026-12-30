@@ -438,11 +438,12 @@
       flex: none;
       gap: 0.75rem;
     }
-  }
 
-  /* With the other buttons there as well, some sentences take two lines, no higher than a button. */
-  @container (width >= 28rem) {
+    /* With the other buttons there as well, some sentences take two lines, no higher than a button. */
     .crowded p {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      hyphens: auto;
       font-size: 0.8125rem;
       line-height: 1.15;
     }
@@ -591,7 +592,7 @@
     display: flex;
     flex: 1;
     gap: 0.5rem;
-    min-height: 5rem;
+    min-height: 4rem;
   }
 
   /* It scrolls on its own and never makes the page higher. */
@@ -659,20 +660,11 @@
     }
   }
 
-  /* On a phone that is as low as this, the moves need the room more. Screen readers still say it. */
-  @media (pointer: coarse) and (height < 42rem) {
+  /* On a phone, the moves need the room more. */
+  @media (pointer: coarse) {
     .tools:not(.rows) h2 {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      min-height: 0;
-      margin: 0;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-
-    .tools:not(.rows) .best {
-      margin-top: 0.125rem;
+      margin-block: 0.125rem 0;
+      line-height: 1.15;
     }
   }
 

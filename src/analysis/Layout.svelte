@@ -12,13 +12,21 @@
     tools?: Snippet;
     list?: Snippet;
     isLong?: boolean;
+    isWide?: boolean;
   }
 
-  let { board, bar = nothing, tools = nothing, list = nothing, isLong = false }: Props = $props();
+  let {
+    board,
+    bar = nothing,
+    tools = nothing,
+    list = nothing,
+    isLong = false,
+    isWide = false,
+  }: Props = $props();
 </script>
 
 {#snippet nothing()}{/snippet}
 
 <div class="look">
-  <BoardAndList {board} {bar} {tools} {list} {isLong} />
+  <BoardAndList {board} {bar} {tools} {list} {isLong} {isWide} />
 </div>

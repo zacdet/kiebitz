@@ -5,15 +5,10 @@ import { makeSquare, parseSquare } from 'chessops/util';
 import { part, readPng, SIGNATURE, writePng, type WholePicture } from '../scripts/png';
 import { asFen, lettersOf } from '../src/image/letters';
 import { openPicture } from '../src/image/open';
-import {
-  named,
-  open,
-  pathOf,
-  readPicture,
-  withCopies,
-} from '../src/image/screenshots.test-support';
+import { named, open, pathOf, readPicture } from '../src/image/screenshots.test-support';
 import { hand, isRead, moves, openWith, status } from './support/analysis';
-import { ScreenBoard, START, type Box } from './support/board';
+import { ScreenBoard, START } from './support/board';
+import { drawFrame, picture, unclear } from './support/picture';
 import { arrow, tab } from './support/tabs';
 import { test as online } from './support/website';
 import { largeLettersFit, nothingOutside, pressBack, tenWindows } from './support/window';
@@ -24,7 +19,6 @@ test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 const start = `${START} w KQkq - 0 1`;
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const picture = (page: Page) => page.getByRole('group', { name: /^(Your picture|Dein Bild)$/ });
 
 /** The ways in which a file gets into the app. */
 const ways = {
@@ -42,10 +36,6 @@ async function paste(page: Page, name: string) {
   await ways.pasted(page, pathOf(named(name)));
   await isRead(page);
 }
-
-/** On three squares of this picture, one sees the king and what stands there both at once. */
-const unclear = () =>
-  writePng(withCopies(named('first/light-1'), { a7: 'g7', b6: 'g7', e5: 'g7' }, 0.5));
 
 /** The squares on which the app asks whether they are right. */
 const doubts = async (board: ScreenBoard) =>
@@ -333,17 +323,6 @@ function withPattern({ width, height, data }: WholePicture): Buffer {
   return writePng(all);
 }
 
-/** Draws a frame around something, about as well as people do it. */
-async function drawFrame(page: Page, { x, y, width, height }: Box) {
-  await page.mouse.move(x - 2, y - 3);
-  await page.mouse.down();
-  await page.mouse.move(x + width / 2, y + height / 2, { steps: 3 });
-  // Another finger that leaves the screen does not end it.
-  await picture(page).dispatchEvent('pointerup', { pointerId: 99 });
-  await page.mouse.move(x + width + 3, y + height + 2, { steps: 3 });
-  await page.mouse.up();
-}
-
 test('the browser opens what the app does not know, and what is clear there is white', async ({
   page,
 }) => {
@@ -463,6 +442,31 @@ test('whoever does not wait for the picture gets it next to the board', async ({
 
 test.describe('with the longer German words', () => {
   test.use({ locale: 'de-DE' });
+
+  test('the board also stays where it is when the app asks who can still castle', async ({
+    page,
+  }) => {
+    // Hardly any window has the same size as the one before.
+    test.slow();
+    await openWith(page, start);
+    const places = async () => {
+      const found = [];
+      for (const size of tenWindows) {
+        await page.setViewportSize(size);
+        found.push(await page.locator('cg-board').boundingBox());
+      }
+      return found;
+    };
+    const before = await places();
+    await paste(page, 'first/two-1');
+    await page.getByRole('button', { name: 'Brett 2', exact: true }).click();
+    await isRead(page);
+    await expect(button(page, 'Fertig')).toBeVisible();
+    expect(await places()).toEqual(before);
+    await button(page, 'Fertig').click();
+    await expect(page.getByRole('checkbox').first()).toBeVisible();
+    expect(await places()).toEqual(before);
+  });
 
   test('the board stays where it is, and there is room for the picture', async ({ page }) => {
     await openWith(page, start);
