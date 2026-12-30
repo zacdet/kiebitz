@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
-  import { addressOf } from '../analysis/address';
   import MoveList from '../analysis/MoveList.svelte';
   import Notation from '../analysis/Notation.svelte';
   import { oneByOne, spoken, writeDown, type Move } from '../analysis/notation';
@@ -12,6 +11,7 @@
   import { describeHalt, whyHalt } from '../game/halt-wording';
   import { Halting } from '../game/halting';
   import Layout from '../game/Layout.svelte';
+  import { analysisOf, reviewOf } from '../game/place';
   import { describeGame } from '../game/wording';
   import deAftermath from '../i18n/de/aftermath';
   import deAnalysis from '../i18n/de/analysis';
@@ -36,13 +36,15 @@
 
   interface Props {
     id: string;
+    /** After so many half-moves of the game, it begins. */
+    ply: number;
     /** A game that is over. */
     game: Game;
     /** The names of openings, unless they could not be loaded. */
     openings?: Openings;
   }
 
-  let { id, game, openings }: Props = $props();
+  let { id, ply, game, openings }: Props = $props();
 
   const t = $derived(texts({ de, en }));
   const gameTexts = $derived(texts({ de: deGame, en: enGame }));
@@ -76,7 +78,7 @@
   onDestroy(() => reviewing.leave());
 
   /** The game with the position on the board, or to which the board goes back after a blunder. */
-  let line = $state.raw(untrack(() => game.line.first()));
+  let line = $state.raw(untrack(() => game.line.at(ply)));
   let orientation = $state(side);
   /** After how many half-moves the position is that the mouse points to. */
   let pointed = $state<number>();
@@ -117,6 +119,11 @@
     step = Halting.at(blunder);
     reviewing.explain(blunder);
   }
+
+  const place = $derived({ id, ply: line.ply });
+
+  /** Whoever comes back with the button of the browser finds the game where they have left it. */
+  const remember = () => history.replaceState(null, '', reviewOf(place));
 
   const last = $derived(line.last().ply);
   const moves = $derived(oneByOne(writeDown(line)));
@@ -195,7 +202,7 @@
     </div>
     <div class="buttons">
       <Controls bind:line={() => line, goTo} bind:orientation />
-      <a href={addressOf(shown.position)}>{gameTexts.analyse}</a>
+      <a href={analysisOf(place)} onclick={remember}>{gameTexts.analyse}</a>
     </div>
     <div class="list">
       <div class="head" bind:this={head}>

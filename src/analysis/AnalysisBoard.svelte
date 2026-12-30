@@ -10,6 +10,7 @@
   import type { Mark } from '../board/marks';
   import { engine } from '../engine';
   import type { Finding } from '../engine/engine';
+  import type { Game } from '../game/game';
   import deAftermath from '../i18n/de/aftermath';
   import de from '../i18n/de/analysis';
   import deBoard from '../i18n/de/board';
@@ -36,13 +37,16 @@
   import { asNumber, ending, whiteChances, whoIsBetter } from './wording';
 
   interface Props {
-    /** The position to begin with, as in its address. It never changes. */
+    /** What to begin with, as in its address. It never changes. */
     part?: string;
+    /** If that is a game of the player, this one, and how many of its half-moves are on the board. */
+    game?: Game;
+    ply?: number;
     /** The side at the bottom of the board. */
     orientation: Color;
   }
 
-  let { part, orientation = $bindable() }: Props = $props();
+  let { part, game, ply = 0, orientation = $bindable() }: Props = $props();
 
   /** How long the board waits before the next move that it plays by itself, in milliseconds. */
   const PAUSE = 1200;
@@ -54,9 +58,14 @@
   const setUpTexts = $derived(texts({ de: deSetUp, en: enSetUp }));
   const pictureTexts = $derived(texts({ de: dePicture, en: enPicture }));
 
-  const begin = () => Study.of(Line.from(positionAt(part)));
+  const begin = () => Study.of(game ? game.line.at(ply) : Line.from(positionAt(part)));
 
   let study = $state.raw(untrack(begin));
+
+  // Players look at a game of theirs from their own side.
+  untrack(() => {
+    if (game) orientation = game.beginning.player;
+  });
 
   /**
    * Somebody sets up another position, or has brought a file with a picture of one. Until that is

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Component } from 'svelte';
+  import { gameIn, reviewOf } from './game/place';
   import Home from './home/Home.svelte';
   import deGame from './i18n/de/game';
   import de from './i18n/de/practice';
@@ -23,7 +24,7 @@
   );
 
   let address = $state(location.hash);
-  /** Where the player was before. */
+  /** Where the player was before they opened this game. They may have analysed it since. */
   let before = $state('');
   /**
    * After the first slash, there may be an exercise as in "#practice/zugzwang", an area, a game, an
@@ -40,7 +41,7 @@
   /**
    * Where the link at the top leads: from an exercise, a game or an opening to all of them, from the
    * games to where the player plays them, and otherwise to the start. Whoever looks at the games of an
-   * opening gets from each of them back to the others.
+   * opening gets from each of them back to the others, and whoever analyses a game back to its review.
    */
   const up = $derived.by(() => {
     if (name === '#practice' && part && !hasExercises(part)) {
@@ -55,6 +56,8 @@
         : { address: '#play', name: gameTexts.play };
     }
     if (name === '#profile' && part) return { address: '#profile', name: profileTexts.profile };
+    const analysed = name === '#analysis' ? gameIn(part) : undefined;
+    if (analysed) return { address: reviewOf(analysed), name: gameTexts.review };
     return { address: '#start', name: 'Freibauer' };
   });
   const other = $derived(language.current === 'de' ? 'en' : 'de');
@@ -112,7 +115,7 @@
   async function changePage() {
     // Until it is clear what comes, the page before stays.
     if (!location.hash) await decide();
-    before = address;
+    if (!(part && ['#games', '#analysis'].includes(name))) before = address;
     address = location.hash;
     beginPage();
   }
