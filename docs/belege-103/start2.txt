@@ -1,1 +1,0 @@
-Danke, dein Befund ist mit Prüfsumme gesichert. Jetzt die zweite Aufgabe: Lies {ORDNER}/auftrag2.txt und führe sie genau aus. Ändere befund.tsv nicht mehr.
