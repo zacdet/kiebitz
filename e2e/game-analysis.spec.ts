@@ -23,6 +23,17 @@ const up = (page: Page) => page.getByRole('banner').getByRole('link');
 /** The pieces after so many half-moves of the game. */
 const after = ({ line }: Game, ply: number) => makeBoardFen(line.at(ply).position.board);
 
+/** Opens the analysis board with this game after so many half-moves, from the side of the player. */
+async function openAt(page: Page, game: Game, ply: number): Promise<ScreenBoard> {
+  await replaceEngine(page);
+  await bringGame(page, game);
+  await page.goto(`./${analysisOf({ id: 'one', ply })}`);
+  const board = new ScreenBoard(page);
+  board.bottom = game.beginning.player;
+  await board.shows(after(game, ply));
+  return board;
+}
+
 /** The numbers of those entries in the list of moves that have a line below them. */
 const underlined = (page: Page) =>
   page
@@ -64,18 +75,32 @@ for (const player of ['white', 'black'] as const) {
 
 test('whoever starts over leaves the game, and still sits on the same side', async ({ page }) => {
   const game = reviewedGame('black');
-  await replaceEngine(page);
-  await bringGame(page, game);
-  await page.goto(`./${analysisOf({ id: 'one', ply: 21 })}`);
-  const board = new ScreenBoard(page);
-  board.bottom = 'black';
-  await board.shows(after(game, 21));
+  const board = await openAt(page, game, 21);
   await button(page, 'Start over').click();
   await board.shows(START);
   await expect(up(page)).toHaveText('Freibauer');
   await board.play('e2e4');
   await expect(moves(page)).toHaveCount(1);
   await expect(button(page, 'Back to the game')).toBeHidden();
+  await page.goBack();
+  await board.shows(after(game, 21));
+  await expect(moves(page)).toHaveCount(game.line.ply);
+});
+
+test('so does whoever sets up a position, unless they cancel that', async ({ page }) => {
+  const game = reviewedGame('black');
+  const board = await openAt(page, game, 21);
+  await board.play('b7b6');
+  await button(page, 'Set up position').click();
+  await button(page, 'Cancel').click();
+  await expect(moves(page)).toHaveCount(22);
+  await expect(button(page, 'Back to the game')).toBeVisible();
+
+  await button(page, 'Set up position').click();
+  await button(page, 'Done').click();
+  await expect(up(page)).toHaveText('Freibauer');
+  await board.shows(makeBoardFen(game.line.at(21).play(move('b7b6')).position.board));
+  await expect(moves(page)).toHaveCount(0);
   await page.goBack();
   await board.shows(after(game, 21));
   await expect(moves(page)).toHaveCount(game.line.ply);
@@ -108,11 +133,7 @@ test('moves of one’s own take nothing away from the game, and it comes back wh
   page,
 }) => {
   const game = reviewedGame('white');
-  await replaceEngine(page);
-  await bringGame(page, game);
-  await page.goto(`./${analysisOf({ id: 'one', ply: 21 })}`);
-  const board = new ScreenBoard(page);
-  await board.shows(after(game, 21));
+  const board = await openAt(page, game, 21);
   // This is how the game goes on.
   await board.play('a7a6');
   await board.shows(after(game, 22));
@@ -196,7 +217,7 @@ test.describe('in German', () => {
 
   for (const viewport of [
     { width: 360, height: 640 },
-    // The window of the Mac app when it is opened for the first time
+    // The Mac app when it is opened for the first time, as far as a small screen has room for it
     { width: 800, height: 790 },
     { width: 1280, height: 720 },
   ]) {
@@ -205,12 +226,7 @@ test.describe('in German', () => {
 
       test('only the moves of a long game scroll, and the board never moves', async ({ page }) => {
         const game = longGame();
-        await replaceEngine(page);
-        await bringGame(page, game);
-        await page.goto(`./${analysisOf({ id: 'one', ply: 100 })}`);
-        const board = new ScreenBoard(page);
-        board.bottom = 'black';
-        await board.shows(after(game, 100));
+        const board = await openAt(page, game, 100);
         const list = page.locator('.moves');
         const current = list.locator('[aria-current]');
         const back = button(page, 'Zurück zur Partie');
@@ -242,11 +258,13 @@ test.describe('in German', () => {
         await expect(back).toBeVisible();
         await expect(moves(page)).toHaveCount(151);
         await nothingMoves();
-        // The list has more room again as soon as the button is gone.
+        // The list has more room again as soon as the button is gone. So another move may be under
+        // the mouse, and the second click of a double click must not go there.
         await button(page, 'Zurück').click();
-        await back.click();
+        await back.dblclick();
         await expect(moves(page)).toHaveCount(200);
         await expect(back).toBeHidden();
+        await expect(moves(page).nth(149)).toHaveAttribute('aria-current');
         await nothingMoves();
       });
     });
@@ -256,12 +274,7 @@ test.describe('in German', () => {
     page,
   }) => {
     const game = longGame();
-    await replaceEngine(page);
-    await bringGame(page, game);
-    await page.goto(`./${analysisOf({ id: 'one', ply: 150 })}`);
-    const board = new ScreenBoard(page);
-    board.bottom = 'black';
-    await board.shows(after(game, 150));
+    const board = await openAt(page, game, 150);
     await board.play(anotherMove(game, 150));
     await expect(button(page, 'Zurück zur Partie')).toBeVisible();
     await everythingFits(page);

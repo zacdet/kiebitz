@@ -115,7 +115,7 @@
   async function changePage() {
     // Until it is clear what comes, the page before stays.
     if (!location.hash) await decide();
-    if (!(part && ['#games', '#analysis'].includes(name))) before = address;
+    if (name !== '#analysis' && !(name === '#games' && part)) before = address;
     address = location.hash;
     beginPage();
   }

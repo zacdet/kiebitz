@@ -1,5 +1,4 @@
 import type { NormalMove } from 'chessops/types';
-import { moveEquals } from 'chessops/util';
 import type { Line } from '../board/line';
 import type { Finding } from '../engine/engine';
 import { continuation } from '../why/aftermath';
@@ -35,22 +34,15 @@ export class Study {
    * by other moves than the game, these count as somebody's own.
    */
   static ofGame(game: Line, shown: Line): Study {
-    const moves = shown.first().rest.slice(0, shown.ply);
-    return new Study(
-      moves.reduce((line, move) => line.play(move), game.first()),
-      game,
-    );
+    const moves = shown.withoutRest().first().rest;
+    return new Study(game.first().followedBy(moves).at(shown.ply), game);
   }
 
   /** After so many moves, somebody has left the game. Without one there is no such place. */
   get parting(): number | undefined {
     if (!this.game) return undefined;
-    const moves = this.game.first().rest;
-    const parting = this.line.first().rest.findIndex((move, i) => {
-      const played = moves[i];
-      return !played || !moveEquals(move, played);
-    });
-    return parting < 0 ? undefined : parting;
+    const parting = this.line.partingFrom(this.game);
+    return parting < this.line.last().ply ? parting : undefined;
   }
 
   /** The game is back, at the place where somebody has left it. */

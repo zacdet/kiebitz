@@ -197,12 +197,19 @@ test('the analysis board goes on where the review plays through a blunder', asyn
   await board.shows(reply);
   await expect(moves).toHaveCount(6);
   await expect(moves.last()).toHaveAccessibleName('queen takes g5, own move');
+  const onlyTheGame = async () => {
+    await board.shows(after(blunder));
+    await expect(moves).toHaveCount(8);
+  };
   await button(page, 'Back to the game').click();
-  await board.shows(after(blunder));
-  await expect(moves).toHaveCount(8);
+  await onlyTheGame();
+  // It stays that way for whoever comes back.
+  await button(page, 'Start over').click();
+  await board.shows(START);
+  await page.goBack();
+  await onlyTheGame();
   await page.reload();
-  await board.shows(after(blunder));
-  await expect(moves).toHaveCount(8);
+  await onlyTheGame();
   await backToReview();
 
   // In the end, the review shows the position before the blunder.

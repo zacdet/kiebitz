@@ -24,10 +24,10 @@
   import enSetUp from '../i18n/en/setup';
   import enNames from '../i18n/en/why';
   import { texts } from '../i18n/language.svelte';
-  import { beginPage } from '../page';
+  import { beginClicks, beginPage } from '../page';
   import { addressOf, positionAt } from './address';
   import { Analyst, MOVES, type Analysis } from './analyst';
-  import { broughtTo } from './brought';
+  import { collect } from './brought';
   import FromPicture from './FromPicture.svelte';
   import Layout from './Layout.svelte';
   import MoveList from './MoveList.svelte';
@@ -61,7 +61,7 @@
 
   const begin = () =>
     game
-      ? Study.ofGame(game.line, broughtTo(location.hash) ?? game.line.at(ply))
+      ? Study.ofGame(game.line, collect(location.hash) ?? game.line.at(ply))
       : Study.of(Line.from(positionAt(part)));
 
   let study = $state.raw(untrack(begin));
@@ -148,9 +148,10 @@
     list.scrollTop = move ? move.offsetTop - (list.clientHeight - move.offsetHeight) / 2 : 0;
   }
 
-  /** All moves of the game are there again, and the button that has brought them back is gone. */
+  /** All moves of the game are there again, and some of them where the button for that has been. */
   async function backToGame() {
     study = study.backToGame();
+    beginClicks();
     await tick();
     // Without a mouse, one goes on from the move on the board.
     moves?.querySelector<HTMLElement>('[aria-current]')?.focus();

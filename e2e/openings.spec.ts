@@ -127,6 +127,10 @@ for (const viewport of [
       await expect(up).toHaveText('Eröffnung');
       await page.getByRole('link', { name: 'Analysieren' }).click();
       await expect(up).toHaveText('Rückblick');
+      await page.getByRole('button', { name: 'Neu anfangen' }).click();
+      await expect(up).toHaveText('Freibauer');
+      await page.goBack();
+      await expect(up).toHaveText('Rückblick');
       await up.click();
       await expect(up).toHaveText('Eröffnung');
       await up.click();
