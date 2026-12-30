@@ -55,9 +55,28 @@ test.describe('in German', () => {
     for (const [address, name, its, back] of pages) {
       await page.goto(`./${address}`);
       await isOn(page, name, its, back && `Zurück zu ${back}`);
+      // For a screen reader, it makes a difference whether the tab leads to this very page.
+      await expect(tab(page, its)).toHaveAttribute('aria-current', back ? 'true' : 'page');
       if (!back) continue;
       await arrow(page).click();
       await isOn(page, back, its);
+    }
+  });
+
+  test('during a round, the tabs make room for the counter', async ({ page }) => {
+    await servePuzzles(page, forTheTest);
+    await page.goto('./#mixed');
+    const counter = page.getByRole('banner').getByText('1 von 10');
+    await expect(counter).toBeVisible();
+    // In the first of these windows, the tabs are only just at the top. In German, they need more room.
+    for (const width of [560, 590, 700, 1000]) {
+      await page.setViewportSize({ width, height: 758 });
+      const [back, tabs, count] = await Promise.all(
+        [arrow(page), page.getByRole('navigation'), counter].map((one) => one.boundingBox()),
+      );
+      const [left, right] = [tabs!.x - back!.x - back!.width, count!.x - tabs!.x - tabs!.width];
+      expect(left, `beside the arrow, ${width} wide`).toBeGreaterThanOrEqual(8);
+      expect(right, `beside the counter, ${width} wide`).toBeGreaterThanOrEqual(8);
     }
   });
 });
@@ -86,6 +105,7 @@ test('whoever clicks on the tab of their game still has it, even when it has jus
   await play('f2f3 e7e5');
   const isStillThere = async (position: string, words: string) => {
     await isOn(page, name, 'Play', 'Back to Your games');
+    await expect(tab(page, 'Play')).toHaveAttribute('aria-current', 'page');
     await board.shows(position);
     await expect(status(page)).toHaveText(words);
   };
@@ -140,6 +160,7 @@ test('the same goes for a whole game on the analysis board, and the arrow leads 
   await board.play('e7e5');
   const isStillThere = async () => {
     await isOn(page, 'Analyse', 'Analyse', 'Back to Review');
+    await expect(tab(page, 'Analyse')).toHaveAttribute('aria-current', 'page');
     await expect(button(page, 'Back to the game')).toBeVisible();
     await board.shows('rnbqkbnr/pppp1ppp/8/4p3/3P4/8/PPP1PPPP/RNBQKBNR');
   };
@@ -284,6 +305,34 @@ test('in a narrow window, the tabs are at the bottom, where each has a drawing a
   }
   await page.keyboard.press('Enter');
   await isCalled(page, 'Profile');
+});
+
+test('whatever scrolls past the tabs, nothing of it shows between them', async ({ page }) => {
+  await servePuzzles(page);
+  // Under the bar, there is text on one of these pages, and a board with its pieces on the other.
+  for (const [address, ...scrolled] of [
+    ['#practice', 130, 260],
+    ['#puzzle', 70],
+  ] as const) {
+    await page.goto(`./${address}`);
+    for (const [width, height] of [
+      [1000, 400],
+      [360, 500],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const bars = [page.getByRole('banner'), page.getByRole('navigation')];
+      const [top, tabs] = await Promise.all(bars.map(async (bar) => (await bar.boundingBox())!));
+      // Between the arrow and what comes next, and in a narrow window also above the drawings
+      const empty = [{ x: 60, y: 0, width: 200, height: top!.height }];
+      if (tabs!.y > top!.height) empty.push({ x: 0, y: tabs!.y, width, height: 2 });
+      for (const far of scrolled) {
+        // As soon as the page is long enough for that
+        const goTo = () => page.evaluate((far) => (scrollTo(0, far), scrollY), far);
+        await expect.poll(goTo).toBe(far);
+        for (const area of empty) expect(await contrast(page, area), `${address}, ${far}`).toBe(1);
+      }
+    }
+  }
 });
 
 test('with letters so large that the names have no room, the drawings stay, and so do the names for screen readers', async ({

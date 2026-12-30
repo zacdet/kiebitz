@@ -172,7 +172,8 @@
   }
 
   .back:active,
-  nav a:active {
+  nav a:active,
+  .end button:active {
     background: var(--down);
   }
 
@@ -204,6 +205,8 @@
     }
 
     nav a {
+      box-sizing: border-box;
+      min-width: 2.75rem;
       line-height: 2.75rem;
     }
 
@@ -236,6 +239,7 @@
       display: grid;
       flex: 1;
       align-content: center;
+      min-width: 0;
       padding: 0;
       border-radius: 0;
       font-size: 0.6875rem;
