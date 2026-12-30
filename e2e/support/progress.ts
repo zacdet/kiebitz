@@ -3,6 +3,7 @@ import { expect, type Page } from '@playwright/test';
 import type { KeptEntry } from '../../src/game/entry';
 import { toFile } from '../../src/progress/file';
 import type { Result } from '../../src/progress/result';
+import { firstFileWithGames } from '../../src/progress/storage.checks';
 
 /** Saves the progress from its page, as the player does. Returns the name of the file and what is in it. */
 export async function save(page: Page): Promise<{ name: string; content: string }> {
@@ -30,6 +31,15 @@ export async function keep(page: Page, results: Result[], games: KeptEntry[] = [
     count > 0 ? [`${what}: ${count}`] : [],
   );
   await expect(page.getByRole('status')).toHaveText(said.join(' '));
+}
+
+/** Reads two games in: the first one, "g1", is over, and the second one, "g2", is not. */
+export async function readUnfinishedGame(page: Page): Promise<void> {
+  await page.goto('./#progress');
+  // The last entry says that the second game was abandoned.
+  const { entries } = JSON.parse(firstFileWithGames);
+  await readIn(page, toFile([], entries.slice(0, -1)));
+  await expect(page.getByRole('status')).toHaveText('New or continued games: 2');
 }
 
 /** The browser forgets all progress. What is in `localStorage` stays. */

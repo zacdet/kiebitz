@@ -24,6 +24,8 @@ GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pu
 
 The browser tests have [a font of their own](scripts/test-font.ts), so every text is as wide on your computer as on GitHub. It is one of the widest: what fits there fits with other fonts as well. `e2e/every-page.spec.ts` visits all pages in both languages, in small windows and with large letters. A new page is in it by itself. Only what follows after a slash, as in `#practice/mistakes`, has to be added there.
 
+`e2e/board-width.spec.ts` knows how wide the board was in ten windows before the app got its tabs, on every page that has one. It must not get any smaller. One page after the other gets its new look now, and [`e2e/support/old-look.ts`](e2e/support/old-look.ts) says which of them still have the old one.
+
 A new rule needs a check that fails without it. Break the rule once on purpose and see for yourself.
 
 Where `pnpm test` covers the code, `pnpm proof` does that for you: it puts small faults into the files that you have changed, one at a time, and shows those that no test notices. Some of these are harmless, all others need a test. Your files stay as they are. [`scripts/proof.ts`](scripts/proof.ts) says how to name other files or faults of your own.

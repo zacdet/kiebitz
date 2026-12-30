@@ -12,7 +12,7 @@ import {
   readPicture,
   withCopies,
 } from '../src/image/screenshots.test-support';
-import { moves, openWith, status } from './support/analysis';
+import { hand, isRead, moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START, type Box } from './support/board';
 import { test as online } from './support/website';
 import { largeLettersFit, nothingOutside, pressBack } from './support/window';
@@ -35,29 +35,6 @@ const ways = {
   pasted: (page: Page, path: string) => hand(page, 'paste', readFileSync(path)),
   dropped: (page: Page, path: string) => hand(page, 'drop', readFileSync(path)),
 };
-
-/** Hands a file to the page as the browser does. Playwright cannot paste or drop one. */
-async function hand(page: Page, how: 'paste' | 'drop', file: Buffer, type = 'image/png') {
-  await page.evaluate(
-    ([how, bytes, type]) => {
-      const data = new DataTransfer();
-      const content = Uint8Array.from(atob(bytes), (letter) => letter.charCodeAt(0));
-      data.items.add(new File([content], 'file', { type }));
-      const init = { bubbles: true, cancelable: true };
-      const tell = (event: Event) => document.body.dispatchEvent(event);
-      if (how === 'paste')
-        return tell(new ClipboardEvent('paste', { ...init, clipboardData: data }));
-      // The browser lets go of it only if the page has agreed to that before.
-      const isRefused = tell(new DragEvent('dragover', { ...init, dataTransfer: data }));
-      return isRefused || tell(new DragEvent('drop', { ...init, dataTransfer: data }));
-    },
-    [how, file.toString('base64'), type] as const,
-  );
-}
-
-/** Waits until the app has read it. On GitHub, that may take WebKit more than five seconds. */
-const isRead = (page: Page) =>
-  expect(status(page)).not.toHaveAttribute('aria-busy', 'true', { timeout: 20_000 });
 
 /** Pastes one of the pictures that `pnpm screenshots` has drawn, such as "first/light-1". */
 async function paste(page: Page, name: string) {

@@ -4,12 +4,12 @@ import { readGame, type ReadableGame } from '../src/game/pgn';
 import { inFile } from '../src/game/pgn.test-support';
 import { idOf } from '../src/game/read-in';
 import { toFile } from '../src/progress/file';
-import { firstFileWithGames } from '../src/progress/storage.checks';
+import { bestMoves } from './support/analysis';
 import { replaceEngine } from './support/engine';
 import { bishopLost, gamesOfEveryKind, stoppedGame } from './support/game';
 import { manyGames } from './support/openings';
 import { playerAfter } from './support/profile';
-import { fillStorage, keep, lastingStorage, readIn } from './support/progress';
+import { fillStorage, keep, lastingStorage, readIn, readUnfinishedGame } from './support/progress';
 import { chooseGames } from './support/read-in';
 import { openGame, reviewedGame } from './support/review';
 import { answer, forTheTest, servePuzzles } from './support/round';
@@ -27,9 +27,6 @@ const pages = globSync('src/*/pages.ts').flatMap((file) => {
 
 /** All there is to see. Those files know neither the start page nor what may follow after a slash. */
 const everywhere = ['#start', ...pages, '#practice/mistakes', '#practice/noHint'];
-
-/** What the analysis board shows. The engine itself would take a long time to find them. */
-const bestMoves = ['e2e4', 'd2d4', 'g1f3'].map((move) => `score cp 35 nodes 1 pv ${move}`);
 
 /** A game that was played elsewhere. No name on Chess.com is longer than these. */
 const elsewhere = inFile(
@@ -80,13 +77,7 @@ const visitors: Visitor[] = [
   },
   {
     name: 'a player who has not finished a game yet',
-    prepare: async (page) => {
-      await page.goto('./#progress');
-      // The last entry says that the second game was abandoned.
-      const { entries } = JSON.parse(firstFileWithGames);
-      await readIn(page, toFile([], entries.slice(0, -1)));
-      await expect(page.getByRole('status')).toHaveText('New or continued games: 2');
-    },
+    prepare: readUnfinishedGame,
     // The first of these games is over, and the second one is not.
     visits: ['#play', '#games', '#games/g1', '#games/g2'],
     sees: 'is not over yet',
