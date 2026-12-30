@@ -120,6 +120,7 @@ describe('a game', () => {
     expect(shown(study)).toBe('e2e4 e7e5');
     expect(all(study)).toBe(moves);
     expect(study.parting).toBeUndefined();
+    expect(study.backToGame(), 'nobody has left it').toBe(study);
     const next = study.play(move('g1f3'));
     expect(shown(next)).toBe('e2e4 e7e5 g1f3');
     expect(all(next)).toBe(moves);
