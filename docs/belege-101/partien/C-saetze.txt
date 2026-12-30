@@ -1,0 +1,56 @@
+Je Fall: wann die App den Satz zeigt, der Satz und was dabei auf dem Brett zu sehen ist.
+Bei der Antwort: Das Brett zeigt die Stellung nach dem falschen Zug und der Antwort des Gegners, die hier genannt ist. Weitere Zeichen gehören dort nicht zum Satz.
+Bei der Lösung: Das Brett zeigt die Stellung vor dem falschen Zug mit einem Pfeil für den besseren Zug.
+Kreis: die Figur oder das Feld, worum es geht (die Figur, die fällt; bei einer Fesselung die gefesselte Figur; beim Matt der gegnerische König; bei einer Umwandlung das Feld der neuen Dame).
+Weitere Pfeile: was eine Figur angreift oder wohin sie danach zieht. Sie können von dem Feld ausgehen, auf dem die Figur nach dem besseren Zug steht. Bei einer Fesselung und bei einem Spieß läuft der Pfeil durch die vordere Figur hindurch zu der dahinter.
+
+Fall 01, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug e2-f3; Kreis auf f3
+Fall 02, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug f8-e7; Kreis auf e7
+Fall 03, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug a2-f7; Kreis auf f7
+Fall 04, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug e8-f7; Kreis auf f7
+Fall 05, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug e8-b5; Kreis auf b5
+Fall 06, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug a1-e1; Kreis auf e1
+Fall 07, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug g8-h7; Kreis auf h7
+Fall 08, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug a3-c2; Kreis auf c2
+Fall 09, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug f4-e5; Kreis auf e5
+Fall 10, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug d6-e5; Kreis auf e5
+Fall 11, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug e2-f2; Kreis auf f2
+Fall 12, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug h6-g5; Kreis auf g5
+Fall 13, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug d3-c4; Kreis auf c4
+Fall 14, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug c6-d6; Kreis auf d6
+Fall 15, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug d4-c3; Kreis auf c3
+Fall 16, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug c3-e4; Kreis auf e4
+Fall 17, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug f3-e5; Kreis auf e5
+Fall 18, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug d7-c6; Kreis auf c6
+Fall 19, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug f8-f7; Kreis auf f7
+Fall 20, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug c1-d1; Kreis auf d1
+Fall 21, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug e7-f6; Kreis auf f6
+Fall 22, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug g7-h6; Kreis auf h6
+Fall 23, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug e1-e4; Kreis auf e4
+Fall 24, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug h8-g8; Kreis auf g8
+Fall 25, bei der Lösung: „Du hast nicht zurückgeschlagen.“
+   Pfeil für den besseren Zug h2-g3; Kreis auf g3

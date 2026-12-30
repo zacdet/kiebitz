@@ -1,0 +1,47 @@
+B: 43 Aufrufe, Modell claude-opus-5-6, Stufe max
+  1 Read · auftrag.txt
+  2 Bash: wc, sed · blatt.txt
+  3 Bash: sed · blatt.txt
+  4 Bash: sed · blatt.txt
+  5 Write [Skript mit 309 Zeilen, Module os re, Funktionen sq nm __init__ kopie zeig angriff trifft koenig schach mach finde zug material liste f lies zuege spiele] · nachspielen.py
+  6 Bash: python3, echo, grep · nachspielen.py
+  7 Bash: python3, echo, grep [Skript mit 14 Zeilen] · nachspielen.py
+  8 Bash: python3 · nachspielen.py
+  9 Bash: python3 · nachspielen.py
+ 10 Bash: python3 · nachspielen.py
+ 11 Bash: python3 · nachspielen.py
+ 12 Bash: python3 · nachspielen.py
+ 13 Bash: python3 · nachspielen.py
+ 14 Bash: python3 · nachspielen.py
+ 15 Bash: python3 · nachspielen.py
+ 16 Bash: python3 · nachspielen.py
+ 17 Bash: python3 · nachspielen.py
+ 18 Bash: python3 · nachspielen.py
+ 19 Bash: cat, python3 [Skript mit 32 Zeilen, Module nachspielen sys] · eigene_linie.py
+ 20 Bash: python3 · eigene_linie.py
+ 21 Bash: echo, python3, tail · eigene_linie.py
+ 22 Bash: echo, python3, tail · eigene_linie.py, nachspielen.py
+ 23 Bash: cat, python3, awk [Skript mit 195 Zeilen, Module os, Funktionen f] · schreibe_befund.py, befund.tsv
+ 24 Bash: python3, cat [Skript mit 18 Zeilen, Funktionen ers; Skript mit 26 Zeilen, Module nachspielen re] · schreibe_befund.py, pruefe_folgen.py
+ 25 Bash: python3 [Skript mit 7 Zeilen]
+ 26 Bash: wc, head, shasum · befund.tsv
+ 27 SubagentHandback
+ 28 Read · auftrag2.txt
+ 29 Bash: cat, shasum · saetze.txt, befund.tsv
+ 30 Bash: cat, python3 [Skript mit 26 Zeilen, Module re] · pruefe_saetze.py
+ 31 Bash: sed · blatt.txt
+ 32 Bash: python3 [Skript mit 4 Zeilen]
+ 33 Bash: sed · blatt.txt
+ 34 Bash: sed · blatt.txt
+ 35 Bash: cat · nachspielen.py, eigene_linie.py
+ 36 Bash: cat, python3 [Skript mit 20 Zeilen, Module nachspielen re sys] · nach_antwort.py
+ 37 Bash: python3 · nach_antwort.py
+ 38 Bash: python3 · nach_antwort.py
+ 39 Bash: e, python3, head, echo · eigene_linie.py
+ 40 Bash: cat, python3, shasum [Skript mit 34 Zeilen, Module csv re; Skript mit 15 Zeilen, Module re] · schreibe_urteil.py, befund.tsv
+ 41 Bash: e, python3, head, echo, sed · eigene_linie.py, nachspielen.py
+ 42 Bash: python3, cat, shasum [Skript mit 7 Zeilen, Module re; Skript mit 9 Zeilen] · schreibe_urteil.py, urteil.tsv, befund.tsv
+ 43 SubagentHandback
+AUFFÄLLIG:
+ 39 Bash: Programm: e
+ 41 Bash: Programm: e

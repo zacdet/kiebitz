@@ -1,0 +1,1022 @@
+[
+ {
+  "key": "p47 W0Flnym2#12 takingBack",
+  "quelle": "partie",
+  "start": "r1bqk2r/pppp1ppp/5n2/3Pp3/1b1nP3/2N2N2/PPP2PPP/R1BQKB1R w KQkq - 1 6",
+  "moves": "f3d4",
+  "wrong": "f6e4",
+  "besser": "e5d4",
+  "besserZug": "e5d4",
+  "antwort": "d4e2",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "d4"
+  ]
+ },
+ {
+  "key": "p199 YpNDg3bA#21 takingBack",
+  "quelle": "partie",
+  "start": "rnbqkb1r/pp3ppp/4p3/4P3/4N1n1/3p1N2/PP1P1PPP/R1BQKB1R b KQkq - 1 10",
+  "moves": "g4e5",
+  "wrong": "d1b3",
+  "besser": "f3e5",
+  "besserZug": "f3e5",
+  "antwort": "e5f3",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e5"
+  ]
+ },
+ {
+  "key": "p218 XzAv7Bdb#34 takingBack",
+  "quelle": "partie",
+  "start": "2rq1rk1/pp2ppbp/8/3P1pB1/4n3/P1N4P/BP3PP1/n2Q1RK1 w - - 4 17",
+  "moves": "c3e4",
+  "wrong": "g7b2",
+  "besser": "f5e4",
+  "besserZug": "f5e4",
+  "antwort": "e4g3",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e4"
+  ]
+ },
+ {
+  "key": "p270 2wnvjTKM#22 takingBack",
+  "quelle": "partie",
+  "start": "rnbqk2r/2p1n1b1/pp1pp2p/5Pp1/3PP3/2PB1N2/PP4P1/RNBQK2R w KQkq - 0 11",
+  "moves": "f3g5",
+  "wrong": "e6f5",
+  "besser": "h6g5",
+  "besserZug": "h6g5",
+  "antwort": "d1h5",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "g5"
+  ]
+ },
+ {
+  "key": "p316 3EblojNe#12 takingBack",
+  "quelle": "partie",
+  "start": "r1bqk2r/ppp1bppp/2n1p2n/1B1p4/3PP3/2N2N2/PPP2PPP/R1BQK2R w KQkq - 0 6",
+  "moves": "c1h6",
+  "wrong": "e8h8",
+  "besser": "g7h6",
+  "besserZug": "g7h6",
+  "antwort": "h6e3",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "h6"
+  ]
+ },
+ {
+  "key": "p421 ZlYXqpEa#60 takingBack",
+  "quelle": "partie",
+  "start": "r3qr2/p5k1/3p1pp1/1pp1p3/4P3/1BNP2Q1/PP3PP1/4R1K1 w - - 0 30",
+  "moves": "c3b5",
+  "wrong": "c5c4",
+  "besser": "e8b5",
+  "besserZug": "e8b5",
+  "antwort": "b5d6",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "b5"
+  ]
+ },
+ {
+  "key": "p637 IkfDP3AZ#34 takingBack",
+  "quelle": "partie",
+  "start": "1r1qk2r/2pb1p1p/p2p2p1/3Qp1b1/Pp6/1P1B4/N1P2PPP/R3R1K1 w k - 0 17",
+  "moves": "a2b4",
+  "wrong": "g5d2",
+  "besser": "b8b4",
+  "besserZug": "b8b4",
+  "antwort": "d3c4",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "b4"
+  ]
+ },
+ {
+  "key": "p681 81IPGfzo#31 takingBack",
+  "quelle": "partie",
+  "start": "r2qr1k1/p1p2ppp/2pp1b2/2n5/2Q1P3/1PN5/PBP2PPP/3RR1K1 b - - 8 15",
+  "moves": "c5e4",
+  "wrong": "c4c6",
+  "besser": "e1e4",
+  "besserZug": "e1e4",
+  "antwort": "e4c3",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e4"
+  ]
+ },
+ {
+  "key": "p687 MK5pbWsY#18 takingBack",
+  "quelle": "partie",
+  "start": "rn1qk2r/pp2bppp/2p2n2/3p2B1/3P4/2NbPN2/PP3PPP/R2QK2R w KQkq - 0 9",
+  "moves": "g5f6",
+  "wrong": "b8d7",
+  "besser": "e7f6",
+  "besserZug": "e7f6",
+  "antwort": "f6e7",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "f6"
+  ]
+ },
+ {
+  "key": "p841 FcUXugsn#23 takingBack",
+  "quelle": "partie",
+  "start": "r2qk1nr/pbp1b1p1/1pn1p2p/4N3/5B2/P2B4/1PP2PPP/RN1Q1RK1 b kq - 0 11",
+  "moves": "c6e5",
+  "wrong": "d3g6",
+  "besser": "f4e5",
+  "besserZug": "f4e5",
+  "antwort": "e5g6",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e5"
+  ]
+ },
+ {
+  "key": "p1073 cOnnO9Rq#22 takingBack",
+  "quelle": "partie",
+  "start": "r2q1rk1/ppp2ppp/2nb4/3p4/3P2bP/2PBPN2/P4PP1/R1BQ1RK1 w - - 1 11",
+  "moves": "d3h7",
+  "wrong": "g8h8",
+  "besser": "g8h7",
+  "besserZug": "g8h7",
+  "antwort": "h7d3",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "h7"
+  ]
+ },
+ {
+  "key": "p1475 8HXKv07d#27 takingBack",
+  "quelle": "partie",
+  "start": "r2q1rk1/4bpp1/p1npbn1p/1p2p3/1P2P2B/P1NB1N2/2P2PPP/R2QR1K1 b - - 1 13",
+  "moves": "f6e4",
+  "wrong": "h4e7",
+  "besser": "d3e4",
+  "besserZug": "d3e4",
+  "antwort": "e4c3",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e4"
+  ]
+ },
+ {
+  "key": "p1561 CE65xMIK#44 takingBack",
+  "quelle": "partie",
+  "start": "5k2/pbpBrpp1/1p1p1q2/P2P2rp/2P5/3P3P/3Q1PP1/R3R1K1 w - - 2 22",
+  "moves": "e1e7",
+  "wrong": "f6a1",
+  "besser": "f8e7",
+  "besserZug": "f8e7",
+  "antwort": "e7e1",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e7"
+  ]
+ },
+ {
+  "key": "p1672 AUFthCW5#11 takingBack",
+  "quelle": "partie",
+  "start": "r1bqkb1r/ppp2ppp/2n2n2/3pP3/5B2/2N1P3/PPP2PPP/R2QKBNR b KQkq - 0 5",
+  "moves": "c6e5",
+  "wrong": "f1b5",
+  "besser": "f4e5",
+  "besserZug": "f4e5",
+  "antwort": "e5c6",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e5"
+  ]
+ },
+ {
+  "key": "p1708 4MPfX2oJ#60 takingBack",
+  "quelle": "partie",
+  "start": "7k/3q2p1/2rb1r1p/pp1Q1p2/3Rp2P/BP4P1/PK6/2R5 w - - 0 30",
+  "moves": "a3d6",
+  "wrong": "c6c1",
+  "besser": "c6d6",
+  "besserZug": "c6d6",
+  "antwort": "b2c1",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "d6"
+  ]
+ },
+ {
+  "key": "p1721 rG1uDoti#37 takingBack",
+  "quelle": "partie",
+  "start": "r2q1rk1/1ppQ1ppn/p6p/4p3/1P2P3/P1N1P2P/2P1B1P1/3R1RK1 b - - 0 18",
+  "moves": "d8d7",
+  "wrong": "d1d6",
+  "besser": "d1d7",
+  "besserZug": "d1d7",
+  "antwort": "d7d6",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "d7"
+  ]
+ },
+ {
+  "key": "p1754 Q1c4fNco#37 takingBack",
+  "quelle": "partie",
+  "start": "r3k1nr/pp4b1/3pp1pp/8/3PP1nq/NQ5P/PP3PP1/R1B2RK1 b kq - 0 18",
+  "moves": "g4f2",
+  "wrong": "c1d2",
+  "besser": "f1f2",
+  "besserZug": "f1f2",
+  "antwort": "f2h3",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "f2"
+  ]
+ },
+ {
+  "key": "p1758 95m6Jlid#16 takingBack",
+  "quelle": "partie",
+  "start": "r2qkb1r/pppn1ppp/4pn2/6B1/2BPP1b1/2N5/PPP3PP/R2QK1NR w KQkq - 1 8",
+  "moves": "g5f6",
+  "wrong": "g4d1",
+  "besser": "d7f6",
+  "besserZug": "d7f6",
+  "antwort": "f6d8",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "f6"
+  ]
+ },
+ {
+  "key": "p1980 t8b26VhI#37 takingBack",
+  "quelle": "partie",
+  "start": "rqb2k1r/pp3pp1/3bp2p/3n4/2NPn3/5N2/PP1BBPPP/2RQ1RK1 b - - 6 18",
+  "moves": "e4d2",
+  "wrong": "c4d6",
+  "besser": "d1d2",
+  "besserZug": "d1d2",
+  "antwort": "d2f3",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "d2"
+  ]
+ },
+ {
+  "key": "p2102 DK1AoGxz#16 takingBack",
+  "quelle": "partie",
+  "start": "r1bqk2r/ppp2ppp/2n1p3/1B1n4/Qb6/2N1P3/PP1P1PPP/R1B1K1NR w KQkq - 7 8",
+  "moves": "b5c6",
+  "wrong": "c8d7",
+  "besser": "b7c6",
+  "besserZug": "b7c6",
+  "antwort": "c6d7",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "c6"
+  ]
+ },
+ {
+  "key": "p2281 PyJM84LF#33 takingBack",
+  "quelle": "partie",
+  "start": "r2q1rk1/1b3p2/1pp1pbp1/p2pN2p/3P3P/2PQP1N1/PPB2PP1/R3K2R b KQ - 0 16",
+  "moves": "f6e5",
+  "wrong": "g3h5",
+  "besser": "d4e5",
+  "besserZug": "d4e5",
+  "antwort": "e5d6",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e5"
+  ]
+ },
+ {
+  "key": "p2434 AjTNQeLR#7 takingBack",
+  "quelle": "partie",
+  "start": "rnb1kbnr/pppp1ppp/5q2/4p3/4P3/5Q1N/PPPP1PPP/RNB1KB1R b KQkq - 3 3",
+  "moves": "f6f3",
+  "wrong": "h3g5",
+  "besser": "g2f3",
+  "besserZug": "g2f3",
+  "antwort": "f3f4",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "f3"
+  ]
+ },
+ {
+  "key": "p2602 meaA2ruZ#25 takingBack",
+  "quelle": "partie",
+  "start": "r2qk2r/ppp2pp1/7p/2bpP3/4n3/8/PP2RPPP/RNBQ2K1 b kq - 0 12",
+  "moves": "e4f2",
+  "wrong": "d1f1",
+  "besser": "e2f2",
+  "besserZug": "e2f2",
+  "antwort": "f2g4",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "f2"
+  ]
+ },
+ {
+  "key": "p2821 jndMwHec#14 takingBack",
+  "quelle": "partie",
+  "start": "r2qkb1r/ppp2ppp/3Pbn2/4p1N1/1nB5/8/PPPP1PPP/RNBQK2R w KQkq - 1 7",
+  "moves": "c4e6",
+  "wrong": "f8d6",
+  "besser": "f7e6",
+  "besserZug": "f7e6",
+  "antwort": "e6f7",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e6"
+  ]
+ },
+ {
+  "key": "p3107 kLx8r9vg#10 takingBack",
+  "quelle": "partie",
+  "start": "r1bqkbnr/pppp1pp1/2n4p/6N1/3pP3/8/PPP2PPP/RNBQKB1R w KQkq - 0 5",
+  "moves": "g5f7",
+  "wrong": "d8e7",
+  "besser": "e8f7",
+  "besserZug": "e8f7",
+  "antwort": "f7h8",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "f7"
+  ]
+ },
+ {
+  "key": "p3174 aERAWw1T#39 takingBack",
+  "quelle": "partie",
+  "start": "2r2rk1/p3pp1p/1p1qbbp1/8/2P1Q3/3B3P/P1PB1PP1/1R3RK1 b - - 2 19",
+  "moves": "e6c4",
+  "wrong": "d2b4",
+  "besser": "d3c4",
+  "besserZug": "d3c4",
+  "antwort": "d6c6",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "c4"
+  ]
+ },
+ {
+  "key": "p3376 tiLsQx1P#17 takingBack",
+  "quelle": "partie",
+  "start": "r1bq1rk1/ppp1bppp/3p1n2/4p3/1P1n2P1/P1NPPN1P/2P2P2/R1BQKB1R b KQ - 0 8",
+  "moves": "d4f3",
+  "wrong": "e1e2",
+  "besser": "d1f3",
+  "besserZug": "d1f3",
+  "antwort": "f3h4",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "f3"
+  ]
+ },
+ {
+  "key": "p3547 FZEFE9sV#12 takingBack",
+  "quelle": "partie",
+  "start": "r1bqkb1r/ppp1ppp1/2n5/3n3p/3P4/2N2P2/PPP3PP/R1BQKBNR w KQkq - 0 6",
+  "moves": "c3d5",
+  "wrong": "e7e5",
+  "besser": "d8d5",
+  "besserZug": "d8d5",
+  "antwort": "d4e5",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "d5"
+  ]
+ },
+ {
+  "key": "p3730 b5Xi9BY7#17 takingBack",
+  "quelle": "partie",
+  "start": "r1bq1rk1/pppnppbp/5np1/4N3/2BP4/2N3P1/PPP2P1P/R1BQK2R b KQ - 2 8",
+  "moves": "d7e5",
+  "wrong": "c4f7",
+  "besser": "d4e5",
+  "besserZug": "d4e5",
+  "antwort": "e5f7",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e5"
+  ]
+ },
+ {
+  "key": "p3731 eJakLW5G#32 takingBack",
+  "quelle": "partie",
+  "start": "r2q1r2/4npkp/bp1p2p1/pNpPn3/2P5/2QB1N2/PP3PPP/R4RK1 w - - 4 16",
+  "moves": "f3e5",
+  "wrong": "a6b5",
+  "besser": "d6e5",
+  "besserZug": "d6e5",
+  "antwort": "e5g6",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e5"
+  ]
+ },
+ {
+  "key": "p3858 3sFdmVjU#32 takingBack",
+  "quelle": "partie",
+  "start": "r1b2rk1/pppp1p2/7p/4p1q1/1bBn4/2N2pPP/PPPQ1P2/3R2KR w - - 0 16",
+  "moves": "d2g5",
+  "wrong": "g8h7",
+  "besser": "h6g5",
+  "besserZug": "h6g5",
+  "antwort": "g5e5",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "g5"
+  ]
+ },
+ {
+  "key": "p3919 klbBpxvC#33 takingBack",
+  "quelle": "partie",
+  "start": "rn1q1rk1/1p2bppp/p1p5/3p1b2/3P2P1/NP2pP2/PBP1B2P/RN3QK1 b - - 0 16",
+  "moves": "f5c2",
+  "wrong": "b1c3",
+  "besser": "a3c2",
+  "besserZug": "a3c2",
+  "antwort": "c2g6",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "c2"
+  ]
+ },
+ {
+  "key": "p4478 7Gn8B17W#27 takingBack",
+  "quelle": "partie",
+  "start": "r1b1r1k1/ppp2ppp/2n2n2/q3B3/3P4/P1PB1N1P/1P3PP1/R2QK2R b KQ - 2 13",
+  "moves": "c6d4",
+  "wrong": "e1h1",
+  "besser": "f3d4",
+  "besserZug": "f3d4",
+  "antwort": "d4f3",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "d4"
+  ]
+ },
+ {
+  "key": "p4638 6L3a8b7U#43 takingBack",
+  "quelle": "partie",
+  "start": "2r1r1k1/3bpp1p/1p1p2p1/3Pb2n/2P4q/2NBB2P/1P3PP1/2RQR1K1 b - - 1 21",
+  "moves": "d7h3",
+  "wrong": "f2f4",
+  "besser": "g2h3",
+  "besserZug": "g2h3",
+  "antwort": "h5f4",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "h3"
+  ]
+ },
+ {
+  "key": "p4903 OdrdrQTH#12 takingBack",
+  "quelle": "partie",
+  "start": "r2qkb1r/ppp2ppp/2np3n/4p3/2BPP1b1/2P2N2/PP3PPP/RNBQK2R w KQkq - 1 6",
+  "moves": "c1h6",
+  "wrong": "g4f3",
+  "besser": "g7h6",
+  "besserZug": "g7h6",
+  "antwort": "d1f3",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "h6"
+  ]
+ },
+ {
+  "key": "p5007 ZJHMvHw9#39 takingBack",
+  "quelle": "partie",
+  "start": "r3r1k1/pp1b1p1p/2n2b2/3p2p1/7n/1PP4P/P1B1NPPB/1N1RR1K1 b - - 3 19",
+  "moves": "d7h3",
+  "wrong": "d1d5",
+  "besser": "g2h3",
+  "besserZug": "g2h3",
+  "antwort": "h4g2",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "h3"
+  ]
+ },
+ {
+  "key": "p5095 0GOudbjD#13 takingBack",
+  "quelle": "partie",
+  "start": "r2qkb1r/ppp2ppp/2np1n2/4p3/2B1P1b1/2NP1N1P/PPP2PP1/R1BQK2R b KQkq - 0 6",
+  "moves": "g4f3",
+  "wrong": "d1d2",
+  "besser": "d1f3",
+  "besserZug": "d1f3",
+  "antwort": "f3g2",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "f3"
+  ]
+ },
+ {
+  "key": "p5194 C7xaBoel#11 takingBack",
+  "quelle": "partie",
+  "start": "rnbqkb1r/pp2pppp/2p2n2/8/4B3/3P1N2/PPP2PPP/RNBQK2R b KQkq - 0 5",
+  "moves": "f6e4",
+  "wrong": "b1c3",
+  "besser": "d3e4",
+  "besserZug": "d3e4",
+  "antwort": "e4c3",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e4"
+  ]
+ },
+ {
+  "key": "p5371 CqXa1OvC#36 takingBack",
+  "quelle": "partie",
+  "start": "r4b1r/pRp2k1p/n7/3P4/8/3P1P1B/P1P5/3QK3 w - - 1 18",
+  "moves": "b7c7",
+  "wrong": "f8e7",
+  "besser": "a6c7",
+  "besserZug": "a6c7",
+  "antwort": "c7e7",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "c7"
+  ]
+ },
+ {
+  "key": "p5440 oK1Nz51F#32 takingBack",
+  "quelle": "partie",
+  "start": "r1b1k2r/p1p1q1pp/8/8/1bPp4/2n2N2/PP1BQPPP/R3KR2 w Qkq - 5 16",
+  "moves": "d2c3",
+  "wrong": "d4d3",
+  "besser": "d4c3",
+  "besserZug": "d4c3",
+  "antwort": "e2e7",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "c3"
+  ]
+ },
+ {
+  "key": "p5643 HXdMLKuX#20 takingBack",
+  "quelle": "partie",
+  "start": "r1b1k1nr/ppp1b1p1/2np1p2/4p1p1/2B1P3/3P1NB1/PPP2PPP/RN2K2R w KQkq - 0 10",
+  "moves": "c4g8",
+  "wrong": "c8g4",
+  "besser": "h8g8",
+  "besserZug": "h8g8",
+  "antwort": "g8d5",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "g8"
+  ]
+ },
+ {
+  "key": "p5649 axhIaaTA#32 takingBack",
+  "quelle": "partie",
+  "start": "r1b2rk1/1p1p1ppp/pq2p3/n3P1b1/P2P1P2/3BR3/1P4PP/RN1Q2K1 w - - 0 16",
+  "moves": "d3h7",
+  "wrong": "g8h8",
+  "besser": "g8h7",
+  "besserZug": "g8h7",
+  "antwort": "f4g5",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "h7"
+  ]
+ },
+ {
+  "key": "p5712 XBZNS3BU#37 takingBack",
+  "quelle": "partie",
+  "start": "5rk1/p2nbrpn/1p1pP2p/8/3p4/4BN1P/PP1N1PP1/2R2RK1 b - - 0 18",
+  "moves": "f7f3",
+  "wrong": "e6d7",
+  "besser": "d2f3",
+  "besserZug": "d2f3",
+  "antwort": "f3f7",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "f3"
+  ]
+ },
+ {
+  "key": "p5713 DfbIsKL5#19 takingBack",
+  "quelle": "partie",
+  "start": "r1bqk2r/ppp2ppp/8/2bnN3/8/2NP4/PPP2PPP/R1BQ1RK1 b kq - 1 9",
+  "moves": "d5c3",
+  "wrong": "d1d2",
+  "besser": "b2c3",
+  "besserZug": "b2c3",
+  "antwort": "c3d5",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "c3"
+  ]
+ },
+ {
+  "key": "p5753 Hiaj9BvS#46 takingBack",
+  "quelle": "partie",
+  "start": "r2r2k1/p5pp/3bp3/5b2/4BP2/1Q5q/PP1B4/4RR1K w - - 0 23",
+  "moves": "b3h3",
+  "wrong": "f5e4",
+  "besser": "f5h3",
+  "besserZug": "f5h3",
+  "antwort": "e1e4",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "h3"
+  ]
+ },
+ {
+  "key": "p5869 7LZkeafE#33 takingBack",
+  "quelle": "partie",
+  "start": "r1b2rk1/pp3ppp/2p2n2/q2PP3/P1B1P3/2N5/3Q2PP/R4RK1 b - - 0 16",
+  "moves": "f6e4",
+  "wrong": "d2e1",
+  "besser": "c3e4",
+  "besserZug": "c3e4",
+  "antwort": "a5c5",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e4"
+  ]
+ },
+ {
+  "key": "p5926 yTXF8zmO#10 takingBack",
+  "quelle": "partie",
+  "start": "r1bqk1nr/pppp1pp1/2n5/1Bb1p2p/4P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 2 5",
+  "moves": "b5c6",
+  "wrong": "g8h6",
+  "besser": "d7c6",
+  "besserZug": "d7c6",
+  "antwort": "c6a4",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "c6"
+  ]
+ },
+ {
+  "key": "p5996 IqTo1qZF#47 takingBack",
+  "quelle": "partie",
+  "start": "3r2k1/1b3ppp/pq2pn2/1p2P3/3p1P2/P1r3N1/2BQ2PP/2R2R1K b - - 2 23",
+  "moves": "c3g3",
+  "wrong": "e5f6",
+  "besser": "h2g3",
+  "besserZug": "h2g3",
+  "antwort": "g3g2",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "g3"
+  ]
+ },
+ {
+  "key": "p6103 uQVqPu5I#12 takingBack",
+  "quelle": "partie",
+  "start": "rnbq1rk1/pppp1ppp/5n2/4p3/3bP3/2N2P2/PPP1N1PP/R1BQKB1R w KQ - 0 6",
+  "moves": "e2d4",
+  "wrong": "d8e7",
+  "besser": "e5d4",
+  "besserZug": "e5d4",
+  "antwort": "d4f5",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "d4"
+  ]
+ },
+ {
+  "key": "p6340 yDYSteRw#32 takingBack",
+  "quelle": "partie",
+  "start": "2rq1rk1/1p2npp1/pbn1p2p/3pP3/3P4/PNN1B3/1P1Q1PPP/2R2RK1 w - - 2 16",
+  "moves": "e3h6",
+  "wrong": "g7g6",
+  "besser": "g7h6",
+  "besserZug": "g7h6",
+  "antwort": "h6g5",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "h6"
+  ]
+ },
+ {
+  "key": "p6561 50baAcoh#75 takingBack",
+  "quelle": "partie",
+  "start": "5r2/6k1/5bP1/B6p/4Bp2/1b3P1P/8/2KR4 b - - 0 37",
+  "moves": "b3d1",
+  "wrong": "a5b4",
+  "besser": "c1d1",
+  "besserZug": "c1d1",
+  "antwort": "f8d8",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "d1"
+  ]
+ },
+ {
+  "key": "p6762 OS7K7V63#34 takingBack",
+  "quelle": "partie",
+  "start": "rq3rk1/3b1pb1/1p1Npnp1/p1p3Np/P1P1P2P/1P2B3/2P1QPP1/2KR3R w - - 0 17",
+  "moves": "d6f7",
+  "wrong": "d7c6",
+  "besser": "f8f7",
+  "besserZug": "f8f7",
+  "antwort": "f7d6",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "f7"
+  ]
+ },
+ {
+  "key": "p6884 znl5JTjP#39 takingBack",
+  "quelle": "partie",
+  "start": "2kr2r1/1pp1qp2/p6p/4p3/2B1Q3/2P1B3/PPn2PP1/R3RK2 b - - 0 19",
+  "moves": "c2e1",
+  "wrong": "c4a6",
+  "besser": "a1e1",
+  "besserZug": "a1e1",
+  "antwort": "b7a6",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "e1"
+  ]
+ },
+ {
+  "key": "p7033 l0YGTMZS#65 takingBack",
+  "quelle": "partie",
+  "start": "7R/ppp1b3/4pkn1/N3p1p1/1P1pP3/P2P2P1/2P2rPR/2K5 b - - 0 32",
+  "moves": "g6h8",
+  "wrong": "a5b7",
+  "besser": "h2h8",
+  "besserZug": "h2h8",
+  "antwort": "h8f7",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "h8"
+  ]
+ },
+ {
+  "key": "p7048 v06Aep9s#28 takingBack",
+  "quelle": "partie",
+  "start": "1rbqnrk1/p3ppbp/2pN2p1/4P3/2p2P2/4B3/PPP3PP/R2Q1RK1 w - - 0 14",
+  "moves": "d6c8",
+  "wrong": "d8d1",
+  "besser": "d8c8",
+  "besserZug": "d8c8",
+  "antwort": "c8e7",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "c8"
+  ]
+ },
+ {
+  "key": "p7214 ATThCXFk#53 takingBack",
+  "quelle": "partie",
+  "start": "5r2/ppp4k/3p1brp/2PP2p1/3B2Rp/5P2/PP2QP2/2K5 b - - 0 26",
+  "moves": "f6d4",
+  "wrong": "e2e7",
+  "besser": "g4d4",
+  "besserZug": "g4d4",
+  "antwort": "d4g7",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "d4"
+  ]
+ },
+ {
+  "key": "p7216 Tz2UTX2t#56 takingBack",
+  "quelle": "partie",
+  "start": "1k5r/1pp2pp1/p1r5/8/P3P3/3P3N/q1PQ2P1/2R2RK1 w - - 4 28",
+  "moves": "f1f7",
+  "wrong": "h8h7",
+  "besser": "a2f7",
+  "besserZug": "a2f7",
+  "antwort": "f7f8",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "f7"
+  ]
+ },
+ {
+  "key": "p7259 RoghbVCr#23 takingBack",
+  "quelle": "partie",
+  "start": "r2q1rk1/pp3ppp/2nbpn2/1N1p3b/3P4/4BN1P/PPP1BPP1/R2Q1RK1 b - - 4 11",
+  "moves": "h5f3",
+  "wrong": "b5d6",
+  "besser": "e2f3",
+  "besserZug": "e2f3",
+  "antwort": "f3e2",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "f3"
+  ]
+ },
+ {
+  "key": "p7276 j1zfVp0T#45 takingBack",
+  "quelle": "partie",
+  "start": "2r1k2r/pp1b4/1n2p3/3pPp2/Pb1P1P1p/1PN2N1R/3K2P1/2R2B2 b k - 4 22",
+  "moves": "d7a4",
+  "wrong": "h3h4",
+  "besser": "b3a4",
+  "besserZug": "b3a4",
+  "antwort": "h8h4",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "a4"
+  ]
+ },
+ {
+  "key": "p7282 C2WkPZOV#42 takingBack",
+  "quelle": "partie",
+  "start": "1r3k1r/b2p3p/5qpn/1Pp1p3/1BP4P/3PPNQ1/5PP1/4KB1R w K c6 0 21",
+  "moves": "b4c5",
+  "wrong": "d7d6",
+  "besser": "a7c5",
+  "besserZug": "a7c5",
+  "antwort": "c5a7",
+  "wann": "loesung",
+  "kind": "takingBack",
+  "says": "Du hast nicht zurückgeschlagen.",
+  "satz": "Du hast nicht zurückgeschlagen.",
+  "zeichen": [
+   "c5"
+  ]
+ }
+]
