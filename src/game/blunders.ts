@@ -52,13 +52,13 @@ export function pastBlundersIn(entries: readonly RecordedEntry[], played?: Game)
   if (suspects.length === 0) return [];
   const known = knownIn(entries);
   // All that comes from a file stands before the first beginning.
-  const fromFile = entries.findIndex(({ kind }) => kind === 'beginning');
+  const firstBeginning = entries.findIndex(({ kind }) => kind === 'beginning');
   return suspects.flatMap((move) => {
     const [blunder] = blundersOf({ beginning, own: [move] }, known);
     if (!blunder) return [];
     const { game, time } = entries[move.at]!;
     const position = makeFen(blunder.better.position.toSetup());
-    const madeAt = beginning.source ? beginning.time - fromFile + move.at : time;
+    const madeAt = beginning.source ? beginning.time - (firstBeginning - move.at) : time;
     return [{ ...blunder, game, time: madeAt, position, beginning, known }];
   });
 }

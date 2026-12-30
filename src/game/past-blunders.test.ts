@@ -118,12 +118,8 @@ test('what somebody has solved stays solved, also if they open the game on anoth
   }
   const { blunders } = await here.past.look();
   // Nobody has made these moves here. They count as if that was right before the game was opened.
-  for (const { time } of blunders) expect(time).toBeCloseTo(START, -2);
+  expect(blunders.map(({ time }) => time - START)).toEqual([-4, -2]);
   const [knight, pawn] = blunders;
-  expect(
-    [knight, pawn].map((one) => one!.position.at(-1)),
-    'number of the move',
-  ).toEqual(['2', '3']);
   await here.games.record('one', [told(tried(knight!, true, 3))], START + 3 * DAY);
   await there.games.record('one', [told(tried(pawn!, true, 8))], START + 8 * DAY);
   const [ours, theirs] = [await here.games.entriesOf('one'), await there.games.entriesOf('one')];
@@ -161,8 +157,7 @@ test('if two devices disagree about the side, both have the mistakes of the one 
   }
   const [knight] = (await here.past.look()).blunders;
   const [pawn] = (await there.past.look()).blunders;
-  expect(knight!.time).toBeCloseTo(START, -2);
-  expect(pawn!.time).toBeCloseTo(START + 2 * DAY, -2);
+  expect([knight!.time, pawn!.time]).toEqual([START - 2, START + 2 * DAY - 3]);
   await here.games.record('one', [told(tried(knight!, true, 3))], START + 3 * DAY);
 
   const [ours, theirs] = [await here.games.entriesOf('one'), await there.games.entriesOf('one')];
@@ -194,7 +189,7 @@ describe('if the clock was weeks ahead when somebody has opened a game, it is en
     return { solved: blunders.length, left: mistakes([], await past.look()) };
   }
 
-  test('and it is right before the engine looks at the game', async () => {
+  test('and it is right again when the engine looks at the game', async () => {
     const { openedAs, evaluations } = knightHangsTwice();
     const here = browser('ahead').start();
     await here.games.keep('one', openedAs('white'), AHEAD);

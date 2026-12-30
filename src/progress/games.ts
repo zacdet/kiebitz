@@ -85,10 +85,10 @@ export class Games {
   }
 
   /**
-   * Keeps a game that was played elsewhere. All that comes from its file is the same wherever somebody
-   * opens it, down to the ids, which follow from the one of the game. So it is there only once, also
-   * on two devices whose games come together later. After that comes the beginning, in which the player
-   * says which side they were, unless that is known already.
+   * Keeps a game that was played elsewhere. All that comes from its file is the same on every device
+   * and with every version of the app, down to the ids, which follow from the one of the game. So it
+   * is there only once, also on two devices whose games come together later. After that comes the
+   * beginning, in which the player says which side they were, unless that is known already.
    */
   async keep(game: string, entries: readonly Entry[], now = Date.now()): Promise<void> {
     const beginning = beginningOf(entries)!;

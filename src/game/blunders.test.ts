@@ -121,10 +121,7 @@ describe('in a game that is kept', () => {
     const { openedAs, evaluations } = knightHangsTwice('Nf3 Nf6 Ng1 Ng8 '.repeat(600));
     const entries = kept('one', [...openedAs('white'), ...evaluations]);
     const opened = entries.find(({ kind }) => kind === 'beginning')!.time;
-    const [knight, pawn] = pastBlundersIn(entries).map(({ time }) => time - opened);
-    expect(knight).toBeLessThan(pawn!);
-    expect(pawn).toBeLessThan(0);
-    expect(pawn).toBeCloseTo(0, -2);
+    expect(pastBlundersIn(entries).map(({ time }) => time - opened)).toEqual([-4, -2]);
   });
 
   test('it brings along what the engine has found in the game', () => {

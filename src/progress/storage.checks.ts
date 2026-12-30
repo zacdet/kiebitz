@@ -599,6 +599,16 @@ export const checks: Record<string, (open: Open) => Promise<void>> = {
     const entries = await start(open('here')).games.entriesOf('r1');
     equal(entries.map(told), elsewhere);
     equal(predecessors(entries), [undefined, 0, 1, 2, 3]);
+    // If these ever changed, whoever knows the game already would get all of its moves once more.
+    equal(
+      entries.slice(0, -1).map(({ id }) => id),
+      [
+        '20ad0e53790eaf7a6596f9bae3144f8e',
+        'ecb60e9906602a63931bc83343a572f7',
+        '7c587a3929dcf3f6da15d063917447d8',
+        'ab3a5f721f1018f46ab7f109c67edf12',
+      ],
+    );
     // Only its beginning says when that was. All the others are the same wherever somebody does it.
     equal(
       entries.map(({ time }) => time),
