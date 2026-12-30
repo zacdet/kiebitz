@@ -77,6 +77,20 @@ for (const [language, { question }, entries] of [
   });
 }
 
+test('the page keeps the language that the player has chosen, and the menu that of the Mac', async ({
+  mac,
+}) => {
+  const before = await mac.start();
+  await before.click('Deutsch');
+  await before.shows(german.question);
+  await before.quit();
+
+  const after = await mac.start();
+  await after.shows(german.question);
+  const { menu } = await after.look();
+  expect(menu).toEqual(expect.arrayContaining(['About Freibauer', 'Quit Freibauer ⌘q']));
+});
+
 test('the window opens where it was', async ({ mac }) => {
   const before = await mac.start();
   const other = '{{120, 140}, {640, 720}}';

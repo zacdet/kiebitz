@@ -49,14 +49,19 @@ function open(
   const asked: string[] = [];
   /** The same, and whatever else has happened to the engine in between. */
   const steps: string[] = [];
+  let worked = 0;
   const engineOf = (sign: string): ComparingEngine => {
     const bestMoves: ComparingEngine['bestMoves'] = async (asks, _count, nodes, signal) => {
-      const line = lineAt(asks instanceof Line ? asks.position : asks);
-      const what = `${sign}${line.ply} ${nodes / 1000}`;
       // Nobody can find anything at a single position. It only loads the engine.
       const isLoading = nodes === 1;
+      const line = isLoading
+        ? game.line.first()
+        : lineAt(asks instanceof Line ? asks.position : asks);
+      const what = `${sign}${line.ply} ${nodes / 1000}`;
       if (!isLoading) asked.push(what);
       steps.push(isLoading ? 'load' : what);
+      // As with the real one, the start of a search counts as a quarter of a million.
+      worked += 250_000 + nodes;
       await Promise.resolve();
       // Where the game is over, the real one finds nothing either.
       if (nodes > most || signal?.aborted || line.position.isEnd()) return [];
@@ -77,8 +82,16 @@ function open(
   const unload = () => {
     unloads.push(asked.length);
     steps.push('unload');
+    worked = 0;
   };
-  const engine: SharedEngine = { ...engineOf('!'), inBackground: engineOf(''), unload };
+  const engine: SharedEngine = {
+    ...engineOf('!'),
+    inBackground: engineOf(''),
+    get worked() {
+      return worked;
+    },
+    unload,
+  };
   const scenes: Scene[] = [];
   const kept: Evaluation[] = [];
   const reviewing = new Reviewing(
@@ -452,8 +465,8 @@ describe('the engine is unloaded', () => {
     const { asked, unloads } = await reviewed(wild, finds);
     expect(asked.filter((one) => one.endsWith(' 100'))).toHaveLength(21);
     expect(asked.filter((one) => one.endsWith(' 1000'))).toHaveLength(21);
-    // The start of a search counts as a quarter of a million. So these are 7.35 and 12.5 million.
-    expect(unloads.slice(0, 2)).toEqual([0, 21 + 10]);
+    // To load it is a search as well. With that, these are a quarter of a million, 7.35 and 11.25.
+    expect(unloads.slice(0, 2)).toEqual([0, 21 + 9]);
     expect(unloads.at(-1)).toBe(asked.length);
   });
 
@@ -464,7 +477,7 @@ describe('the engine is unloaded', () => {
     reviewing.start();
     await settle();
     expect(steps.slice(0, 5)).toEqual([...anew, '0 100']);
-    expect(steps.slice(4 + 31, 4 + 31 + 5)).toEqual([...anew, asked[31]]);
+    expect(steps.slice(4 + 30, 4 + 30 + 5)).toEqual([...anew, asked[30]]);
   });
 });
 

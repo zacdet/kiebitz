@@ -244,8 +244,27 @@ test('numbers that can no longer be read are not shown any more', async ({ page 
   await shows(page, { today: '–', total: '–' });
 });
 
+test('the chosen language stays on the device: no file has it, and none changes it', async ({
+  page,
+}) => {
+  await solve(page);
+  await page.goto('./#progress');
+  const { content } = await save(page);
+  await page.getByRole('button', { name: 'Deutsch' }).click();
+  expect((await save(page)).content).toBe(content);
+
+  await forget(page);
+  await page.reload();
+  await readIn(page, content);
+  await expect(page.getByRole('status')).toHaveText('Neue Ergebnisse: 1');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Datei einlesen' })).toBeVisible();
+});
+
 test('what other websites keep under the same address stays as it is', async ({ page }) => {
   await page.goto('./#sources');
+  // Whoever has chosen a language wants it to stay, even if the browser has asked for the same.
+  for (const name of ['Deutsch', 'English']) await page.getByRole('button', { name }).click();
   await page.evaluate(() => {
     localStorage.setItem('other', 'theirs');
     return new Promise((resolve) => {
@@ -275,6 +294,7 @@ test('what other websites keep under the same address stays as it is', async ({ 
   expect(kept).toEqual({
     other: 'theirs',
     'freibauer.asked': expect.any(String),
+    'freibauer.language': 'en',
     'freibauer.saving': expect.any(String),
     theirs: ['theirs'],
     databases: [...databases, 'other'],

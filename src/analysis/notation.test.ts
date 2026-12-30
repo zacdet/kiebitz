@@ -47,6 +47,16 @@ test('if Black begins, dots stand for the move of White', () => {
   ]);
 });
 
+test('what somebody has played instead of the game never shares an entry with it', () => {
+  const line = play(start, 'e2e4 e7e5 g1f3 b8c6 f1b5');
+  const entries = (parting: number) =>
+    writeDown(line, parting).map(({ number, moves }) =>
+      [number, ...moves.map(({ san }) => san)].join(' '),
+    );
+  expect(entries(3)).toEqual(['1. e4 e5', '2. Nf3', '2… Nc6', '3. Bb5']);
+  expect(entries(2)).toEqual(['1. e4 e5', '2. Nf3 Nc6', '3. Bb5']);
+});
+
 test('on its own, every move has a number', () => {
   const after = (fen: string, moves: string) => oneByOne(writeDown(play(fen, moves)));
   expect(after(start, 'e2e4 e7e5 g1f3')).toEqual([

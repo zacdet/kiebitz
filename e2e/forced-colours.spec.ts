@@ -6,7 +6,7 @@ import { replaceEngine } from './support/engine';
 import { progressAfter } from './support/profile';
 import { keep } from './support/progress';
 import { openPuzzle } from './support/puzzle';
-import { openGame, reviewedGame } from './support/review';
+import { bringGame, openGame, reviewedGame } from './support/review';
 import { openOutcome } from './support/round';
 
 // Whoever needs strong contrasts can tell Windows to replace the colours of all pages by a few of
@@ -121,6 +121,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(moves).toHaveCount(2);
       const [before, current] = await grounds(moves);
       expect(await contrastBetween(page, before!, current!)).toBeGreaterThan(3);
+    });
+
+    test('in a game on the analysis board, one can tell own moves, and how to get rid of them', async ({
+      page,
+    }) => {
+      await page.goto('./#sources');
+      await replaceEngine(page);
+      await bringGame(page, reviewedGame('white'));
+      await page.goto('./#analysis/game/one/1');
+      await new ScreenBoard(page).play('e7e5');
+      await hasEdge(page, page.getByRole('button', { name: 'Back to the game' }));
+      // The move on the board stands out anyway.
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      const list = page.getByRole('list', { name: 'Moves', exact: true }).getByRole('listitem');
+      await expect(list).toHaveCount(2);
+      const below = async (entry: Locator) => {
+        const { x, y, width, height } = (await entry.boundingBox())!;
+        return contrast(page, { x, y: y + height - 6, width: Math.floor(width), height: 10 });
+      };
+      expect(await below(list.last())).toBeGreaterThan(3);
     });
 
     test('in a review, there is a curve, and one can tell which blunder is shown', async ({

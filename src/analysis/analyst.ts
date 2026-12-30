@@ -1,6 +1,8 @@
 import type { Chess } from 'chessops/chess';
 import { makeFen } from 'chessops/fen';
-import type { ComparingEngine, Finding } from '../engine/engine';
+import { hasToStartAnew, startAnew } from '../engine/anew';
+import type { Finding, SharedEngine } from '../engine/engine';
+import { byTimer, type Rest } from '../progress/rests';
 
 /** So many of the best moves are shown. */
 export const MOVES = 3;
@@ -24,8 +26,15 @@ export interface Analysis {
 export class Analyst {
   /** What it has found in the end, by position. A second search would only find the same. */
   private readonly done = new Map<string, Analysis>();
+  /** Over as soon as the engine can work again. */
+  private starting?: Promise<void>;
+  /** Says that nobody looks at the latest position any more. */
+  private latest?: AbortSignal;
 
-  constructor(private readonly engine: ComparingEngine) {}
+  constructor(
+    private readonly engine: SharedEngine,
+    private readonly rest: Rest = byTimer,
+  ) {}
 
   /** Tells what is known, and once more whenever that changes. */
   async analyse(
@@ -36,8 +45,15 @@ export class Analyst {
     const fen = makeFen(position.toSetup());
     const known = this.done.get(fen);
     if (known) return tell(known);
+    this.latest = signal;
     let moves: Finding[] = [];
     for (const nodes of [SOON, THOROUGH]) {
+      // Nearly always, the first answer is there by then.
+      if (hasToStartAnew(this.engine, nodes)) {
+        this.starting = startAnew(this.engine, () => !this.latest?.aborted, this.rest);
+      }
+      if (this.starting) await this.starting;
+      if (signal.aborted) return;
       const found = await this.engine.bestMoves(position, MOVES, nodes, signal);
       if (signal.aborted) return;
       if (found.length) moves = found;

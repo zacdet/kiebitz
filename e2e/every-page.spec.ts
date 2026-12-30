@@ -101,7 +101,7 @@ const visitors: Visitor[] = [
   {
     name: 'a player who looks back at a long game',
     prepare: (page) => openGame(page, reviewedGame('white')),
-    visits: ['#games/one'],
+    visits: ['#games/one', '#analysis/game/one/0'],
     sees: 'Your blunders',
   },
   {
