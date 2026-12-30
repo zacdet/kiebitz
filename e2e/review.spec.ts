@@ -18,7 +18,7 @@ import {
 } from './support/game';
 import { fillStorage } from './support/progress';
 import { bringGame, openGame, reviewedGame, skipRest, unseenGame } from './support/review';
-import { placesOf } from './support/window';
+import { placesOf, tabKey } from './support/window';
 
 const wide = { width: 1280, height: 720 };
 
@@ -184,7 +184,7 @@ test('the analysis board goes on where the review plays through a blunder', asyn
   await replaceEngine(page, goodMoves([careless], known));
   await openGame(page, play(begin('white'), careless).resign());
   const board = new ScreenBoard(page);
-  const analyse = page.getByRole('link', { name: 'Analyse' });
+  const analyse = page.getByRole('main').getByRole('link', { name: 'Analyse' });
   const moves = page.getByRole('list', { name: 'Moves' }).getByRole('button');
   const backToReview = async () => {
     await page.getByRole('link', { name: 'Review' }).click();
@@ -257,11 +257,9 @@ test('from the list of games, the keyboard is enough for everything', async ({
   await page.getByRole('link', { name: 'Lost' }).press('Enter');
   await skipRest(page);
 
-  // Only on a Mac, WebKit passes over the buttons without this other key.
-  const isOnMac = process.platform === 'darwin';
-  const tab = browserName === 'webkit' && isOnMac ? 'Alt+Tab' : 'Tab';
-  await page.getByRole('link', { name: 'Analyse' }).focus();
-  await page.keyboard.press(tab);
+  const toNext = () => page.keyboard.press(tabKey(browserName));
+  await page.getByRole('main').getByRole('link', { name: 'Analyse' }).focus();
+  await toNext();
   await expect(slider(page)).toBeFocused();
   const valueText = (words: string) =>
     expect(slider(page)).toHaveAttribute('aria-valuetext', words);
@@ -276,13 +274,13 @@ test('from the list of games, the keyboard is enough for everything', async ({
   await board.shows(START);
 
   await expect(blunders(page)).toHaveCount(2);
-  await page.keyboard.press(tab);
-  await page.keyboard.press(tab);
+  await toNext();
+  await toNext();
   await expect(blunders(page).last()).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(status(page)).toHaveText('That was a blunder');
   await board.shows(after('e2e4 e7e5 g1f3 b8c6 f3g5 d8g5 d2d4 g5g6 c1f4'));
-  await page.keyboard.press(tab);
+  await toNext();
   await expect(button(page, 'e4')).toBeFocused();
   await page.keyboard.press('Enter');
   await board.shows(after('e2e4'));
@@ -476,7 +474,8 @@ test.describe('in German', () => {
     await openGame(page, play(begin('white'), twoBlunders).resign());
     await expect(numbers(page).first()).toHaveText('Genauigkeit 40 % 99 %', { useInnerText: true });
     const all = page.locator('cg-board, .buttons :is(a, button), .list');
-    const places = await placesOf(page, all);
+    const inReview = () => placesOf(page, '#games/…, a review', all);
+    const places = await inReview();
 
     await page.mouse.click(...(await onCurve(page, 0.5)));
     const board = new ScreenBoard(page);
@@ -498,6 +497,6 @@ test.describe('in German', () => {
     await expect(reason(page)).toHaveText('Dein Läufer wird auf dem neuen Feld geschlagen.');
     await reason(page).evaluate((one, text) => (one.textContent = text), longestReason);
     expect(await heights()).toEqual(before);
-    expect(await placesOf(page, all)).toEqual(places);
+    expect(await inReview()).toEqual(places);
   });
 });

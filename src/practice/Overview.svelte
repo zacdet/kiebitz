@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageName from '../frame/PageName.svelte';
   import { pastBlunders } from '../game';
   import type { FromGames } from '../game/past-blunders';
   import de from '../i18n/de/practice';
@@ -47,7 +48,7 @@
 
 <svelte:window onfocus={refresh} />
 
-<h2>{t.practise}</h2>
+<PageName name={t.practise} />
 <p>{t.changesNothing}</p>
 {#if results}
   {const due = $derived(fromGames && dueNow(mistakes(results, fromGames), now.getTime()).length)}
@@ -58,7 +59,7 @@
   {/if}
   {#if !test?.isOver}
     <section class="offer">
-      <h3>{t.test}</h3>
+      <h2>{t.test}</h2>
       {#if test}
         <p>{t.goOnWith} {test.done + 1} {t.of} {test.round.length}</p>
         <a class="quiet" href="#test">{t.goOn}</a>
@@ -69,12 +70,12 @@
     </section>
   {/if}
   <section class="offer">
-    <h3>{t.mixed}</h3>
+    <h2>{t.mixed}</h2>
     <p>{t.allKinds}</p>
     <a class="quiet" href="#mixed">{t.play}</a>
   </section>
   <section class="offer">
-    <h3>{t.mistakes}</h3>
+    <h2>{t.mistakes}</h2>
     {#if due}
       <p class="due">{t.due}: {due}</p>
       <a class="primary" href="#practice/mistakes">{t.repeat}</a>
@@ -85,7 +86,7 @@
   </section>
   {#each areas as [area, exercises] (area)}
     <section {@attach area === wanted && show}>
-      <h3>{t[area]}</h3>
+      <h2>{t[area]}</h2>
       {#if area === 'strategy' && misfit}
         <p>{t[misfit]}</p>
       {/if}
@@ -116,7 +117,7 @@
     margin-top: 1.5rem;
   }
 
-  h3 {
+  h2 {
     margin: 0;
     font-size: 1.125rem;
   }

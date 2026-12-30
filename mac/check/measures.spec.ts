@@ -95,9 +95,7 @@ for (const { name, frame, ...limits } of windows) {
     const onStartPage = memory(app, 'now');
     console.log(`    Memory on the start page: ${onStartPage.text}`);
 
-    await app.click('Practise');
-    // The start page has a link of the same name.
-    await app.shows(practice.allKinds);
+    await app.goTo('practise');
     await app.click(practice.play);
     await playRound(app, () => app.solvePuzzle());
     console.log('    After a whole round:');
@@ -140,8 +138,7 @@ for (const { name, frame, withEngine: limits } of windows) {
       // Unless the test waits for its result, the next move comes in the middle of the search.
       await wait(1_000);
     };
-    await app.click('Freibauer');
-    await app.click('Analyse');
+    await app.goTo('analyse');
     await engineRests(app);
     await play('e2', 'e4');
     await play('e7', 'e5');
@@ -170,8 +167,7 @@ for (const { name, frame, withEngine: limits } of windows) {
     if (frame) await app.move(frame);
     const file = join(mac.home, 'screenshot.png');
     writeFileSync(file, onLargeScreen(open(named('first/screen-1'))));
-    await app.click('Freibauer');
-    await app.click('Analyse');
+    await app.goTo('analyse');
     // The engine has taken its memory by then, and it keeps that.
     await engineRests(app);
     const begin = performance.now();
@@ -290,7 +286,7 @@ for (const { name, frame, withEngine: limits } of windows) {
     console.log(`      ${unseen.line.ply + 1} positions in ${minutes.toFixed(1)} minutes`);
     const onBoard = await needsSoFar(app);
     // There, the engine goes on with what it had no time for. The reasons come last.
-    await app.click('Review');
+    await app.goBackTo('Review');
     const kept = () => readFileSync(join(mac.dataFolder, 'games.jsonl')).toString();
     await expect.poll(kept, { intervals: [500], timeout: 180_000 }).toContain(`"nodes":${TWICE}`);
     expect(await isReviewed()).toBe(true);
@@ -311,8 +307,7 @@ for (const { name, frame, withoutEngine: limits } of windows) {
     if (frame) await app.move(frame);
     const file = join(mac.home, 'games.pgn');
     writeFileSync(file, manyGames(1000));
-    await app.click('Freibauer');
-    await app.click('Play');
+    await app.goTo('play');
     await app.click('Read in games');
     await app.pickNext(file);
     const begin = performance.now();
@@ -492,7 +487,7 @@ async function fillWithGames(mac: Mac, games: KeptEntry[], atMost = Infinity): P
   const app = await mac.start();
   const file = join(mac.home, 'games.json');
   writeFileSync(file, toFile([], games));
-  // Whether the app begins with the test or on the start page depends on the results.
+  // Straight there, because no other page is to need anything before.
   await app.evaluate(() => void (location.hash = '#progress'));
   await app.focus();
   await app.pickNext(file);

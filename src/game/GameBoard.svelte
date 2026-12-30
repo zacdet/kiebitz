@@ -97,6 +97,7 @@
   import { onMount } from 'svelte';
   import Board from '../board/Board.svelte';
   import { Line } from '../board/line';
+  import PageName from '../frame/PageName.svelte';
   import deAftermath from '../i18n/de/aftermath';
   import deElo from '../i18n/de/elo';
   import de from '../i18n/de/game';
@@ -115,7 +116,7 @@
   import { describeHalt, whyHalt } from './halt-wording';
   import Layout from './Layout.svelte';
   import { opponents } from './opponents';
-  import { describeGame, describeOpponents, describeWaiting } from './wording';
+  import { describeGame, describeOpponents, describeWaiting, nameGame } from './wording';
 
   const colours = ['white', 'black', 'random'] as const;
 
@@ -207,6 +208,15 @@
 
 <svelte:window onfocus={look} />
 
+<!-- It stays here, whatever else the player looks at. So this is where the tab leads. -->
+{#if game}
+  <PageName
+    name={nameGame(game, t)}
+    back={{ address: '#games', name: t.yourGames }}
+    isFirst
+    isHidden
+  />
+{/if}
 <Layout>
   {#snippet board()}
     <Board

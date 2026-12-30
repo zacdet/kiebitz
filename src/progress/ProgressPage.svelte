@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageName from '../frame/PageName.svelte';
   import de from '../i18n/de/progress';
   import en from '../i18n/en/progress';
   import { texts } from '../i18n/language.svelte';
@@ -46,7 +47,7 @@
   }
 </script>
 
-<h2>{t.progress}</h2>
+<PageName name={t.progress} back="profile" />
 <p><Solved bind:this={numbers} /></p>
 <p>{isWebsite ? t.inBrowser : t.onMac} {t.readingIn}</p>
 <button class="primary" onclick={() => show(save())}>{t.save}</button>

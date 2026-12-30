@@ -1,5 +1,6 @@
 <script lang="ts">
   import { openSupply } from '../exercise/load';
+  import PageName from '../frame/PageName.svelte';
   import { pastBlunders } from '../game';
   import de from '../i18n/de/practice';
   import en from '../i18n/en/practice';
@@ -27,6 +28,7 @@
   }
 </script>
 
+<PageName name={t.mistakes} back="practise" isHidden />
 <RoundPage {begin} about={t.mistakes} {lookThrough}>
   {#snippet children(over)}
     {const due = $derived(dueNow(mistakes(over.results, over.fromGames), Date.now()).length)}
@@ -35,7 +37,7 @@
     </PracticeOutcome>
   {/snippet}
   {#snippet nothing()}
-    <h2>{t.mistakes}</h2>
+    <PageName name={t.mistakes} back="practise" />
     <p>{waiting ? t.newer : t.comesAgain}</p>
     <Onward elsewhere={{ address: '#practice', name: t.all }} />
   {/snippet}

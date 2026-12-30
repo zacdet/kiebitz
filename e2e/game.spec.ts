@@ -13,6 +13,7 @@ import {
 } from './support/game';
 import { suggestsSomething } from './support/home';
 import { keepStorageBusy } from './support/progress';
+import { isCalled, tab } from './support/tabs';
 import { enlargeLetters, placesOf } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -108,7 +109,7 @@ test('whoever resigns is asked once, and can analyse the last position after tha
   await page.getByRole('link', { name: 'Review' }).click();
   await button(page, 'To the end').click();
   await board.shows(afterFour);
-  await page.getByRole('link', { name: 'Analyse' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Analyse' }).click();
   await expect(page.getByRole('heading', { name: 'Best moves for White' })).toBeVisible();
   await board.shows(afterFour);
   await page.goBack();
@@ -143,8 +144,9 @@ test('the game waits for a player who looks at something else', async ({ page })
   await board.play('f2f3');
   await button(page, 'Resign').click();
   await expect(status(page)).toHaveText('Do you want to resign?');
-  await page.getByRole('link', { name: 'Freibauer' }).click();
-  await page.getByRole('link', { name: 'Play' }).click();
+  await tab(page, 'Practise').click();
+  await isCalled(page, 'Practise');
+  await tab(page, 'Play').click();
   await board.shows(afterTwo);
   await expect(status(page)).toHaveText('It is your turn');
 });
@@ -176,10 +178,10 @@ test('whoever leaves before a game can begin has begun none', async ({ page }) =
   await openWithBusyStorage(page);
   await stopClock(page);
   await button(page, 'Play normally').click();
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await page.clock.runFor(5000);
   await page.clock.resume();
-  await page.getByRole('link', { name: 'Play' }).click();
+  await tab(page, 'Play').click();
   await expect(button(page, 'Play normally')).toBeVisible();
 });
 
@@ -204,7 +206,7 @@ test('its code is only loaded when somebody opens the page, and with a new page 
   await page.waitForLoadState('networkidle');
   expect(asked.filter((url) => itsCode.test(url))).toEqual([]);
 
-  await page.getByRole('link', { name: 'Play' }).click();
+  await tab(page, 'Play').click();
   await expect(page.getByRole('alert')).toHaveText('The board could not be loaded');
   await page.unroute(itsCode);
   // Some browsers would never ask for it again on the same page.
@@ -256,23 +258,24 @@ test.describe('in German', () => {
     await replaceEngine(page, ...findingsFor(foolsMate, 'black'));
     await page.goto('./#play');
     const all = page.locator('cg-board, .choices > *');
-    const [board] = await placesOf(page, all);
+    const [board] = await placesOf(page, '#play, before a game', all);
 
     await button(page, 'Normal spielen').click();
     await expect(status(page)).toHaveText('Du bist am Zug');
-    const places = await placesOf(page, all);
+    const inGame = () => placesOf(page, '#play, a game', all);
+    const places = await inGame();
     expect(places[0]).toEqual(board);
     await new ScreenBoard(page).play('f2f3');
     await expect(status(page)).toHaveText('Du bist am Zug');
     await button(page, 'Aufgeben').click();
     await expect(status(page)).toHaveText('Willst du aufgeben?');
-    expect(await placesOf(page, all)).toEqual(places);
+    expect(await inGame()).toEqual(places);
 
     await button(page, 'Ja, aufgeben').click();
     await expect(button(page, 'Noch eine Partie')).toBeVisible();
     // None of the texts there is longer.
     await status(page).evaluate((one, text) => (one.textContent = text), de.fiftyMoves);
-    expect(await placesOf(page, all)).toEqual(places);
+    expect(await inGame()).toEqual(places);
   });
 
   test('with large letters, no colour is torn apart, and none sticks out', async ({ page }) => {
@@ -295,7 +298,7 @@ test.describe('in German', () => {
     await button(page, 'Schwarz').click();
     await button(page, 'Normal spielen').click();
     await expect(button(page, 'Noch einmal versuchen')).toBeVisible();
-    await placesOf(page, status(page));
+    await placesOf(page, '#play, a game', status(page));
   });
 });
 
@@ -307,7 +310,7 @@ async function openWithBusyStorage(page: Page): Promise<void> {
   await page.goto('./#start');
   await suggestsSomething(page);
   await page.evaluateHandle(keepStorageBusy);
-  await page.getByRole('link', { name: 'Play' }).click();
+  await tab(page, 'Play').click();
   // The page waits for the storage as well, but only for a second.
   await expect(button(page, 'Play normally')).toBeVisible();
 }

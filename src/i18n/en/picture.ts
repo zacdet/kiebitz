@@ -1,6 +1,7 @@
 /** What reading a position from a picture says. */
 export default {
   open: 'Open a screenshot',
+  fromPicture: 'Position from a screenshot',
   /** What a screen reader says for it. */
   yours: 'Your picture',
 

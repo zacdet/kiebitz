@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { oldLook } from './old-look';
 
 /** Sets letters that are about as wide as on most phones. Those that every test has are wider. */
 export async function usePhoneLetters(page: Page): Promise<void> {
@@ -12,6 +13,10 @@ export async function usePhoneLetters(page: Page): Promise<void> {
   expect(width).toBeCloseTo(833, 0);
 }
 
+/** What gets the keyboard to the next link or button. Only on a Mac, WebKit wants another key as well. */
+export const tabKey = (browser: string) =>
+  browser === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+
 /** From the next page on, the browser says that the website was opened from the Dock. */
 export async function putIntoDock(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -21,13 +26,36 @@ export async function putIntoDock(page: Page): Promise<void> {
   });
 }
 
+/** How far the page goes on beyond the window, at the right and at the bottom. */
+const outside = (page: Page) =>
+  page.evaluate(() => {
+    const { scrollWidth, clientWidth, scrollHeight, clientHeight } = document.documentElement;
+    return [scrollWidth - clientWidth, scrollHeight - clientHeight] as const;
+  });
+
 /** Checks that nothing lies outside the window, so that nobody has to scroll. */
 export async function nothingOutside(page: Page): Promise<void> {
-  const outside = await page.evaluate(() => {
-    const { scrollWidth, clientWidth, scrollHeight, clientHeight } = document.documentElement;
-    return [scrollWidth - clientWidth, scrollHeight - clientHeight];
-  });
-  expect(outside).toEqual([0, 0]);
+  expect(await outside(page)).toEqual([0, 0]);
+}
+
+/** The boards that somebody sees on the page. While a demo is there, the one behind it is hidden. */
+const boardsOn = (page: Page) => page.locator('cg-board').filter({ visible: true });
+
+/**
+ * Checks the same for a page that is called as in `old-look.ts`. In a window so narrow that the tabs
+ * are at its bottom, there are two exceptions. Whoever compares a position with its picture has to
+ * scroll there. And as long as a page has its old look, the tabs may leave it too little room, but
+ * only where the smallest board of all would not be enough either.
+ */
+export async function allInSight(page: Page, place: string): Promise<void> {
+  const [right, bottom] = await outside(page);
+  if (page.viewportSize()!.width < 560 && right === 0) {
+    if (place === '#analysis, a picture') return;
+    const boards = boardsOn(page);
+    const width = (await boards.count()) > 0 ? (await boards.first().boundingBox())!.width : 320;
+    if (oldLook.has(place) && bottom > width - 320) return;
+  }
+  expect([right, bottom]).toEqual([0, 0]);
 }
 
 /** Checks that nothing sticks out or lies on anything else, and that no button is out of reach. */
@@ -35,12 +63,15 @@ async function nothingMisplaced(page: Page): Promise<void> {
   expect(await page.evaluate(misplaced)).toEqual([]);
 }
 
-/** Checks a page on a phone for whoever has set letters twice as large. */
-export async function largeLettersFit(page: Page): Promise<void> {
+/** Checks a page on a phone for whoever has set letters twice as large, and something else there. */
+export async function largeLettersFit(page: Page, also?: () => Promise<void>): Promise<void> {
   // High enough for any page, because in some browsers a scroll bar takes from the width
   await page.setViewportSize({ width: 360, height: 2000 });
   const shrinkAgain = await enlargeLetters(page);
-  await expect(() => nothingMisplaced(page)).toPass({ timeout: 2_000 });
+  await expect(async () => {
+    await nothingMisplaced(page);
+    await also?.();
+  }).toPass({ timeout: 2_000 });
   await shrinkAgain();
 }
 
@@ -71,13 +102,14 @@ export async function enlargeLetters(page: Page, times = 2): Promise<() => Promi
  */
 function misplaced(): string[] {
   // Some parts of the page scroll on their own. As long as this takes, all of them are at their
-  // beginning.
-  const parts = [...document.querySelectorAll('body, main *')];
+  // beginning, and so is the page.
+  const { body, documentElement: root } = document;
+  const parts = [root, ...document.querySelectorAll('body, main *')];
   const scrolled = parts.map((part) => part.scrollTop);
   for (const part of parts) part.scrollTop = 0;
   // Nothing lies around the body. So whatever that hides is only further down.
   const scrolling = parts.filter(
-    (part) => part !== document.body && /auto|scroll/.test(getComputedStyle(part).overflowY),
+    (part) => part !== body && /auto|scroll/.test(getComputedStyle(part).overflowY),
   );
   /** What one sees of a box. Whatever such a part hides lies behind other things. */
   const visible = (node: Node, { left, right, top, bottom }: DOMRect) => {
@@ -91,56 +123,88 @@ function misplaced(): string[] {
   };
 
   // Where the body scrolls instead of the window, nothing makes the window too narrow.
-  const { body, documentElement: root } = document;
-  const { scrollWidth, clientWidth } = getComputedStyle(body).overflowY === 'auto' ? body : root;
+  const scroller = getComputedStyle(body).overflowY === 'auto' ? body : root;
+  const { scrollWidth, clientWidth } = scroller;
   const found: string[] = [];
   if (scrollWidth > clientWidth) found.push(`${scrollWidth - clientWidth} pixels too wide`);
 
-  // The board is one picture. And some buttons only keep their place until somebody needs them.
-  const counts = (element: Element) =>
-    !element.closest('.frame') && element.checkVisibility({ visibilityProperty: true });
+  // The board is one picture. Some buttons only keep their place until somebody needs them, and some
+  // texts are only there for screen readers.
+  const counts = (element: Element) => {
+    const { width, height } = element.getBoundingClientRect();
+    return (
+      !element.closest('.frame') &&
+      element.checkVisibility({ visibilityProperty: true }) &&
+      !(width <= 1 && height <= 1)
+    );
+  };
+  const range = document.createRange();
+  const boxesOf = (node: Node) => {
+    if (node instanceof Element) return [...node.getClientRects()];
+    range.selectNodeContents(node);
+    return [...range.getClientRects()];
+  };
+  // The tabs of a narrow window stand at its bottom.
+  const isAtBottom = (node: Node) => {
+    const bar = (node instanceof Element ? node : node.parentElement!).closest('nav');
+    return !!bar && getComputedStyle(bar).position === 'fixed';
+  };
   const things: { node: Node; name: string; boxes: ReturnType<typeof visible>[] }[] = [];
-  const add = (node: Node, name: string, boxes: DOMRectList) => {
+  const add = (node: Node, name: string) => {
+    const boxes = boxesOf(node);
+    // They stay where they are, even if a scroll bar covers a little of the last one.
+    const width = node instanceof Element && isAtBottom(node) ? innerWidth : clientWidth;
     const sticksOut = ({ left, right, top }: DOMRect) =>
-      left < -0.5 || right > clientWidth + 0.5 || top + scrollY < -0.5;
-    if ([...boxes].some(sticksOut)) found.push(`${name} sticks out`);
-    things.push({ node, name, boxes: [...boxes].map((box) => visible(node, box)) });
+      left < -0.5 || right > width + 0.5 || top < -0.5;
+    if (boxes.some(sticksOut)) found.push(`${name} sticks out`);
+    things.push({ node, name, boxes: boxes.map((box) => visible(node, box)) });
   };
   for (const node of document.querySelectorAll('button, a, summary')) {
-    if (counts(node)) add(node, node.ariaLabel ?? node.textContent!.trim(), node.getClientRects());
+    if (counts(node)) add(node, node.ariaLabel ?? node.textContent!.trim());
   }
-  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  const range = document.createRange();
+  const texts = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
   for (let node = texts.nextNode(); node; node = texts.nextNode()) {
     const name = node.textContent!.trim();
-    if (!name || !counts(node.parentElement!)) continue;
-    range.selectNodeContents(node);
-    add(node, name, range.getClientRects());
+    if (name && counts(node.parentElement!)) add(node, name);
   }
-  for (const [i, one] of things.entries()) {
-    for (const other of things.slice(i + 1)) {
-      if (one.node.contains(other.node) || other.node.contains(one.node)) continue;
-      const share = one.boxes.some((a) =>
-        other.boxes.some(
-          (b) =>
-            Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 &&
-            Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2,
-        ),
-      );
-      if (share) found.push(`${one.name} and ${other.name} lie on each other`);
+  type Thing = (typeof things)[number];
+  const compare = (one: Thing, other: Thing) => {
+    if (one.node.contains(other.node) || other.node.contains(one.node)) return;
+    const share = one.boxes.some((a) =>
+      other.boxes.some(
+        (b) =>
+          Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 &&
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2,
+      ),
+    );
+    if (share) found.push(`${one.name} and ${other.name} lie on each other`);
+  };
+
+  // They cover whatever goes on there. Only the end of the page has to be above them.
+  const bar = things.filter(({ node }) => isAtBottom(node));
+  const page = things.filter(({ node }) => !isAtBottom(node));
+  for (const some of [bar, page]) {
+    for (const [i, one] of some.entries()) {
+      for (const other of some.slice(i + 1)) compare(one, other);
     }
   }
+  scroller.scrollTop = scroller.scrollHeight;
+  for (const { node, name } of page) {
+    const thing = { node, name, boxes: boxesOf(node).map((box) => visible(node, box)) };
+    for (const one of bar) compare(one, thing);
+  }
 
-  // This comes last, because it scrolls.
-  const before = scrollY;
+  // This comes last, because it scrolls. On a phone, a board may stay in sight meanwhile, and leave
+  // only the lower part of the window to everything else.
   for (const { node, name } of things) {
     if (!(node instanceof Element)) continue;
-    node.scrollIntoView({ block: 'center' });
-    const { left, top, width, height } = node.getClientRects()[0]!;
-    const there = document.elementFromPoint(left + width / 2, top + height / 2);
-    if (!node.contains(there)) found.push(`${name} is out of reach`);
+    const isInReach = (['center', 'end'] as const).some((block) => {
+      node.scrollIntoView({ block });
+      const { left, top, width, height } = node.getClientRects()[0]!;
+      return node.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+    });
+    if (!isInReach) found.push(`${name} is out of reach`);
   }
-  scrollTo(0, before);
   for (const [i, part] of parts.entries()) part.scrollTop = scrolled[i]!;
   return found;
 }
@@ -159,23 +223,27 @@ async function inEveryWindow(page: Page, check: () => Promise<void>): Promise<vo
   }
 }
 
-/** Checks that nobody has to scroll in any of these windows. */
-export const everythingFits = (page: Page): Promise<void> =>
-  inEveryWindow(page, () => nothingOutside(page));
+/** Checks that nobody has to scroll on this page in any of these windows. */
+export const everythingFits = (page: Page, place: string): Promise<void> =>
+  inEveryWindow(page, () => allInSight(page, place));
 
 /**
  * Checks a page in all of these windows and with large letters, first in its own language and then in
  * the other one, in which it stays. Nothing may be misplaced, and where there is a board, nobody has
- * to scroll.
+ * to scroll. If there is something else to check, it has to be right in all of them as well.
  */
-export async function everythingInReach(page: Page): Promise<void> {
-  const boards = page.locator('cg-board').filter({ visible: true });
+export async function everythingInReach(
+  page: Page,
+  place: string,
+  also?: () => Promise<void>,
+): Promise<void> {
   const fits = async () => {
     await inEveryWindow(page, async () => {
-      if ((await boards.count()) > 0) await nothingOutside(page);
+      if ((await boardsOn(page).count()) > 0) await allInSight(page, place);
       await nothingMisplaced(page);
+      await also?.();
     });
-    await largeLettersFit(page);
+    await largeLettersFit(page, also);
   };
   await fits();
   await page.getByRole('button', { name: /^(Deutsch|English)$/ }).click();
@@ -215,11 +283,11 @@ export async function pressBack(page: Page, browser: string): Promise<void> {
 }
 
 /**
- * Checks that all of the page fits, also with larger letters. Returns where each of these things is
+ * Checks that all of this page fits, also with larger letters. Returns where each of these things is
  * in a wide window and on a phone.
  */
-export async function placesOf(page: Page, things: Locator) {
-  await everythingFits(page);
+export async function placesOf(page: Page, place: string, things: Locator) {
+  await everythingFits(page, place);
   await largeLettersFit(page);
   return placesOnPage(page, things);
 }

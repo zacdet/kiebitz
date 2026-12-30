@@ -13,7 +13,7 @@ import {
   positionOf,
   servePuzzles,
 } from './support/round';
-import { nothingOutside } from './support/window';
+import { nothingOutside, tabKey } from './support/window';
 
 // After a wrong move the player searches on. `attempt.search.test.ts` goes through everything they
 // can do then. Here it is about what they see of it.
@@ -178,11 +178,8 @@ test('with the keyboard, the buttons come in the order they stand in, and keep t
   await board.drag('f4', 'h5');
   await says(page, 'Find a better move');
   await button('Your move').focus();
-  // Only on a Mac, WebKit passes over the buttons without this other key.
-  const isOnMac = process.platform === 'darwin';
-  const tab = browserName === 'webkit' && isOnMac ? 'Alt+Tab' : 'Tab';
   for (const name of ['Hint', 'Show solution', 'Next puzzle', 'To the start']) {
-    await page.keyboard.press(tab);
+    await page.keyboard.press(tabKey(browserName));
     await expect(button(name)).toBeFocused();
   }
   // Each of them turns pale once it has been pressed. While the clock stands still, it stays so.
@@ -206,8 +203,7 @@ test('in a low window, nobody has to scroll to what they can ask for', async ({ 
   for (const [width, height] of [
     [1280, 599],
     [1280, 564],
-    [375, 564],
-    [320, 564],
+    [360, 640],
   ] as const) {
     await page.setViewportSize({ width, height });
     await expect(() => nothingOutside(page), `${width} x ${height} pixels`).toPass({

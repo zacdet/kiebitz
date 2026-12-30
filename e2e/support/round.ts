@@ -119,7 +119,9 @@ export async function openFirstPuzzle(
 ): Promise<void> {
   await page.goto(`./${address}`);
   if (address === '#practice/noHint') await skipDemo(page);
-  if (address === '#test') await page.getByRole('button', { name: 'Weiß nicht' }).click();
+  if (address === '#test') {
+    await page.getByRole('button', { name: /^(I don’t know|Weiß nicht)$/ }).click();
+  }
   await currentPuzzle(page);
 }
 

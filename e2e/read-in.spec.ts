@@ -11,6 +11,7 @@ import { bishopLost, countedGames, goodMoves } from './support/game';
 import { failToRead, keepStorageBusy, readIn, save } from './support/progress';
 import { chooseGames } from './support/read-in';
 import { skipRest } from './support/review';
+import { arrow, isCalled, tab } from './support/tabs';
 import { enlargeLetters, goOnTo, lineOf } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -127,7 +128,7 @@ test('a file with 1,000 games shows all of them, and meanwhile the page never st
   // Whoever comes back from one of them goes on with the next one. To analyse it in between changes
   // nothing about that.
   await openAndComeBack(page, 500, async () => {
-    await page.getByRole('link', { name: 'Analyse' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Analyse' }).click();
     await page.getByRole('link', { name: 'Review' }).click();
   });
   // The game is where it was, although the question further up is no longer there.
@@ -187,9 +188,17 @@ test('a game from a file gets its review, and its blunder comes again after thre
   await expect(blunder).toHaveCount(1);
   await expect(blunder).toContainText('This costs material');
 
-  // The link at the top leads back to the others. One of them goes wrong, but the last one does not.
+  // The arrow at the top leads back to the others. One of them goes wrong, but the last one does not.
   // By now, the app knows the player.
-  await page.getByRole('banner').getByRole('link', { name: 'Read in games' }).click();
+  await expect(arrow(page)).toHaveAccessibleName('Back to Read in games');
+  // That stays so when somebody has a look at another page meanwhile and comes back.
+  for (const name of ['Play', 'Practise'] as const) {
+    await tab(page, name).click();
+    await isCalled(page, name);
+    await page.goBack();
+    await expect(arrow(page)).toHaveAccessibleName('Back to Read in games');
+  }
+  await arrow(page).click();
   await expect(games(page)).toHaveCount(3);
   const damaged = games(page).nth(1).getByRole('button');
   await damaged.click();
@@ -215,10 +224,12 @@ test('a game from a file gets its review, and its blunder comes again after thre
   await games(page).last().getByRole('button').click();
   await open.click();
   await expect(status(page)).toHaveText('Draw');
-  // Each of these is only on the page to which the one before leads.
-  for (const name of ['Read in games', 'Play', 'Your games']) {
-    await page.getByRole('link', { name }).click();
+  // One level after the other, the arrow leads to the page from which one gets to all games.
+  for (const name of ['Back to Read in games', 'Back to Play']) {
+    await expect(arrow(page)).toHaveAccessibleName(name);
+    await arrow(page).click();
   }
+  await page.getByRole('link', { name: 'Your games' }).click();
   await expect(games(page)).toHaveCount(2);
   await expect(games(page).first()).toContainText('NobodysBishop');
   await expect(games(page).last()).toContainText('MadeUpPawn');

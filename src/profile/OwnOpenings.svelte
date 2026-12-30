@@ -61,7 +61,7 @@
 {#each COLORS as side (side)}
   {const own = $derived(found.named?.[side] ?? [])}
   {#if own.length}
-    <h3 id={side}>{t[side]}</h3>
+    <h2 id={side}>{t[side]}</h2>
     <ul aria-labelledby={side} bind:this={lists[side]}>
       {#each all[side] ? own : own.slice(0, FIRST) as opening (opening.family)}
         {const name = $derived(openings.translate(opening.family, language.current))}
@@ -77,7 +77,7 @@
 {/each}
 
 <style>
-  h3 {
+  h2 {
     margin: 0.75rem 0 0;
     font-size: 1rem;
   }

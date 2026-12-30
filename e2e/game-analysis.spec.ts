@@ -8,6 +8,7 @@ import { moves, status } from './support/analysis';
 import { ScreenBoard, START } from './support/board';
 import { replaceEngine } from './support/engine';
 import { bringGame, openGame, reviewedGame } from './support/review';
+import { arrow } from './support/tabs';
 import { everythingFits, largeLettersFit, nothingOutside } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -16,9 +17,7 @@ test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 /** Where the player is in the review. */
 const slider = (page: Page) => page.getByRole('slider');
-const analyse = (page: Page) => page.getByRole('link', { name: 'Analyse' });
-/** The link at the top of every page. */
-const up = (page: Page) => page.getByRole('banner').getByRole('link');
+const analyse = (page: Page) => page.getByRole('main').getByRole('link', { name: 'Analyse' });
 
 /** The pieces after so many half-moves of the game. */
 const after = ({ line }: Game, ply: number) => makeBoardFen(line.at(ply).position.board);
@@ -56,7 +55,7 @@ for (const player of ['white', 'black'] as const) {
     await analyse(page).click();
 
     const isThere = async () => {
-      await expect(up(page)).toHaveText('Review');
+      await expect(arrow(page)).toHaveAccessibleName('Back to Review');
       await board.shows(after(game, 21));
       await expect(moves(page)).toHaveCount(game.line.ply);
       await expect(moves(page).nth(20)).toHaveAttribute('aria-current');
@@ -78,7 +77,7 @@ test('whoever starts over leaves the game, and still sits on the same side', asy
   const board = await openAt(page, game, 21);
   await button(page, 'Start over').click();
   await board.shows(START);
-  await expect(up(page)).toHaveText('Freibauer');
+  await expect(arrow(page)).toBeHidden();
   await board.play('e2e4');
   await expect(moves(page)).toHaveCount(1);
   await expect(button(page, 'Back to the game')).toBeHidden();
@@ -98,7 +97,7 @@ test('so does whoever sets up a position, unless they cancel that', async ({ pag
 
   await button(page, 'Set up position').click();
   await button(page, 'Done').click();
-  await expect(up(page)).toHaveText('Freibauer');
+  await expect(arrow(page)).toBeHidden();
   await board.shows(makeBoardFen(game.line.at(21).play(move('b7b6')).position.board));
   await expect(moves(page)).toHaveCount(0);
   await page.goBack();
@@ -114,7 +113,7 @@ test('the way back leads to the same place in the review, and from there where i
   await openGame(page, game);
   const board = new ScreenBoard(page);
   for (const [ply, goBack] of [
-    [21, () => up(page).click()],
+    [21, () => arrow(page).click()],
     [34, () => page.goBack()],
   ] as const) {
     await slider(page).fill(`${ply}`);
@@ -125,7 +124,7 @@ test('the way back leads to the same place in the review, and from there where i
     await goBack();
     await expect(slider(page)).toHaveValue(`${ply}`);
     await board.shows(after(game, ply));
-    await expect(up(page)).toHaveText('Your games');
+    await expect(arrow(page)).toHaveAccessibleName('Back to Your games');
   }
 });
 
@@ -190,9 +189,9 @@ test('where there is no such game, or one that is not over yet, the page says so
   await expect(status(page)).toBeHidden();
   await page.goto(`./${analysisOf({ id: 'another', ply: 1 })}`);
   await expect(page.getByText('This game is not here')).toBeVisible();
-  await up(page).click();
+  await arrow(page).click();
   await expect(page.getByText('This game is not here')).toBeVisible();
-  await expect(up(page)).toHaveText('Your games');
+  await expect(arrow(page)).toHaveAccessibleName('Back to Your games');
 });
 
 /** A game of 100 moves for each side. In none of them there is any plan, and then Black resigns. */
@@ -294,7 +293,7 @@ test.describe('in German', () => {
     const board = await openAt(page, game, 150);
     await board.play(anotherMove(game, 150));
     await expect(button(page, 'Zurück zur Partie')).toBeVisible();
-    await everythingFits(page);
+    await everythingFits(page, '#analysis');
     await largeLettersFit(page);
   });
 });

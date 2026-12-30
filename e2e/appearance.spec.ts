@@ -38,11 +38,7 @@ for (const { locale, lang, turn, flip } of languages) {
         if (colorScheme === 'light') expect(ground).toBeGreaterThan(0.85);
         else expect(ground).toBeLessThan(0.15);
         // The writing has to change with the ground.
-        for (const writing of [
-          page.getByRole('heading'),
-          page.getByText(turn),
-          page.getByRole('button', { name: flip }),
-        ]) {
+        for (const writing of [page.getByText(turn), page.getByRole('button', { name: flip })]) {
           expect(await contrast(page, (await writing.boundingBox())!)).toBeGreaterThan(4.5);
         }
       });
@@ -148,7 +144,7 @@ for (const [screen, deviceScaleFactor] of [
   test.describe(`on ${screen}`, () => {
     test.use({ deviceScaleFactor });
 
-    test('board, header and buttons end on the same line in every window', async ({ page }) => {
+    test('board and buttons end on the same line in every window', async ({ page }) => {
       await openBoard(page);
       const sides = async (element: Locator) => {
         const { x, width } = (await element.boundingBox())!;
@@ -164,10 +160,7 @@ for (const [screen, deviceScaleFactor] of [
         await page.setViewportSize({ width, height });
         await expect(async () => {
           const board = await sides(page.locator('cg-board'));
-          const header = await sides(page.getByRole('banner'));
           const icon = await sides(page.getByRole('button', { name: 'Flip board' }).locator('svg'));
-          expect(Math.abs(header.left - board.left)).toBeLessThanOrEqual(1);
-          expect(Math.abs(header.right - board.right)).toBeLessThanOrEqual(1);
           expect(Math.abs(icon.right - board.right)).toBeLessThanOrEqual(1);
           expect((board.right - board.left) % 8).toBe(0);
         }, `${width} pixels wide`).toPass({ timeout: 2_000 });
@@ -197,7 +190,7 @@ test.describe('on a screen 360 pixels wide', () => {
     await board.tap('e2');
     await board.tap('e4');
     await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
-    await page.getByRole('button', { name: 'Back' }).tap();
+    await page.getByRole('button', { name: 'Back', exact: true }).tap();
     await board.shows(START);
 
     for (const element of [page.locator('cg-board'), ...(await page.getByRole('button').all())]) {

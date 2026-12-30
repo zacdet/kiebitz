@@ -2,12 +2,16 @@
   import TryOutBoard from '../board/TryOutBoard.svelte';
   import { openSupply } from '../exercise/load';
   import { Supply } from '../exercise/supply';
+  import PageName from '../frame/PageName.svelte';
   import { pastBlunders } from '../game';
+  import deFrame from '../i18n/de/frame';
   import de from '../i18n/de/home';
   import dePractice from '../i18n/de/practice';
+  import enFrame from '../i18n/en/frame';
   import en from '../i18n/en/home';
   import enPractice from '../i18n/en/practice';
   import { texts } from '../i18n/language.svelte';
+  import OfflineReady from '../offline/OfflineReady.svelte';
   import { isWebsite } from '../platform';
   import { progress } from '../progress';
   import type { Recorded } from '../progress/progress';
@@ -17,6 +21,7 @@
 
   const t = $derived(texts({ de, en }));
   const names = $derived(texts({ de: dePractice, en: enPractice }));
+  const tabNames = $derived(texts({ de: deFrame, en: enFrame }));
 
   let results = $state.raw<Recorded[]>();
   let suggestion = $state.raw<Suggestion>();
@@ -55,6 +60,7 @@
 
 <svelte:window onfocus={refresh} />
 
+<PageName name={tabNames.start} isHidden />
 <TryOutBoard />
 <div class="below">
   <!-- There is room for it from the start, so nothing moves when it comes. -->
@@ -65,14 +71,11 @@
       <p id="why">{why}</p>
     {/if}
   </div>
-  <nav>
-    <a href="#practice">{t.practise}</a>
-    <a href="#play">{t.play}</a>
-    <a href="#profile">{t.profile}</a>
-    <a href="#puzzle">{t.solve}</a>
-    <a href="#analysis">{t.analyse}</a>
+  <div class="more">
+    <a href="#puzzle">{names.solve}</a>
     <a href="#sources">{t.sources}</a>
-  </nav>
+    <OfflineReady />
+  </div>
   {#if notKept}
     <p role="alert">{t.notKept}</p>
   {:else if isWebsite && results}
@@ -129,23 +132,17 @@
     color: var(--wrong);
   }
 
-  /* On a phone they need two lines, which are about equally long. */
-  nav {
-    text-wrap: balance;
-  }
-
-  nav a {
-    display: inline-block;
-    margin: 0 0.5rem;
+  /* With large letters they need more than one line, and those are about equally long. */
+  .more {
     line-height: 2.75rem;
-    white-space: nowrap;
+    text-wrap: balance;
     color: var(--quiet);
   }
 
-  /* With a reminder below them, two such lines are too high for a small phone. */
-  @media (height < 44rem) {
-    nav:not(:last-child) a {
-      line-height: 1.75rem;
-    }
+  .more a {
+    display: inline-block;
+    margin: 0 0.5rem;
+    white-space: nowrap;
+    color: inherit;
   }
 </style>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { engine } from '../engine';
+  import PageName from '../frame/PageName.svelte';
   import deElo from '../i18n/de/elo';
   import de from '../i18n/de/game';
   import enElo from '../i18n/en/elo';
@@ -35,7 +36,7 @@
 <svelte:window onfocus={refresh} />
 
 <div>
-  <h2>{t.yourGames}</h2>
+  <PageName name={t.yourGames} back="play" />
   <a href="#read-in">{t.readIn}</a>
 </div>
 {#if games}

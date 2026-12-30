@@ -81,7 +81,7 @@ test('the page keeps the language that the player has chosen, and the menu that 
   mac,
 }) => {
   const before = await mac.start();
-  await before.click('Deutsch');
+  await before.speak('Deutsch');
   await before.shows(german.question);
   await before.quit();
 
@@ -136,13 +136,32 @@ test('the app says nothing that is only true in a browser', async ({ mac }) => {
   const app = await mac.openStartPage();
   await app.click('Solve a puzzle');
   await app.solvePuzzle();
-  await app.click('Freibauer');
+  await app.goTo('start');
   // By now, the page has had a look at the progress. In a browser, these would come soon after.
   await app.shows(home.test);
   await wait(1_000);
   const text = await app.evaluate(() => document.body.innerText);
   for (const saying of [...Object.values(reminder), ...Object.values(offline)]) {
     expect(text).not.toContain(saying);
+  }
+});
+
+test('a click with a key opens no second window, so the tab of the analysis board leaves it alone then as well', async ({
+  mac,
+}) => {
+  const app = await mac.openStartPage();
+  // The click that leads there comes later than what the test does right after it.
+  await app.shows('Sources');
+  const address = '#analysis/4k3/4p3/8/8/8/8/4P3/4K3_w_-_-_0_1';
+  await app.evaluate((address) => void (location.hash = address), address);
+  await app.shows('Set up position');
+  for (const key of ['metaKey', 'shiftKey'] as const) {
+    await app.evaluate((key) => {
+      const tab = document.querySelector('nav [aria-current]')!;
+      tab.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, [key]: true }));
+    }, key);
+    await wait(200);
+    expect(await app.evaluate(() => location.hash)).toBe(address);
   }
 });
 

@@ -16,6 +16,7 @@ import {
 } from './support/game';
 import { openHome, suggests, suggestsSomething, threeRounds } from './support/home';
 import { failToRead, keep, keepStorageBusy, readIn, save } from './support/progress';
+import { tab } from './support/tabs';
 import { goOnTo, lineOf } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -134,16 +135,16 @@ test('after three rounds the start page suggests a game, and then goes on with t
   const game = ['Game against opponent 4', 'After three rounds, a game is due: opponent 4 suits you.'] as const; // prettier-ignore
   await suggests(page, ...game);
   // Whoever has only had a look at another one gets the one that the start page has named.
-  await page.getByRole('link', { name: 'Play', exact: true }).click();
+  await tab(page, 'Play').click();
   await button(page, `Opponent ${sensible}`).click();
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await (await suggests(page, ...game)).click();
   await isChosen(page, 'Opponent 4');
   await button(page, 'Play normally').click();
   await button(page, 'Resign').click();
   await button(page, 'Yes, resign').click();
   await expect(status(page)).toHaveText('You have resigned');
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await expect(page.getByRole('link', { name: /^Endgame: / })).toBeVisible();
 
   // Three rounds later in the same window, the game from before is no longer in the way.
@@ -154,7 +155,7 @@ test('after three rounds the start page suggests a game, and then goes on with t
   await page.goto('./#progress');
   await readIn(page, toFile(later));
   await expect(status(page)).toHaveText('New results: 30');
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await (await suggests(page, 'Game against opponent 3', 'After three rounds, a game is due: opponent 3 suits you.')).click(); // prettier-ignore
   await isChosen(page, 'Opponent 3');
 });
@@ -179,7 +180,7 @@ test('a game that is not over yet comes before another one', async ({ page }) =>
   const goesOn = countedGames(Date.now() - 9 * HOUR, [2, false]).slice(0, -2);
   await readIn(page, toFile(threeRounds(), goesOn));
   await expect(status(page)).toHaveText('New results: 40 New or continued games: 1');
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   const why = 'Your game against opponent 2 is not over yet.';
   await (await suggests(page, 'Go on with the game', why)).click();
   await expect(status(page)).toHaveText('Your game against opponent 2 is not over yet');
@@ -196,7 +197,7 @@ test('as long as nobody can read the games, the start page suggests a round', as
   });
   await page.reload();
   await expect(page.getByRole('link', { name: /^Endgame: / })).toBeVisible();
-  await page.getByRole('link', { name: 'Profile' }).click();
+  await tab(page, 'Profile').click();
   await expect(page.getByRole('alert')).toHaveText('Your games could not be loaded');
 });
 
@@ -206,7 +207,7 @@ test('whoever has chosen an opponent keeps it when the app finds out who suits t
   await openHome(page, threeRounds());
   await suggests(page, 'Game against opponent 4', 'After three rounds, a game is due: opponent 4 suits you.'); // prettier-ignore
   const storage = await page.evaluateHandle(keepStorageBusy);
-  await page.getByRole('link', { name: 'Play', exact: true }).click();
+  await tab(page, 'Play').click();
   // The page waits for the storage, but only for a second.
   await expect(page.getByText('Opponent: 1 is very easy, 8 is very strong')).toBeVisible();
   await isChosen(page, 'Opponent 1');
@@ -220,7 +221,7 @@ test('as long as the games do not come, the rating has to do', async ({ page }) 
   await openHome(page, threeRounds());
   await suggestsSomething(page);
   const storage = await page.evaluateHandle(keepStorageBusy, 'freibauer.games');
-  await page.getByRole('link', { name: 'Profile' }).click();
+  await tab(page, 'Profile').click();
   const rating = page.getByRole('definition').first();
   await expect(rating).toHaveText(/^1\d\d\d ± \d+$/);
   const [strength] = (await rating.textContent())!.split(' ');
@@ -339,7 +340,7 @@ test('the app does not look through all games more often than it has to', async 
   await tellLater(page);
   await expect.poll(isSearching).toBe(false);
   const lookAtList = async () => {
-    await page.getByRole('link', { name: 'Your games' }).click();
+    await page.getByRole('link', { name: 'Your games', exact: true }).click();
     await expect(page.getByRole('listitem')).toHaveCount(1);
   };
   await lookAtList();

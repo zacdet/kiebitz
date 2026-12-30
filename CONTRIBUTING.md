@@ -22,7 +22,9 @@ A part is often enough while you work: `pnpm test demos` or `pnpm e2e demo --pro
 
 GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pull request that changes `mac/`, `src/image/`, `src/progress/` or the chess engine. It takes about 40 minutes. You can go on working meanwhile: nobody sees or hears the app, and it gets a data folder of its own, so your progress stays as it is. Only what keeps the Mac busy, such as a build, can make it fail: the measurements at the end, and the check of the chess engine, because [the app does not wait long for a reply](docs/adr/0008-the-engine-counts-positions-not-seconds.md).
 
-The browser tests have [a font of their own](scripts/test-font.ts), so every text is as wide on your computer as on GitHub. It is one of the widest: what fits there fits with other fonts as well. `e2e/every-page.spec.ts` visits all pages in both languages, in small windows and with large letters. A new page is in it by itself. Only what follows after a slash, as in `#practice/mistakes`, has to be added there.
+The browser tests have [a font of their own](scripts/test-font.ts), so every text is as wide on your computer as on GitHub. It is one of the widest: what fits there fits with other fonts as well. `e2e/every-page.spec.ts` visits all pages in both languages, in small windows and with large letters. [A new page](#a-new-page) is in it by itself. Only its tab has to be added there, and whatever follows after a slash, as in `#practice/mistakes`.
+
+`e2e/board-width.spec.ts` knows how wide the board was in ten windows before the app got its tabs, on every kind of page that has one. It must not get any smaller. One page after the other gets its new look now, and [`e2e/support/old-look.ts`](e2e/support/old-look.ts) says which of them still have the old one. There, the tabs at the bottom of a narrow window may take some of the width until then. Whoever gives a page its new look takes it off that list and writes down in the test how wide its board is now.
 
 A new rule needs a check that fails without it. Break the rule once on purpose and see for yourself.
 
@@ -45,6 +47,7 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `src/board/`: the board: moves, putting pieces anywhere, arrows and circles, stepping back and forth
 - `src/engine/`: the chess engine. Nothing else in the app knows that it is Stockfish, except the rule that makes opponents weaker
 - `src/exercise/`: one puzzle, one blunder or one demo on the board, and where the next puzzle comes from
+- `src/frame/`: what stands around every page: the tabs, the way back and what the page is called
 - `src/game/`: a game against an opponent: how it goes on, what the opponent plays and how strong it is, how the game stops after a blunder and how it ends. Also who suits the player, the list of all games, and reading in those that were played elsewhere
 - `src/home/`: the start page and what is next
 - `src/i18n/`: the texts, in every language. Those of a demo stand next to its moves. Also which language the app speaks
@@ -155,7 +158,35 @@ queensideAttack: {
 
 A better example for an exercise that is already there takes the place of the old one. “Development and initiative” could do with one: two of three puzzles in there are about the initiative, but the example only shows development.
 
+## A new page
+
+Everything stands on a page that belongs to one of the five [tabs](GLOSSARY.md#getting-around). This is how the page “Sources” has got there:
+
+1. Every folder lists its pages in its `pages.ts`, each with its address, and `src/App.svelte` takes them from there. Of all of them, it only knows the two that the app may begin with:
+
+   ```ts
+   '#sources': { tab: 'profile', page: Sources },
+   ```
+
+2. At its beginning, the page says what it is called and where the arrow at the top leads:
+
+   ```svelte
+   <PageName name={t.sources} back="profile" />
+   ```
+
+   The name is the heading of the page and the title of its document. Where nobody needs to see it, `isHidden` leaves it to screen readers. The arrow leads to the first page of a tab, to any other address, or one step back on the same page. A page without `back` has no arrow. If a part of the page has another name, such as a game that has begun, it brings a `PageName` of its own, and as long as that is there, it counts. `src/frame/PageName.svelte` has the details.
+
+3. `e2e/every-page.spec.ts` lists the tab that every page belongs to, and `e2e/tabs.spec.ts` its name and where the arrow leads.
+
+At the top and, in a narrow window, at the bottom, the bar and the tabs take some of the height. `src/app.css` says how much: `--taken` is both together. Whatever stays in its place while the page scrolls, or is as high as the window, has to leave them that. Where the body scrolls instead of the window, as in `src/game/LongList.svelte`, it needs a `scroll-padding` of its own, or the keyboard leads to lines behind the bar.
+
 ## How it works
+
+### Getting around
+
+The same five tabs are on every page, and each leads to its first page. A game that is not over goes on there, and so does the placement test. A round that has begun does not: what you have solved counts, but the next one begins anew. Whoever clicks on the tab of a page that is its first one already stays there, and nothing is lost: neither a game that has just ended nor a position on the [analysis board](#analysis-board) with all its moves.
+
+On every other page, an arrow leads one level up, such as from an exercise to “Practise”, and says so to screen readers. Only from a game does it depend on where you have come from: “Your games”, the file that you are reading in or an opening.
 
 ### Rounds and rating
 
@@ -286,7 +317,7 @@ To add a case that the rules must get right, write the puzzle and the wrong move
 
 You move for both sides, and for every position the app says who is better and shows the three best moves. A click on one of them plays how it can go on. Only the first move of that is reliable, and from the second one on the app says so. Until the board is back, the bar and the list stay with this move, whatever the engine finds in the meantime. `src/analysis/study.ts` says what the board shows and what a click, a key or a move of your own changes about it.
 
-Whoever comes from the [review of a game](#looking-back-at-a-game) has all of its moves there, the same position and their own side at the bottom. Another move than the one of the game takes nothing away from it. Your own moves have a line below them, and “Back to the game” brings back all of its moves, at the place where yours begin. If the review is just playing through a blunder, what it has shown by then stands there like moves of your own. “Review” leads back to where you have left it.
+Whoever comes from the [review of a game](#looking-back-at-a-game) has all of its moves there, the same position and their own side at the bottom. Another move than the one of the game takes nothing away from it. Your own moves have a line below them, and “Back to the game” brings back all of its moves, at the place where yours begin. If the review is just playing through a blunder, what it has shown by then stands there like moves of your own. The arrow at the top leads back to where you have left the review.
 
 Who is better goes by the winning chances, which the bar next to the board shows as well. They come from the score of the engine by [the formula of Lichess](https://lichess.org/page/accuracy). A pawn more counts for a lot in an even position and for little when one side is a queen up. From 55 of 100 on a side is slightly better, from 65 on it is better, and from 75 on it is winning. `src/analysis/wording.ts` has these limits, and `src/engine/chance.ts` the formula. The app sees for itself when the game is over: by checkmate, by stalemate or because there are too few pieces.
 
@@ -294,7 +325,7 @@ The engine looks at every position twice: at 100,000 positions for an answer at 
 
 It is the same engine as for [wrong moves](#what-a-wrong-move-costs), and there is only one. What somebody waits for comes first: a search in the background makes way for it and begins anew after that, so it still finds [the same](docs/adr/0008-the-engine-counts-positions-not-seconds.md). `src/engine/index.ts` has both kinds.
 
-You can also set up a position: put pieces onto the board, move them anywhere, take them away and say whose turn it is. While you do, it may be one that can never come up in a game. Then the app says why, in one sentence that stands there at once, and draws circles around what is wrong. `src/analysis/flaw.ts` finds out both. The engine never hears of such a position. Whether somebody can still castle, no board shows. So the app asks, but only where king and rook stand as at first, and unless you say so, nobody can. It does not ask about taking in passing. `SetUp.svelte` takes any pieces and a side to move, if one is known, and returns a position that the app has checked. That one opens like any other, at an address of its own. The pieces and that question have none, but each has a place in the history, which `steps.ts` looks after. So the browser leads back from the question to the pieces, and from there to the position that was there before.
+You can also set up a position: put pieces onto the board, move them anywhere, take them away and say whose turn it is. While you do, it may be one that can never come up in a game. Then the app says why, in one sentence that stands there at once, and draws circles around what is wrong. `src/analysis/flaw.ts` finds out both. The engine never hears of such a position. Whether somebody can still castle, no board shows. So the app asks, but only where king and rook stand as at first, and unless you say so, nobody can. It does not ask about taking in passing. `SetUp.svelte` takes any pieces and a side to move, if one is known, and returns a position that the app has checked. That one opens like any other, at an address of its own. The pieces and that question have none, but each has a place in the history, which `steps.ts` looks after. So the browser leads back from the question to the pieces, and from there to the position that was there before, and the arrow at the top does the same. The tab “Analyse” leads straight there.
 
 An address can bring a position along: `#analysis/` and then its FEN, with a `_` instead of every space. `src/analysis/address.ts` writes and reads it. With one that cannot come up in a game, the board begins like a game. Or it names a game that is kept on this device, and how many of its half-moves are on the board, such as `#analysis/game/`, the id of the game and then `/21`. `src/game/place.ts` writes and reads that one, and the same for the review. So the game is still there after a reload, but moves of your own are not. The page only loads its code when somebody opens it.
 

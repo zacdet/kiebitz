@@ -1,5 +1,6 @@
 <script lang="ts">
   import Loaded from '../exercise/Loaded.svelte';
+  import PageName from '../frame/PageName.svelte';
   import de from '../i18n/de/game';
   import en from '../i18n/en/game';
   import { texts } from '../i18n/language.svelte';
@@ -15,6 +16,7 @@
   }
 </script>
 
+<PageName name={t.play} isHidden />
 <Room>
   <Loaded {load} failed={t.notLoaded} isCode>
     {#snippet children({ default: GameBoard })}

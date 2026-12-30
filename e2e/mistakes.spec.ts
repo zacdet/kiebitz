@@ -209,18 +209,19 @@ test.describe('in German', () => {
     const board = new ScreenBoard(page);
     await board.shows(bishopLost.pieces);
     const all = page.locator('cg-board, .steps button');
-    const places = await placesOf(page, all);
+    const atBlunder = () => placesOf(page, '#practice/mistakes, a blunder', all);
+    const places = await atBlunder();
     await board.play('d2d4');
     await expect(status(page)).toHaveText('Die Schach-Engine startet nicht');
     await board.shows(bishopLost.pieces);
     await expect(origin).toBeVisible();
-    expect(await placesOf(page, all)).toEqual(places);
+    expect(await atBlunder()).toEqual(places);
     await button(page, 'Lösung zeigen').click();
     await expect(button(page, 'Auswertung')).toBeVisible();
     // The game has stopped there, so it knows why that was wrong.
     await expect(
       page.getByText('In der Partie: Dein Läufer wird auf dem neuen Feld geschlagen.'),
     ).toBeVisible();
-    expect(await placesOf(page, all)).toEqual(places);
+    expect(await atBlunder()).toEqual(places);
   });
 });

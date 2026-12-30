@@ -3,6 +3,7 @@
   import { parseFen } from 'chessops/fen';
   import Board from '../board/Board.svelte';
   import EmptyBoard from '../board/EmptyBoard.svelte';
+  import PageName from '../frame/PageName.svelte';
   import Games from '../game/Games.svelte';
   import Layout from '../game/Layout.svelte';
   import Row from '../game/Row.svelte';
@@ -65,7 +66,9 @@
       />
     {/snippet}
     {#snippet rest()}
-      <h2>{openings.translate(opening.family, language.current)}</h2>
+      <div class="name">
+        <PageName name={openings.translate(opening.family, language.current)} back="profile" />
+      </div>
       <div class="list">
         <!-- Before the numbers, because they are too small until then -->
         {#if missing === 'toCome'}{@render looking()}{:else}<p>{t.since}</p>{/if}
@@ -89,7 +92,7 @@
 {/if}
 
 <style>
-  h2 {
+  .name :global(h1) {
     margin: 0;
     line-height: 1.2;
   }
