@@ -265,3 +265,9 @@ _Avoid_: Computer, client
 **Progress** (Fortschritt):
 All results and games of a player, from every device.
 _Avoid_: Save game, history
+
+### Getting around
+
+**Tab** (Reiter):
+One of the five places the app is made of: Start, Practise, Play, Analyse and Profile. All five are in sight on every page, and each one leads to its own first page.
+_Avoid_: Area, menu
