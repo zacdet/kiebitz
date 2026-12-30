@@ -257,7 +257,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const behind = [await readable(others), await readable(current)];
       expect(Math.min(...behind)).toBeGreaterThan(4.5);
       expect(behind[1]).toBeLessThan(inFront[1]!);
-      if (width > 560) expect(behind[0]).toBeLessThan(inFront[0]!);
+      expect(behind[0]).toBeLessThan(inFront[0]!);
     });
   }
 }

@@ -31,9 +31,11 @@ final class UnseenWindow: Window {
   var onmove: (String) -> Void = { _ in }
   override func performDrag(with event: NSEvent) { onmove("follows the mouse") }
   override func performZoom(_ sender: Any?) { onmove("zooms") }
-  override func performMiniaturize(_ sender: Any?) { onmove("goes to the Dock") }
-  override func setFrame(_ frame: NSRect, display: Bool, animate: Bool) {
-    onmove("fills the screen")
+  private var isInDock = false
+  override var isMiniaturized: Bool { isInDock }
+  override func performMiniaturize(_ sender: Any?) {
+    isInDock = true
+    onmove("goes to the Dock")
   }
   // Like the screens of most Macs. It takes more memory than 1.
   override var backingScaleFactor: CGFloat { 2 }
@@ -218,7 +220,7 @@ final class CheckedApp: App {
         "dialog": window.attachedSheet is NSSavePanel,
         "frame": NSStringFromRect(window.frame), "title": window.title,
         "menu": entries.map(title), "dead": entries.filter { !works($0) }.map(title),
-        "ready": ofPage.filter(isReady).map(\.title),
+        "own": ofPage.map(\.title), "ready": ofPage.filter(isReady).map(\.title),
         "ticked": ofPage.filter { isReady($0) && $0.state == .on }.map(\.title),
       ] as [String: Any]
     case "choose":

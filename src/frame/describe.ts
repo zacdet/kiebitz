@@ -50,13 +50,17 @@ function commands(): Command[] {
   return [...new Set([...names, ...(Object.keys(pages) as Command[])])].sort();
 }
 
-/** The board asks what a pawn is to become. Nothing else comes before the answer. */
-const isAsking = () => !!document.querySelector('[role=dialog]');
+/**
+ * The board asks what a pawn is to become. Nothing else comes before the answer, unless the player
+ * looks at an example meanwhile.
+ */
+const isAsking = () => [...document.querySelectorAll('[role=dialog]')].some(shows);
 
 const works = (button: HTMLElement) =>
-  !button.matches(':disabled, [aria-disabled=true]') &&
-  button.getClientRects().length > 0 &&
-  getComputedStyle(button).visibility === 'visible';
+  !button.matches(':disabled, [aria-disabled=true]') && shows(button);
+
+const shows = (element: Element) =>
+  element.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible';
 
 function barOf(header: HTMLElement) {
   const { height } = header.getBoundingClientRect();

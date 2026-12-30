@@ -50,10 +50,7 @@ class TitleBar: NSView {
     switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
     case "None": break
     case "Minimize": window.performMiniaturize(nil)
-    case "Fill":
-      if let screen = window.screen {
-        window.setFrame(screen.visibleFrame, display: true, animate: true)
-      }
+    // “Zoom” and “Fill” are the same here: the window may be as large as the screen.
     default: window.performZoom(nil)
     }
   }

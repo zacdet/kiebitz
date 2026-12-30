@@ -294,6 +294,11 @@ export class App {
   /** The player has searched long enough. */
   async showSolution(): Promise<void> {
     await this.click(exercise.reveal);
+    await this.showsSolution();
+  }
+
+  /** Waits until the solution of the puzzle is there. */
+  async showsSolution(): Promise<void> {
     // On strategy, the app only names the theme.
     const isThere = async () => /^(Solution|Theme): /m.test(await this.text());
     await expect.poll(isThere, often).toBe(true);
@@ -574,7 +579,9 @@ interface Look {
   menu: string[];
   /** Those among them that do nothing. */
   dead: string[];
-  /** Those that the page does something for and that are not grey, without the keys. */
+  /** Those that the page does something for, without the keys. */
+  own: string[];
+  /** Those among them that are not grey. */
   ready: string[];
   /** Those among them with a tick. */
   ticked: string[];

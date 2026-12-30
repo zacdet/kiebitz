@@ -58,6 +58,8 @@
   :root {
     --header: min(2.5rem, 14.1vw);
     --tabs: min(2.75rem, 14.1vw);
+    /* Down there, most of them are quiet already, on another ground. */
+    --behind: light-dark(#6c6c6e, #969699);
   }
 
   /* A finger needs an arrow that is as high as this. */

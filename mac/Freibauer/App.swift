@@ -264,7 +264,10 @@ extension App: NSMenuItemValidation {
   func validateMenuItem(_ entry: NSMenuItem) -> Bool {
     guard let command = entry.representedObject as? String else { return true }
     entry.state = command == described?.tab ? .on : .off
-    return window.attachedSheet == nil && described?.commands.contains(command) == true
+    // Nobody would see what it does while there is a dialog in front, or while the window is in the
+    // Dock.
+    let isInSight = window.attachedSheet == nil && !window.isMiniaturized
+    return isInSight && described?.commands.contains(command) == true
   }
 }
 

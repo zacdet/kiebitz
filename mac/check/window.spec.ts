@@ -1,8 +1,10 @@
 import { setTimeout as wait } from 'node:timers/promises';
+import { games } from '../../e2e/support/game';
 import analysis from '../../src/i18n/en/analysis';
 import exercise from '../../src/i18n/en/exercise';
+import halt from '../../src/i18n/en/halt';
 import setUp from '../../src/i18n/en/setup';
-import { expect, test, type App } from './app';
+import { expect, ownEntries, test, type App } from './app';
 
 /** The page in a window of this size, as soon as the program knows about it. */
 async function resize(app: App, width: number, height: number): Promise<void> {
@@ -88,7 +90,7 @@ for (const language of ['en', 'de']) {
 for (const [setting, move] of [
   ['Maximize', 'zooms'],
   ['Minimize', 'goes to the Dock'],
-  ['Fill', 'fills the screen'],
+  ['Fill', 'zooms'],
   ['None', undefined],
 ] as const) {
   test(`the bar moves the window, and with “${setting}” a double click does the same as anywhere`, async ({
@@ -103,6 +105,9 @@ for (const [setting, move] of [
     await app.press(free, 2);
     await app.look();
     expect(app.moves).toEqual(['follows the mouse', ...(move ? [move] : [])]);
+    // Nobody would see what the menu does with a window in the Dock.
+    if (setting === 'Minimize') await app.isReadyFor();
+    else expect((await app.look()).ready).toContain('Start');
   });
 }
 
@@ -208,6 +213,8 @@ const ticked = async (app: App) => (await app.look()).ticked;
 test('the menu leads to the tabs, back and to the pages for files', async ({ mac }) => {
   const app = await mac.openStartPage();
   await app.isReadyFor(...everywhere, 'Flip Board');
+  // So the tests below leave none of them out.
+  expect((await app.look()).own).toEqual(ownEntries);
   const tabs = [
     ['1', 'Start', '#start'],
     ['2', 'Practise', '#practice'],
@@ -267,8 +274,26 @@ test('the menu does what the buttons of a puzzle do', async ({ mac }) => {
   await app.choose('Hint');
   await app.isReadyFor(...everywhere, ...steps, 'Your Move', 'Show Solution');
   await app.choose('Show Solution');
-  await expect.poll(() => app.has(exercise.reveal)).toBe(true);
-  await expect.poll(async () => (await app.look()).ready).toContain('To the Start');
+  await app.showsSolution();
+});
+
+test('the menu does what the buttons do when a game stops at a blunder', async ({ mac }) => {
+  const app = await mac.start();
+  const lost = games.find(({ player }) => player === 'white')!;
+  const [first, , blunder] = lost.moves.split(' ');
+  const player = await app.beginGame(lost);
+  await player.move(first!.slice(0, 2), first!.slice(2));
+  await app.shows('It is your turn');
+  await player.move(blunder!.slice(0, 2), blunder!.slice(2));
+  await app.shows(halt.search);
+  const ready = async () => (await app.look()).ready;
+  await expect.poll(ready).toEqual(expect.arrayContaining(['Hint', 'Show Solution']));
+  await app.choose('Hint');
+  await expect.poll(ready).not.toContain('Hint');
+  expect(await ready()).toContain('Show Solution');
+  await app.choose('Show Solution');
+  await app.shows(halt.playBest);
+  await expect.poll(ready).not.toContain('Show Solution');
 });
 
 test('the menu knows nothing of the puzzle behind an example', async ({ mac }) => {
@@ -277,6 +302,14 @@ test('the menu knows nothing of the puzzle behind an example', async ({ mac }) =
   await app.shows('Skip');
   await expect.poll(async () => (await app.look()).ready).toContain('One Move Forward');
   expect((await app.look()).ready).not.toContain('Flip Board');
+  // Back there, the board may be asking what a pawn is to become.
+  await app.evaluate(() => {
+    const question = document.createElement('div');
+    question.role = 'dialog';
+    document.querySelector('main div[hidden]')!.append(question);
+  });
+  await wait(300);
+  expect((await app.look()).ready).toContain('Start');
 });
 
 test('the menu does what the buttons of a game do', async ({ mac }) => {
@@ -311,20 +344,22 @@ test('the menu does what the buttons of the analysis board do', async ({ mac }) 
 
   const player = app.playerOf('white');
   await player.move('e2', 'e4');
+  await player.move('e7', 'e5');
   const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
-  const moved = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR';
-  await app.isReadyFor(...always, ...wayBack);
-  for (const [back, on] of [
-    ['To the Start', 'To the End'],
-    ['One Move Back', 'One Move Forward'],
-  ] as const) {
-    await player.sees(moved);
-    await app.choose(back);
-    await player.sees(start);
-    await app.isReadyFor(...always, ...wayOn);
-    await app.choose(on);
-  }
+  const between = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR';
+  const moved = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR';
   await player.sees(moved);
+  await app.isReadyFor(...always, ...wayBack);
+  for (const [entry, position, steps] of [
+    ['One Move Back', between, [...wayBack, ...wayOn]],
+    ['One Move Forward', moved, wayBack],
+    ['To the Start', start, wayOn],
+    ['To the End', moved, wayBack],
+  ] as const) {
+    await app.choose(entry);
+    await player.sees(position);
+    await app.isReadyFor(...always, ...steps);
+  }
   // The tab leaves everything as it is.
   await app.choose('Analyse');
   await player.sees(moved);
