@@ -31,7 +31,7 @@ export default {
   threatened: 'Das drohte schon vorher: Dein{1:|e} {1} fällt.',
   newSquare: 'Dein{1:|e} {1} wird auf dem neuen Feld geschlagen.',
   theirsGetsThrough: 'Freibauer: Der gegnerische Bauer wird zur Dame.',
-  theirsClearsTheWay: 'Abzug: D{1:er|ie} gegnerische {1} macht Platz, so fällt dein{2:|e} {2}.',
+  theirsClearsTheWay: 'Abzug: Der Gegner öffnet den Weg zu dein{2:em|er} {2}.',
   theirsGainsTime: 'Abzug: D{1:er|ie} gegnerische {1} gibt Schach, so fällt dein{2:|e} {2}.',
   yoursHasToMove: 'Spieß: Weicht dein{1:|e} {1}, fällt dein{2:|e} {2} dahinter.',
   yoursCannotTakeBack: 'Fesselung: Dein{1:|e} {1} darf nicht zurückschlagen.',

@@ -183,12 +183,12 @@ test.each<{ reason: Parameters<typeof sentence>[0]; de: string; en: string }>([
   },
   {
     reason: { says: 'theirsClearsTheWay', pieces: ['bishop', 'queen', 'rook'] },
-    de: 'Abzug: Der gegnerische Läufer macht Platz, so fällt deine Dame.',
+    de: 'Abzug: Der Gegner öffnet den Weg zu deiner Dame.',
     en: 'Discovered attack: The enemy bishop opens the way to your queen.',
   },
   {
     reason: { says: 'theirsClearsTheWay', pieces: ['queen', 'rook', 'bishop'] },
-    de: 'Abzug: Die gegnerische Dame macht Platz, so fällt dein Turm.',
+    de: 'Abzug: Der Gegner öffnet den Weg zu deinem Turm.',
     en: 'Discovered attack: The enemy queen opens the way to your rook.',
   },
   {

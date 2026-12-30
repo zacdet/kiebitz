@@ -174,7 +174,7 @@ test.each<Said>([
         },
       ],
     },
-    lost: 'Abzug: Der gegnerische Läufer macht Platz, so fällt deine Dame.',
+    lost: 'Abzug: Der Gegner öffnet den Weg zu deiner Dame.',
     marks: ['red d8d3', 'circle d3'],
   },
   {
