@@ -5,6 +5,7 @@ import { replaceEngine } from './support/engine';
 import { suggestsSomething } from './support/home';
 import { blockStorage } from './support/progress';
 import { openFirstPuzzle, servePuzzles } from './support/round';
+import { tab } from './support/tabs';
 
 /** Opens a page that has a board and says whose turn it is. */
 async function openAnalysis(page: Page): Promise<ScreenBoard> {
@@ -272,4 +273,28 @@ function listen(): void {
   const everything = { attributes: true, characterData: true, childList: true, subtree: true };
   new MutationObserver(look).observe(document, everything);
   Object.assign(window, { said: () => [...all].join('\n') });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const width of [500, 800]) {
+    test(`the tabs of a window behind another are pale, but easy to read, ${colorScheme}, ${width} wide`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto('./#profile');
+      const others = tab(page, 'Start');
+      const current = tab(page, 'Profile');
+      const readable = async (name: Locator) =>
+        contrast(page, (await name.locator('span').boundingBox())!);
+      await expect(current).toHaveAttribute('aria-current');
+      const inFront = [await readable(others), await readable(current)];
+      // This is how the Mac app says it.
+      await page.evaluate(() => (document.documentElement.dataset.window = 'behind'));
+      const behind = [await readable(others), await readable(current)];
+      expect(Math.min(...behind)).toBeGreaterThan(4.5);
+      expect(behind[1]).toBeLessThan(inFront[1]!);
+      expect(behind[0]).toBeLessThan(inFront[0]!);
+    });
+  }
 }

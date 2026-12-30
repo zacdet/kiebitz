@@ -199,7 +199,7 @@
             {exerciseTexts.retry}
           </button>
         {/if}
-        <button onclick={setUpByHand}>{setUpTexts.setUp}</button>
+        <button data-command="setUp" onclick={setUpByHand}>{setUpTexts.setUp}</button>
         <div class="end">
           <IconButton label={boardTexts.cancel} icon="M6 6l12 12M18 6L6 18" onclick={cancel} />
         </div>

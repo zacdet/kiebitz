@@ -289,7 +289,11 @@
           {#if isAsking}
             <button onclick={() => change(() => table.resign())}>{t.yes}</button>
           {:else}
-            <button disabled={!view.canTakeBack} onclick={() => table.takeBack()}>
+            <button
+              data-command="takeBack"
+              disabled={!view.canTakeBack}
+              onclick={() => table.takeBack()}
+            >
               {t.takeBack}
             </button>
           {/if}
@@ -297,7 +301,11 @@
             <a href="#games/{view.id}">{t.review}</a>
           {:else}
             <!-- A draw on the board may have ended the game, but it can still go on. -->
-            <button class={{ none: view.game.end }} onclick={toggleQuestion}>
+            <button
+              class={{ none: view.game.end }}
+              data-command={isAsking ? undefined : 'resign'}
+              onclick={toggleQuestion}
+            >
               {isAsking ? t.goOn : t.resign}
             </button>
           {/if}

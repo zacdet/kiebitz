@@ -20,10 +20,22 @@ final class UnseenWindow: Window {
   private var hasFocus = false
   // It only says so. If it really had the focus, whoever works on this Mac would lose it.
   override var isKeyWindow: Bool { hasFocus }
+  override var isMainWindow: Bool { hasFocus }
   /// From now on, the page takes it for the window that somebody works in.
   func focus() {
     hasFocus = true
     NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: self)
+    NotificationCenter.default.post(name: NSWindow.didBecomeMainNotification, object: self)
+  }
+  /// What somebody would see it do. It only says so as well.
+  var onmove: (String) -> Void = { _ in }
+  override func performDrag(with event: NSEvent) { onmove("follows the mouse") }
+  override func performZoom(_ sender: Any?) { onmove("zooms") }
+  private var isInDock = false
+  override var isMiniaturized: Bool { isInDock }
+  override func performMiniaturize(_ sender: Any?) {
+    isInDock = true
+    onmove("goes to the Dock")
   }
   // Like the screens of most Macs. It takes more memory than 1.
   override var backingScaleFactor: CGFloat { 2 }
@@ -94,6 +106,7 @@ final class CheckedApp: App {
 
   override func applicationDidFinishLaunching(_ notification: Notification) {
     super.applicationDidFinishLaunching(notification)
+    (window as! UnseenWindow).onmove = { [unowned self] in write(["window": $0]) }
     Task {
       try? await listen()
       // The check is gone, whatever has happened to it.
@@ -201,12 +214,41 @@ final class CheckedApp: App {
       (window as! UnseenWindow).focus()
     case "look":
       let entries = entries(of: NSApp.mainMenu!)
+      let ofPage = entriesOfPage()
       return [
         "active": NSApp.isActive, "alpha": window.alphaValue,
         "dialog": window.attachedSheet is NSSavePanel,
-        "frame": NSStringFromRect(window.frame),
+        "frame": NSStringFromRect(window.frame), "title": window.title,
         "menu": entries.map(title), "dead": entries.filter { !works($0) }.map(title),
+        "own": ofPage.map(\.title), "ready": ofPage.filter(isReady).map(\.title),
+        "ticked": ofPage.filter { isReady($0) && $0.state == .on }.map(\.title),
       ] as [String: Any]
+    case "choose":
+      // In a menu that is open, nobody could choose what is grey.
+      let entry = entriesOfPage().first { $0.title == command["entry"] as! String }!
+      guard isReady(entry) else { throw CocoaError(.featureUnsupported) }
+      entry.menu!.performActionForItem(at: entry.menu!.index(of: entry))
+    case "find":
+      return (command["places"] as! [[Double]]).map { whoIs(at: NSPoint(x: $0[0], y: $0[1])) }
+    case "buttons":
+      return [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].map {
+        let button = window.standardWindowButton($0)!
+        let box = page.convert(button.bounds, from: button)
+        return [box.minX, box.minY, box.width, box.height]
+      }
+    case "press":
+      let place = NSPoint(x: command["x"] as! Double, y: command["y"] as! Double)
+      view(at: place)!.mouseDown(
+        with: mouseEvent(.leftMouseDown, at: place, count: command["count"] as! Int))
+    case "fill the screen":
+      // For real, everybody would see it.
+      if command["filled"] as! Bool {
+        windowWillEnterFullScreen(Notification(name: NSWindow.willEnterFullScreenNotification))
+        if command["fails"] as! Bool { windowDidFailToEnterFullScreen(window) }
+      } else {
+        windowWillExitFullScreen(Notification(name: NSWindow.willExitFullScreenNotification))
+        if command["fails"] as! Bool { windowDidFailToExitFullScreen(window) }
+      }
     case "photograph":
       let picture = try await page.takeSnapshot(configuration: nil)
       let bitmap = NSBitmapImageRep(data: picture.tiffRepresentation!)!
@@ -218,8 +260,8 @@ final class CheckedApp: App {
       NSApp.perform(entry.action!, with: nil, afterDelay: 0)
     case "close":
       window.perform(#selector(NSWindow.performClose), with: nil, afterDelay: 0)
-    case "⌘Q":
-      perform(#selector(pressQuit), with: nil, afterDelay: 0)
+    case "press key":
+      perform(#selector(press), with: command["key"], afterDelay: 0)
     default:
       throw CocoaError(.featureUnsupported)
     }
@@ -228,13 +270,29 @@ final class CheckedApp: App {
 
   /// A click as it comes from a mouse. The page cannot tell the difference, and it needs no focus.
   private func click(_ point: NSPoint) {
-    let place = page.convert(point, to: nil)
-    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      let event = NSEvent.mouseEvent(
-        with: type, location: place, modifierFlags: [],
-        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
-        context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0)!
-      if type == .leftMouseDown { page.mouseDown(with: event) } else { page.mouseUp(with: event) }
+    page.mouseDown(with: mouseEvent(.leftMouseDown, at: point, count: 1))
+    page.mouseUp(with: mouseEvent(.leftMouseUp, at: point, count: 1))
+  }
+
+  private func mouseEvent(_ type: NSEvent.EventType, at point: NSPoint, count: Int) -> NSEvent {
+    NSEvent.mouseEvent(
+      with: type, location: page.convert(point, to: nil), modifierFlags: [],
+      timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+      context: nil, eventNumber: 0, clickCount: count, pressure: type == .leftMouseDown ? 1 : 0)!
+  }
+
+  /// Whatever AppKit would give a click at this place of the page to
+  private func view(at point: NSPoint) -> NSView? {
+    let whole = window.contentView!.superview!
+    return whole.hitTest(page.convert(point, to: whole))
+  }
+
+  private func whoIs(at point: NSPoint) -> String {
+    switch view(at: point) {
+    case page: "page"
+    case is TitleBar: "title bar"
+    case is NSButton: "button of the window"
+    case let view: "\(view.map { "\(type(of: $0))" } ?? "nothing")"
     }
   }
 
@@ -266,15 +324,15 @@ final class CheckedApp: App {
     _ = try await page.callAsyncJavaScript(script, contentWorld: .defaultClient)
   }
 
-  /// ⌘Q as AppKit hands it on after a click into the page: first to the window in front, and to the
-  /// menu only if the window does nothing with it.
-  @objc private func pressQuit() {
+  /// A key with ⌘ as AppKit hands it on after a click into the page: first to the window in front,
+  /// and to the menu only if the window does nothing with it.
+  @objc private func press(_ key: String) {
     window.makeFirstResponder(page)
     let event = NSEvent.keyEvent(
       with: .keyDown, location: .zero, modifierFlags: .command,
       timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
-      context: nil, characters: "q", charactersIgnoringModifiers: "q", isARepeat: false,
-      keyCode: 12)!
+      context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false,
+      keyCode: 0)!
     if !window.performKeyEquivalent(with: event) {
       NSApp.mainMenu!.performKeyEquivalent(with: event)
     }
@@ -286,6 +344,11 @@ final class CheckedApp: App {
       if let submenu = entry.submenu { return entries(of: submenu) }
       return entry.isSeparatorItem || entry.isHidden ? [] : [entry]
     }
+  }
+
+  /// Those for which the page does something. The window has an entry as well, called like its page.
+  private func entriesOfPage() -> [NSMenuItem] {
+    entries(of: NSApp.mainMenu!).filter { $0.representedObject is String }
   }
 
   private func title(of entry: NSMenuItem) -> String {
@@ -300,8 +363,15 @@ final class CheckedApp: App {
     if entry.action == #selector(NSWindow.toggleFullScreen) {
       return window.validateMenuItem(entry)
     }
-    let takers: [NSObject] = [page, window, NSApplication.shared]
-    return entry.target != nil || takers.contains { $0.responds(to: entry.action) }
+    // Whoever takes what the page is to do hands it on, whatever it is. Only the page knows more.
+    let takers = (entry.target as? NSObject).map { [$0] } ?? [page, window, NSApplication.shared]
+    return takers.contains { $0.responds(to: entry.action) }
+  }
+
+  /// Whether somebody can choose it now, or else it is grey.
+  private func isReady(_ entry: NSMenuItem) -> Bool {
+    entry.menu!.update()
+    return entry.isEnabled
   }
 
   private func write(_ report: [String: Any]) {

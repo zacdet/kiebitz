@@ -1,17 +1,21 @@
 <script lang="ts">
+  import type { Command } from '../progress/mac-shell';
+
   interface Props {
     /** What it does. */
     label: string;
     /** Drawn with a line, 24 units wide and high. */
     icon: string;
     disabled?: boolean;
+    /** Where the menu of the Mac app has it as well, what it is called there. */
+    command?: Command | undefined;
     onclick: () => void;
   }
 
-  let { label, icon, disabled = false, onclick }: Props = $props();
+  let { label, icon, disabled = false, command, onclick }: Props = $props();
 </script>
 
-<button aria-label={label} title={label} {disabled} {onclick}>
+<button aria-label={label} title={label} data-command={command} {disabled} {onclick}>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
 </button>
 

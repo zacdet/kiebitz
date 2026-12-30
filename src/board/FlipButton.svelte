@@ -18,6 +18,7 @@
 
 <IconButton
   label={t.flip}
+  command="flip"
   icon="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"
   onclick={() => (orientation = opposite(orientation))}
 />

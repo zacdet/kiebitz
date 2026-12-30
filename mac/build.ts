@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { build } from 'vite';
+import { build, type Plugin } from 'vite';
 import manifest from '../package.json' with { type: 'json' };
 
 const run = promisify(execFile);
@@ -22,12 +22,41 @@ export async function buildApp(app: string): Promise<void> {
   await mkdir(join(contents, 'MacOS'), { recursive: true });
   await mkdir(resources);
   await Promise.all([
-    build({ root, logLevel: 'warn', build: { outDir: join(resources, 'web'), emptyOutDir: true } }),
+    build({
+      root,
+      logLevel: 'warn',
+      plugins: [tabsGoDownSooner()],
+      build: { outDir: join(resources, 'web'), emptyOutDir: true },
+    }),
     compile(join(contents, 'MacOS/Freibauer'), 'mac/Freibauer/main.swift'),
     drawIcon(join(resources, 'Freibauer.icns')),
     describe(join(contents, 'Info.plist')),
   ]);
   await sign(app);
+}
+
+/**
+ * The buttons of the window take some of the bar at the top. So here, the tabs already go to the
+ * bottom below 600 points, and not only below 560 as on the website. Conditions in styles know nothing
+ * but the size of the window, so this has to change them.
+ */
+function tabsGoDownSooner(): Plugin {
+  const website = '(width < 35rem)';
+  let found = 0;
+  return {
+    name: 'tabs-go-down-sooner',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.endsWith('.css') || !code.includes(website)) return undefined;
+      found++;
+      return { code: code.replaceAll(website, '(width < 37.5rem)'), map: null };
+    },
+    buildEnd(error) {
+      // src/app.css, src/App.svelte, src/frame/Bar.svelte, src/home/Home.svelte and
+      // src/parts/BoardAndText.svelte
+      if (!error && found !== 5) throw new Error(`${website} is in ${found} files instead of 5`);
+    },
+  };
 }
 
 /** Compiles the program that starts with the given file. */

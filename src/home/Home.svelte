@@ -156,7 +156,7 @@
     container-type: inline-size;
   }
 
-  @container (width < 35rem) {
+  @container (width < 36rem) {
     .next > div {
       min-height: calc(1.375rem + 2 * var(--line-of-reason));
     }

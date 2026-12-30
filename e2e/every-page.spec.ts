@@ -16,7 +16,15 @@ import { fillStorage, keep, lastingStorage, readIn, readUnfinishedGame } from '.
 import { chooseGames } from './support/read-in';
 import { openGame, reviewedGame } from './support/review';
 import { answer, forTheTest, servePuzzles } from './support/round';
-import { hasTab, isCalled, keyLeadsThroughTabs, tabsStay, test, type Tab } from './support/tabs';
+import {
+  arrow,
+  hasTab,
+  isCalled,
+  keyLeadsThroughTabs,
+  tabsStay,
+  test,
+  type Tab,
+} from './support/tabs';
 import { everythingInReach, putIntoDock } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -340,6 +348,20 @@ async function isInOrder(page: Page, address: string) {
   await hasTab(page, tabs[address.split('/')[0]!]!);
   await isCalled(page, /\S/);
 }
+
+test('on the website, no room is left for the buttons of a window', async ({ page }) => {
+  await servePuzzles(page, forTheTest);
+  await page.goto('./#puzzle');
+  await expect(arrow(page)).toBeVisible();
+  for (const [width, left] of [
+    [500, 8],
+    [800, 16],
+    [1470, 16],
+  ] as const) {
+    await page.setViewportSize({ width, height: 700 });
+    await expect.poll(async () => (await arrow(page).boundingBox())!.x).toBe(left);
+  }
+});
 
 test('the pages of the app are found, and each of them has its tab in here', () => {
   expect(pages.toSorted()).toEqual(Object.keys(tabs).toSorted());
