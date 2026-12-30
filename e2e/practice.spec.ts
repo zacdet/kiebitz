@@ -145,7 +145,7 @@ test('after a puzzle, an exercise names its own theme, and the repetition the on
   await servePuzzles(page, { measured: 0, strategy: 1 });
   await page.goto('./#practice/kingSafety');
   await skipDemo(page);
-  await expect(page.getByText('Strategy: King safety')).toBeVisible();
+  await expect(textOn(page, 'Strategy: King safety')).toBeVisible();
   await answer(page, () => false);
   await reveal(page);
   await expect(page.getByText('Theme: King safety')).toBeVisible();
@@ -186,7 +186,7 @@ test('every exercise has an address of its own, and from an unknown one the play
   await expect(page.getByRole('banner')).toContainText('2 of 10');
   await page.goto('./#practice/doubleAttack');
   await skipDemo(page);
-  await expect(page.getByText('Tactics: Fork and discovered attack')).toBeVisible();
+  await expect(textOn(page, 'Tactics: Fork and discovered attack')).toBeVisible();
   await expect(page.getByRole('banner')).toContainText('1 of 10');
   // Whatever comes after the first slash is one name.
   for (const unknown of ['unknown', 'doubleAttack/unknown']) {
