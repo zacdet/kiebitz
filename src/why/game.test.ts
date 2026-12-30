@@ -432,6 +432,7 @@ describe('it says nothing', () => {
         before: { cp: 2334, moves: 'f3h3 h1g1 e8c8 f1f5 d4f5 e4f5 d8h8 f5f6 h3h1 g1f2 h5h4 f2e2' },
         after: { mate: 4, moves: 'g2g8 e8e7 g8g7 h5f7 f1f7 e7d8 g7g8' },
       }),
+      unmoved: { cp: -335, moves: 'f1f3 h5f3 g2f3 d4f3 a2g2 c7d8 g2g8 e8e7 h3e6 f3d4' },
     };
     const { lost, missed } = await says(isMated);
     expect(missed).toBe(undefined);

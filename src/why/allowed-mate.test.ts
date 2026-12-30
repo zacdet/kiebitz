@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import type { Score } from '../engine/engine';
+import { NODES, type Engine, type Score } from '../engine/engine';
 import de from '../i18n/de/why';
 import { lostToMate } from './allowed-mate';
-import { lineOf, says, why, type Example } from './blunders.test-support';
-import { readFinding } from './cases.test-support';
+import { engineFor, lineOf, says, why, type Example } from './blunders.test-support';
+import { readFinding, type WrittenFinding } from './cases.test-support';
+import { askInGame } from './game';
 import { play } from './play.test-support';
 import { sentence } from './sentence';
 
@@ -12,6 +13,7 @@ const leaves: Example = {
   fen: 'r5k1/1p3ppp/1p2p3/8/4p1P1/8/P4P1P/2RR2K1 w - - 0 25',
   last: 'c1c7',
   move: 'a8a2',
+  unmoved: { cp: 670, moves: 'd1c1 a8f8 c7c8 b6b5 c8f8 g8f8 c1b1 b7b6 b1b5 e6e5' },
   looks: [
     {
       before: { cp: -530, moves: 'g7g5 d1d7 a8f8 g1f1 g8g7 c7b7 h7h6 b7b6 f8c8 f1e1 c8a8 d7d2' },
@@ -69,6 +71,7 @@ test.each<Said>([
       fen: 'K2k4/3n4/P7/8/8/8/8/R7 b - - 6 56',
       last: 'd8c7',
       move: 'a6a7',
+      unmoved: { cp: 0, moves: 'd7b6 a8a7 b6c8 a7a8 c8b6' },
       looks: [
         {
           before: { cp: 767, moves: 'a8a7 d7b8 a1c1 b8c6 c1c6 c7c6 a7b8 c6d7 b8b7 d7e6 a6a7 e6f5' },
@@ -88,6 +91,7 @@ test.each<Said>([
       fen: '4r1k1/1p3p2/3b2p1/3p2P1/p2q2pQ/P7/1P3RKP/5R2 b - - 3 30',
       last: 'd4e5',
       move: 'h2h3',
+      unmoved: { cp: 583, moves: 'e5e4 g2g1 d6c5 h4g3 e8e5 f1c1 c5e3 c1c8 g8g7 c8c3' },
       looks: [
         {
           before: {
@@ -200,6 +204,122 @@ describe('it says nothing in games', () => {
     expect(about(fen, 'c1c7 a8a2', { mate: 2 }, 'd1d7')).toBe(undefined);
     expect(about(fen, 'c1c7 a8a2', { cp: 500 }, 'd1d8')).toBe(undefined);
     expect(about(fen, 'c1c7 a8a2', { mate: -1 }, 'd1d8')).toBe(undefined);
+  });
+});
+
+describe('a mate that was a threat already, with a move that gives no check', () => {
+  const looks = (before: WrittenFinding[], after: WrittenFinding) =>
+    before.map((found) => ({ before: found, after }));
+
+  // The board proves a sentence for each of them, but the engine knows better.
+  test.each<[name: string, example: Example]>([
+    [
+      // The rook takes the pawn on e6. How it got to f7 is made up.
+      'HAbQBGYl#60, in three moves',
+      {
+        fen: '8/p2R4/4pn1k/3p3p/2r3pK/6P1/P1P1RP1P/8 w - - 0 30',
+        last: 'd7f7',
+        move: 'f6h7',
+        looks: looks(
+          [
+            { cp: -238, moves: 'f6e4 f7f8 h6g7 f8a8 g7g6 a8h8 c4c3 h8h5 c3c8 e2e4 d5e4 h5e5' },
+            { cp: -236, moves: 'f6e4 f7f8 h6g7 f8a8 g7g6 a8g8 g6f7 g8h8 e4f6 h8a8 f7g6 a8a7' },
+          ],
+          { mate: 2, moves: 'e2e6 h7f6 e6f6' },
+        ),
+        unmoved: { mate: 3, moves: 'e2e6 c4c6 e6c6 h6g6 c6f6' },
+      },
+    ],
+    [
+      'oDYYibz0#49, in four moves',
+      {
+        fen: '5rk1/p6p/4p1pQ/1ppqp3/8/3P1RPP/PPP5/R5K1 b - - 0 24',
+        last: 'd5f3',
+        move: 'a1f1',
+        looks: looks(
+          [
+            { cp: -411, moves: 'h6g5 f8f5 g5h4 f3e3 g1h1 f5f2 h4d8 g8g7 d8e7 f2f7 e7e6 e3g3' },
+            { cp: -465, moves: 'h6g5 f8f5 g5d8 g8g7 d8e7 f5f7 e7g5 f3e2 g1h1 h7h6 g5g4 e2c2' },
+          ],
+          { mate: 2, moves: 'f3g3 g1h1 f8f1' },
+        ),
+        unmoved: { mate: 4, moves: 'f3g3 g1h1 f8f2 h6f8 g8f8 h3h4 f2h2' },
+      },
+    ],
+    [
+      'CBdgXVK6#36, in five moves',
+      {
+        fen: 'r4rk1/ppp2p1p/2n2n2/3p1p2/8/2P3PR/PPQN2P1/2K5 w - - 0 18',
+        last: 'c2f5',
+        move: 'f6e4',
+        looks: looks(
+          [
+            { cp: -566, moves: 'c6e7 f5f6 e7g6 d2f3 f8e8 h3h1 e8e6 f6f5 a8e8 f5d5 e6b6 d5d3' },
+            { cp: -603, moves: 'c6e7 f5f6 e7g6 d2f3 f8e8 h3h1 e8e6 f6f5 c7c6 f3g5 e6e7 g5h7' },
+          ],
+          { mate: 1, moves: 'f5h7' },
+        ),
+        unmoved: { mate: 5, moves: 'f5g5 g8h8 g5f6 h8g8 f6g5 g8h8 g5h6 d5d4 h6h7' },
+      },
+    ],
+    [
+      'KMPBitiy#25, in five moves',
+      {
+        fen: 'r2qk2r/ppp2ppp/3p4/2b1p3/2BnP3/P1NPQb2/1PP2P2/R1B2RK1 b kq - 2 12',
+        last: 'd8f6',
+        move: 'c3d5',
+        looks: looks(
+          [
+            { cp: -623, moves: 'e3g5 f6g6 g1h2 f3e2 h2g2 e2f1 g2f1 c7c6 c3a4 d4c2 g5g6 h7g6' },
+            { cp: -625, moves: 'e3g5 f6g6 g1h2 f3e2 h2g2 e2f1 g2f1 g6g5 c1g5 c7c6 c3e2 d4c2' },
+          ],
+          { mate: 4, moves: 'd4e2 e3e2 f6g6 c1g5 g6g5 g1h2 g5g2' },
+        ),
+        unmoved: { mate: 5, moves: 'f6h4 c4b5 e8f8 e3f3 d4f3 g1g2 h4g4 g2h1 g4h3' },
+      },
+    ],
+  ])('%s', async (_, example) => {
+    expect((await says(example)).lost).toBe(undefined);
+    const unmoved = { cp: 200, moves: example.unmoved!.moves };
+    expect((await says({ ...example, unmoved })).lost).toMatch(/hielt vorher das Matt auf\.$/);
+  });
+
+  test('may take longer than five moves', async () => {
+    const { moves } = leaves.unmoved!;
+    const lost = async (mate: number) => (await says({ ...leaves, unmoved: { mate, moves } })).lost;
+    expect(await lost(5)).toBe(undefined);
+    expect(await lost(6)).toBe('Dein Turm hielt vorher das Matt auf.');
+    // The player would give mate, not the opponent.
+    expect(await lost(-2)).toBe('Dein Turm hielt vorher das Matt auf.');
+  });
+
+  test('costs one more search, and only where the app would say something about a mate', async () => {
+    const line = lineOf(leaves);
+    const { searches, engine } = engineFor(leaves, line);
+    await askInGame(line, engine);
+    expect(searches).toEqual([NODES, NODES, 2 * NODES, 2 * NODES, NODES]);
+
+    const [first, second] = leaves.looks;
+    const quiet = { cp: 20, moves: 'd1d7 a2a8 d7b7 h7h6 b7b6 a8c8' };
+    const unsure = engineFor({ looks: [first!, { ...second!, after: quiet }] }, line);
+    expect(await askInGame(line, unsure.engine)).toBeDefined();
+    expect(unsure.searches).toHaveLength(4);
+  });
+
+  test('leaves the reason open if the engine does not answer', async () => {
+    expect(await why({ ...leaves, unmoved: undefined })).toBe(undefined);
+  });
+
+  test('leaves the reason open if nobody wants to know any more while the engine looks', async () => {
+    const line = lineOf(leaves);
+    const { searches, engine } = engineFor(leaves, line);
+    const wanted = new AbortController();
+    const search: Engine['search'] = (position, nodes) => {
+      if (searches.length === 4) wanted.abort();
+      return engine.search(position, nodes);
+    };
+    expect(await askInGame(line, { search }, { signal: wanted.signal })).toBe(undefined);
+    expect(searches).toHaveLength(5);
   });
 });
 

@@ -3,8 +3,9 @@ import type { Chess } from 'chessops/chess';
 import type { Piece, Square } from 'chessops/types';
 import { opposite } from 'chessops/util';
 import type { Line } from '../board/line';
-import type { Finding } from '../engine/engine';
+import { NODES, type Engine, type Finding } from '../engine/engine';
 import { LONGEST_MATE } from './aftermath';
+import { timedSearch } from './ask';
 import type { Lost } from './lost';
 import { MateSearch } from './mate-search';
 import { choices, play, steps, withoutMove, type Step } from './steps';
@@ -42,6 +43,24 @@ export function lostToMate(blunder: Line, { score, moves }: Finding): Lost | und
   // A pawn that has become something else stands there as that.
   const piece = says === 'heldOffMate' ? role : blunder.position.board.getRole(to)!;
   return { kind: 'allowedMate', says, pieces: isKing ? [] : [piece] };
+}
+
+/**
+ * Whether the opponent could have forced mate without the blunder as well, also with moves that do
+ * not give check. The board alone takes too long to find those, so the engine looks. Nobody knows if
+ * it does not work, or if nobody wants to know any more.
+ */
+export async function wasMateThreat(
+  blunder: Line,
+  engine: Engine,
+  signal?: AbortSignal,
+): Promise<boolean | undefined> {
+  const unmoved = withoutMove(blunder);
+  if (!unmoved || unmoved.isEnd()) return false;
+  const found = await timedSearch(engine, unmoved, NODES, signal);
+  if (!found || signal?.aborted) return undefined;
+  const mate = 'mate' in found.score ? found.score.mate : 0;
+  return mate > 0 && mate <= LONGEST_MATE;
 }
 
 /** Whether there is a mate already, whatever it begins with. A short one takes less time to find. */

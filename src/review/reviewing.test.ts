@@ -20,6 +20,9 @@ import { Reviewing, type Scene } from './reviewing';
 /** What an engine finds after these moves, looking at so many positions. */
 type Finds = (moves: string, nodes: number) => WrittenFinding | undefined;
 
+/** Stands for the moves of a position that was never on the board. */
+const UNMOVED = 'unmoved';
+
 /** White gives away a knight, and Black takes it. */
 const knight = 'e2e4 e7e5 g1f3 b8c6 f3g5';
 const findsKnight: Finds = (moves) =>
@@ -55,19 +58,19 @@ function open(
     const bestMoves: ComparingEngine['bestMoves'] = async (asks, _count, nodes, signal) => {
       // Nobody can find anything at a single position. It only loads the engine.
       const isLoading = nodes === 1;
-      const line = isLoading
-        ? game.line.first()
-        : lineAt(asks instanceof Line ? asks.position : asks);
-      const what = `${sign}${line.ply} ${nodes / 1000}`;
+      const position = asks instanceof Line ? asks.position : asks;
+      const line = isLoading ? game.line.first() : lineAt(position);
+      const what = `${sign}${line?.ply ?? UNMOVED} ${nodes / 1000}`;
       if (!isLoading) asked.push(what);
       steps.push(isLoading ? 'load' : what);
       // As with the real one, the start of a search counts as a quarter of a million.
       worked += 250_000 + nodes;
       await Promise.resolve();
       // Where the game is over, the real one finds nothing either.
-      if (nodes > most || signal?.aborted || line.position.isEnd()) return [];
-      const best = allMoves(line.position)[0]!;
-      return [readFinding(finds(movesOf(line), nodes) ?? { cp: 0, moves: best })];
+      if (nodes > most || signal?.aborted || position.isEnd()) return [];
+      const best = allMoves(position)[0]!;
+      const moves = line ? movesOf(line) : UNMOVED;
+      return [readFinding(finds(moves, nodes) ?? { cp: 0, moves: best })];
     };
     return { search: async (...ask) => (await bestMoves(ask[0], 1, ask[1], ask[2]))[0], bestMoves };
   };
@@ -77,7 +80,7 @@ function open(
       .flatMap((line) => line.steps())
       .map((line) => [makeFen(line.position.toSetup()), line]),
   );
-  const lineAt = (position: Chess) => lines.get(makeFen(position.toSetup()))!;
+  const lineAt = (position: Chess) => lines.get(makeFen(position.toSetup()));
   /** After how many searches the engine was unloaded. */
   const unloads: number[] = [];
   const unload = () => {
@@ -390,6 +393,45 @@ describe('the next time', () => {
     const later = await reviewed(await reopened(game, kept), findsKnight);
     expect(later.asked.slice(0, 2)).toEqual(['2 100', '3 100']);
     expect(later.review).toEqual((await reviewed(game, findsKnight)).review);
+  });
+});
+
+describe('a blunder that allows a mate', () => {
+  const blunder = 'f2f3 e7e5 h2h3';
+  const game = play(begin('white'), `${blunder} d8h4 g2g3 h4g3`);
+  const finds =
+    (unmoved: WrittenFinding): Finds =>
+    (moves) =>
+      ({
+        'f2f3 e7e5': { cp: -65, moves: 'e2e3 d7d5 d2d4 b8c6' },
+        [blunder]: { mate: 2, moves: 'd8h4 g2g3 h4g3' },
+        [`${blunder} d8h4`]: { mate: -1, moves: 'g2g3 h4g3' },
+        [`${blunder} d8h4 g2g3`]: { mate: 1, moves: 'h4g3' },
+        [UNMOVED]: unmoved,
+      })[moves];
+  const quiet = finds({ cp: 131, moves: 'd7d5 e2e3' });
+
+  test('has its reason only if the engine finds no mate without the move', async () => {
+    const { asked, blunders } = await reviewed(game, quiet);
+    expect(asked.filter((one) => one.startsWith(UNMOVED))).toEqual([`${UNMOVED} 1000`]);
+    expect(blunders).toMatchObject([{ why: { lost: { says: 'heldOffMate' } } }]);
+
+    const old = await reviewed(game, finds({ mate: 3, moves: 'd7d5 e2e3' }));
+    expect(old.blunders).toMatchObject([{ why: { lost: undefined } }]);
+  });
+
+  test('keeps nothing about that, so the engine looks again the next time', async () => {
+    const first = await reviewed(game, quiet);
+    const others = ({ nodes, found }: Evaluation) => found.map((one) => [nodes, one.position]);
+    const { kept } = await reviewed(game, finds({ mate: 3, moves: 'd7d5 e2e3' }));
+    expect(first.kept.flatMap(others)).toEqual(kept.flatMap(others));
+    expect(first.kept.flatMap(({ found }) => found).map(({ position }) => position)).not.toContain(
+      'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 2',
+    );
+    const second = await reviewed(await reopened(game, first.kept), quiet);
+    expect(second.asked).toEqual([`${UNMOVED} 1000`]);
+    expect(second.blunders).toEqual(first.blunders);
+    expect(second.kept).toEqual([]);
   });
 });
 

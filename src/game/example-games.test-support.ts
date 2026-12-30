@@ -18,6 +18,8 @@ export interface ExampleGame {
   says: string;
   /** What the engine finds before and after it: at a million positions, and then at two. */
   looks: { before: WrittenFinding; after: WrittenFinding }[];
+  /** What it finds at a million positions if the opponent moves instead of the player. */
+  unmoved?: WrittenFinding;
 }
 
 /** They were drawn from the open game database of Lichess (CC0). Nothing in here says who has played. */
@@ -86,5 +88,6 @@ export const exampleGames: ExampleGame[] = [
         after: { mate: 2, moves: 'h4h7 g8f8 h7h8' },
       },
     ],
+    unmoved: { cp: 598, moves: 'h4h7 g8f8 h7g6 d8e8 g6h7 d7f6 h7h8 f6g8 e3e4 d5e4 f1f2 e8g6' },
   },
 ];
