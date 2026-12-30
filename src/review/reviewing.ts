@@ -1,8 +1,8 @@
-import { makeUci, moveEquals } from 'chessops/util';
+import { makeUci } from 'chessops/util';
 import type { Blunder } from '../blunder/blunder';
 import { examine, GLANCE, longestOf, type Known, type Question } from '../blunder/examine';
 import { Line } from '../board/line';
-import { hasToStartAnew, START, startAnew } from '../engine/anew';
+import { hasToStartAnew, startAnew } from '../engine/anew';
 import {
   NODES,
   type ComparingEngine,
@@ -59,8 +59,8 @@ export class Reviewing {
   private readonly explaining = new Map<string, Promise<boolean>>();
   /** What is clear about every move of the player, also about those that they have taken back. */
   private readonly own: ReturnType<typeof checking>[];
-  /** How many positions the engine has looked at since it started. Before the review, nobody knows. */
-  private worked = Infinity;
+  /** Whether the engine has started anew for this review. That comes before its first search. */
+  private hasBegun = false;
   /** Over as soon as the engine can work again. */
   private starting: Promise<void> = Promise.resolve();
 
@@ -104,7 +104,7 @@ export class Reviewing {
     this.keep();
     this.show();
     // From now on, nobody needs it here.
-    if (this.worked < Infinity) this.engine.unload();
+    if (this.hasBegun) this.engine.unload();
   }
 
   /** Returns whether everything is clear by now, apart from the reasons. */
@@ -184,12 +184,11 @@ export class Reviewing {
     const known = this.known(ask, nodes);
     if (known) return known;
     // There is only time to start it anew while nobody waits for what it finds.
-    if (engine !== this.engine && hasToStartAnew(this.worked, nodes)) {
-      this.worked = 0;
+    if (engine !== this.engine && (!this.hasBegun || hasToStartAnew(this.engine, nodes))) {
+      this.hasBegun = true;
       this.starting = startAnew(this.engine, () => !signal.aborted, this.rest);
     }
     await this.starting;
-    this.worked += START + nodes;
     const [finding] = await engine.bestMoves(ask, 1, nodes, signal);
     if (signal.aborted || !finding) return undefined;
     // An entry is about one number of positions. So what came before is complete now.
@@ -267,12 +266,7 @@ function unlessChanged<T>(work: (known: Known) => T): (known: Known) => T {
 }
 
 /** The game at the last position that comes up in this line as well, as far as that is played. */
-function lastShared(game: Line, line: Line): Line {
-  const { rest } = game.first();
-  const others = line.first().rest.slice(0, line.ply);
-  const parting = others.findIndex((move, i) => !rest[i] || !moveEquals(rest[i], move));
-  return game.at(parting < 0 ? line.ply : parting);
-}
+const lastShared = (game: Line, line: Line): Line => game.at(line.withoutRest().partingFrom(game));
 
 const movesUpTo = (line: Line): string =>
   line.first().rest.slice(0, line.ply).map(makeUci).join(' ');

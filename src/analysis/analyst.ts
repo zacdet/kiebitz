@@ -49,7 +49,7 @@ export class Analyst {
     let moves: Finding[] = [];
     for (const nodes of [SOON, THOROUGH]) {
       // Nearly always, the first answer is there by then.
-      if (hasToStartAnew(this.engine.worked, nodes)) {
+      if (hasToStartAnew(this.engine, nodes)) {
         this.starting = startAnew(this.engine, () => !this.latest?.aborted, this.rest);
       }
       if (this.starting) await this.starting;

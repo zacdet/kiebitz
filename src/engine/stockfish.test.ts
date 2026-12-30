@@ -1,6 +1,7 @@
 import { makeUci } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
 import { play, position } from '../why/play.test-support';
+import { startAnew } from './anew';
 import type { ComparingEngine, Finding } from './engine';
 import { Stockfish, type Connection } from './stockfish';
 
@@ -482,6 +483,24 @@ describe('an engine that is unloaded', () => {
     expect(await search).toBeUndefined();
     await settled();
     expect(programs).toHaveLength(1);
+  });
+
+  test('stays that way if it was only just starting anew', async () => {
+    const { engine, programs } = start();
+    const rests: number[] = [];
+    const starting = startAnew(
+      engine,
+      () => true,
+      async (milliseconds) => void rests.push(milliseconds),
+    );
+    await settled();
+    expect(programs[0]!.told.at(-1)).toBe('go nodes 1');
+    // The player has left, and the next page needs the memory.
+    engine.unload();
+    await settled();
+    expect(programs, 'nobody needs it any more').toHaveLength(1);
+    await starting;
+    expect(rests, 'nothing was loaded that one has to rest from').toHaveLength(1);
   });
 
   test('says that the next search has to wait for it, and so do the first one and every new start', async () => {

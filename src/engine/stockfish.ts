@@ -132,7 +132,9 @@ export class Stockfish implements SharedEngine {
         }
       };
       this.giveUp = () => done([]);
-      this.beginAnew = () => done(undefined);
+      // At a single position there is nothing to find. That was only there to load the program, and
+      // whoever unloads it does not need it.
+      this.beginAnew = () => done(nodes > 1 ? undefined : []);
       if (wanted !== this.count) program.send(`setoption name MultiPV value ${wanted}`);
       this.count = wanted;
       // Without this, what it knows from the search before would change what it finds.

@@ -61,6 +61,15 @@ export class Line {
     return moves.reduce<Line>((line, move) => line.play(move), this).at(this.ply);
   }
 
+  /**
+   * After how many moves this line leaves another one that begins with the same position. If it never
+   * does, these are all of its moves.
+   */
+  partingFrom({ moves }: Line): number {
+    const parting = this.moves.findIndex((move, i) => !moves[i] || !moveEquals(moves[i], move));
+    return parting < 0 ? this.moves.length : parting;
+  }
+
   /** The line without the moves that come after the point on the board. */
   withoutRest(): Line {
     const { positions, moves, ply } = this;

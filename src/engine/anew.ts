@@ -18,8 +18,8 @@ export const START = 250_000;
  */
 const REST = 1000;
 
-/** Whether an engine that has worked so much has to start anew before a search like that. */
-export const hasToStartAnew = (worked: number, nodes: number): boolean =>
+/** Whether the engine has worked so much that it has to start anew before a search like that. */
+export const hasToStartAnew = ({ worked }: SharedEngine, nodes: number): boolean =>
   worked + START + nodes > STRETCH;
 
 /**
