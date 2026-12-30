@@ -38,10 +38,12 @@ export function lostCover(blunder: Line, best: Line, finding: Finding): Lost | u
   const now = role === 'king' ? position.board.kingOf(unmoved.board.getColor(from)!)! : to;
   const isSame = role === falls;
   const pieces = isSame ? [falls] : [falls, role];
-  if (reach(unmoved, from).has(taken) && !reach(position, now).has(taken))
-    return { kind: 'cover', says: isSame ? 'coveredBySame' : 'covered', pieces, about: taken };
+  // A piece in front may also cover the one behind it. But as long as it stood there, the reply was
+  // not possible at all.
   if (between(reply.from, taken).has(from))
     return { kind: 'cover', says: isSame ? 'sameInFront' : 'stoodInFront', pieces, about: taken };
+  if (reach(unmoved, from).has(taken) && !reach(position, now).has(taken))
+    return { kind: 'cover', says: isSame ? 'coveredBySame' : 'covered', pieces, about: taken };
   return undefined;
 }
 

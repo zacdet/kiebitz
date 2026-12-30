@@ -102,6 +102,22 @@ describe('it says nothing', () => {
       after: { cp: 602, moves: 'h4f2 g1h1 d8h4 e5e6 f8f6 a4b5 c8e6 c5e6 f6e6 b5e2 e6e7 b2b4' },
     },
     {
+      name: 'about a pawn behind another one if the blunder loses more than that (manI7REB#23)',
+      fen: 'r1b2rk1/ppq2ppp/2Nbpn2/3p4/1P1P1P2/2PB4/P5PP/RNBQ1RK1 b - - 0 11',
+      last: 'b7c6',
+      move: 'f4f5',
+      before: {
+        cp: -119,
+        moves:
+          'a2a4 a7a5 b4b5 c8d7 c1a3 d6a3 a1a3 f8b8 b5c6 d7c6 d1c1 b8b6 d3c2 a8b8 b1d2 c6e8 f1f3 b6c6 h2h3 f6h5',
+      },
+      after: {
+        cp: 526,
+        moves:
+          'd6h2 g1h1 e6f5 b1d2 f6e4 a2a4 h2d6 h1g1 f8e8 d2f3 f7f6 b4b5 c8e6 d1c2 a8c8 b5c6 d6g3 a1b1 c7c6 d3b5 c6c3 c2c3 e4c3',
+      },
+    },
+    {
       name: 'about a pawn if more is missing later on, be it only for a while (QvUz2rKZ#34)',
       fen: 'r3r1k1/ppp3b1/n2ppnp1/1N2p1B1/P7/2PP1N1P/1P3PP1/R3K2R w KQ - 3 17',
       last: 'b2b4',
@@ -133,6 +149,29 @@ describe('on boards set up by hand', () => {
     expect(await saysAtReply(goesOn)).toBe(
       'Dein Springer fällt, weil dein Bauer ihn nicht mehr deckt.',
     );
+  });
+
+  test.each<Settled & { name: string; lost: string }>([
+    {
+      name: 'a bishop in front of the queen has covered her as well, but the king still does',
+      fen: 'rnbqkb1r/ppp2ppp/3p1n2/4p3/4P3/3P4/PPP1BPPP/RNBQK1NR b KQkq - 0 4',
+      last: 'c8g4',
+      move: 'e2f1',
+      before: { cp: 0, moves: 'f2f3 g4e6 b1c3 f8e7 g1h3 e8g8' },
+      after: { cp: 800, moves: 'g4d1 e1d1 f8e7 b1c3 e8g8 h2h3 h7h6' },
+      lost: 'Deine Dame fällt, weil dein Läufer nicht mehr davor steht.',
+    },
+    {
+      name: 'a rook in front of the queen, with another one that still covers her',
+      fen: '3r2k1/5ppp/8/8/8/8/P2R1PPP/3QR1K1 b - - 0 1',
+      last: 'h7h6',
+      move: 'd2b2',
+      before: { cp: 900, moves: 'd2d8 g8h7 h2h3 g7g6 g1h2 h7g7' },
+      after: { cp: -400, moves: 'd8d1 e1d1 g7g6 h2h3 g8g7 g1h2' },
+      lost: 'Deine Dame fällt, weil dein Turm nicht mehr davor steht.',
+    },
+  ])('$name', async ({ lost, ...blunder }) => {
+    expect(await saysAtReply(blunder)).toBe(lost);
   });
 
   test('nothing if the opponent gives mate in the end, unless that is far away', async () => {

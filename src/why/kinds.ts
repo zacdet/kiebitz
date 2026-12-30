@@ -7,8 +7,8 @@ import { isMissed, type Reason } from './reason';
 /**
  * The kinds of reasons that the app names at puzzles and in games. Each of them has passed a test
  * there: of 60 sentences that were drawn by chance, at least 54 were right. CONTRIBUTING.md says how
- * to repeat it. A trapped piece has not passed, so no list has it, and the app says nothing where the
- * rules find one.
+ * to repeat it. A trapped piece has not passed, so no list has it, and the app passes over it where
+ * the rules find one.
  *
  * Where a game has stopped and has kept no reason, the app looks for one later. But maybe an older
  * version has looked already and was not sure, and then that stays so. So only the kinds that halts
