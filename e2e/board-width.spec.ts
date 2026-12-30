@@ -6,6 +6,7 @@ import { replaceEngine } from './support/engine';
 import { beginGame, sensible } from './support/game';
 import { suggestsSomething } from './support/home';
 import { manyGames } from './support/openings';
+import { oldLook } from './support/old-look';
 import { keep, readUnfinishedGame } from './support/progress';
 import { openGame, reviewedGame } from './support/review';
 import { forTheTest, openFirstPuzzle, servePuzzles } from './support/round';
@@ -48,6 +49,13 @@ const before = {
 } satisfies Record<string, number[]>;
 
 type Place = keyof typeof before;
+
+/**
+ * The same for every place that has its new look by now, so that nobody makes the board there smaller
+ * again. Whoever gives a page its new look takes the numbers from what GitHub finds, where this test
+ * prints them.
+ */
+const since: Partial<Record<Place, number[]>> = {};
 
 /** How a player gets to each of these places. */
 const ways: Record<Place, (page: Page) => Promise<unknown>> = {
@@ -121,13 +129,21 @@ async function widthIn(page: Page, width: number, height: number): Promise<numbe
 }
 
 for (const place of Object.keys(before) as Place[]) {
-  test(`the board is as wide as before: ${place}`, async ({ page, browserName }) => {
+  test(`the board is never narrower than before: ${place}`, async ({ page, browserName }) => {
     await ways[place](page);
     await expect(page.locator('cg-board')).toBeVisible();
     const widths: number[] = [];
     for (const [width, height] of windows) widths.push(await widthIn(page, width, height));
     // Whoever gives a page its new look puts this line into the pull request.
     console.log(`| ${place} (${browserName}) | ${widths.join(' | ')} |`);
-    expect(widths).toEqual(before[place]);
+    const isOld = oldLook.has(place);
+    expect(isOld, 'its numbers are there as soon as it has its new look').toBe(!since[place]);
+    const tooNarrow = windows.flatMap(([width, height], i) => {
+      // As long as a page has its old look, the tabs at the bottom may take some room from its board.
+      if (isOld && width < 560) return [];
+      const least = Math.max(before[place][i]!, since[place]?.[i] ?? 0);
+      return widths[i]! < least ? [`${width} x ${height}: ${widths[i]} instead of ${least}`] : [];
+    });
+    expect(tooNarrow).toEqual([]);
   });
 }

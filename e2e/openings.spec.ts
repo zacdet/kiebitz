@@ -7,6 +7,7 @@ import { beginGame, findingsFor, goodMoves, sensible } from './support/game';
 import { gamesAlike, manyGames, threeGames } from './support/openings';
 import { failToRead, keep } from './support/progress';
 import { bringGame, keptAs, openGame } from './support/review';
+import { arrow, isCalled } from './support/tabs';
 import { everythingInReach, nothingOutside } from './support/window';
 
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -66,7 +67,7 @@ test('the review has room for the longest name', async ({ page }) => {
   await openGame(page, lostGame(longest));
   const name = "King's English Variation, Four Knights Variation, Fianchetto Line, with .. d6, Be7";
   await expect(opening(page)).toHaveText(`English Opening: ${name}`);
-  await everythingInReach(page);
+  await everythingInReach(page, '#games/…, a review');
 });
 
 /** The openings on the profile that the player has had with one side. */
@@ -88,8 +89,8 @@ for (const viewport of [
       const inEnglish = () => page.getByRole('button', { name: 'English' }).click();
       const says = async (side: string, words: string) =>
         await expect(own(page, side)).toHaveText([words], { useInnerText: true });
-      const title = page.getByRole('heading', { level: 2 });
-      const up = page.getByRole('banner').getByRole('link');
+      const title = page.getByRole('heading', { level: 1 });
+      const back = arrow(page);
       const board = new ScreenBoard(page);
       await keep(page, [], threeGames);
 
@@ -108,8 +109,8 @@ for (const viewport of [
       await expect(title).toHaveText('Spanische Partie');
       board.bottom = 'black';
       await board.shows('r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R');
-      await expect(up).toHaveText('Profil');
-      await up.click();
+      await expect(back).toHaveAccessibleName('Zurück zu Profil');
+      await back.click();
       await own(page, 'Mit Weiß').getByRole('link').click();
       await expect(title).toHaveText('Läuferspiel');
       await inEnglish();
@@ -124,22 +125,22 @@ for (const viewport of [
       await inGerman();
       await expect(opening(page)).toHaveText('Läuferspiel');
       // From there, it goes back to the other games of the opening, also after an analysis.
-      await expect(up).toHaveText('Eröffnung');
-      await page.getByRole('link', { name: 'Analysieren' }).click();
-      await expect(up).toHaveText('Rückblick');
+      await expect(back).toHaveAccessibleName('Zurück zu Eröffnung');
+      await page.getByRole('main').getByRole('link', { name: 'Analysieren' }).click();
+      await expect(back).toHaveAccessibleName('Zurück zu Rückblick');
       await page.getByRole('button', { name: 'Neu anfangen' }).click();
-      await expect(up).toHaveText('Freibauer');
+      await expect(back).toBeHidden();
       await page.goBack();
-      await expect(up).toHaveText('Rückblick');
-      await up.click();
-      await expect(up).toHaveText('Eröffnung');
-      await up.click();
-      await expect(up).toHaveText('Profil');
+      await expect(back).toHaveAccessibleName('Zurück zu Rückblick');
+      await back.click();
+      await expect(back).toHaveAccessibleName('Zurück zu Eröffnung');
+      await back.click();
+      await expect(back).toHaveAccessibleName('Zurück zu Profil');
       await expect(title).toHaveText('Läuferspiel');
 
       await page.goto('./#games');
       await games.first().getByRole('link').click();
-      await expect(up).toHaveText('Deine Partien');
+      await expect(back).toHaveAccessibleName('Zurück zu Deine Partien');
     });
   });
 }
@@ -174,16 +175,16 @@ test('the most frequent openings come first, and the others on request', async (
   const before = await place.boundingBox();
   // Next to one that is among them, it does not take the others for games that nobody can read.
   await page.goto('./#profile/white/Bishop%27s%20Opening');
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText("Bishop's Opening");
+  await isCalled(page, "Bishop's Opening");
   await expect(status).toHaveText('Still looking through some of your games');
   await expect(page.getByRole('alert')).toBeHidden();
   await page.goBack();
 
   await page.clock.resume();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Nimzo-Indian Defense');
+  await isCalled(page, 'Nimzo-Indian Defense');
   expect(await place.boundingBox()).toEqual(before);
   await expect(status).toBeHidden();
-  await page.getByRole('banner').getByRole('link').click();
+  await arrow(page).click();
   const nimzo = 'Nimzo-Indian Defense 4 games 1 won, 1 drawn, 1 lost, 1 abandoned';
   await expect(white.first()).toHaveText(`${nimzo} says little so far`, { useInnerText: true });
   await expect(white).toHaveText([/^Nimzo/, bishops!, blumenfeld!, ...others.slice(0, 2)]);

@@ -4,6 +4,7 @@ import { firstFile } from '../src/progress/storage.checks';
 import type { ScreenBoard } from './support/board';
 import { blockStorage, databases, forget, openDialog, readIn, save } from './support/progress';
 import { openPuzzle } from './support/puzzle';
+import { tab } from './support/tabs';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -195,7 +196,7 @@ test('what could not be kept is kept with the next result, and the warning stays
   // A look at the profile does not change that.
   await toProfile(page);
   await shows(page, { today: '–', total: '–' });
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await expect(warning).toHaveText('Not saved');
 
@@ -219,7 +220,7 @@ test('whoever has left before a result turns out not to be kept sees it on comin
     };
   });
   await solveOn(page, board);
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await board.shows('7r/1pR2pb1/pP1k4/P2Pp1p1/4P1q1/4Q3/6Br/R5K1');
   const warning = page.getByRole('alert');
@@ -230,7 +231,7 @@ test('whoever has left before a result turns out not to be kept sees it on comin
   }).toPass();
 
   // Once it is known, nobody has to wait for the next refusal to see it.
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await expect(warning).toHaveText('Not saved');
 });
@@ -322,8 +323,7 @@ function uncaughtErrors(page: Page): Error[] {
 
 /** Goes from any other page to the profile, as the player does. The numbers are there. */
 async function toProfile(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Freibauer' }).click();
-  await page.getByRole('link', { name: 'Profile' }).click();
+  await tab(page, 'Profile').click();
 }
 
 /** Checks the numbers on the page. */

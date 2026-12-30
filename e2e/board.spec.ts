@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { openBoard, piecesOnBoard, START } from './support/board';
 import { contrast } from './support/colours';
+import { isCalled } from './support/tabs';
 
 test('opens with a board in the start position', async ({ page }) => {
   await openBoard(page);
-  await expect(page.getByRole('heading', { name: 'Freibauer' })).toBeVisible();
+  await isCalled(page, 'Start');
 });
 
 test('plays moves by dragging, White and Black in turn', async ({ page }) => {

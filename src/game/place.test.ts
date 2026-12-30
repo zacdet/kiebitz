@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { analysisOf, gameIn, placeIn, reviewOf } from './place';
+import { analysisOf, gameIn, originOf, placeIn, reviewOf } from './place';
 
 const place = { id: '0f3a', ply: 27 };
 
@@ -9,6 +9,21 @@ test('a place in a game has an address in the review, and one on the analysis bo
   // The app cuts off everything up to the first slash.
   expect(placeIn('0f3a/27')).toEqual(place);
   expect(gameIn('game/0f3a/27')).toEqual(place);
+});
+
+test.each([
+  [['#play', '#games', '#games/0f3a'], '#games'],
+  [['#games', '#read-in', '#games/0f3a'], '#read-in'],
+  [['#profile', '#profile/white/Dutch', '#games/0f3a'], '#profile/white/Dutch'],
+  // Between a review and the analysis board, the player may go back and forth.
+  [['#read-in', '#games/0f3a', '#analysis/game/0f3a/27', '#games/0f3a/27'], '#read-in'],
+  [['#read-in', '#games/0f3a', '#games', '#games/0f3a'], '#games'],
+  // Somebody has opened the app with this address, or with none.
+  [['#games/0f3a'], '#games'],
+  [['', '#games/0f3a'], '#games'],
+  [[], '#games'],
+])('from a game, the way back leads to where the player has come from: %j', (visited, origin) => {
+  expect(originOf(visited)).toBe(origin);
 });
 
 test.each(['0f3a', '0f3a/', '0f3a/-1', '0f3a/1.5', '0f3a/1e3', '0f3a/end', '0f3a//27'])(

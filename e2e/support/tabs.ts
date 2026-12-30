@@ -38,6 +38,10 @@ export async function isCalled(page: Page, name: string | RegExp): Promise<void>
   await expect(page).toHaveTitle(`${await heading.textContent()} – Freibauer`);
 }
 
+/** This text on the page. Its name may be the same, but only screen readers say that there. */
+export const textOn = (page: Page, text: string, options?: { exact: boolean }) =>
+  page.getByText(text, options).and(page.locator(':not(h1)'));
+
 /** Where the tabs are in this window, at the beginning and at the end of the page. */
 async function places(page: Page) {
   return bar(page).evaluate((bar) => {
@@ -70,12 +74,9 @@ export const test = base.extend<object, { onStart: Map<string, unknown> }>({
       });
       const all = new Map<string, unknown>();
       await page.goto('./#start');
-      await everythingInReach(page, {
-        place: '#start',
-        also: async () => {
-          const { window, found } = await places(page);
-          all.set(window, [found[0], found[0]]);
-        },
+      await everythingInReach(page, '#start', async () => {
+        const { window, found } = await places(page);
+        all.set(window, [found[0], found[0]]);
       });
       await page.close();
       await use(all);

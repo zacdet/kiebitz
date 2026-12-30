@@ -7,6 +7,7 @@ import { bishopLost, stoppedGame } from './support/game';
 import { blockStorage, keep, keepStorageBusy, readIn } from './support/progress';
 import { reveal } from './support/puzzle';
 import { answer, currentPuzzle, isStrategy, play, servePuzzles } from './support/round';
+import { arrow, isCalled, tab, textOn } from './support/tabs';
 import { everythingFits, largeLettersFit, nothingOutside, placesOnPage } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -20,21 +21,21 @@ test('whoever picks an exercise and solves three puzzles finds that on the list,
 }) => {
   await servePuzzles(page);
   await page.goto('./#start');
-  await page.getByRole('link', { name: 'Practise' }).click();
+  await tab(page, 'Practise').click();
   await shows(page, 'Fork and discovered attack');
   await page.getByRole('link', { name: 'Fork and discovered attack' }).click();
   await skipDemo(page);
   const header = page.getByRole('banner');
   for (const place of [1, 2, 3]) {
     await expect(header).toContainText(`${place} of 10`);
-    await expect(page.getByText('Tactics: Fork and discovered attack')).toBeVisible();
+    await expect(textOn(page, 'Tactics: Fork and discovered attack')).toBeVisible();
     await answer(page, () => place !== 2);
     await page.getByRole('button', { name: 'Next puzzle' }).click();
   }
   await expect(header).toContainText('4 of 10');
 
   // Whoever has enough just leaves.
-  await page.getByRole('link', { name: 'Practise' }).click();
+  await arrow(page).click();
   await shows(page, 'Fork and discovered attack', '2 solved, last tried today', '2 of 3');
   await shows(page, 'Pin and skewer');
   await page.reload();
@@ -60,7 +61,7 @@ test('a round has ten puzzles, and what came of it is still there after a restar
   expect(played.filter(isStrategy)).toEqual([]);
 
   const title = page.getByRole('heading', { level: 2 });
-  const standing = page.getByText('Calculation: Hard positions without a hint').locator('..');
+  const standing = textOn(page, 'Calculation: Hard positions without a hint').locator('..');
   for (const restart of [false, true]) {
     if (restart) await page.reload();
     await expect(title).toHaveText('6 of 10 solved');
@@ -72,7 +73,7 @@ test('a round has ten puzzles, and what came of it is still there after a restar
   await page.getByRole('button', { name: 'Another round' }).click();
   await expect(page.getByRole('banner')).toContainText('1 of 10');
   expect(played).not.toContain(await answer(page, () => true));
-  await page.getByRole('link', { name: 'Practise' }).click();
+  await arrow(page).click();
   await shows(page, 'Hard positions without a hint', '7 solved, last tried today', '7 of 11');
 });
 
@@ -94,7 +95,7 @@ test('what was missed comes again after three days, until it is solved', async (
 
   await repeat.click();
   await expect(page.getByRole('banner')).toContainText('1 of 2');
-  await expect(page.getByText('Your mistakes')).toBeVisible();
+  await expect(textOn(page, 'Your mistakes')).toBeVisible();
   await play(page, [true, false]);
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 of 2 solved');
   // One of them is done with. The other has to wait again.
@@ -116,7 +117,7 @@ test('what was missed comes again after three days, until it is solved', async (
 
   // Whoever comes back to its address finds nothing to do.
   await page.goto('./#practice/mistakes');
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Your mistakes');
+  await isCalled(page, 'Your mistakes');
   await expect(nothingDue).toBeVisible();
 });
 
@@ -127,7 +128,7 @@ test('the list does not wait for the games, and nothing moves when it knows what
   const storage = await page.evaluateHandle(keepStorageBusy, 'freibauer.games');
   await page.goto('./#practice');
   await shows(page, 'Fork and discovered attack');
-  const parts = page.locator('h3, li a');
+  const parts = page.locator('h2, li a');
   // The heading leaves some room to the button that comes up beside it, but it stays where it is.
   const cornersOf = async () =>
     (await placesOnPage(page, parts)).map((places) => places.map((place) => [place?.x, place?.y]));
@@ -169,7 +170,7 @@ test('puzzles that only a newer version of the app knows are left out, and the p
   // The others are due as well, but there is no board to show them on.
   await expect(page.getByText('Due: 2')).toBeVisible();
   await page.getByRole('button', { name: 'Another round' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Your mistakes');
+  await isCalled(page, 'Your mistakes');
   await expect(
     page.getByText('Only a newer version of Freibauer knows these puzzles.'),
   ).toBeVisible();
@@ -190,18 +191,8 @@ test('every exercise has an address of its own, and from an unknown one the play
   // Whatever comes after the first slash is one name.
   for (const unknown of ['unknown', 'doubleAttack/unknown']) {
     await page.goto(`./#practice/${unknown}`);
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText('Practise');
+    await isCalled(page, 'Practise');
   }
-});
-
-test('only an exercise leads back to all of them, and any other page to the start', async ({
-  page,
-}) => {
-  const up = page.getByRole('banner').getByRole('link');
-  await page.goto('./#practice/noHint');
-  await expect(up).toHaveText('Practise');
-  await page.goto('./#sources/noHint');
-  await expect(up).toHaveText('Freibauer');
 });
 
 test('works without a place to keep results, and says so', async ({ page }) => {
@@ -213,7 +204,7 @@ test('works without a place to keep results, and says so', async ({ page }) => {
   await page.goto('./#practice/doubleAttack');
   await skipDemo(page);
   await answer(page, () => true);
-  await page.getByRole('link', { name: 'Practise' }).click();
+  await arrow(page).click();
   await shows(page, 'Fork and discovered attack', '1 solved, last tried today', '1 of 1');
   await expect(notSaved).toBeVisible();
 
@@ -263,7 +254,7 @@ for (const viewport of [
       await servePuzzles(page);
       await page.goto('./#practice/noHint');
       await skipDemo(page);
-      const about = page.getByText('Rechnen: Schwere Stellungen ohne Hinweis');
+      const about = textOn(page, 'Rechnen: Schwere Stellungen ohne Hinweis');
       await expect(about).toBeInViewport({ ratio: 1 });
       await nothingOutside(page);
       const flip = page.getByRole('button', { name: 'Brett drehen' });
@@ -275,7 +266,7 @@ for (const viewport of [
       await nothingOutside(page);
 
       // The list is longer than any window, but not wider.
-      await page.getByRole('link', { name: 'Üben' }).click();
+      await arrow(page).click();
       await expect(page.getByText('1 gelöst, zuletzt heute')).toBeVisible();
       expect(await tooWide(page)).toBe(0);
     });
@@ -289,24 +280,24 @@ test.describe('in German', () => {
   test('everything fits from the demo of an exercise to the outcome, in any window and with large letters', async ({
     page,
   }) => {
-    const fits = async () => {
-      await everythingFits(page);
+    const fits = async (what: string) => {
+      await everythingFits(page, `#practice/…, ${what}`);
       await largeLettersFit(page);
     };
     await servePuzzles(page, { measured: 1, strategy: 0 });
     await page.goto('./#practice/noHint');
     await expect(page.getByRole('status')).toBeVisible();
-    await fits();
+    await fits('a demo');
     await skipDemo(page);
     await currentPuzzle(page);
-    await fits();
+    await fits('a puzzle');
     await answer(page, () => false);
     await reveal(page);
     await expect(page.getByText('Dein Turm gibt Schach, nichts hilft dagegen.')).toBeVisible();
-    await fits();
+    await fits('a puzzle');
     await page.getByRole('button', { name: 'Auswertung' }).click();
     await expect(page.getByRole('heading', { level: 2 })).toHaveText('0 von 1 gelöst');
-    await fits();
+    await fits('the outcome');
   });
 });
 

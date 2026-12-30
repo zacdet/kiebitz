@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openBoard } from './support/board';
+import { tab } from './support/tabs';
 import { builtFrom } from './support/website';
 
 test('the start page leads to the sources, and their page leads back', async ({ page }) => {
@@ -31,7 +32,7 @@ test('the start page leads to the sources, and their page leads back', async ({ 
     'https://spdx.org/licenses/GPL-2.0-or-later.html',
   );
 
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Sources' })).toBeVisible();

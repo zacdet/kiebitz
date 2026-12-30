@@ -110,11 +110,12 @@
   }
 
   .back {
+    --size: min(2rem, var(--header));
     display: grid;
     place-items: center;
     box-sizing: border-box;
-    width: 2rem;
-    height: 2rem;
+    width: var(--size);
+    height: var(--size);
     padding: 0;
     border-radius: 50%;
     color: inherit;
@@ -122,8 +123,8 @@
   }
 
   .back svg {
-    width: 1.125rem;
-    margin-left: -0.125rem;
+    width: min(1.125rem, 56%);
+    margin-left: -6%;
   }
 
   /* They stand in the middle of the window, or as far to the left of it as the counter and the
@@ -192,15 +193,14 @@
   }
 
   .end button {
-    min-height: 2rem;
+    min-height: min(2rem, var(--header));
     padding: 0 0.5rem;
     margin-right: -0.5rem;
   }
 
   @media (pointer: coarse) {
     .back {
-      width: 2.75rem;
-      height: 2.75rem;
+      --size: min(2.75rem, var(--header));
     }
 
     nav a {
@@ -208,7 +208,7 @@
     }
 
     .end button {
-      min-height: 2.75rem;
+      min-height: min(2.75rem, var(--header));
     }
   }
 
@@ -244,6 +244,7 @@
 
     nav svg {
       display: block;
+      width: min(1.375rem, 10vw);
     }
 
     nav [aria-current],

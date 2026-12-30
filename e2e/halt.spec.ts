@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { INITIAL_FEN, makeBoardFen } from 'chessops/fen';
 import { NODES } from '../src/engine/engine';
 import type { WrittenFinding } from '../src/why/cases.test-support';
@@ -309,13 +309,14 @@ test.describe('in German', () => {
     await replaceEngine(page, goodMoves([before], found), ...findingsFor(before, 'black'));
     await page.goto('./#play');
     const all = page.locator('cg-board, .choices button');
-    const start = await placesOf(page, page.locator('cg-board'));
+    const inGame = (things: Locator) => placesOf(page, '#play, a game', things);
+    const start = await inGame(page.locator('cg-board'));
     await button(page, `Gegner ${sensible}`).click();
     await button(page, 'Mit Halt beim Blunder').click();
     await expect(status(page)).toHaveText('Du bist am Zug');
     const { board, play } = sitDown(page, 'white');
     await play(before);
-    const places = await placesOf(page, all);
+    const places = await inGame(all);
     expect(places[0]).toEqual(start[0]);
 
     await board.play('f3g5');
@@ -324,10 +325,10 @@ test.describe('in German', () => {
     // None of the sentences there is longer.
     await expect(reason(page)).toHaveText('Dein Springer wird auf dem neuen Feld geschlagen.');
     await reason(page).evaluate((one, text) => (one.textContent = text), longestReason);
-    expect(await placesOf(page, all)).toEqual(places);
+    expect(await inGame(all)).toEqual(places);
     await button(page, 'Lösung zeigen').click();
     await expect(button(page, 'Damit weiterspielen')).toBeVisible();
-    expect(await placesOf(page, all)).toEqual(places);
+    expect(await inGame(all)).toEqual(places);
   });
 });
 

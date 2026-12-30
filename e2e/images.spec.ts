@@ -6,6 +6,7 @@ import { servePacks, type TestPuzzle } from './support/packs';
 import { progressAfter } from './support/profile';
 import { lastingStorage } from './support/progress';
 import { reveal } from './support/puzzle';
+import { tab } from './support/tabs';
 
 /** All pictures together may take this many bytes, because the repository keeps them for good. */
 const LIMIT = 300_000;
@@ -49,7 +50,7 @@ test('takes the pictures for the README', async ({ page }) => {
   await expect(page.getByText('Endgame is probably your weakest area.')).toBeVisible();
   await photograph('next');
 
-  await page.getByRole('link', { name: 'Profile' }).click();
+  await tab(page, 'Profile').click();
   await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
   await photograph('profile');
 

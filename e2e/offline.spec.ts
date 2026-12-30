@@ -14,6 +14,7 @@ import { solveOwnPuzzle } from './support/own-puzzles';
 import { threeGames } from './support/openings';
 import { inOrder, packs, replacePacks } from './support/packs';
 import { countResults, fillStorage, keep } from './support/progress';
+import { isCalled, tab } from './support/tabs';
 import { builtFrom, test, type Website } from './support/website';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -104,21 +105,18 @@ test('once it says so, the app works without the internet', async ({ page, websi
   await expect(ready(page)).toBeVisible();
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await solveOwnPuzzle(page);
-  await page.getByRole('link', { name: 'Freibauer' }).click();
-  await page.getByRole('link', { name: 'Profile' }).click();
+  await tab(page, 'Profile').click();
   const solved = page.getByText('Solved today: 1');
   await expect(solved).toBeVisible();
   await page.reload();
   await expect(solved).toBeVisible();
 
   // Neither the analysis board nor the engine has been needed before.
-  await page.getByRole('link', { name: 'Freibauer' }).click();
-  await page.getByRole('link', { name: 'Analyse' }).click();
+  await tab(page, 'Analyse').click();
   await expect(page.getByRole('status')).toHaveText(/^Equal/);
 
   // Nor has the game.
-  await page.getByRole('link', { name: 'Freibauer' }).click();
-  await page.getByRole('link', { name: 'Play' }).click();
+  await tab(page, 'Play').click();
   await page.getByRole('button', { name: 'Black' }).click();
   await page.getByRole('button', { name: 'Play normally' }).click();
   await expect(page.getByRole('status')).toHaveText('It is your turn');
@@ -131,7 +129,7 @@ test('without the internet, a new player still gets the question and the test', 
   website.cacheControl = 'no-store';
   await page.goto('./');
   // Only the start page says whether everything is there.
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await expect(ready(page)).toBeVisible();
   await website.stop();
 
@@ -165,7 +163,7 @@ test('without the internet, every exercise and every other way to get puzzles st
   for (const address of ['#mixed', '#puzzle']) {
     await page.goto(`./${address}`);
     await expect(status).toHaveText(begun);
-    await page.getByRole('link', { name: 'Freibauer' }).click();
+    await tab(page, 'Start').click();
     await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
   }
   for (const { area, key } of exercises) {
@@ -230,10 +228,9 @@ test('without the internet, the openings of the player still have their names', 
   await website.stop();
   await keep(page, [], threeGames);
   await page.reload();
-  await page.getByRole('link', { name: 'Freibauer' }).click();
-  await page.getByRole('link', { name: 'Profile' }).click();
+  await tab(page, 'Profile').click();
   await page.getByRole('link', { name: "Bishop's Opening" }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText("Bishop's Opening");
+  await isCalled(page, "Bishop's Opening");
   await page.getByRole('link', { name: 'Won' }).click();
   await expect(page.getByRole('heading', { name: 'Moves' }).locator('+ p')).toHaveText(
     "Bishop's Opening",
@@ -351,7 +348,7 @@ test('a new version waits until the server has all of it', async ({ page, websit
   await page.goto('./#sources');
   await page.reload();
   await expect(version(page)).toContainText('next');
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await expect(ready(page)).toBeVisible();
   await website.stop();
   expect(await gets(page, files)).toEqual(files);
@@ -468,10 +465,9 @@ test('if the browser cannot get at what it has saved, the website still comes fr
   await page.reload();
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await solveOwnPuzzle(page);
-  await page.getByRole('link', { name: 'Freibauer' }).click();
-  await page.getByRole('link', { name: 'Profile' }).click();
+  await tab(page, 'Profile').click();
   await expect(page.getByText('Solved today: 1')).toBeVisible();
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
   await expect(ready(page)).toBeHidden();
 });
@@ -532,16 +528,15 @@ test('a new version comes with the next visit and leaves a puzzle alone that has
   await visit.reload();
   await expect(version(visit)).toContainText('next');
   // By now it could have cleared away what the first page still needs.
-  await visit.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(visit, 'Start').click();
   await expect(ready(visit)).toBeVisible();
   expect(await gets(page, files)).toEqual(files);
   await solveOwnPuzzle(page);
   await expect.poll(() => page.evaluate(countResults)).toBe(1);
   await page.reload();
-  await page.getByRole('link', { name: 'Freibauer' }).click();
-  await page.getByRole('link', { name: 'Profile' }).click();
+  await tab(page, 'Profile').click();
   await expect(page.getByText('Solved today: 1')).toBeVisible();
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await page.getByRole('link', { name: 'Sources' }).click();
   await expect(version(page)).toContainText('next');
 });
@@ -693,8 +688,7 @@ test.describe('in a browser that saves nothing', () => {
     const newPage = page.waitForEvent('load');
     await retry(page);
     await newPage;
-    await page.getByRole('link', { name: 'Freibauer' }).click();
-    await page.getByRole('link', { name: 'Profile' }).click();
+    await tab(page, 'Profile').click();
     await expect(page.getByText('In total: 1')).toBeVisible();
   });
 

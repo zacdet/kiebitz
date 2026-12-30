@@ -42,16 +42,18 @@
   background: var(--ground);
 }
 
+/* Where the letters are so large that the tabs have no room for their names, neither of the bars grows
+   any further. The board needs the height more than their drawings do. */
 @media (width < 35rem) {
   :root {
-    --header: 2.5rem;
-    --tabs: 2.75rem;
+    --header: min(2.5rem, 14.1vw);
+    --tabs: min(2.75rem, 14.1vw);
   }
 
   /* A finger needs an arrow that is as high as this. */
   @media (pointer: coarse) {
     :root {
-      --header: 2.75rem;
+      --header: var(--tabs);
     }
   }
 }

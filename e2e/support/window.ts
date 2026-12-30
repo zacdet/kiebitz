@@ -13,6 +13,10 @@ export async function usePhoneLetters(page: Page): Promise<void> {
   expect(width).toBeCloseTo(833, 0);
 }
 
+/** What gets the keyboard to the next link or button. Only on a Mac, WebKit wants another key as well. */
+export const tabKey = (browser: string) =>
+  browser === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+
 /** From the next page on, the browser says that the website was opened from the Dock. */
 export async function putIntoDock(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -22,13 +26,36 @@ export async function putIntoDock(page: Page): Promise<void> {
   });
 }
 
+/** How far the page goes on beyond the window, at the right and at the bottom. */
+const outside = (page: Page) =>
+  page.evaluate(() => {
+    const { scrollWidth, clientWidth, scrollHeight, clientHeight } = document.documentElement;
+    return [scrollWidth - clientWidth, scrollHeight - clientHeight] as const;
+  });
+
 /** Checks that nothing lies outside the window, so that nobody has to scroll. */
 export async function nothingOutside(page: Page): Promise<void> {
-  const outside = await page.evaluate(() => {
-    const { scrollWidth, clientWidth, scrollHeight, clientHeight } = document.documentElement;
-    return [scrollWidth - clientWidth, scrollHeight - clientHeight];
-  });
-  expect(outside).toEqual([0, 0]);
+  expect(await outside(page)).toEqual([0, 0]);
+}
+
+/** The boards that somebody sees on the page. While a demo is there, the one behind it is hidden. */
+const boardsOn = (page: Page) => page.locator('cg-board').filter({ visible: true });
+
+/**
+ * Checks the same for a page that is called as in `old-look.ts`. In a window so narrow that the tabs
+ * are at its bottom, there are two exceptions. Whoever compares a position with its picture has to
+ * scroll there. And as long as a page has its old look, the tabs may leave it too little room, but
+ * only where the smallest board of all would not be enough either.
+ */
+export async function allInSight(page: Page, place: string): Promise<void> {
+  const [right, bottom] = await outside(page);
+  if (page.viewportSize()!.width < 560 && right === 0) {
+    if (place === '#analysis, a picture') return;
+    const boards = boardsOn(page);
+    const width = (await boards.count()) > 0 ? (await boards.first().boundingBox())!.width : 320;
+    if (oldLook.has(place) && bottom > width - 320) return;
+  }
+  expect([right, bottom]).toEqual([0, 0]);
 }
 
 /** Checks that nothing sticks out or lies on anything else, and that no button is out of reach. */
@@ -183,7 +210,7 @@ function misplaced(): string[] {
 }
 
 /** Checks something in all kinds of low and narrow windows. */
-async function inEveryWindow(page: Page, check: (width: number) => Promise<void>): Promise<void> {
+async function inEveryWindow(page: Page, check: () => Promise<void>): Promise<void> {
   for (const [width, height] of [
     [1280, 720],
     [1280, 660],
@@ -192,13 +219,13 @@ async function inEveryWindow(page: Page, check: (width: number) => Promise<void>
     [360, 640],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await expect(() => check(width), `${width} x ${height} pixels`).toPass({ timeout: 2_000 });
+    await expect(check, `${width} x ${height} pixels`).toPass({ timeout: 2_000 });
   }
 }
 
-/** Checks that nobody has to scroll in any of these windows. */
-export const everythingFits = (page: Page): Promise<void> =>
-  inEveryWindow(page, () => nothingOutside(page));
+/** Checks that nobody has to scroll on this page in any of these windows. */
+export const everythingFits = (page: Page, place: string): Promise<void> =>
+  inEveryWindow(page, () => allInSight(page, place));
 
 /**
  * Checks a page in all of these windows and with large letters, first in its own language and then in
@@ -207,20 +234,12 @@ export const everythingFits = (page: Page): Promise<void> =>
  */
 export async function everythingInReach(
   page: Page,
-  { place = '', also }: { place?: string; also?: () => Promise<void> } = {},
+  place: string,
+  also?: () => Promise<void>,
 ): Promise<void> {
-  const boards = page.locator('cg-board').filter({ visible: true });
-  /**
-   * Whoever compares a position with its picture has to scroll in a narrow window. And until a page
-   * has its new look, the tabs at the bottom may leave too little room for even the smallest board.
-   */
-  const mayScroll = async (width: number) =>
-    width < 500 &&
-    (place === '#analysis, a picture' ||
-      (oldLook.has(place) && (await boards.first().boundingBox())!.width === 320));
   const fits = async () => {
-    await inEveryWindow(page, async (width) => {
-      if ((await boards.count()) > 0 && !(await mayScroll(width))) await nothingOutside(page);
+    await inEveryWindow(page, async () => {
+      if ((await boardsOn(page).count()) > 0) await allInSight(page, place);
       await nothingMisplaced(page);
       await also?.();
     });
@@ -264,11 +283,11 @@ export async function pressBack(page: Page, browser: string): Promise<void> {
 }
 
 /**
- * Checks that all of the page fits, also with larger letters. Returns where each of these things is
+ * Checks that all of this page fits, also with larger letters. Returns where each of these things is
  * in a wide window and on a phone.
  */
-export async function placesOf(page: Page, things: Locator) {
-  await everythingFits(page);
+export async function placesOf(page: Page, place: string, things: Locator) {
+  await everythingFits(page, place);
   await largeLettersFit(page);
   return placesOnPage(page, things);
 }

@@ -14,6 +14,7 @@ import {
 } from '../src/image/screenshots.test-support';
 import { hand, isRead, moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START, type Box } from './support/board';
+import { tab } from './support/tabs';
 import { test as online } from './support/website';
 import { largeLettersFit, nothingOutside, pressBack } from './support/window';
 
@@ -84,7 +85,7 @@ online('without the internet, all of them still lead there', async ({ page, webs
   await page.goto('./#start');
   await expect(page.getByText('Ready offline')).toBeVisible();
   await website.stop();
-  await page.getByRole('link', { name: 'Analyse' }).click();
+  await tab(page, 'Analyse').click();
   const board = new ScreenBoard(page);
   for (const bring of Object.values(ways)) {
     await board.shows(START);

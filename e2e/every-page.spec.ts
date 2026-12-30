@@ -242,7 +242,7 @@ for (const { name, prepare, visits, sees } of visitors) {
       await goOn?.(page);
       await isThere(page);
       await isInOrder(page, address);
-      await everythingInReach(page, { place, also: () => tabsStay(page, onStart) });
+      await everythingInReach(page, place, () => tabsStay(page, onStart));
       // By now, it is in the other language.
       await isInOrder(page, address);
     });
@@ -267,6 +267,6 @@ async function isInOrder(page: Page, address: string) {
   await isCalled(page, /\S/);
 }
 
-test('the pages of the app are found', () => {
-  expect(pages).toContain('#sources');
+test('the pages of the app are found, and each of them has its tab in here', () => {
+  expect(pages.toSorted()).toEqual(Object.keys(tabs).toSorted());
 });
