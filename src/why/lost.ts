@@ -117,7 +117,8 @@ export function lostPawn(blunder: Line, best: Line, { score, moves }: Finding): 
   const [reply] = steps(line);
   if (!reply || 'mate' in score) return undefined;
   const about = fallen(line, reply, worth.pawn);
-  if (about === undefined || about === blunder.lastMove!.to) return undefined;
+  if (about === undefined) return undefined;
+  // If it takes the piece that has just moved, nothing was there to take before.
   const threat = asThreat(reply, blunder);
   if (!threat || !pays(threat, Math.min(value(reply.before, about), ENOUGH))) return undefined;
   if (fallsAnyway(best.at(blunder.ply - 1), about, worth.pawn)) return undefined;
@@ -136,11 +137,10 @@ export function isAboutPawn(line: Line, best: Line): boolean {
     ({ after }) => balance(before, before.turn) - balance(after, before.turn),
   );
   const isMore = losses.map((loss) => loss > ENOUGH);
-  const staysMore = isMore.some(
-    (_, i) => i + QUIET <= isMore.length && isMore.slice(i, i + QUIET).every(Boolean),
-  );
+  // For a while, or at the end.
+  const staysMore = isMore.some((_, i) => isMore.slice(i, i + QUIET).every(Boolean));
   const wins = best.last().position.isCheckmate() ? Infinity : won(best);
-  return !staysMore && !isMore.at(-1) && wins <= worth.pawn && wins > -worth.pawn;
+  return !staysMore && wins <= worth.pawn && wins > -worth.pawn;
 }
 
 /** Whether a threat to take a piece wins it, and the player has nothing just as good in return. */

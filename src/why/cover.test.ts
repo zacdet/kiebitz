@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import { saysAtReply, type Settled } from './blunders.test-support';
-import type { WrittenFinding } from './cases.test-support';
 
 /** The names are those of the games at Lichess, with the number of moves before the blunder. */
 type Blunder = Settled & { name: string };
@@ -102,6 +101,19 @@ describe('it says nothing', () => {
       before: { cp: -301, moves: 'f2e3 d5e4 a4b3 g8h8 d1d8 f8d8 f1f7 b7b6 b3c4 b6b5 c4a2 a7a5' },
       after: { cp: 602, moves: 'h4f2 g1h1 d8h4 e5e6 f8f6 a4b5 c8e6 c5e6 f6e6 b5e2 e6e7 b2b4' },
     },
+    {
+      name: 'about a pawn if more is missing later on, be it only for a while (QvUz2rKZ#34)',
+      fen: 'r3r1k1/ppp3b1/n2ppnp1/1N2p1B1/P7/2PP1N1P/1P3PP1/R3K2R w KQ - 3 17',
+      last: 'b2b4',
+      move: 'c7c6',
+      before: { cp: -14, moves: 'e5e4 g5f6 e4f3 f6g7 f3g2 h1g1 g8g7 g1g2 e8h8 e1d2 a8f8 a1h1' },
+      after: {
+        cp: 448,
+        moves:
+          'b5d6 e8f8 g5f6 g7f6 d6e4 a6c7 a4a5 c7d5 e1d2 a8c8 h3h4 b7b5 ' +
+          'f3g5 c6c5 b4c5 f6e7 g5e6 f8e8 a5a6 c8c6 e6g5 b5b4 c3b4 d5b4 h1b1 c6a6',
+      },
+    },
   ])('$name', async (blunder) => {
     expect(await saysAtReply(blunder)).toBeUndefined();
   });
@@ -123,9 +135,56 @@ describe('on boards set up by hand', () => {
     );
   });
 
-  test('nothing if the opponent gives mate in the end', async () => {
-    const after = { ...goesOn.after, mate: 7, cp: undefined } as unknown as WrittenFinding;
-    expect(await saysAtReply({ ...goesOn, after })).toBeUndefined();
+  test('nothing if the opponent gives mate in the end, unless that is far away', async () => {
+    const { moves } = goesOn.after;
+    expect(await saysAtReply({ ...goesOn, after: { mate: 8, moves } })).toBeUndefined();
+    expect(await saysAtReply({ ...goesOn, after: { mate: 9, moves } })).toBe(
+      'Dein Springer fällt, weil dein Bauer ihn nicht mehr deckt.',
+    );
+  });
+
+  test('nothing if the best move loses the knight at once as well', async () => {
+    const before = { cp: 300, moves: 'g8f8 e1e5 f8g8 e5e1 g8f8 h1g1' };
+    expect(await saysAtReply({ ...goesOn, before })).toBeUndefined();
+  });
+
+  test('nothing if the rook still covers the knight, but may not take back', async () => {
+    // On d2, the rook leaves the king alone with the rook on e8.
+    const leavesTheKing: Settled = {
+      fen: '4r1k1/1b3ppp/8/3N4/8/8/5PPP/3R2K1 b - - 0 1',
+      last: 'h7h6',
+      move: 'd1d2',
+      before: { cp: 0, moves: 'd5e3 b7c6 h2h3 g7g6 g1h2 g8g7' },
+      after: { cp: 500, moves: 'b7d5 h2h3 g7g6 g1h2 g8g7 h2g3' },
+    };
+    expect(await saysAtReply(leavesTheKing)).toBeUndefined();
+  });
+
+  describe('about a pawn', () => {
+    /** The same with a pawn on e5. The rook on a1 may take another one, on a7. */
+    const pawnGoesOn: Settled = {
+      fen: '6k1/pp3ppp/3p4/4p3/8/8/5PPP/R3R1K1 w - - 0 1',
+      last: 'g1h1',
+      move: 'd6d5',
+      before: { cp: 300, moves: 'a7a6 h1g1 g8f8 g1f1 h7h6 f1e2' },
+      after: { cp: 400, moves: 'e1e5 a7a6 h1g1 h7h6 g1f1 g8h7' },
+    };
+
+    test('if that is what the blunder is about', async () => {
+      expect(await saysAtReply(pawnGoesOn)).toBe(
+        'Dein Bauer fällt, weil ein anderer ihn nicht mehr deckt.',
+      );
+    });
+
+    test('nothing if the best move loses a pawn, too', async () => {
+      const before = { cp: 300, moves: 'g8f8 a1a7 h7h6 h1g1 f8g8 g1f1' };
+      expect(await saysAtReply({ ...pawnGoesOn, before })).toBeUndefined();
+    });
+
+    test('nothing if the opponent has more than two pawns of it at the very end', async () => {
+      const after = { cp: 900, moves: 'e1e5 a7a6 e5d5 h7h6 d5d8 g8h7 a1a6' };
+      expect(await saysAtReply({ ...pawnGoesOn, after })).toBeUndefined();
+    });
   });
 
   test('the king that castles no longer covers the knight on the other side', async () => {

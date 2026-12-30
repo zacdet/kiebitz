@@ -292,6 +292,14 @@ describe('a threat that costs no more than a pawn, only in games', () => {
       after: { cp: 340, moves: 'c3d5 d7g4 c1g5 b8d7 d3d4 h7h6 g5h4 g7g5 h4g3 f6d5 g3d6 d5c3' },
     },
     {
+      name: 'nothing if it also falls after the best move, for another one (D6uz3HfP#7)',
+      fen: 'rnbqkbnr/ppp2ppp/4p3/1B1p4/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 3',
+      last: 'c7c6',
+      move: 'b5a4',
+      before: { cp: -9, moves: 'b5d3 d5e4 d3e4 g8f6 b1c3 f6e4 c3e4 c6c5 d2d4 b8c6 c1e3 c5d4' },
+      after: { cp: 248, moves: 'd5e4 f3g1 b7b5 a4b3 a7a5 a2a3 g8f6 d2d4 c6c5 g1e2 b8c6 c2c3' },
+    },
+    {
       name: 'nothing if the pawn was covered well enough before (wiINJoTu#30)',
       fen: 'r2q1rk1/pb1p2b1/1pnP2pp/2p1pp2/4NP2/2PP2P1/PP4BP/R1BQ1RK1 w - - 0 15',
       last: 'e4f2',
