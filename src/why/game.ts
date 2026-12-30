@@ -34,7 +34,8 @@ const OVER: Finding = { score: { cp: 0 }, moves: [] };
  * and whoever has had that look already can bring it along. Where the game has stopped before, but
  * has kept no reason, fewer kinds count. What the board shows next to the reply belongs to the first
  * look, because the reply on the board comes from there. The last look comes back as well: it says
- * which move was better, and what follows the blunder. If the engine does not work, or if nobody wants
+ * which move was better, and what the engine expects after the blunder in the end, which may be
+ * another reply. If the engine does not work, or if nobody wants
  * to know any more, nothing comes back.
  */
 export async function askInGame(
@@ -53,7 +54,8 @@ export async function askInGame(
   if (!deeper) return undefined;
   const why = whyAfter(played, deeper, where);
   return {
-    // Both looks may find the same with different replies, and the arrows go with only one of them.
+    // Both looks may find the same with different replies. The board shows the first one, so the
+    // arrows have to be from there.
     lost: agreed([lost, why.lost]) && lost,
     missed: agreed([missed, why.missed]),
     look: deeper,

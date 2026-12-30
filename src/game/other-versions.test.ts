@@ -3,8 +3,7 @@ import type { Chess } from 'chessops/chess';
 import { makeFen } from 'chessops/fen';
 import { makeUci } from 'chessops/util';
 import { expect, test } from 'vitest';
-import type { Line } from '../board/line';
-import type { ComparingEngine, SharedEngine } from '../engine/engine';
+import type { SharedEngine } from '../engine/engine';
 import { Attempt } from '../exercise/attempt';
 import { rest, watch } from '../exercise/attempt.test-support';
 import { askInstead } from '../exercise/instead';
@@ -25,7 +24,7 @@ import { sentence } from '../why/sentence';
 import { pastBlundersIn, type PastBlunder } from './blunders';
 import type { Halt } from './entry';
 import type { Game } from './game';
-import { allMoves, begin, engineThat, kept, looked, move, play } from './game.test-support';
+import { allMoves, begin, engineThatSearches, kept, looked, move, play } from './game.test-support';
 import { describeHalt, whyHalt } from './halt-wording';
 import { Halting } from './halting';
 import { keptGame } from './kept';
@@ -98,14 +97,7 @@ function engineFor({ before, after, instead = {} }: Example, game: Game): Shared
     position.isEnd()
       ? undefined
       : readFinding(known.get(keyOf(position)) ?? { cp: 0, moves: allMoves(position)[0]! });
-  const comparing: ComparingEngine = {
-    search: find,
-    bestMoves: async (asks) => {
-      const found = await find('position' in asks ? (asks as Line).position : asks);
-      return found ? [found] : [];
-    },
-  };
-  return { ...engineThat(comparing.bestMoves), ...comparing, inBackground: comparing };
+  return engineThatSearches(find);
 }
 
 const settle = () => new Promise((done) => setTimeout(done));

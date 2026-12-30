@@ -87,7 +87,7 @@ export interface SaidInGame {
   blunder: string;
   /** What the engine would have played. If it has looked twice, that is what it says in the end. */
   best: string;
-  /** The reply that the board shows, and what the engine expects after it. It is from the first look. */
+  /** The reply that the board shows, and what the first look expects after it. */
   reply: string;
   /**
    * Whether the app would stop the game there, for a player of this strength. It goes by the long

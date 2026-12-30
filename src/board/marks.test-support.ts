@@ -9,7 +9,7 @@ export const written = (marks: Mark[]): string[] =>
     )
     .sort();
 
-/** The same as they look on the board: "red f7d8" for an arrow of the opponent, "circle h8". */
+/** Marks as they look on the board: "red f7d8" for an arrow of the opponent, "circle h8". */
 export const drawn = (marks: Mark[] = []): string[] =>
   marks.map((mark) =>
     mark.kind === 'arrow'
