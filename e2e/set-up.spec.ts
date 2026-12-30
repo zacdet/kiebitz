@@ -604,6 +604,10 @@ test.describe('with the longer German words', () => {
     const found = [];
     for (const size of tenWindows) {
       await page.setViewportSize(size);
+      // Some of them stand somewhere else then, and the page gets to know that with the next frame.
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
       await expect(() => nothingOutside(page), `${size.width} pixels`).toPass({ timeout: 2_000 });
       found.push(await Promise.all(elements.map((one) => one.boundingBox())));
     }

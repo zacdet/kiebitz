@@ -73,7 +73,7 @@ const ways: Record<string, [(page: Page) => Promise<unknown>, (page: Page) => Pr
   ],
   'a picture without a board': [
     [(page) => paste(page, 'first/none-1'), isWithoutBoard],
-    [(page) => button(page, 'Set up position').click(), areThere],
+    [(page) => button(page, 'Set up position …').click(), areThere],
     [(page) => button(page, 'Done').click(), isAsked],
   ],
   'a picture with a board': [[(page) => paste(page, 'first/light-1'), areThere]],

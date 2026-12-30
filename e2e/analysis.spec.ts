@@ -24,7 +24,7 @@ const areCalled = (buttons: Locator, names: string[]) =>
 const isWhite = (page: Page, part: number) =>
   expect
     .poll(() =>
-      page.locator('.bar div').evaluate((white) => {
+      page.locator('.chances div').evaluate((white) => {
         const { height } = white.parentElement!.getBoundingClientRect();
         return Math.round((100 * white.getBoundingClientRect().height) / height);
       }),
@@ -319,7 +319,7 @@ test('the bar turns with the board', async ({ page }) => {
   await isWhite(page, 53);
   /** How far the white part is from the upper end of the bar, and how far from the lower one. */
   const gaps = () =>
-    page.locator('.bar div').evaluate((white) => {
+    page.locator('.chances div').evaluate((white) => {
       const [part, bar] = [white, white.parentElement!].map((one) => one.getBoundingClientRect());
       return [part!.top - bar!.top, bar!.bottom - part!.bottom].map(Math.round);
     });
@@ -435,7 +435,7 @@ test.describe('in German', () => {
       const flip = page.getByRole('button', { name: 'Brett drehen' });
       const places = async () => ({
         board: await board.box(),
-        bar: (await page.locator('.bar').boundingBox())!,
+        bar: (await page.locator('.chances').boundingBox())!,
         best: (await page.locator('.best').boundingBox())!.y,
         // What comes after them
         ...(fits && {

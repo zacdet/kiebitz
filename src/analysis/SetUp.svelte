@@ -422,12 +422,12 @@
     display: flex;
     flex: none;
     flex-direction: column;
-    gap: 0.375rem;
+    gap: 0.25rem;
     container-type: inline-size;
   }
 
   .head + .controls {
-    margin-top: 0.375rem;
+    margin-top: 0.25rem;
   }
 
   .large {
@@ -522,7 +522,7 @@
   @container (width < 20rem) {
     .box {
       grid-template-columns: minmax(0, 1fr);
-      max-width: 15.5rem;
+      max-width: 14.5rem;
     }
   }
 

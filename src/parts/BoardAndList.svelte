@@ -134,6 +134,7 @@
     }
 
     .long .picture {
+      align-self: stretch;
       justify-content: center;
       width: auto;
       background: var(--ground);
@@ -166,7 +167,10 @@
         48rem,
         max(320px, var(--height) - var(--below))
       );
-      grid-template: auto minmax(min-content, 1fr) / auto minmax(var(--least), 30rem);
+      grid-template: auto minmax(min-content, 1fr) / calc(var(--size) + var(--bar)) minmax(
+          var(--least),
+          30rem
+        );
       column-gap: var(--gap);
       justify-content: center;
     }
@@ -194,7 +198,10 @@
         48rem,
         max(320px, var(--height) - 1rem)
       );
-      grid-template: minmax(min-content, 1fr) / auto minmax(var(--least), 30rem);
+      grid-template: minmax(min-content, 1fr) / calc(var(--size) + var(--bar)) minmax(
+          var(--least),
+          30rem
+        );
       column-gap: var(--gap);
       justify-content: center;
       min-height: calc(var(--size) + 1rem);

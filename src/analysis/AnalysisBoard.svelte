@@ -293,13 +293,13 @@
     {/snippet}
     {#snippet bar()}
       <!-- The words say the same. -->
-      <div class={{ bar: true, turned: orientation === 'black' }} aria-hidden="true">
+      <div class={{ chances: true, turned: orientation === 'black' }} aria-hidden="true">
         <div style:height="{white}%"></div>
       </div>
     {/snippet}
     {#snippet tools()}
       <div class={{ tools: true, rows: room.isMedium }}>
-        <div class="top">
+        <div class={{ top: true, crowded: !room.isLarge }}>
           <p role="status" aria-busy={!over && !analysis?.isFinal}>{words}</p>
           <div class="buttons">
             <Controls
@@ -376,7 +376,7 @@
 {/if}
 
 <style>
-  .bar {
+  .chances {
     position: absolute;
     inset: 0 0 0 auto;
     display: flex;
@@ -391,7 +391,7 @@
     forced-color-adjust: none;
   }
 
-  .bar div {
+  .chances div {
     background: #fafafa;
   }
 
@@ -437,6 +437,14 @@
     .buttons {
       flex: none;
       gap: 0.75rem;
+    }
+  }
+
+  /* With the other buttons there as well, some sentences take two lines, no higher than a button. */
+  @container (width >= 28rem) {
+    .crowded p {
+      font-size: 0.8125rem;
+      line-height: 1.15;
     }
   }
 
