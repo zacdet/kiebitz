@@ -1,0 +1,25 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	auch_mit_chance	begruendung
+01	ja	ja	ja	ja	Sf4 greift Dame h5 und Läufer h3 wirklich an, und der Läufer geht für nichts verloren (Db5 a4 Db6 Lxh3).
+02	ja	ja	ja	ja	Lxh7+ gibt dem Turm d1 den Weg zur Dame d5 frei; sie fällt (Kh8 Txd5) und wiegt am schwersten.
+03	ja	ja	ja	ja	Der Turm a1 kann wegen Springer b1 und Bauer a2 nicht weg und fällt (Sc3 Lxa1 Txa1); von Turm und Bauer gegen Läufer wiegt er am schwersten.
+04	ja	ja	ja	ja	Der Läufer f5 hat nach g4 kein sicheres Feld und fällt für nur einen Bauern (e4 gxf5+ gxf5).
+05	ja	ja	ja	ja	Se6 greift Dame d8 und Läufer g7 an; die eingekreiste Dame fällt (exf4 Lxg4 Se5 Sxd8 Txd8) und wiegt am schwersten.
+06	ja	ja	ja	ja	Da4+ gibt Schach und greift den Läufer b4 an, der für nichts fällt (Sd7 Dxb4).
+07	ja	ja	ja	ja	Der Bauer d5 greift Läufer e6 und Springer c6 an; der eingekreiste Springer fällt für nichts (Lg4 dxc6).
+08	ja	ja	ja	ja	Dc3+ gibt Schach und greift den Springer c7 an; er fällt für nur einen Bauern (Kf1 Dxc7).
+09	ja	ja	ja	ja	Der Turm h1 kann wegen Springer g1 und Bauer h2 nicht weg und fällt für nichts (Sc3 Lxh1).
+10	ja	ja	ja	ja	Sxf7+ greift König d8 und Turm h8 an; der Turm fällt (Ke8 Sxh8) und wiegt am schwersten, ein schnelles Matt zeigt die Folge nicht.
+11	ja	nein	nein	nein	Die Dame ist zwar gefangen und fällt, du bekommst aber sofort die andere Dame dafür: Nach Lc1 Sxc3 Lxa3 Sxd1 Tfxd1 verlierst du unterm Strich nur einen Springer gegen einen Bauern (−2), keine Dame.
+12	ja	ja	ja	ja	Td3 greift den Läufer b3 an, dahinter steht der Springer a3; weicht der Läufer, fällt der Springer (Lc2 Txa3), und du hast dafür nur einen Bauern.
+13	ja	ja	ja	ja	Lb5+ gibt der Dame d1 den Weg zur Dame d4 frei; sie fällt nur gegen Läufer und Bauer (Ld7 Dxd4 Lxb5).
+14	ja	ja	ja	ja	Sxc2 greift Turm a1 und Läufer e3 an; der eingekreiste Turm fällt gegen nur einen Springer (Lf2 Sxa1 Txa1) und wiegt am schwersten.
+15	ja	ja	ja	ja	Ta3+ greift durch den König c3 hindurch den Läufer f3 an; weicht der König, fällt der Läufer (Kc2 Txf3), der Bauer h2 gleicht das nicht aus.
+16	ja	ja	ja	ja	Sxe2+ gibt dem Turm c8 den Weg zur Dame c2 frei; sie fällt für nichts (Txe2 Txc2) und wiegt am schwersten.
+17	ja	ja	ja	ja	Der Bauer g4 ist durch den Turm g1 an den König g8 gefesselt, gxh3 geht nicht; genau darum ist der Läufer h3 für nichts weg (Txh3 Kh8 Th6).
+18	ja	ja	ja	ja	Txd5+ gibt Schach und greift den Läufer f5 an, der als Nächstes fällt (Ke3 Txf5); damit fehlt unterm Strich eine Figur.
+19	ja	ja	ja	ja	Lg3+ gibt der Dame f1 den Weg zur Dame d1 frei; sie fällt nur gegen einen Läufer (Kxg3 Dxd1), und die verpasste Dame f1 wiegt etwa gleich viel.
+20	ja	ja	ja	ja	Sd6 greift Turm b7 und Läufer f5 an; der eingekreiste Läufer geht für nur einen Bauern verloren (Lxh7+ Kxh7), das wiegt mehr als der verpasste Bauer.
+21	ja	ja	ja	ja	d8=D+ macht der Dame c7 den Weg zum Turm e7 frei; die neue Dame wird gleich geschlagen, der Turm fällt (Txd8 Dxe7) und ist der eigentliche Verlust.
+22	ja	ja	ja	ja	Sd7 greift Dame c5 und Läufer e5 an; der eingekreiste Läufer fällt für nichts (Dc4 Sxe5), das Matt droht erst ganz am Ende der langen Folge.
+23	ja	ja	ja	ja	Der Bauer c3 greift Turm b4 und Springer d4 an; der eingekreiste Springer geht verloren (Se2+ Dxe2), dafür gibt es nur Bauern.
+24	ja	ja	ja	ja	Der Turm h8 kann wegen Springer g8 und Bauer h7 nicht weg und fällt (e6 Sxh8); der Springer, den du später auf h8 bekommst, gleicht das nicht aus, und der verpasste Springer e5 wiegt etwa gleich viel.

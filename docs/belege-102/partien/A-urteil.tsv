@@ -1,0 +1,26 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	auch_mit_chance	begruendung
+01	ja	ja	ja	ja	Dxd4+ greift König g1 und Springer e5 zugleich an, der Springer fällt für nichts (16.Df2 Dxf2+ 17.Txf2 Lxe5) und ist der schwerste Verlust.
+02	ja	ja	ja	ja	Dd2+ greift König c1 und Turm e1 an, der Turm fällt für nichts (23.Kb1 Dxe1+, am Ende −5); das wiegt auch mehr als der verpasste Springer (22.Se4 Sd2 23.Sxd2).
+03	ja	ja	ja	ja	Se2+ greift König g1 und Turm d4 an, der Turm fällt für nichts (35.Kh1 Sxd4).
+04	ja	ja	ja	ja	Läufer b5 fesselt den Springer c6 an den König e8, der Bauer d5 greift ihn an, er fällt für nichts (9...O-O 10.dxc6; auch 9...a6 10.La4 rettet ihn nicht).
+05	ja	ja	ja	ja	Lc4 fesselt die Dame d5 an den König g8, sie fällt für Läufer und Bauer (24...Le6 25.Lxd5 Lxd5 oder 24...Dxc4 25.bxc4); das wiegt mehr als der verpasste Vorstoß f4, der zunächst einen Bauern bringt.
+06	ja	ja	ja	ja	Se4+ greift König f6 und Turm g3 an, der Turm fällt für zwei Bauern (39...Ke6 40.Sxg3 Sxf4).
+07	ja	ja	ja	ja	Der Turm h8 kann zwischen Springer g8 und Bauer h7 nicht weg und fällt (6...d4 7.Lxh8 oder 6...Lxg7 7.Dxg7 nebst Dxh8); mehr als der Bauer g7 wiegt er allemal.
+08	ja	ja	ja	ja	Sxc7 greift Dame e6 und Turm a8 an, der Turm fällt für einen Springer, dazu ist Bauer c7 weg (15...De5 16.Sxa8 Txa8, −3); mit 14...Sxe6 wäre das nicht passiert.
+09	ja	ja	ja	ja	Der Bauer e4 greift Läufer d3 und Springer f3 an, der Springer fällt für einen Bauern (15.Le2 exf3 16.Lxf3).
+10	ja	ja	ja	ja	Der Bauer f5 greift den Läufer e4 an, und auf d5, c6, b7 und f5 würde er geschlagen; er fällt für einen Bauern (13.De2 fxe4 14.Dxe4).
+11	ja	ja	ja	ja	Sg8 öffnet der Dame d8 die Diagonale nach h4, der Springer fällt für nichts (8.e4 Dxh4; 8.g3 scheitert an Lxh1).
+12	ja	ja	ja	ja	Se3 greift Dame g4 und Turm f1 an, der Turm fällt für einen Springer (15.Df3 Sxf1 16.Dxf1), sonst geht nichts verloren.
+13	ja	ja	ja	ja	f5+ greift König g4 und Turm e4 an, der Turm fällt für einen Bauern, dazu geht Bauer a4 verloren (30.Kf3 fxe4+ 31.Kxe4 Txa4+).
+14	ja	ja	ja	ja	Der Läufer e3 hat nach d4 kein sicheres Feld (d2, f2, f4 eigene Figuren, Lxd4 cxd4) und fällt für einen Bauern (18.Sd1 dxe3 19.Sxe3).
+15	ja	ja	ja	ja	Der Turm h8 kann zwischen Springer g8 und Bauer h7 nicht weg und fällt für nichts (17...f6 18.Tad1 Se7 19.Lxh8).
+16	ja	ja	ja	ja	Dd4+ greift König d7 und Turm h8 an, der Turm fällt für nichts (25...Kc8 26.Dxh8+).
+17	ja	ja	ja	ja	Sh5+ öffnet der Dame g5 den Weg nach d8, die Dame fällt für nichts (33...Kf8 34.Dxd8+); das Matt kommt erst in 16 Zügen und ist die Folge davon.
+18	ja	ja	ja	ja	Lxh2+ öffnet der Dame d8 den Weg nach d5, die Dame fällt für Läufer und Bauer (14.Sxh2 Dxd5).
+19	ja	ja	ja	ja	Sb6 greift Dame d7 und Turm a8 an, der Turm fällt für einen Springer (16...Dc6 17.Sxa8 Txa8), sonst geht nichts verloren.
+20	ja	ja	ja	ja	Mit Te7+ gibt die Dame g5 Abzugsschach, und der Turm greift Dame b7 an; sie fällt für Turm und Bauer (26.Kc2 Txb7 27.Lxb7).
+21	ja	ja	ja	ja	Der Turm h8 kann zwischen Springer g8 und Bauer h7 nicht weg und fällt für nichts (7...Sf6 8.Lxh8).
+22	ja	ja	ja	ja	Sc3 greift Dame d1 und Turm e2 an, der Turm fällt für einen Springer (20.De1 Sxe2+ 21.Dxe2), sonst geht nichts verloren.
+23	ja	ja	ja	ja	Sxg4 öffnet dem Läufer g5 den Weg nach d2, der Turm fällt; mit Bauer g4 gegen einen Springer sind das −3 (33...fxg4 34.Lxd2).
+24	ja	ja	ja	ja	Läufer a2 fesselt den Bauern f7 an den König g8, fxg6 ist nicht erlaubt; deshalb ist der Springer g6 nach 21.Dxg6 für nichts weg.
+25	ja	ja	ja	ja	Der Springer h2 hat kein sicheres Feld (f1 und f3 eigene Figuren, auf g4 schlägt hxg4) und fällt für einen Bauern (22.f4 gxh2+ 23.Kxh2).

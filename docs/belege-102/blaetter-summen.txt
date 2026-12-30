@@ -1,0 +1,10 @@
+Blätter am 30.12.2026 um 10:13, Regeln vom Commit cef2e0f462a3ba8b3b4ec31872e797c19a24780e
+
+Runde runde1 (sha256):
+  9f3d6ac71e0348e0a973c8de88267fb99c6edd3f56bd83eeb05190f1c72fbba7  faelle.json
+  16b948bc655da6124ecfd0ad5391e83aa6de1dcb90be2f745abfa82e290b07c9  schluessel.json
+  bfbcbdcfbc5c0cef30f58e278f27667b5ba5bc83e9ab384947edd11a639926dd  Blatt A
+  723b23bcb12d9872371cb430726d40ca1d9805e8c3792628dd2aa3c98c8a7664  Blatt B
+  28063297f766c318abe3c2a0aa30cad326e62909f7d59d5d87a69c69a3381123  Blatt C
+  24e804c5900f3d065e09cc44d66d14ecce01087d6415dfabaa398196dfda9e08  Blatt D
+  ad5c1660e6e5a64161a8dd357b3633838814c5ca7001b8f1b483ea3ffaefcb61  tief.jsonl, 752 Suchen mit 8 Millionen Stellungen

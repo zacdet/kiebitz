@@ -1,0 +1,75 @@
+Festgelegt am 30.12.2026 um 09:36
+Commit cef2e0f462a3ba8b3b4ec31872e797c19a24780e
+
+Inhalt (git rev-parse HEAD:<Pfad>). Diese Kennungen bleiben gleich, auch wenn der Commit beim Umziehen eine neue bekommt:
+  5edbf6d872838165545b6375f65b9d1a1611ce5a  src/blunder/blunder.ts
+  46978ccf4f069224d06416f123dbcbeb9a3de71f  src/blunder/chance.ts
+  66e73917bc13848bbc982b3f8459c9c86ce3345e  src/blunder/check.ts
+  f685ced237b548562708f530196cced9220f7df7  src/blunder/examine.ts
+  0824f02ab1da06fdeee0c1e4317a5c4de5c694f1  src/engine/anew.ts
+  3ae77ffecf46454bb5df9c8d93817e5475f4ff93  src/engine/chance.ts
+  2547dfb85e3a46469d8564ed7b9027a76724ba61  src/engine/engine.ts
+  642121158e3f873c2781ec36b454f37c584391ac  src/engine/index.ts
+  440c48de4b16974320d5a6a2c74f6a9c1d44eb65  src/engine/stockfish.ts
+  53f826a9267391f9932f0ccff9d7d006dafa788d  src/engine/uci.ts
+  0df7ede41d1989e4dd0abcf7448a0631de00ec93  src/why/aftermath.ts
+  c2ec7e85a590c999d3a3b2217420649c59c5c790  src/why/ask.ts
+  211b691b5f5d4ba89167b3de02e56bf05c34f9f9  src/why/gain.ts
+  e797f0c5eaed2bf1760914b0eaf05fa885758fe0  src/why/game.ts
+  ef1fa7f0e1f791134a482810f82939a53dca6184  src/why/kinds.ts
+  78fb3df7b35724179217b22f3efe3512ba242661  src/why/lost.ts
+  cbf6d4af8161abf26ab927b872b6feda5ee0f978  src/why/material.ts
+  5660aafe8e209da4cce78637f7d7ae95d5ebf941  src/why/motifs.ts
+  0d70baa8ee0907c801172c75128801e8e1a2068f  src/why/outcome.ts
+  872b1f221b9fcec5450dc3e4b5926ecd69e5d643  src/why/reason.ts
+  b74601da23c6dfdcf5f0e6465ed21288819bc2b1  src/why/sentence.ts
+  20fba84bdee86461b936b044a58cf39b4951675c  src/why/steps.ts
+  be09181fbdfe52dc7b9f8a0306f2bfb643b1a574  src/why/their-motifs.ts
+  1126cd4e5ce2bdeabffd731f8d0f74124117a648  src/why/themes.ts
+  f04ea4071943530fba7e468a5dc448bfad88d5fd  src/why/why.ts
+  e485bb2cccd01b3831e4a818cf9f46288344a400  src/i18n/de/why.ts
+  9f0d61615b628f0afd90d68ee0386701be2098e0  src/i18n/en/why.ts
+  e7b0443334986b83246a5325b6d90216ab2e30c2  src/board/line.ts
+  550da9545e3e7f45f668dbd7c848baaa50d53a49  src/game/evaluation.ts
+  b271057f9e055d81a00c2f37c72ecc1dc57b95e4  scripts/draw.ts
+  2978cc7d70f36814d50bdad6bf016eacd74453c3  scripts/evaluations.ts
+  bd431a4fb8a68288181462aaccec50eb417e260b  scripts/games.ts
+  aa3a72f9d94ef5ca66327bc40afcae9bd90aef3f  scripts/lichess.ts
+  6d6b1fc0f915bea9a185d92f0c6da697d10f8a50  scripts/sample.ts
+  6cd5662c6600811d9cf57e14a5603002b440fe83  scripts/source-file.ts
+  cecf7719ccc5e20b3a4c78e17b150bc5f22a306a  scripts/stockfish.ts
+  736d3c7efe2cc602bfbc80ef498b8e2f55b3ef04  scripts/engine-file.ts
+  6ff4a9c9a662653c262cd017bec83d2777bbda33  scripts/why-sample.ts
+  3ed2ed383582e300e4f1527e9b06b0668cf01d8f  scripts/why-used.txt
+  d36aeba55eeaae427e694968ea3aa95c8eeeb608  pnpm-lock.yaml
+
+Werkzeuge der Prüfung (sha256):
+  4aeb76c5ca02936c153d58d5188a7c8c86582416fc35b598cd4c01cd30024d60  auswahl.ts
+  a4f96ab4abac87424cf6bd3f7e4e1a868c9a10cbed463dc088a4d9edeedcbbd8  blaetter.ts
+  7ccbf4ac8fa42348c31cc2c323be744b7058e25a59660004875337cf068b0251  such.ts
+  148d398ece974e99149b358b41731cddfd08bc507e1161a532affc5a75e7f015  kette.sh
+  741363bdd2b1af165e3d5738cdb7a4ce4d9d502a1e2297ee6cd36dba8150b4f5  einfrieren.sh
+  342487781272f0a309ee9e716698f1a1e843a48e34828e49e2373871d4bac6db  runde.py
+  91f91405c5ca0a11380793f9332500048da24bf9a04c3a09c4cd99d6daef941e  saetze.py
+  44a6163ecf7d9b3199630f1899f37271dd82335fc5ff6f49b2bcc0149e5d0e64  urteile.py
+  8b4a49ccc0c11b3223503087ad708a6900abcbc31e18a19299b0d04565720a1a  neuer.py
+  7b5096937390a5f3babd0e9916fe5a688e10c8c881121e1212f87873e4f5f804  aufrufe.py
+  5563b4254a4a3b09d40952290494f27ad84d4b0dd96c22d8b26c34a12f9f3215  name.py
+  27caa663f4e97ed94c249f5fb1469ed576b89bb87be129d49c41e6b41014650f  zaehlen.py
+  73785a6bfe30e38a48e8dcd8a83e31ad0a59ad29ab06bede266426850ff3d5c8  liste.py
+
+Aufträge und Listen (sha256):
+  693074c1cd4d1af3809b2040fa6504fbaaf67ff8823e7c734edbb3bb7775f306  auftrag1.txt
+  908baa0f00db829057a38e5ec6f97e6040ddd62044c38833b1d7d8444298dd1f  auftrag2.txt
+  9ae08eec2293b7f71a8694b24c03e32880a8f3ad4fbf12b44aaebde39510c135  start1.txt
+  0ebd1c03f11996f0d1ca37d76a38454b89febcdb1bcd60be150395f1a37fa1a9  start2.txt
+  c85d19f42682566f6b2526553a2f26d5c0dccb854415f4e31fc047c6a3ca0ea8  beurteilt.txt
+  9b80889bc8ecfe34624fc9bca4164732e6156b19a76ba165ec021f083cb99d51  ausgelassen.txt
+  a445d76d2f6ae86c3818d7234f0a01f72d53226d7f2b23f12d8e699866337271  partien-gesehen.jsonl
+
+Ziehung und Suchen (sha256):
+  3f9a32d0bf81ddd4cab6d86a66807ffa15b4569e6aae0a575163b499cedcd9d3  Ziehung, 10566 Züge
+  3f7cd8fc154b8ddea83316811b18decfce451dcf493a7b3dbf92a4db3277ff4d  lichess_db_standard_rated_2026-10.pgn.zst.67108864, 67108864 Bytes
+  67fb70b4e5ef425a787f674b69800bbcfaed9badea1c78ed14cf68eaf1c5ca0f  Suchen zu Zug 1 bis 5.500, 5500 Zeilen
+  2dba4844189a883e8aad5f4bbb7c82f97b07371e03ad70226eab99a8e4659d83  kiebitz-96-vorrat.jsonl, 5066 Zeilen
+  1aa7a0fa9ab5604f867473256f3e3fab9f7ff5ce03261e1ea473c30377b30922  zweite Blicke zu den neuen Sätzen, 492 Zeilen

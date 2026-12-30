@@ -1,0 +1,47 @@
+A: 44 Aufrufe, Modell claude-opus-5-6, Stufe max
+  1 Read · auftrag.txt
+  2 Read · blatt.txt
+  3 Bash: ls, which, python3
+  4 Write [Skript mit 291 Zeilen, Module re sys, Funktionen sq nm __init__ kopie material frei trifft koenig im_schach kann _setze aussetzen zug bild faelle zuege spiele folge_testen] · nachspielen.py, blatt.txt
+  5 Bash: python3, echo · nachspielen.py
+  6 Bash: python3, echo [Skript mit 13 Zeilen, Funktionen spiele spiele] · nachspielen.py
+  7 Bash: python3 · nachspielen.py
+  8 Bash: python3 · nachspielen.py
+  9 Bash: python3 · nachspielen.py
+ 10 Bash: python3 · nachspielen.py
+ 11 Bash: python3 · nachspielen.py
+ 12 Bash: python3 · nachspielen.py
+ 13 Bash: python3 · nachspielen.py
+ 14 Bash: python3 · nachspielen.py
+ 15 Bash: python3 · nachspielen.py
+ 16 Bash: cat, python3 [Skript mit 20 Zeilen, Module nachspielen sys, Funktionen p] · proben.py
+ 17 Bash: cat, sed, python3 [Skript mit 19 Zeilen, Module nachspielen sys, Funktionen p] · proben2.py
+ 18 Bash: cat, python3 [Skript mit 22 Zeilen, Module nachspielen sys, Funktionen p] · proben3.py
+ 19 Bash: cat, python3 [Skript mit 24 Zeilen, Module nachspielen sys, Funktionen p] · proben4.py
+ 20 Bash: cat, python3 [Skript mit 23 Zeilen, Module nachspielen sys, Funktionen p] · proben5.py
+ 21 Bash: cat, python3 [Skript mit 25 Zeilen, Module nachspielen sys, Funktionen p] · proben6.py
+ 22 Bash: cat, python3 [Skript mit 1 Zeilen; Skript mit 193 Zeilen, Funktionen f] · schreibe_befund.py, befund.tsv
+ 23 Bash: python3, cat, echo [Skript mit 16 Zeilen, Funktionen r zug zug; Skript mit 47 Zeilen, Module nachspielen re sys] · pruefe_befund.py, nachspielen.py, schreibe_befund.py, befund.tsv
+ 24 Bash: awk · befund.tsv
+ 25 Bash: python3, tail, wc, head, cat, file [Skript mit 9 Zeilen, Funktionen r] · schreibe_befund.py, pruefe_befund.py, befund.tsv
+ 26 SubagentHandback
+ 27 Read · auftrag2.txt
+ 28 Read · saetze.txt
+ 29 Bash: shasum, cat, python3 [Skript mit 44 Zeilen, Module nachspielen re sys, Funktionen wer] · befund.tsv, pruefe_saetze.py, saetze.txt
+ 30 Bash: cat, python3, wc, head, awk, sort, uniq, shasum [Skript mit 48 Zeilen, Module re, Funktionen u] · schreibe_urteil.py, urteil.tsv, befund.tsv
+ 31 Bash: python3 · nachspielen.py
+ 32 Bash: python3 · nachspielen.py
+ 33 Bash: python3 · nachspielen.py
+ 34 Bash: python3 · nachspielen.py
+ 35 Bash: grep, sed, head, python3 [Skript mit 9 Zeilen, Module nachspielen sys] · nachspielen.py
+ 36 Bash: cat, python3 [Skript mit 38 Zeilen, Module nachspielen re sys, Funktionen seite folge] · kurz.py, saetze.txt
+ 37 Bash: python3 · kurz.py
+ 38 Bash: python3 · kurz.py
+ 39 Bash: python3 · kurz.py
+ 40 Bash: python3 · kurz.py
+ 41 Bash: python3 · kurz.py
+ 42 Bash: cat, python3, echo, shasum, wc [Skript mit 38 Zeilen, Module nachspielen re sys, Funktionen ohne; Skript mit 30 Zeilen, Module nachspielen sys, Funktionen p] · pruefe_urteil.py, proben7.py, befund.tsv, urteil.tsv
+ 43 Bash: python3, tail, wc, awk, sort, uniq, grep, shasum [Skript mit 23 Zeilen] · schreibe_urteil.py, pruefe_urteil.py, urteil.tsv, befund.tsv
+ 44 SubagentHandback
+AUFFÄLLIG:
+  3 Bash: Programm: which

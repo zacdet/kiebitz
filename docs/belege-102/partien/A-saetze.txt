@@ -1,0 +1,56 @@
+Je Fall: wann die App den Satz zeigt, der Satz und was dabei auf dem Brett zu sehen ist.
+Bei der Antwort: Das Brett zeigt die Stellung nach dem falschen Zug und der Antwort des Gegners, die hier genannt ist. Rote Pfeile gehören dem Gegner.
+Bei der Lösung: Das Brett zeigt die Stellung vor dem falschen Zug mit einem Pfeil für den besseren Zug.
+Kreis: die Figur oder das Feld, worum es geht (die Figur, die fällt; bei einer Fesselung die gefesselte Figur; bei einer Umwandlung das Feld der neuen Dame). Er steht dort, wo die Figur auf diesem Brett steht.
+Pfeile: was eine Figur angreift oder wohin sie danach zieht. Bei einer Fesselung und bei einem Spieß läuft der Pfeil durch die vordere Figur hindurch zu der dahinter.
+
+Fall 01, bei der Antwort: „Gabel: Die gegnerische Dame greift König und Springer an.“
+   Die Antwort des Gegners auf dem Brett: f4-d4; rote Pfeile d4-e5, d4-g1; Kreis auf e5
+Fall 02, bei der Antwort: „Gabel: Die gegnerische Dame greift König und Turm an.“
+   Die Antwort des Gegners auf dem Brett: h2-d2; rote Pfeile d2-c1, d2-e1; Kreis auf e1
+Fall 03, bei der Antwort: „Gabel: Der gegnerische Springer greift König und Turm an.“
+   Die Antwort des Gegners auf dem Brett: c3-e2; rote Pfeile e2-d4, e2-g1; Kreis auf d4
+Fall 04, bei der Antwort: „Fesselung: Dein Springer muss vor seinem König bleiben.“
+   Die Antwort des Gegners auf dem Brett: d4-d5; rote Pfeile b5-e8; Kreis auf c6
+Fall 05, bei der Antwort: „Fesselung: Deine Dame muss vor ihrem König bleiben.“
+   Die Antwort des Gegners auf dem Brett: f1-c4; rote Pfeile c4-g8; Kreis auf d5
+Fall 06, bei der Antwort: „Gabel: Der gegnerische Springer greift König und Turm an.“
+   Die Antwort des Gegners auf dem Brett: c5-e4; rote Pfeile e4-f6, e4-g3; Kreis auf g3
+Fall 07, bei der Antwort: „Dein Turm ist gefangen und fällt.“
+   Die Antwort des Gegners auf dem Brett: c3-g7; rote Pfeile g7-h8; Kreis auf h8
+Fall 08, bei der Antwort: „Gabel: Der gegnerische Springer greift Dame und Turm an.“
+   Die Antwort des Gegners auf dem Brett: b5-c7; rote Pfeile c7-a8, c7-e6; Kreis auf a8
+Fall 09, bei der Antwort: „Gabel: Der gegnerische Bauer greift Läufer und Springer an.“
+   Die Antwort des Gegners auf dem Brett: e5-e4; rote Pfeile e4-d3, e4-f3; Kreis auf f3
+Fall 10, bei der Antwort: „Dein Läufer ist gefangen und fällt.“
+   Die Antwort des Gegners auf dem Brett: f7-f5; rote Pfeile f5-e4; Kreis auf e4
+Fall 11, bei der Antwort: „Abzug: Der Gegner öffnet den Weg zu deinem Springer.“
+   Die Antwort des Gegners auf dem Brett: f6-g8; rote Pfeile d8-h4; Kreis auf h4
+Fall 12, bei der Antwort: „Gabel: Der gegnerische Springer greift Dame und Turm an.“
+   Die Antwort des Gegners auf dem Brett: d5-e3; rote Pfeile e3-f1, e3-g4; Kreis auf f1
+Fall 13, bei der Antwort: „Gabel: Der gegnerische Bauer greift König und Turm an.“
+   Die Antwort des Gegners auf dem Brett: f7-f5; rote Pfeile f5-e4, f5-g4; Kreis auf e4
+Fall 14, bei der Antwort: „Dein Läufer ist gefangen und fällt.“
+   Die Antwort des Gegners auf dem Brett: d5-d4; rote Pfeile d4-e3; Kreis auf e3
+Fall 15, bei der Antwort: „Dein Turm ist gefangen und fällt.“
+   Die Antwort des Gegners auf dem Brett: c3-g7; rote Pfeile g7-h8; Kreis auf h8
+Fall 16, bei der Antwort: „Gabel: Die gegnerische Dame greift König und Turm an.“
+   Die Antwort des Gegners auf dem Brett: a4-d4; rote Pfeile d4-d7, d4-h8; Kreis auf h8
+Fall 17, bei der Antwort: „Abzug: Der Gegner öffnet den Weg zu deiner Dame.“
+   Die Antwort des Gegners auf dem Brett: f6-h5; rote Pfeile g5-d8; Kreis auf d8
+Fall 18, bei der Antwort: „Abzug: Der Gegner öffnet den Weg zu deiner Dame.“
+   Die Antwort des Gegners auf dem Brett: d6-h2; rote Pfeile d8-d5; Kreis auf d5
+Fall 19, bei der Antwort: „Gabel: Der gegnerische Springer greift Dame und Turm an.“
+   Die Antwort des Gegners auf dem Brett: d5-b6; rote Pfeile b6-a8, b6-d7; Kreis auf a8
+Fall 20, bei der Antwort: „Abzug: Die gegnerische Dame gibt Schach, so fällt deine Dame.“
+   Die Antwort des Gegners auf dem Brett: e3-e7; rote Pfeile e7-b7, g5-d2; Kreis auf b7
+Fall 21, bei der Antwort: „Dein Turm ist gefangen und fällt.“
+   Die Antwort des Gegners auf dem Brett: e5-g7; rote Pfeile g7-h8; Kreis auf h8
+Fall 22, bei der Antwort: „Gabel: Der gegnerische Springer greift Dame und Turm an.“
+   Die Antwort des Gegners auf dem Brett: e4-c3; rote Pfeile c3-d1, c3-e2; Kreis auf e2
+Fall 23, bei der Antwort: „Abzug: Der Gegner öffnet den Weg zu deinem Turm.“
+   Die Antwort des Gegners auf dem Brett: e3-g4; rote Pfeile g5-d2; Kreis auf d2
+Fall 24, bei der Antwort: „Fesselung: Dein Bauer darf nicht zurückschlagen.“
+   Die Antwort des Gegners auf dem Brett: g2-g6; rote Pfeile a2-g8; Kreis auf f7
+Fall 25, bei der Antwort: „Dein Springer ist gefangen und fällt.“
+   Die Antwort des Gegners auf dem Brett: g4-g3; rote Pfeile g3-h2; Kreis auf h2

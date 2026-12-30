@@ -1,0 +1,584 @@
+[
+ {
+  "pruefer": "A",
+  "fall": "01",
+  "key": "p7009 QRLLM3ur#29 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "02",
+  "key": "p6049 dQpBOYC7#43 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "03",
+  "key": "p5594 pyrcy2Xw#67 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "04",
+  "key": "p5782 QGuYop1N#16 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "05",
+  "key": "p6985 f1mzCncZ#46 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "06",
+  "key": "p6126 uoeH3gO0#76 theirMotif",
+  "doppelt": true
+ },
+ {
+  "pruefer": "A",
+  "fall": "07",
+  "key": "p9122 0Kh7CSDc#10 trapped",
+  "doppelt": true
+ },
+ {
+  "pruefer": "A",
+  "fall": "08",
+  "key": "p6984 BXNSXFeH#28 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "09",
+  "key": "p6162 N89bFB5u#27 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "10",
+  "key": "p6029 mHL9tzih#23 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "11",
+  "key": "p6046 6h6JV1eK#13 theirMotif",
+  "doppelt": true
+ },
+ {
+  "pruefer": "A",
+  "fall": "12",
+  "key": "p6290 O3xJWrei#27 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "13",
+  "key": "p5885 CQq767v5#57 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "14",
+  "key": "p6747 GOvpySwe#33 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "15",
+  "key": "p6319 vIVbzuLF#32 trapped",
+  "doppelt": true
+ },
+ {
+  "pruefer": "A",
+  "fall": "16",
+  "key": "p5799 RRf6sutS#48 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "17",
+  "key": "p6738 ZFVpcWGm#64 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "18",
+  "key": "p7054 YiZQNyow#25 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "19",
+  "key": "p7169 ABhAsYk7#30 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "20",
+  "key": "p5819 4yVzODhK#49 theirMotif",
+  "doppelt": true
+ },
+ {
+  "pruefer": "A",
+  "fall": "21",
+  "key": "p6245 wupSX5Uz#12 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "22",
+  "key": "p6458 YoxOEsfB#37 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "23",
+  "key": "p5631 QSak67Bk#64 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "24",
+  "key": "p5744 XDCqPDGf#40 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "25",
+  "key": "p6428 lNjKxVVX#41 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "01",
+  "key": "p7096 TRCiJv7z#23 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "02",
+  "key": "p7017 ka2Jaj5x#33 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "03",
+  "key": "p6500 TD3aXHKz#23 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "04",
+  "key": "p6822 dndyDQfi#53 theirMotif",
+  "doppelt": true
+ },
+ {
+  "pruefer": "B",
+  "fall": "05",
+  "key": "p5834 rvqzp0Ut#30 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "06",
+  "key": "p7018 s6ex0Ynr#20 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "07",
+  "key": "p6660 pIixmCJZ#38 theirMotif",
+  "doppelt": true
+ },
+ {
+  "pruefer": "B",
+  "fall": "08",
+  "key": "p9812 huYTRvEK#27 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "09",
+  "key": "p6196 xie01fKL#23 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "10",
+  "key": "p6873 ONQOccBU#17 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "11",
+  "key": "p6516 H5mgvB8q#83 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "12",
+  "key": "p6647 F4InhdV2#31 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "13",
+  "key": "p5759 k6TV4zrh#20 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "14",
+  "key": "p8038 hsXc51gX#16 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "15",
+  "key": "p8944 dxhc1b8Y#14 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "16",
+  "key": "p6124 TwMHYO7F#24 theirMotif",
+  "doppelt": true
+ },
+ {
+  "pruefer": "B",
+  "fall": "17",
+  "key": "p6257 l8UZ1rxl#41 theirMotif",
+  "doppelt": true
+ },
+ {
+  "pruefer": "B",
+  "fall": "18",
+  "key": "p5705 zEGczLDT#18 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "19",
+  "key": "p5849 VtQKXsJq#16 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "20",
+  "key": "p6568 BEjWoQNK#30 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "21",
+  "key": "p6242 oaAYS5Vs#36 theirMotif",
+  "doppelt": true
+ },
+ {
+  "pruefer": "B",
+  "fall": "22",
+  "key": "p5714 JuihS7q1#23 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "23",
+  "key": "p6380 Vkb6eEdM#32 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "24",
+  "key": "p6572 NF0fI13r#20 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "01",
+  "key": "p7188 Jci4QXWk#16 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "02",
+  "key": "p9122 0Kh7CSDc#10 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "03",
+  "key": "p6464 AD3XqhcX#8 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "04",
+  "key": "p5601 7qyMNPWK#17 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "05",
+  "key": "p5605 5j8U9KoX#15 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "06",
+  "key": "p7693 PS1lU3wW#15 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "07",
+  "key": "p6218 9C8BEu8a#25 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "08",
+  "key": "p6151 waxxfE8S#23 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "09",
+  "key": "p7147 gTkIqMKE#126 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "10",
+  "key": "p6952 013vpKvZ#4 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "11",
+  "key": "p6319 vIVbzuLF#32 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "12",
+  "key": "p7179 GrFeCTm8#42 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "13",
+  "key": "p6046 6h6JV1eK#13 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "14",
+  "key": "p6428 lNjKxVVX#41 trapped",
+  "doppelt": true
+ },
+ {
+  "pruefer": "C",
+  "fall": "15",
+  "key": "p5631 QSak67Bk#64 theirMotif",
+  "doppelt": true
+ },
+ {
+  "pruefer": "C",
+  "fall": "16",
+  "key": "p5680 AyZyAFBd#15 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "17",
+  "key": "p5540 aP3zd344#52 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "18",
+  "key": "p6126 uoeH3gO0#76 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "19",
+  "key": "p6493 l2yobEKN#10 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "20",
+  "key": "p7009 QRLLM3ur#29 theirMotif",
+  "doppelt": true
+ },
+ {
+  "pruefer": "C",
+  "fall": "21",
+  "key": "p6180 8474JYDw#29 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "22",
+  "key": "p6245 wupSX5Uz#12 trapped",
+  "doppelt": true
+ },
+ {
+  "pruefer": "C",
+  "fall": "23",
+  "key": "p5744 XDCqPDGf#40 theirMotif",
+  "doppelt": true
+ },
+ {
+  "pruefer": "C",
+  "fall": "24",
+  "key": "p5819 4yVzODhK#49 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "01",
+  "key": "p7082 iFQlfGJi#24 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "02",
+  "key": "p6242 oaAYS5Vs#36 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "03",
+  "key": "p6937 wiAYQAnu#21 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "04",
+  "key": "p5625 xTuCMB73#36 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "05",
+  "key": "p5597 XEgHehar#26 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "06",
+  "key": "p6367 6P7z6OXu#20 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "07",
+  "key": "p6429 TjXp299T#14 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "08",
+  "key": "p6196 xie01fKL#23 theirMotif",
+  "doppelt": true
+ },
+ {
+  "pruefer": "D",
+  "fall": "09",
+  "key": "p7096 TRCiJv7z#23 trapped",
+  "doppelt": true
+ },
+ {
+  "pruefer": "D",
+  "fall": "10",
+  "key": "p6572 NF0fI13r#20 theirMotif",
+  "doppelt": true
+ },
+ {
+  "pruefer": "D",
+  "fall": "11",
+  "key": "p8472 9v8n6g4d#26 trapped",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "12",
+  "key": "p6177 lD0Fr8vL#74 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "13",
+  "key": "p6124 TwMHYO7F#24 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "14",
+  "key": "p6132 MO0Oq1FL#33 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "15",
+  "key": "p6516 H5mgvB8q#83 theirMotif",
+  "doppelt": true
+ },
+ {
+  "pruefer": "D",
+  "fall": "16",
+  "key": "p6257 l8UZ1rxl#41 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "17",
+  "key": "p6660 pIixmCJZ#38 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "18",
+  "key": "p6647 F4InhdV2#31 theirMotif",
+  "doppelt": true
+ },
+ {
+  "pruefer": "D",
+  "fall": "19",
+  "key": "p5681 w2H3Y14K#29 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "20",
+  "key": "p6822 dndyDQfi#53 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "21",
+  "key": "p5557 AApuP6ZR#64 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "22",
+  "key": "p6478 BXnPHpwv#31 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "23",
+  "key": "p6650 KlySnneU#38 theirMotif",
+  "doppelt": false
+ },
+ {
+  "pruefer": "D",
+  "fall": "24",
+  "key": "p8860 cxHZaMPQ#12 trapped",
+  "doppelt": false
+ }
+]
