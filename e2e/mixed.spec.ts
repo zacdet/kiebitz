@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { ScreenBoard } from './support/board';
@@ -40,8 +40,12 @@ test('a whole round, and after a restart the rating is still the same', async ({
   const header = page.getByRole('banner');
   const played: string[] = [];
   let solved = false;
+  const ends = new Set<number>();
   for (let place = 1; place <= 10; place++) {
-    await expect(header).toContainText(`${place} of 10`);
+    const counter = header.getByText(`${place} of 10`);
+    await expect(counter).toBeVisible();
+    const { x, width } = (await counter.boundingBox())!;
+    ends.add(Math.round(x + width));
     const id = await answer(page, (id) => {
       const before = played.filter((other) => isStrategy(other) === isStrategy(id)).length;
       // Two of the eight that measure go wrong, and one of the two on strategy.
@@ -64,6 +68,7 @@ test('a whole round, and after a restart the rating is still the same', async ({
     played.push(id);
     await page.getByRole('button', { name: place < 10 ? 'Next puzzle' : 'Outcome' }).click();
   }
+  expect(ends.size, 'the counter stays where it is').toBe(1);
   expect(new Set(played).size, 'no puzzle comes twice').toBe(10);
   expect(played.filter(isStrategy)).toHaveLength(2);
 
@@ -113,11 +118,24 @@ test('shows what the round has changed', async ({ page }) => {
   });
 
   // The pawn stands at the rating, on a rank from 600 to 2200.
-  const rank = (await page.getByRole('main').boundingBox())!;
+  const rank = (await page.locator('.rank').boundingBox())!;
   const pawn = (await page.locator('piece.pawn').boundingBox())!;
   const place = (pawn.x + pawn.width / 2 - rank.x) / rank.width;
   expect(Math.abs(600 + 1600 * place - 1477)).toBeLessThan(5);
 });
+
+for (const { how, goOn } of [
+  { how: 'a click', goOn: (page: Page) => page.getByRole('link', { name: 'Continue' }).click() },
+  { how: 'Enter', goOn: (page: Page) => page.keyboard.press('Enter') },
+]) {
+  test(`${how} leads on from the outcome of a round`, async ({ page }) => {
+    await keep(page, playerAfter(3));
+    await openOutcome(page, { round: '3', count: 10 });
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(/of 10 solved$/);
+    await goOn(page);
+    await expect(page).toHaveURL(/#start$/);
+  });
+}
 
 test('shows a change in strategy, even if nothing else was known before', async ({ page }) => {
   await page.goto('./#progress');

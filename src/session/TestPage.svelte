@@ -14,6 +14,9 @@
   import enPractice from '../i18n/en/practice';
   import { texts } from '../i18n/language.svelte';
   import { beginPage } from '../page';
+  import Box from '../parts/Box.svelte';
+  import BoxRow from '../parts/BoxRow.svelte';
+  import GreyButton from '../parts/GreyButton.svelte';
   import { isWebsite } from '../platform';
   import { progress } from '../progress';
   import { newId } from '../progress/id';
@@ -77,22 +80,24 @@
   {:else if round}
     <div class="test">
       <div><Flow {round} onlast={remember} onover={finish} /></div>
-      <a href="#mixed">{t.skip}</a>
+      <div class="look skip"><GreyButton href="#mixed">{t.skip}</GreyButton></div>
     </div>
   {:else}
-    <h2>{t.question}</h2>
-    <p>{t.purpose}</p>
-    <p>{t.effect}</p>
-    <div class="answers">
-      {#each selfAssessments as { key, rating } (key)}
-        <button onclick={() => begin(rating)}>{t[key]}</button>
-      {/each}
-      <a href="#mixed">{t.skip}</a>
+    <div class="look question">
+      <h2>{t.question}</h2>
+      <p>{t.purpose}</p>
+      <p>{t.effect}</p>
+      <div class="answers">
+        <Box>
+          {#each selfAssessments as { key, rating } (key)}
+            <BoxRow onclick={() => begin(rating)}>{t[key]}</BoxRow>
+          {/each}
+        </Box>
+      </div>
+      <div class="instead"><GreyButton href="#mixed">{t.skip}</GreyButton></div>
+      <!-- Whoever opens the app for the first time sees this page and not the start page. -->
+      {#if isWebsite && isNew}<Reminder hasResults={false} />{/if}
     </div>
-    <!-- Whoever opens the app for the first time sees this page and not the start page. -->
-    {#if isWebsite && isNew}
-      <div class="reminder"><Reminder hasResults={false} /></div>
-    {/if}
   {/if}
 {/await}
 
@@ -109,42 +114,10 @@
     --under: 2.25rem;
   }
 
-  p {
-    margin: 0.25rem 0 0;
-    color: var(--quiet);
-  }
-
-  .reminder {
-    margin-top: 0.5rem;
-  }
-
-  .answers {
+  /* It lies on nothing and does not move, whatever the puzzle says. */
+  .skip {
     display: grid;
-    gap: 0.5rem;
-    margin-top: 1rem;
-  }
-
-  button {
-    min-height: 2.75rem;
-    color: var(--ink);
-    background: var(--press);
-  }
-
-  /* Where a system replaces the colours, there is no such ground. */
-  @media (forced-colors: active) {
-    button {
-      border: 1px solid;
-    }
-  }
-
-  a {
-    align-content: center;
-    justify-self: center;
-    min-height: 2.75rem;
-    color: var(--quiet);
-  }
-
-  .test > a {
+    place-content: end center;
     min-height: var(--under);
   }
 
@@ -152,5 +125,31 @@
     .test {
       --under: 2.75rem;
     }
+  }
+
+  /* Where there is room, it does not stick to the bar. */
+  .question {
+    max-width: 28.75rem;
+    padding-bottom: 0.5rem;
+    margin: clamp(0px, 100dvh - var(--taken) - 32rem, 4rem) auto 0;
+  }
+
+  h2 {
+    font-size: 1.375rem;
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+    color: var(--quiet);
+  }
+
+  .answers {
+    margin-top: 0.875rem;
+  }
+
+  .instead {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0.75rem 0 0.5rem;
   }
 </style>

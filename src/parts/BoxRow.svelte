@@ -1,9 +1,11 @@
-<!-- A row in a box. Where it leads somewhere, all of it is the link, and an arrow says so. -->
+<!-- A row in a box. Where it leads somewhere, all of it is the link or the button, and an arrow says so. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
   interface Props {
+    /** Where it leads, or what it does */
     href?: string | undefined;
+    onclick?: () => void;
     /** What it says in small letters below its name */
     small?: string | undefined;
     /**
@@ -15,7 +17,9 @@
     children: Snippet;
   }
 
-  let { href, small, count, children }: Props = $props();
+  let { href, onclick, small, count, children }: Props = $props();
+
+  const leadsOn = $derived(!!(href || onclick));
 </script>
 
 {#snippet all()}
@@ -30,8 +34,8 @@
       {count.number}
     </span>
   {/if}
-  {#if href || count}
-    <svg class={{ waits: !href }} viewBox="0 0 24 24" aria-hidden="true">
+  {#if leadsOn || count}
+    <svg class={{ waits: !leadsOn }} viewBox="0 0 24 24" aria-hidden="true">
       <path d="M8 4l8 8-8 8" />
     </svg>
   {/if}
@@ -40,6 +44,8 @@
 <li>
   {#if href}
     <a {href} class={['row', { two: small }]}>{@render all()}</a>
+  {:else if onclick}
+    <button {onclick} class={['row', { two: small }]}>{@render all()}</button>
   {:else}
     <div class={['row', { two: small }]}>{@render all()}</div>
   {/if}
@@ -64,6 +70,11 @@
     text-decoration: none;
   }
 
+  button {
+    width: 100%;
+    text-align: start;
+  }
+
   .two {
     min-height: 3rem;
     padding-block: 0.5625rem;
@@ -81,12 +92,14 @@
     border-radius: 0.75rem;
   }
 
-  a:hover {
+  a:hover,
+  button:hover:enabled {
     --quiet: var(--quiet-under-mouse);
     background: var(--press);
   }
 
-  a:active {
+  a:active,
+  button:active:enabled {
     --quiet: var(--ink);
     background: var(--down);
   }

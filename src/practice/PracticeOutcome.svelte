@@ -3,16 +3,18 @@
   import de from '../i18n/de/practice';
   import en from '../i18n/en/practice';
   import { texts } from '../i18n/language.svelte';
+  import Box from '../parts/Box.svelte';
+  import BoxRow from '../parts/BoxRow.svelte';
   import { progress } from '../progress';
-  import Onward from '../session/Onward.svelte';
   import { doneIn } from '../session/played';
+  import RoundEnd from '../session/RoundEnd.svelte';
   import type { Over } from '../session/RoundPage.svelte';
 
   interface Props {
     over: Over;
     /** Whether there is anything left for another round. */
     more: boolean;
-    /** What else there is to say. */
+    /** How things stand now: at this exercise, or with the mistakes that are due. */
     children: Snippet;
   }
 
@@ -24,20 +26,11 @@
   const solved = $derived(done.filter(({ solved }) => solved).length);
 </script>
 
-<h2>{solved} {t.of} {done.length} {t.solved}</h2>
-{#if progress.notKept}
-  <p role="alert">{t.notKept}</p>
-{/if}
-<div class="standing">{@render children()}</div>
-<Onward onagain={more ? over.again : undefined} elsewhere={{ address: '#practice', name: t.all }} />
-
-<style>
-  [role='alert'] {
-    margin: 0;
-    color: var(--wrong);
-  }
-
-  .standing {
-    margin-top: 1rem;
-  }
-</style>
+<RoundEnd
+  done={{ solved, count: done.length }}
+  notKept={progress.notKept}
+  onagain={more ? over.again : undefined}
+  elsewhere={{ address: '#practice', name: t.all }}
+>
+  <Box><BoxRow>{@render children()}</BoxRow></Box>
+</RoundEnd>

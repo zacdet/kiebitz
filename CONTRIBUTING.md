@@ -189,7 +189,7 @@ The parts are in `src/parts/`, and each of them says at its top what it is for. 
 
 - `BoardAndList`: a board, what always stays in sight, and a list that scrolls on its own. See below when to take it.
 - `BoardAndText`: a board, and its text below or beside it, whichever leaves more room to the board. `below` reserves the height for the text, so no message ever makes the board smaller.
-- `Box`: a box around what belongs together, with a name above it and a sentence below. `BoxRow` is one row in it. It may lead somewhere, have a second line and show in colour how many of something wait there.
+- `Box`: a box around what belongs together, with a name above it and a sentence below. `BoxRow` is one row in it. It may lead somewhere, answer a question, have a second line and show in colour how many of something wait there. With `ofTerms`, the box holds names and their numbers instead, as after [a round](src/session/Outcome.svelte).
 - `Choice`: a few things side by side, of which one is chosen.
 - `GreyButton`: any other button.
 - `MainButton`: the one thing to do next. It is the only button in colour, and a page has at most one of them in sight. Only before a game there are two, and Enter does nothing.
@@ -225,6 +225,8 @@ When you open the app for the first time, it asks how well you play and then giv
 A mixed round has ten puzzles and does not name their themes beforehand. Eight come from tactics, calculation and endgame in turn, two are on strategy. Below a rating of 1200 and above 1800, too few puzzles on strategy would suit you, so all ten come from the other three. The puzzles are chosen so that you solve about six of ten.
 
 Your rating is the strength that makes your last 200 results the most likely. It comes with a range that holds in 19 of 20 cases. The easiest puzzles have a rating of 400, so if yours is lower than that, the app says no more than “below 400”. Only the first attempt at a puzzle counts, and only in the test and in mixed rounds. Strategy has a scale of its own and does not change the rating.
+
+When a round is over, `src/session/RoundEnd.svelte` says how many puzzles you have solved and where you can go from there, and shows what else the kind of round has to tell: your rating after the test and a mixed round, or how things stand with an exercise or your mistakes. In the test, the way to skip it has a place of its own at the bottom of the page, which the board leaves free, so nothing ever covers or moves it.
 
 Nothing of this is stored. `src/rating/rating.ts` calculates it from [the list of results](docs/adr/0003-progress-is-a-list-of-results.md), and the same list always leads to the same numbers. `src/session/round.ts` says which puzzle comes next. That depends only on the results so far, the puzzles there are, the id of the round and, in the test, your self-assessment. `src/session/Flow.svelte` plays any round that is described this way.
 

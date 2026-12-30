@@ -1,14 +1,16 @@
 <script lang="ts">
+  import deRating from '../i18n/de/rating';
   import de from '../i18n/de/session';
+  import enRating from '../i18n/en/rating';
   import en from '../i18n/en/session';
   import { texts } from '../i18n/language.svelte';
-  import Meaning from '../rating/Meaning.svelte';
+  import Box from '../parts/Box.svelte';
   import { hasNumber } from '../rating/rating';
   import { scaleFor } from '../rating/scale';
   import Scale from '../rating/Scale.svelte';
   import { textOf } from '../rating/text';
-  import Onward from './Onward.svelte';
   import type { Outcome } from './played';
+  import RoundEnd from './RoundEnd.svelte';
 
   interface Props {
     outcome: Outcome;
@@ -21,6 +23,7 @@
   let { outcome, notKept, onagain }: Props = $props();
 
   const t = $derived(texts({ de, en }));
+  const about = $derived(texts({ de: deRating, en: enRating }));
 
   const areas = ['tactics', 'calculation', 'endgame', 'strategy'] as const;
   const rows = ['overall', ...areas] as const;
@@ -41,76 +44,113 @@
   const { start, fits } = $derived(scaleFor(outcome.after.overall));
 </script>
 
-<h2>{outcome.solved} {t.of} {outcome.count} {t.solved}</h2>
-{#if notKept}
-  <p role="alert">{t.notKept}</p>
-{/if}
-<dl>{@render row('overall')}</dl>
-{#if fits}<Meaning />{/if}
-<dl>
-  {#each areas as area (area)}{@render row(area)}{/each}
-</dl>
-<Onward {onagain} elsewhere={{ address: '#profile', name: t.profile }} />
+<RoundEnd done={outcome} {notKept} {onagain} elsewhere={{ address: '#profile', name: t.profile }}>
+  <Box ofTerms note={fits ? about.meaning : undefined}>{@render row('overall')}</Box>
+  <Box ofTerms>
+    {#each areas as area (area)}{@render row(area)}{/each}
+  </Box>
+</RoundEnd>
 
 {#snippet row(key: (typeof rows)[number])}
   {const estimate = $derived(outcome.after[key])}
-  <div class={key}>
+  <div class={['row', { overall: key === 'overall' }]}>
     <dt>{t[key]}</dt>
     <dd>
-      {textOf(estimate)}
-      {#if hasChanges}<span>{change(key)}</span>{/if}
+      <span class="number">{textOf(estimate)}</span>
+      {#if hasChanges}<span class="change">{change(key)}</span>{/if}
     </dd>
     <dd aria-hidden="true"><Scale {estimate} {start} board={key === 'overall'} /></dd>
   </div>
 {/snippet}
 
 <style>
-  [role='alert'] {
-    margin: 0;
-    color: var(--wrong);
+  .row {
+    /* The dots of the scales stand out from the box. */
+    --ground: var(--box);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.4375rem 0.875rem;
   }
 
-  dl {
-    display: grid;
-    gap: 1rem;
-    margin: 1rem 0 0;
-  }
-
-  dl > div {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: baseline;
-    gap: 0.25rem 0.5rem;
+  /* The line between two rows ends where their text does, as in every other box. */
+  .row:not(:first-child) {
+    background: linear-gradient(var(--line), var(--line)) no-repeat 0.875rem 0 /
+      calc(100% - 1.75rem) 1px;
   }
 
   dt {
-    color: var(--quiet);
     /* Otherwise the numbers take so much room that even a short word is broken. */
     hyphens: manual;
   }
 
   dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-end;
+    column-gap: 0.75rem;
     margin: 0;
     font-variant-numeric: tabular-nums;
   }
 
   dd[aria-hidden] {
+    display: block;
     grid-column: 1 / -1;
   }
 
-  .overall dd {
-    font-size: 1.5rem;
-  }
-
-  .strategy {
-    margin-top: 1rem;
-  }
-
-  /* Far enough away not to be read as a part of the sum, and always in the same place */
-  span {
-    display: inline-block;
-    min-width: 3.5em;
-    text-align: right;
+  /* It is read after the number, but stands before it. There, nobody takes it for a part of the sum. */
+  .change {
+    order: -1;
     color: var(--quiet);
+  }
+
+  .overall {
+    row-gap: 0.625rem;
+    padding-block: 0.625rem 0.875rem;
+  }
+
+  .overall .number {
+    font-size: min(1.625rem, 9cqi);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  /* In a wide window, every area has a single line. The numbers are as wide as they get, so the changes
+     stand below each other. */
+  @container (width >= 32rem) {
+    .row:not(.overall) {
+      grid-template-columns: minmax(0, 1fr) 11.875rem auto;
+      min-height: 2.5rem;
+      padding-block: 0.25rem;
+    }
+
+    .row:not(.overall) dd[aria-hidden] {
+      grid-area: 1 / 2;
+    }
+
+    .row:not(.overall) .number {
+      min-width: 6.5em;
+      text-align: end;
+    }
+
+    .row:not(.overall) .change {
+      min-width: 3em;
+      text-align: end;
+    }
+  }
+
+  /* On a phone with large letters, a name and its number do not fit side by side. */
+  @container (width < 18rem) {
+    .row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .row:not(:first-child) {
+      border-top: 1px solid;
+    }
   }
 </style>

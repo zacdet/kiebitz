@@ -5,6 +5,7 @@ import { inFile } from '../src/game/pgn.test-support';
 import { idOf } from '../src/game/read-in';
 import { named, pathOf } from '../src/image/screenshots.test-support';
 import { toFile } from '../src/progress/file';
+import type { Result } from '../src/progress/result';
 import { bestMoves, hand, isRead } from './support/analysis';
 import { replaceEngine } from './support/engine';
 import { bishopLost, gamesOfEveryKind, stoppedGame } from './support/game';
@@ -15,7 +16,7 @@ import { playerAfter } from './support/profile';
 import { fillStorage, keep, lastingStorage, readIn, readUnfinishedGame } from './support/progress';
 import { chooseGames } from './support/read-in';
 import { openGame, reviewedGame } from './support/review';
-import { answer, forTheTest, servePuzzles } from './support/round';
+import { answer, forTheTest, openFirstPuzzle, openOutcome, servePuzzles } from './support/round';
 import {
   arrow,
   hasTab,
@@ -101,6 +102,50 @@ async function makeMistake(page: Page): Promise<void> {
   await expect(page.getByRole('status')).toHaveText('Find a better move');
 }
 
+/** What is kept of somebody who has just played this exercise. All of it was long ago, so it is due. */
+const practised = (exercise: string): Result[] =>
+  playerAfter(12).map((result) =>
+    result.kind === 'mixed' && result.round === '12'
+      ? { ...result, kind: 'exercise', exercise }
+      : result,
+  );
+
+/** The outcomes of all kinds of rounds, and how a player gets there. */
+const outcomes: (Visit & { sees: string; prepare: (page: Page) => Promise<void> })[] = [
+  ...[
+    { address: '#mixed', place: '#mixed, the outcome', results: playerAfter(12) },
+    {
+      address: '#practice/noHint',
+      place: '#practice/…, the outcome',
+      results: practised('noHint'),
+    },
+    {
+      address: '#practice/mistakes',
+      place: '#practice/mistakes, the outcome',
+      results: practised('mistakes'),
+    },
+  ].map(({ results, ...visit }) => ({
+    ...visit,
+    sees: 'of 10 solved',
+    prepare: async (page: Page) => {
+      await keep(page, results);
+      await openOutcome(page, { round: '12', count: 10 }, visit.address);
+    },
+  })),
+  {
+    address: '#test',
+    place: '#test, the outcome',
+    sees: 'of 20 solved',
+    prepare: (page) => keep(page, playerAfter(0)),
+  },
+];
+
+const testPuzzle: Visit = {
+  address: '#test',
+  place: '#test, a puzzle',
+  goOn: (page) => openFirstPuzzle(page, '#test'),
+};
+
 interface Visitor {
   name: string;
   prepare?: (page: Page) => Promise<void>;
@@ -147,6 +192,17 @@ const visitors: Visitor[] = [
     visits: [{ address: '#practice/mistakes', place: '#practice/mistakes, a blunder' }],
     sees: 'From your game against opponent 3',
   },
+  {
+    name: 'a player who takes the test',
+    visits: [testPuzzle],
+    sees: 'How well do you play, roughly?',
+  },
+  ...outcomes.map(({ sees, prepare, ...visit }): Visitor => ({
+    name: 'a player whose round is over',
+    prepare,
+    visits: [visit],
+    sees,
+  })),
   {
     name: 'a player who has made a mistake',
     visits: [{ address: '#puzzle', place: '#puzzle', goOn: makeMistake }],
@@ -341,15 +397,25 @@ test.describe('with a finger', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 640 } });
 
   const mistake = { address: '#puzzle', place: '#puzzle', goOn: makeMistake };
-  for (const { address, place, goOn } of [...everywhere, mistake]) {
+  const isReminded = (page: Page) => keep(page, playerAfter(12));
+  for (const { address, place, goOn, prepare } of [
+    // Whoever has taken the test is not asked before it any more.
+    ...everywhere.map((visit) => ({
+      ...visit,
+      prepare: visit.address === '#test' ? undefined : isReminded,
+    })),
+    { ...mistake, prepare: isReminded },
+    { ...testPuzzle, prepare: undefined },
+    ...outcomes,
+  ]) {
     if (oldLook.has(place)) continue;
     test(`everything is large enough: ${place}${goOn ? ', after a mistake' : ''}`, async ({
       page,
     }) => {
       await servePuzzles(page, forTheTest);
       await lastingStorage(page, false);
-      await keep(page, playerAfter(12));
-      await page.goto(`./${address}`);
+      await prepare?.(page);
+      if (!page.url().endsWith(address)) await page.goto(`./${address}`);
       await isThere(page);
       await goOn?.(page);
       if (place === '#start') {

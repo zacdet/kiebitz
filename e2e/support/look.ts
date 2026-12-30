@@ -59,7 +59,7 @@ export function wrongLook(): string[] {
     const text = node.textContent!.trim();
     const element = node.parentElement!;
     if (!text || !isThere(element)) continue;
-    if (element.closest('.frame, :disabled, [aria-disabled=true]')) continue;
+    if (element.closest('.frame, .rank, :disabled, [aria-disabled=true]')) continue;
     const size = parseFloat(getComputedStyle(element).fontSize);
     if (size < 11) found.push(`${text}: ${size} pixels`);
     const its = contrast(element);

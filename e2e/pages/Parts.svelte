@@ -49,7 +49,14 @@
   />
   <Box label="Rows" note="A sentence about them">
     <BoxRow href="#row" small="More about it" count={{ number: 15, of: 'Due' }}>A link</BoxRow>
+    <BoxRow onclick={() => others++}>An answer</BoxRow>
     <BoxRow>Only a text</BoxRow>
+  </Box>
+  <Box ofTerms>
+    <div>
+      <dt>A term</dt>
+      <dd>What it is</dd>
+    </div>
   </Box>
   <a href="#link">A link</a>
   <input aria-label="A field" />
