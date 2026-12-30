@@ -87,8 +87,8 @@ export class Mac {
   }
 
   /**
-   * Starts the app and waits for its window. It speaks English unless told otherwise. With a limit,
-   * the disk is full as soon as somebody writes more kilobytes at once.
+   * Starts the app and waits for its window. The Mac speaks English unless told otherwise. With a
+   * limit, the disk is full as soon as somebody writes more kilobytes at once.
    */
   async start({ language = 'en', limit, crashAtOnce = false }: Circumstances = {}) {
     const app = new App(this, this.launch(language, limit));

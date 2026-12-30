@@ -7,7 +7,7 @@ import type { Result } from '../../src/progress/result';
 /** Saves the progress from its page, as the player does. Returns the name of the file and what is in it. */
 export async function save(page: Page): Promise<{ name: string; content: string }> {
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Save as a file' }).click();
+  await page.getByRole('button', { name: /^(Save as a file|Als Datei sichern)$/ }).click();
   const file = await download;
   return { name: file.suggestedFilename(), content: readFileSync(await file.path(), 'utf8') };
 }
@@ -32,7 +32,7 @@ export async function keep(page: Page, results: Result[], games: KeptEntry[] = [
   await expect(page.getByRole('status')).toHaveText(said.join(' '));
 }
 
-/** What happens when the player has the browser forget this website. */
+/** The browser forgets all progress. What is in `localStorage` stays. */
 export async function forget(page: Page): Promise<void> {
   await page.evaluate(async (names) => {
     for (const name of names) {
@@ -142,7 +142,7 @@ export function failToRead({ which, times = Infinity }: { which: string; times?:
   };
 }
 
-/** Runs in the page: from now on, the browser refuses to keep or to read anything. */
+/** Runs in the page: from now on, the browser refuses to keep or to read any progress. */
 export function blockStorage(): void {
   IDBFactory.prototype.open = () => {
     throw new DOMException('The storage is blocked', 'SecurityError');

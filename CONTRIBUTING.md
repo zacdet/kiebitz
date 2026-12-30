@@ -46,7 +46,7 @@ If a page in the pictures of the README looks different now, `pnpm images` takes
 - `src/exercise/`: one puzzle, one blunder or one demo on the board, and where the next puzzle comes from
 - `src/game/`: a game against an opponent: how it goes on, what the opponent plays and how strong it is, how the game stops after a blunder and how it ends. Also who suits the player, the list of all games, and reading in those that were played elsewhere
 - `src/home/`: the start page and what is next
-- `src/i18n/`: the texts, in every language. Those of a demo stand next to its moves
+- `src/i18n/`: the texts, in every language. Those of a demo stand next to its moves. Also which language the app speaks
 - `src/image/`: reading a position from a screenshot
 - `src/offline/`: how the website works without the internet
 - `src/openings/`: what the opening of a game is called
@@ -379,6 +379,12 @@ What you solve and play stays on your device: on the website in the browser, in 
 Results, entries of games and the files that players save each have a version of their own. `src/progress/file.ts` says which file has which. Files with progress lie on devices that nobody can reach any more, so every version that was ever there can still be read. A new kind of entry needs no new version, because older versions of the app keep what they do not know and pass over it.
 
 [A game takes up much more room than a result.](docs/adr/0009-games-are-kept-beside-the-results.md) So no page may read all of them at once. Only saving a file, reading one in and [the search for blunders](#your-mistakes) go through all games, piece by piece. `src/progress/games.ts` gives a page the entries of certain games, a summary of every game that does without the moves, or all attempts at blunders. In the Mac app, a page only gets the lines it asks for. So when it reads in a file with progress, the halts of a game and the attempts at its blunders get a line of their own, because not every page needs them. And a file that somebody saves or reads in goes piece by piece, with a short rest after every megabyte. Of “Your games”, only the lines near the window are there, and so it is with the games of an opening and with those of a file from elsewhere. Where such a list makes the page longer than the window and there is a mouse, `src/game/LongList.svelte` also has the page scroll within the window. Otherwise, WebKit would keep much more of it drawn than anybody sees.
+
+### Language
+
+As long as you have not chosen a language, the app speaks that of the browser or of the system, or English if it does not know that one. It keeps nothing about this and asks again whenever the page loads.
+
+The language that you choose stays on the device. `src/i18n/language.svelte.ts` keeps it in `localStorage`, under `freibauer.language`, on the website and in the Mac app alike. The page gets it from there at once, so even the first thing that it shows is in this language. But it is no [progress](#progress): no file with progress contains it, and reading one in does not change it. The menu and the dialogs of the Mac app always speak the language of the system.
 
 ## Puzzles
 
