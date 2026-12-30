@@ -93,11 +93,13 @@
     return step && (why || scene.hasFailed) ? step.decide(why ?? {}) : step;
   });
   const shown = $derived(halting?.line ?? line);
-  /** It is another one once the board has waited for the reason, and can go on by itself. */
   const pause = $derived(halting?.pause);
+  /** Whether there is something new to read next to the reply. Then the pause begins anew. */
+  const isToRead = $derived(!!halting?.hasJustReplied && halting.isDecided);
 
   $effect(() => {
     const now = step;
+    void isToRead;
     if (!now || pause === undefined) return;
     const timer = setTimeout(() => {
       const next = now.proceed();

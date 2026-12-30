@@ -129,6 +129,12 @@ export class Halting {
     return this.isDecided || !isWorthTheWait() ? pauses.reading : PATIENCE;
   }
 
+  /** Whether the reply is the last move on the board. That is where the app says why. */
+  get hasJustReplied(): boolean {
+    const { blunder, line, phase } = this.state;
+    return phase === 'reply' && line.ply === blunder.line.ply + 1;
+  }
+
   /** What happens next without the player. */
   proceed(): Halting {
     const { line, phase } = this.state;
@@ -155,12 +161,6 @@ export class Halting {
   /** It is clear why it was wrong, or that nobody can say. */
   decide(why: WhyBlunder): Halting {
     return this.with({ why });
-  }
-
-  /** Whether the reply is the last move on the board. */
-  private get hasJustReplied(): boolean {
-    const { blunder, line, phase } = this.state;
-    return phase === 'reply' && line.ply === blunder.line.ply + 1;
   }
 
   /** What proves next to the reply that the blunder loses something. */

@@ -744,8 +744,8 @@ describe('while the engine needs time', () => {
     });
   });
 
-  test('on a slow device it does not wait, because that would be in vain every time', async () => {
-    /** Somebody is at a puzzle, and the engine takes so long to look at a wrong move. */
+  /** Somebody has been at a puzzle before, and the engine took too long to look at a wrong move. */
+  const slowDown = async () => {
     const searchFor = async (time: number) => {
       const wrong = playLine(INITIAL_FEN, 'e2e4');
       const takesLong = new Promise<undefined>((done) =>
@@ -759,10 +759,26 @@ describe('while the engine needs time', () => {
     };
     onTestFinished(() => searchFor(0));
     await searchFor(PATIENCE + 1);
+  };
+
+  test('on a slow device it does not wait, because that would be in vain every time', async () => {
+    await slowDown();
     const player = sitDown(fork, { needs: 4000 });
     await playUpTo(fork, player);
     await after(4400 + 2200 + 2999);
     expect(seen(player).moves).toBe(`${fork.moves} g5f7`);
+    await after(1);
+    expect(seen(player).moves).toBe(`${fork.moves} g5f7 d8c7`);
+  });
+
+  test('if the reason makes it in time there after all, one can read it as long as ever', async () => {
+    await slowDown();
+    const player = sitDown(fork, { needs: 1000 });
+    await playUpTo(fork, player);
+    await after(1100 + 2200 + 1800);
+    expect(says(player)).toBe(forked);
+    await after(2999);
+    expect(seen(player)).toMatchObject({ moves: `${fork.moves} g5f7`, marks: forkMarks });
     await after(1);
     expect(seen(player).moves).toBe(`${fork.moves} g5f7 d8c7`);
   });
