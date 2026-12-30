@@ -77,12 +77,15 @@ function motif(line: Line, isMost: IsMost): Lost | undefined {
   if (says === 'yoursHasToMove' && !losesBehind(line.forward().position, found)) return undefined;
   const { pieces } = found;
   const [reply] = line.rest;
+  const about = found.falls ?? reply!.to;
+  // What falls with the reply itself could be taken before, of course.
+  if (about !== reply!.to && hung(line.position, about)) return undefined;
   return {
     kind: 'theirMotif',
     says,
     // The sentence does not name the piece that has had something in its way.
     pieces: found.says === 'clearsTheWay' ? [pieces[0]!, pieces[2]!, pieces[1]!] : pieces,
-    about: found.falls ?? reply!.to,
+    about,
     marks: found.marks.flatMap((mark): Mark[] => {
       if (mark.kind !== 'arrow') return [mark];
       // A pawn that gets through has already made its first step.
@@ -101,7 +104,7 @@ function trapped([reply, answer, next]: Step[], isMost: IsMost): Lost | undefine
   if (answer!.taken === by || !reach(after, by).has(square)) return undefined;
   const again = after.clone();
   again.turn = side;
-  if (exchange(before, square) >= ENOUGH || exchange(again, square) < ENOUGH) return undefined;
+  if (hung(before, square) || exchange(again, square) < ENOUGH) return undefined;
   // Maybe it only stays there because of its king, or because another piece needs help as well.
   if (after.isCheck() || after.ctx().blockers.has(square)) return undefined;
   const others = after.board[opposite(side)].without(square);
@@ -116,6 +119,18 @@ function trapped([reply, answer, next]: Step[], isMost: IsMost): Lost | undefine
     about: square,
     marks: [theirs(by, square), circle(square)],
   };
+}
+
+/**
+ * Whether the opponent could have taken a piece before the reply as well. If only a check has kept
+ * them from it, the piece does not fall because of the reply either.
+ */
+function hung(before: Chess, square: Square): boolean {
+  if (exchange(before, square) >= ENOUGH) return true;
+  if (!before.isCheck()) return false;
+  const free = before.clone();
+  free.board.take(free.board.kingOf(free.turn)!);
+  return exchange(free, square) >= ENOUGH;
 }
 
 /** Whether the piece in front of a skewer cannot cover the one behind it, wherever it goes. */

@@ -585,6 +585,24 @@ test.each<Pick<Said, 'name' | 'example'>>([
       ],
     },
   },
+  {
+    name: 'eFlqxmu9#24, a line opens to a knight, but only a check has kept a pawn from taking it',
+    example: {
+      fen: 'r2q1rk1/pp2bppp/2n1p3/3p2Bn/3P3P/P1NQ1N2/1PP2PP1/2KR3R w - - 1 12',
+      last: 'g2g4',
+      move: 'e7g5',
+      looks: [
+        {
+          before: { cp: -9, moves: 'h5f6 d1g1 b7b5 g5f6 e7f6 g4g5 f6e7 d3b5 d8c7 b5d3 a8b8 g1g4' },
+          after: { cp: 603, moves: 'h4g5 g7g6 g4h5 b7b5 h1h3 b5b4 c3e2 b4a3 d3a3 a8b8 d1h1 d8a5' },
+        },
+        {
+          before: { cp: -14, moves: 'h5f6 g5f6 e7f6 c1b1 a8c8 f3g5 g7g6 f2f4 c6d4 g5h7 g8h7 h4h5' },
+          after: { cp: 640, moves: 'h4g5 b7b5 h1h5 h7h6 d3b5 c6a5 b5d3 a8b8 f3d2 a5c4 d2c4 d5c4' },
+        },
+      ],
+    },
+  },
 ])('nothing about $name', async ({ example }) => {
   expect((await why(example))!.lost).toBeUndefined();
 });
@@ -675,6 +693,19 @@ describe('on boards set up by hand', () => {
       found: 'f8a8 g1f1 b5a4 b3a4 a8a4 f1e2 g8f8 e2d3 f8e7',
     };
     expect(inWords(attacked)).toBe('nothing');
+    // Only a check keeps the rook in the corner from taking it, so the queen does not trap it.
+    const inCheck = {
+      fen: 'r2qr1k1/2p2ppp/3p4/8/N7/2P5/1B3PPP/4R1K1 w - - 0 1',
+      wrong: 'e1e8',
+      found: 'd8e8 h2h3 a8a4 h3h4 g8f8 h4h5 f8g8',
+    };
+    expect(inWords(inCheck)).toBe('nothing');
+    const elsewhere = {
+      ...inCheck,
+      fen: inCheck.fen.replace('r2q', '2rq'),
+      found: inCheck.found.replace('a8a4', 'e8a4'),
+    };
+    expect(inWords(elsewhere)).toBe(falls);
   });
 
   test('it is not if the reply only takes what covers it', () => {
