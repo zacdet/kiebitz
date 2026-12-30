@@ -40,8 +40,20 @@
       to: playback.again(),
       icon: 'M5 12a7 7 0 1 0 2.5-5.4M5 4v5h5',
     },
-    { key: 'ArrowLeft', label: t.back, to: playback.back(), icon: 'M16 6l-8 6 8 6z' },
-    { key: 'ArrowRight', label: t.forward, to: playback.forward(), icon: 'M8 6l8 6-8 6z' },
+    {
+      key: 'ArrowLeft',
+      label: t.back,
+      to: playback.back(),
+      icon: 'M16 6l-8 6 8 6z',
+      command: 'previous' as const,
+    },
+    {
+      key: 'ArrowRight',
+      label: t.forward,
+      to: playback.forward(),
+      icon: 'M8 6l8 6-8 6z',
+      command: 'next' as const,
+    },
   ]);
 </script>
 

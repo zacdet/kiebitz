@@ -92,8 +92,8 @@ export class Mac {
    * Starts the app and waits for its window. The Mac speaks English unless told otherwise. With a
    * limit, the disk is full as soon as somebody writes more kilobytes at once.
    */
-  async start({ language = 'en', limit, crashAtOnce = false }: Circumstances = {}) {
-    const app = new App(this, this.launch(language, limit));
+  async start({ language = 'en', limit, onDoubleClick, crashAtOnce = false }: Circumstances = {}) {
+    const app = new App(this, this.launch(language, limit, onDoubleClick));
     this.apps.push(app);
     if (crashAtOnce) {
       const crash = () => process.kill(app.process('WebContent'), 'SIGKILL');
@@ -119,13 +119,15 @@ export class Mac {
     this.outside.close();
   }
 
-  private launch(language: string, limit?: number): ChildProcess {
+  private launch(language: string, limit?: number, onDoubleClick?: string): ChildProcess {
     const { port } = this.outside.address() as AddressInfo;
     const program = join(checked, 'Contents/MacOS/Freibauer');
     // The system cuts off what is longer. It would end the app as well, but for the trap.
     const full = limit === undefined ? '' : `trap '' XFSZ; ulimit -f ${limit}; `;
     const script = `${full}exec "$0" "$@"`;
-    return spawn('sh', ['-c', script, program, `${port}`, '-AppleLanguages', `(${language})`], {
+    const settings = ['-AppleLanguages', `(${language})`];
+    if (onDoubleClick) settings.push('-AppleActionOnDoubleClick', onDoubleClick);
+    return spawn('sh', ['-c', script, program, `${port}`, ...settings], {
       env: { ...process.env, CFFIXED_USER_HOME: this.home },
       stdio: ['pipe', 'pipe', 'inherit'],
     });
@@ -135,6 +137,8 @@ export class Mac {
 interface Circumstances {
   language?: string;
   limit?: number;
+  /** What the settings of the system say about a double click on a title bar. */
+  onDoubleClick?: string;
   /** The page crashes before it is there. */
   crashAtOnce?: boolean;
 }
@@ -145,6 +149,8 @@ export class App {
   /** The links it has opened in the browser. */
   readonly links: string[] = [];
   readonly dialogs: string[] = [];
+  /** What a click on its title bar has made the window do. */
+  readonly moves: string[] = [];
   /** What the page says it has kept, see crash.spec.ts. */
   readonly kept: number[] = [];
   private readonly exit: Promise<number | null>;
@@ -165,6 +171,7 @@ export class App {
       if ('request' in report) mac.requests.push(report.request);
       if ('error' in report) mac.errors.push(report.error);
       if ('link' in report) this.links.push(report.link);
+      if ('window' in report) this.moves.push(report.window);
       if ('dialog' in report) this.dialogs.push(report.dialog);
       if ('kept' in report) this.kept.push(report.kept);
     });
@@ -265,6 +272,13 @@ export class App {
    * engine knows.
    */
   async missPuzzle(): Promise<boolean> {
+    const replied = await this.failPuzzle();
+    await this.showSolution();
+    return replied;
+  }
+
+  /** The same, up to where the board is back. */
+  async failPuzzle(): Promise<boolean> {
     const { puzzle, player } = await this.puzzleOnBoard();
     await playWrongMove(puzzle, player);
     let replied = false;
@@ -274,13 +288,17 @@ export class App {
       return text.includes(exercise.findBetter);
     };
     await expect.poll(isBack, often).toBe(true);
-    await this.showSolution();
     return replied;
   }
 
   /** The player has searched long enough. */
   async showSolution(): Promise<void> {
     await this.click(exercise.reveal);
+    await this.showsSolution();
+  }
+
+  /** Waits until the solution of the puzzle is there. */
+  async showsSolution(): Promise<void> {
     // On strategy, the app only names the theme.
     const isThere = async () => /^(Solution|Theme): /m.test(await this.text());
     await expect.poll(isThere, often).toBe(true);
@@ -371,6 +389,44 @@ export class App {
     return this.ask({ do: 'look' }) as Promise<Look>;
   }
 
+  /** Chooses this in the menu. Fails if it is grey. */
+  async choose(entry: string): Promise<void> {
+    await this.ask({ do: 'choose', entry });
+  }
+
+  /** Waits until exactly these of the entries that belong to the page can be chosen. */
+  async isReadyFor(...entries: string[]): Promise<void> {
+    const own = async () => (await this.look()).ready;
+    const inOrder = ownEntries.filter((entry) => entries.includes(entry));
+    expect(inOrder, 'the names of the entries').toHaveLength(entries.length);
+    await expect.poll(own, often).toEqual(inOrder);
+  }
+
+  /** What gets a click at these places of the page, by what AppKit says: mostly the page itself. */
+  whoGets(places: { x: number; y: number }[]): Promise<string[]> {
+    return this.ask({ do: 'find', places: places.map(({ x, y }) => [x, y]) }) as Promise<string[]>;
+  }
+
+  /** Where the three buttons of the window are on the page: x, y, width and height. */
+  windowButtons(): Promise<number[][]> {
+    return this.ask({ do: 'buttons' }) as Promise<number[][]>;
+  }
+
+  /** Presses the mouse there, on whatever gets it by what AppKit says. */
+  async press({ x, y }: { x: number; y: number }, count = 1): Promise<void> {
+    await this.ask({ do: 'press', x, y, count });
+  }
+
+  /** What changes when the window goes to full screen or back, or fails to. Nobody sees it. */
+  async fillScreen(filled: boolean, fails = false): Promise<void> {
+    await this.ask({ do: 'fill the screen', filled, fails });
+  }
+
+  /** Presses a key together with ⌘. */
+  async pressKey(key: string): Promise<void> {
+    await this.ask({ do: 'press key', key });
+  }
+
   /** Gives the window another place and another size. */
   async move(frame: string): Promise<void> {
     await this.ask({ do: 'move', frame });
@@ -413,7 +469,7 @@ export class App {
 
   /** Quits the app with its menu, its key or by closing its window, and waits until it is gone. */
   async quit(how: 'quit' | '⌘Q' | 'close' = 'quit'): Promise<void> {
-    void this.ask({ do: how });
+    void this.ask(how === '⌘Q' ? { do: 'press key', key: 'q' } : { do: how });
     expect(await this.exit).toBe(0);
   }
 
@@ -499,8 +555,13 @@ type Command =
   | { do: 'pick' | 'photograph' | 'paste' | 'drop'; file: string }
   | { do: 'move'; frame: string }
   | { do: 'answer'; button: string }
+  | { do: 'choose'; entry: string }
+  | { do: 'find'; places: number[][] }
+  | { do: 'press'; x: number; y: number; count: number }
+  | { do: 'press key'; key: string }
+  | { do: 'fill the screen'; filled: boolean; fails: boolean }
   | { do: 'cover'; covered: boolean }
-  | { do: 'hesitate' | 'focus' | 'look' | 'quit' | '⌘Q' | 'close' };
+  | { do: 'hesitate' | 'focus' | 'look' | 'buttons' | 'quit' | 'close' };
 
 type Work<T, V extends unknown[]> = (...values: V) => T | Promise<T>;
 
@@ -512,8 +573,25 @@ interface Look {
   /** Whether a dialog for files is open. */
   dialog: boolean;
   frame: string;
+  /** What the window is called. */
+  title: string;
   /** All entries of the menu, and the key if it goes with ⌘. */
   menu: string[];
   /** Those among them that do nothing. */
   dead: string[];
+  /** Those that the page does something for, without the keys. */
+  own: string[];
+  /** Those among them that are not grey. */
+  ready: string[];
+  /** Those among them with a tick. */
+  ticked: string[];
 }
+
+/** What the page does for the menu, as the menu calls it in English, in the same order. */
+export const ownEntries = [
+  ...['Read In Games …', 'Save Progress …', 'Read In Progress …'],
+  ...['Start', 'Practise', 'Play', 'Analyse', 'Profile', 'Back'],
+  ...['Your Move', 'Hint', 'Show Solution', 'Take Back', 'Resign'],
+  ...['To the Start', 'One Move Back', 'One Move Forward', 'To the End', 'Flip Board'],
+  ...['Set Up Position …', 'Open Screenshot …', 'Start Over'],
+];

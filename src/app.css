@@ -16,6 +16,8 @@
   /* The ground of a grey button or of several that belong together, and that of the chosen one */
   --fill: light-dark(rgb(0 0 0 / 6%), rgb(255 255 255 / 9%));
   --chosen: light-dark(#ffffff, rgb(255 255 255 / 17%));
+  /* The tabs of a window that somebody else is in front of */
+  --behind: light-dark(#5c5c5e, #b4b4b7);
   /* What stands out from the page, and the line at its edge */
   --box: light-dark(#ffffff, #29292a);
   --line: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 9%));
@@ -43,12 +45,21 @@
   background: var(--ground);
 }
 
+/* In the Mac app, the page finds out about its window here. Its bar is as high as the title bar of a
+   window with a toolbar, so the system puts the buttons of the window in the middle of it. In a narrow
+   window that is so by itself. */
+:root:where([data-window]) {
+  --header: 3.25rem;
+}
+
 /* Where the letters are so large that the tabs have no room for their names, neither of the bars grows
    any further. The board needs the height more than their drawings do. */
 @media (width < 35rem) {
   :root {
     --header: min(2.5rem, 14.1vw);
     --tabs: min(2.75rem, 14.1vw);
+    /* Down there, most of them are quiet already, on another ground. */
+    --behind: light-dark(#6c6c6e, #969699);
   }
 
   /* A finger needs an arrow that is as high as this. */

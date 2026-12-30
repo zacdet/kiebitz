@@ -5,11 +5,19 @@ func text(_ english: String, _ german: String) -> String {
   Bundle.main.preferredLocalizations.first == "de" ? german : english
 }
 
-/// The menu that every Mac app has.
+/// The menu that every Mac app has, and what the page does for this one. Which commands there are for
+/// the page, src/progress/mac-shell.ts says.
 @MainActor
-func mainMenu() -> NSMenu {
+func mainMenu(for app: App) -> NSMenu {
   func item(_ title: String, _ action: Selector, _ key: String = "") -> NSMenuItem {
     NSMenuItem(title: title, action: action, keyEquivalent: key)
+  }
+
+  func command(_ title: String, _ name: String, _ key: String = "") -> NSMenuItem {
+    let entry = item(title, #selector(App.choose), key)
+    entry.target = app
+    entry.representedObject = name
+    return entry
   }
 
   func menu(_ title: String, _ items: [NSMenuItem]) -> NSMenuItem {
@@ -57,7 +65,13 @@ func mainMenu() -> NSMenu {
       ]),
     menu(
       text("File", "Ablage"),
-      [item(text("Close", "Schließen"), #selector(NSWindow.performClose), "w")]),
+      [
+        command(text("Read In Games …", "Partien einlesen …"), "readInGames"),
+        command(text("Save Progress …", "Fortschritt sichern …"), "saveProgress"),
+        command(text("Read In Progress …", "Fortschritt einlesen …"), "readInProgress"),
+        .separator(),
+        item(text("Close", "Schließen"), #selector(NSWindow.performClose), "w"),
+      ]),
     menu(
       text("Edit", "Bearbeiten"),
       [
@@ -69,7 +83,39 @@ func mainMenu() -> NSMenu {
         item(text("Paste", "Einsetzen"), #selector(NSText.paste), "v"),
         item(text("Select All", "Alles auswählen"), #selector(NSText.selectAll), "a"),
       ]),
-    menu(text("View", "Darstellung"), [fullScreen]),
+    menu(
+      text("View", "Darstellung"),
+      [
+        command(text("Start", "Start"), "start", "1"),
+        command(text("Practise", "Üben"), "practise", "2"),
+        command(text("Play", "Spielen"), "play", "3"),
+        command(text("Analyse", "Analysieren"), "analyse", "4"),
+        command(text("Profile", "Profil"), "profile", "5"),
+        .separator(),
+        command(text("Back", "Zurück"), "back", "["),
+        .separator(),
+        fullScreen,
+      ]),
+    menu(
+      text("Board", "Brett"),
+      [
+        command(text("Your Move", "Dein Zug"), "ownMove"),
+        command(text("Hint", "Tipp"), "hint"),
+        command(text("Show Solution", "Lösung zeigen"), "solution"),
+        .separator(),
+        command(text("Take Back", "Zurücknehmen"), "takeBack"),
+        command(text("Resign", "Aufgeben"), "resign"),
+        .separator(),
+        command(text("To the Start", "Zum Anfang"), "first"),
+        command(text("One Move Back", "Einen Zug zurück"), "previous"),
+        command(text("One Move Forward", "Einen Zug vor"), "next"),
+        command(text("To the End", "Zum Ende"), "last"),
+        command(text("Flip Board", "Brett drehen"), "flip"),
+        .separator(),
+        command(text("Set Up Position …", "Stellung aufbauen …"), "setUp"),
+        command(text("Open Screenshot …", "Screenshot öffnen …"), "screenshot"),
+        command(text("Start Over", "Neu anfangen"), "startOver"),
+      ]),
     window,
   ]
   return main

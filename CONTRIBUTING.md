@@ -475,6 +475,19 @@ What the net for screenshots has learned is in `src/image/recogniser.bin`. There
 
 Everything is inside the app, so it needs neither a server nor the internet. Its window shows the same pages as the website. `mac/Freibauer/` only adds what a page cannot do: the window, the menu, the dialogs for files and the files with your progress. `src/progress/mac-shell.ts` describes what the page asks for, so another shell could take its place.
 
+The window has no title bar of its own. The bar with the tabs takes its place, and the page draws it, up to the edge of the window. This is how the two work together:
+
+- **What the page finds out:** `App.swift` puts `data-window` on the root element, which never has it on the website. It is empty as long as the window is the one in front, and otherwise says `behind`, `full` for full screen, or both. The styles in `src/app.css` and `src/frame/Bar.svelte` go by it: they leave room for the three buttons of the window, make the bar as high as the system expects it and the tabs paler. For the app, `mac/build.ts` also changes one condition in the styles, so that the tabs go to the bottom below 600 points and not only below 560.
+- **What the page says:** `src/frame/describe.ts` tells the app, whenever something changes, what the page is called, which tab it belongs to, what the player can do right now, and where the buttons in the bar are. `Description` in `src/progress/mac-shell.ts` has all of it.
+- **Clicks:** `TitleBar.swift` lies in front of the bar. Where a button is, it lets the click through to the page. Everywhere else, it moves the window, and a double click does what the settings of the system say. So whatever you put into the bar has to be a link or a button, or a click on it only moves the window.
+
+A command in the menu clicks on a button of the page. It is grey as long as nobody sees this button, the button is `disabled` or `aria-disabled`, a dialog is open or the window is in the Dock. So you never have to tell the menu about anything. If you rebuild a button, keep its `data-command`. Only the commands that open the page for a file have no button, because they are always there: `src/frame/describe.ts` says where they lead. For a new command:
+
+1. Add its name to `Command` in `src/progress/mac-shell.ts`.
+2. Give the button this name as `data-command`, or `IconButton` as `command`.
+3. Add an entry in both languages to `mac/Freibauer/Menu.swift`, with `command(…)`.
+4. Add the entry to `ownEntries` in `mac/check/app.ts`, and to a test in `mac/check/window.spec.ts` that chooses it.
+
 It is meant to stay small: at most 150 MB of memory at rest and 250 MB while somebody plays, and 100 MB more once the chess engine has started, which happens with the first wrong move, on the analysis board, when a game begins or when you look back at one. `mac/check/measures.spec.ts` has the exact limits, also for a larger window.
 
 If something goes wrong in the window, Safari shows its console in the menu “Develop”.
