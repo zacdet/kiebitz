@@ -169,6 +169,39 @@ describe('it says nothing in games', () => {
       'h5g6 f8g7 g6g7',
     ],
     [
+      // rcYmJ62w#69: before that, there was a mate in five, also with nothing but checks.
+      'if there was a mate already that would have taken longer',
+      'r1b2r1k/pp6/4p2Q/q6B/3n3P/8/1P6/2K5 b - - 6 34',
+      'h8g8 h5g6',
+      1,
+      'f8f1',
+    ],
+    [
+      // BAN4bVDt#32: without the knight, the king could go to f5, but the bishop could take as well.
+      'if the piece takes a square from the king, but is in the way of another one, too',
+      'r1b1k3/ppp1n1pr/5p2/2bq4/4N3/2P2N2/PP3PPP/R1BQR1K1 w q - 0 16',
+      'd1e2 e7f5',
+      3,
+      'e4f6 e8f7 e2e8 f7f6 c1g5',
+    ],
+    // The other moves were never played, but the positions are from real games.
+    [
+      // cgt7SKNJ#18
+      'if it would have been mate a move later without the piece',
+      'r2qkbnr/p1p2ppp/1p2b3/8/4Q3/2N1B3/PPP2PPP/R3KB1R w KQkq - 1 9',
+      'a1d1 d8f6',
+      3,
+      'e4a8 e6c8 a8c8 f6d8 c8d8',
+    ],
+    [
+      // BnwEVSXB#64: the queen takes the escape square, but has also left the pawn on f7 alone.
+      'if it would only have taken longer without the piece',
+      '7r/2p2pk1/p1pq4/5p2/2pPQ1Pr/2P2R1P/PP4K1/R7 w - - 0 32',
+      'e4f5 d6h6',
+      1,
+      'f5f7',
+    ],
+    [
       // 16jyLHuk#51
       'if a quiet move leads to the mate',
       'r6k/2p2p2/2Pb2pp/p4q1b/P1Q4P/1P3pP1/2P2P2/3RR1K1 b - - 4 25',
@@ -354,6 +387,24 @@ describe('what the piece has to do with the mate', () => {
       1,
       'd8h4',
       'Dein Bauer hielt vorher das Matt auf.',
+    ],
+    [
+      // KfD87kju#46
+      'a pawn that let a bishop give check, up to a mate in five',
+      '1r4k1/pqp3pp/6p1/3p4/2N3P1/1PPBP3/P7/2K2R2 w - - 0 23',
+      'c4e5 d5d4',
+      5,
+      'd3c4 g8h8 e5f7 h8g8 f7d8 b7d5 c4d5 g8h8 f1f8',
+      'Dein Bauer hielt vorher das Matt auf.',
+    ],
+    [
+      // vY10GWIT#49
+      'a rook next to its king, although the mate would only take much longer without it',
+      'r4rk1/pppq3p/6p1/8/1P2p2P/P3N1Pn/Q1P2PK1/5R2 b - - 5 24',
+      'g8h8 f1h1',
+      1,
+      'f8f2',
+      'Dein Turm nimmt deinem König das Fluchtfeld, so wird er matt.',
     ],
     [
       // There is no pawn any more.
