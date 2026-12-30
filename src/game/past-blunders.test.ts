@@ -157,7 +157,7 @@ test('if two devices disagree about the side, both have the mistakes of the one 
     [there, 'black', 2],
   ] as const) {
     await games.keep('one', opened(player), START + day * DAY);
-    await games.record('one', [evaluations[player].entries.at(-1)!]);
+    await games.record('one', [evaluations[player].entries.at(-1)!], START + day * DAY);
   }
   const [knight] = (await here.past.look()).blunders;
   const [pawn] = (await there.past.look()).blunders;
