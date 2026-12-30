@@ -11,26 +11,31 @@
   interface Props {
     /** All of its moves are there, and the last one on the board stands out. */
     line: Line;
+    /** After so many of them, somebody has left the game and gone on with moves of their own. */
+    parting?: number | undefined;
     /** The player wants to see the position after so many of them. */
     onchoose: (ply: number) => void;
     /** What there is to say about a move: the sign behind it, and what that means. */
     remark?: (ply: number) => { sign: string; words: string } | undefined;
   }
 
-  let { line, onchoose, remark }: Props = $props();
+  let { line, parting = Infinity, onchoose, remark }: Props = $props();
 
   const t = $derived(texts({ de, en }));
   const names = $derived(texts({ de: deNames, en: enNames }));
 </script>
 
 <ol aria-label={t.moves}>
-  {#each writeDown(line) as { number, moves } (number)}
-    <li>
+  {#each writeDown(line, parting) as { number, moves } (number)}
+    {const isOwn = $derived(moves[0]!.ply > parting)}
+    <li class={{ own: isOwn }}>
       {number}
       {#each moves as { ply, san } (ply)}
         {const said = $derived(remark?.(ply))}
         <button
-          aria-label={[spoken(san, t, names), said?.words].filter(Boolean).join(', ')}
+          aria-label={[spoken(san, t, names), isOwn && t.ownMove, said?.words]
+            .filter(Boolean)
+            .join(', ')}
           aria-current={ply === line.ply || undefined}
           onclick={() => onchoose(ply)}
         >
@@ -53,6 +58,10 @@
     display: inline-block;
     margin-right: 0.5rem;
     white-space: nowrap;
+  }
+
+  .own {
+    border-bottom: 2px solid var(--range);
   }
 
   button {

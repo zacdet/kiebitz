@@ -55,6 +55,15 @@ test('a pawn on the last rank becomes the chosen piece, and without a choice sta
   );
 });
 
+test('a line tells after how many moves it leaves another one', () => {
+  const line = lineOf('e2e4 e7e5 g1f3');
+  expect(lineOf('d2d4').partingFrom(line)).toBe(0);
+  expect(lineOf('e2e4 e7e5 f1c4').partingFrom(line)).toBe(2);
+  expect(lineOf('e2e4 e7e5 g1f3 b8c6').partingFrom(line), 'the other one ends there').toBe(3);
+  // Neither of the two boards matters for that.
+  expect(lineOf('e2e4 e7e5').first().partingFrom(line.first()), 'it never does').toBe(2);
+});
+
 const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 const afterE4E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';

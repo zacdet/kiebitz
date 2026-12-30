@@ -12,15 +12,19 @@ export interface FullMove {
   moves: { ply: number; san: string }[];
 }
 
-/** All moves of a line, wherever in it the board is. */
-export function writeDown(line: Line): FullMove[] {
+/**
+ * All moves of a line, wherever in it the board is. If somebody has left a game after so many of
+ * them, their first move begins a new entry.
+ */
+export function writeDown(line: Line, parting = Infinity): FullMove[] {
   const written: FullMove[] = [];
   for (let before = line.first(); before !== before.forward(); before = before.forward()) {
     const { position } = before;
     const { ply, lastMove } = before.forward();
     const move = { ply, san: makeSan(position, lastMove!) };
     const isWhite = position.turn === 'white';
-    if (!isWhite && written.length) written.at(-1)!.moves.push(move);
+    const isSecond = !isWhite && written.length > 0 && before.ply !== parting;
+    if (isSecond) written.at(-1)!.moves.push(move);
     else written.push({ number: `${position.fullmoves}${isWhite ? '.' : '…'}`, moves: [move] });
   }
   return written;

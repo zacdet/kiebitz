@@ -1,6 +1,7 @@
 import { makeUci } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
 import { play, position } from '../why/play.test-support';
+import { startAnew } from './anew';
 import type { ComparingEngine, Finding } from './engine';
 import { Stockfish, type Connection } from './stockfish';
 
@@ -484,6 +485,24 @@ describe('an engine that is unloaded', () => {
     expect(programs).toHaveLength(1);
   });
 
+  test('stays that way if it was only just starting anew', async () => {
+    const { engine, programs } = start();
+    const rests: number[] = [];
+    const starting = startAnew(
+      engine,
+      () => true,
+      async (milliseconds) => void rests.push(milliseconds),
+    );
+    await settled();
+    expect(programs[0]!.told.at(-1)).toBe('go nodes 1');
+    // The player has left, and the next page needs the memory.
+    engine.unload();
+    await settled();
+    expect(programs, 'nobody needs it any more').toHaveLength(1);
+    await starting;
+    expect(rests, 'nothing was loaded that one has to rest from').toHaveLength(1);
+  });
+
   test('says that the next search has to wait for it, and so do the first one and every new start', async () => {
     const { engine, programs } = start();
     const isWaiting: boolean[] = [];
@@ -503,6 +522,27 @@ describe('an engine that is unloaded', () => {
     await ask(answer);
     await ask((program) => program.fail());
     expect(isWaiting.slice(2)).toEqual([true, false, false, true]);
+  });
+
+  test('tells how much it has worked since then, also in a search that was called off', async () => {
+    const { engine, programs } = start();
+    expect(engine.worked).toBe(0);
+    const first = engine.search(position(threat), 1000);
+    await settled();
+    answer(programs[0]!);
+    await first;
+    // Every search counts as a quarter of a million positions more than it has looked at.
+    expect(engine.worked).toBe(250_745);
+    const goesOn = new AbortController();
+    const second = engine.search(position(mated), 1_000_000, goesOn.signal);
+    await settled();
+    goesOn.abort();
+    programs[0]!.say(matedLine);
+    programs[0]!.say('bestmove f3e2 ponder f6b2');
+    await second;
+    expect(engine.worked).toBe(250_745 + 250_328);
+    engine.unload();
+    expect(engine.worked).toBe(0);
   });
 });
 

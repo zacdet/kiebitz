@@ -23,6 +23,9 @@ export default {
   bestForBlack: 'Beste Züge für Schwarz',
   moves: 'Züge',
   noMoves: 'Zieh für beide Seiten. Deine Züge stehen dann hier.',
+  // One that somebody has tried out instead of the one of the game
+  ownMove: 'eigener Zug',
+  backToGame: 'Zurück zur Partie',
   startOver: 'Neu anfangen',
 
   // Instead of who is better

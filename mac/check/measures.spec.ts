@@ -262,6 +262,48 @@ for (const { name, frame, withEngine: limits } of windows) {
   });
 }
 
+for (const { name, frame, withEngine: limits } of windows) {
+  test(`in a window ${name}, analysing a whole game needs little, too`, async ({ mac }) => {
+    // The engine thinks for some seconds about each of the 81 positions.
+    test.setTimeout(900_000);
+    const unseen = unseenGame();
+    await fillWithGames(mac, keptAs('unseen', unseen));
+    const app = await mac.start();
+    // A click right before that would get lost.
+    if (frame) await app.move(frame);
+    await app.focus();
+    await app.evaluate(() => void (location.hash = '#games/unseen'));
+    const isReviewed = () => app.evaluate(() => !!document.querySelector('table[aria-busy=false]'));
+    await app.shows('Your blunders');
+    // By then, the engine has begun to look at the game.
+    await wait(3_000);
+    expect(await isReviewed(), 'the review is still at work').toBe(false);
+    await app.click('Analyse');
+    const begin = performance.now();
+    for (const { ply, position } of unseen.line.steps()) {
+      if (ply > 0) await app.click(board.forward);
+      await app.playerOf('white').sees(makeBoardFen(position.board));
+      await engineRests(app);
+    }
+    const minutes = (performance.now() - begin) / 60_000;
+    console.log(`    After a whole game on the analysis board, in a window ${name}:`);
+    console.log(`      ${unseen.line.ply + 1} positions in ${minutes.toFixed(1)} minutes`);
+    const onBoard = await needsSoFar(app);
+    // There, the engine goes on with what it had no time for. The reasons come last.
+    await app.click('Review');
+    const kept = () => readFileSync(join(mac.dataFolder, 'games.jsonl')).toString();
+    await expect.poll(kept, { intervals: [500], timeout: 180_000 }).toContain(`"nodes":${TWICE}`);
+    expect(await isReviewed()).toBe(true);
+    console.log('    And then back in its review:');
+    const inReview = await needsSoFar(app);
+    for (const { atMost, atRest, processor: percent } of [onBoard, inReview]) {
+      expect(atMost).toBeLessThan(limits.atMost);
+      expect(atRest).toBeLessThan(limits.atRest);
+      expect(percent).toBeLessThan(processor);
+    }
+  });
+}
+
 for (const { name, frame, withoutEngine: limits } of windows) {
   test(`in a window ${name}, all of a file with 1,000 games needs little, too`, async ({ mac }) => {
     const app = await mac.start();

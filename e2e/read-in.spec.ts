@@ -124,12 +124,11 @@ test('a file with 1,000 games shows all of them, and meanwhile the page never st
   // On GitHub, these are up to 0.3 seconds.
   expect(await pauses.evaluate(({ longest }) => longest)).toBeLessThan(1000);
 
-  // Whoever comes back from one of them goes on with the next one. To analyse a position in between
-  // changes nothing about that.
+  // Whoever comes back from one of them goes on with the next one. To analyse it in between changes
+  // nothing about that.
   await openAndComeBack(page, 500, async () => {
     await page.getByRole('link', { name: 'Analyse' }).click();
-    await expect(page.getByRole('link', { name: 'Freibauer' })).toBeVisible();
-    await page.goBack();
+    await page.getByRole('link', { name: 'Review' }).click();
   });
   // The game is where it was, although the question further up is no longer there.
   await expect(question).toBeHidden();

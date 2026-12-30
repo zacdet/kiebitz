@@ -20,11 +20,35 @@ export class Study {
   private constructor(
     /** The moves that somebody has made, and the point in them that it is about. */
     readonly line: Line,
+    /** The game that they began with, if it was one. */
+    private readonly game?: Line,
     private readonly preview?: Preview,
   ) {}
 
   static of(line: Line): Study {
     return new Study(line);
+  }
+
+  /**
+   * All moves of a game, with the position on the board that this line has there. If it has got there
+   * by other moves than the game, these count as somebody's own.
+   */
+  static ofGame(game: Line, shown: Line): Study {
+    const moves = shown.withoutRest().first().rest;
+    return new Study(game.first().followedBy(moves).at(shown.ply), game);
+  }
+
+  /** After so many moves, somebody has left the game. Without one there is no such place. */
+  get parting(): number | undefined {
+    if (!this.game) return undefined;
+    const parting = this.line.partingFrom(this.game);
+    return parting < this.line.last().ply ? parting : undefined;
+  }
+
+  /** The game is back, at the place where somebody has left it. */
+  backToGame(): Study {
+    const { game, parting } = this;
+    return game && parting !== undefined ? new Study(game.at(parting), game) : this;
   }
 
   /** What the board shows. */
@@ -57,14 +81,17 @@ export class Study {
     for (let ply = line.ply + 1; ply <= this.shown.ply; ply++) {
       line = line.play(this.shown.at(ply).lastMove!);
     }
-    return new Study(line.play(move));
+    const next = this.with(line.play(move));
+    // Whoever makes the move that the game goes on with has all of its moves again.
+    const { game } = this;
+    return game && next.parting === undefined ? this.with(game.at(next.line.ply)) : next;
   }
 
   /** The board plays through one of the best moves that are known, and shows how it can go on. */
   show(finding: Finding, analysis: Analysis): Study {
     // Theirs may begin with the same moves, and go on after them.
     const line = continuation(this.line.withoutRest(), finding).forward();
-    return new Study(this.line, { finding, analysis, line, isPlaying: true });
+    return this.with(this.line, { finding, analysis, line, isPlaying: true });
   }
 
   /** The board plays the next move. After the last one, it is back where it was. */
@@ -72,28 +99,33 @@ export class Study {
     if (!this.preview?.isPlaying) return this;
     const line = this.preview.line.forward();
     if (line === this.preview.line) return this.stop();
-    return new Study(this.line, { ...this.preview, line });
+    return this.with(this.line, { ...this.preview, line });
   }
 
   /** The board stops where it is, for whoever wants to move a piece or to draw. */
   pause(): Study {
     if (!this.preview?.isPlaying) return this;
-    return new Study(this.line, { ...this.preview, isPlaying: false });
+    return this.with(this.line, { ...this.preview, isPlaying: false });
   }
 
   /** The board is back where it was before it began to play. */
   stop(): Study {
-    return new Study(this.line);
+    return this.with(this.line);
   }
 
   /** Somebody steps through what the board shows. That may lead back to where it was. */
   browse(shown: Line): Study {
     if (!this.preview || shown.ply <= this.line.ply) return this.goTo(shown.ply);
-    return new Study(this.line, { ...this.preview, line: shown, isPlaying: false });
+    return this.with(this.line, { ...this.preview, line: shown, isPlaying: false });
   }
 
   /** The board shows the moves that somebody has made, up to this one. */
   goTo(ply: number): Study {
-    return new Study(this.line.at(ply));
+    return this.with(this.line.at(ply));
+  }
+
+  /** The same game, if it was one. */
+  private with(line: Line, preview?: Preview): Study {
+    return new Study(line, this.game, preview);
   }
 }

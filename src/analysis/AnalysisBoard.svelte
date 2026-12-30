@@ -2,7 +2,7 @@
   import type { Chess } from 'chessops/chess';
   import { makeSan } from 'chessops/san';
   import type { Color } from 'chessops/types';
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import Board from '../board/Board.svelte';
   import Controls from '../board/Controls.svelte';
   import IconButton from '../board/IconButton.svelte';
@@ -10,6 +10,7 @@
   import type { Mark } from '../board/marks';
   import { engine } from '../engine';
   import type { Finding } from '../engine/engine';
+  import type { Game } from '../game/game';
   import deAftermath from '../i18n/de/aftermath';
   import de from '../i18n/de/analysis';
   import deBoard from '../i18n/de/board';
@@ -23,9 +24,10 @@
   import enSetUp from '../i18n/en/setup';
   import enNames from '../i18n/en/why';
   import { texts } from '../i18n/language.svelte';
-  import { beginPage } from '../page';
+  import { beginClicks, beginPage } from '../page';
   import { addressOf, positionAt } from './address';
   import { Analyst, MOVES, type Analysis } from './analyst';
+  import { collect } from './brought';
   import FromPicture from './FromPicture.svelte';
   import Layout from './Layout.svelte';
   import MoveList from './MoveList.svelte';
@@ -36,13 +38,16 @@
   import { asNumber, ending, whiteChances, whoIsBetter } from './wording';
 
   interface Props {
-    /** The position to begin with, as in its address. It never changes. */
+    /** What to begin with, as in its address. It never changes. */
     part?: string;
+    /** If that is a game of the player, this one, and how many of its half-moves are on the board. */
+    game?: Game;
+    ply?: number;
     /** The side at the bottom of the board. */
     orientation: Color;
   }
 
-  let { part, orientation = $bindable() }: Props = $props();
+  let { part, game, ply = 0, orientation = $bindable() }: Props = $props();
 
   /** How long the board waits before the next move that it plays by itself, in milliseconds. */
   const PAUSE = 1200;
@@ -54,9 +59,17 @@
   const setUpTexts = $derived(texts({ de: deSetUp, en: enSetUp }));
   const pictureTexts = $derived(texts({ de: dePicture, en: enPicture }));
 
-  const begin = () => Study.of(Line.from(positionAt(part)));
+  const begin = () =>
+    game
+      ? Study.ofGame(game.line, collect(location.hash) ?? game.line.at(ply))
+      : Study.of(Line.from(positionAt(part)));
 
   let study = $state.raw(untrack(begin));
+
+  // Players look at a game of theirs from their own side.
+  untrack(() => {
+    if (game) orientation = game.beginning.player;
+  });
 
   /**
    * Somebody sets up another position, or has brought a file with a picture of one. Until that is
@@ -64,8 +77,9 @@
    */
   let setUp = $state.raw<'by hand' | File>();
 
+  const line = $derived(study.line);
   /** The position that it is about, also while the board shows how it can go on. */
-  const position = $derived(study.line.position);
+  const position = $derived(line.position);
 
   const analyst = new Analyst(engine);
   /** The latest that is known, and about which position. */
@@ -123,14 +137,27 @@
     return () => clearInterval(timer);
   });
 
+  /** Where the moves are. In a window of another size, they stand in other lines. */
+  let room = $state.raw<DOMRectReadOnly>();
+
   /**
    * Keeps the last of these moves that is on the board in sight. Only the list scrolls for that, not
    * the page, and it stays where somebody has scrolled it while the board plays by itself.
    */
   function follow(list: HTMLElement) {
-    void position;
+    // When a game comes back, there may be other moves around the same position.
+    void [line, room];
     const move = list.querySelector<HTMLElement>('[aria-current]');
     list.scrollTop = move ? move.offsetTop - (list.clientHeight - move.offsetHeight) / 2 : 0;
+  }
+
+  /** All moves of the game are there again, and some of them where the button for that has been. */
+  async function backToGame() {
+    study = study.backToGame();
+    beginClicks();
+    await tick();
+    // Without a mouse, one goes on from the move on the board.
+    moves?.querySelector<HTMLElement>('[aria-current]')?.focus();
   }
 
   function startOver() {
@@ -146,6 +173,7 @@
     beginPage();
   }
 
+  let moves = $state<HTMLElement>();
   let input: HTMLInputElement;
 
   function choose() {
@@ -256,12 +284,21 @@
           {/each}
         </ol>
       </div>
-      <div class="moves" {@attach follow}>
-        {#if study.line.last().ply > 0}
-          <MoveList line={study.line} onchoose={(ply) => (study = study.goTo(ply))} />
-        {:else}
-          {t.noMoves}
-          <button onclick={() => input.click()}>{pictureTexts.open}</button>
+      <div class="line">
+        <div class="moves" bind:this={moves} bind:contentRect={room} {@attach follow}>
+          {#if line.last().ply > 0}
+            <MoveList
+              {line}
+              parting={study.parting}
+              onchoose={(ply) => (study = study.goTo(ply))}
+            />
+          {:else}
+            {t.noMoves}
+            <button onclick={() => input.click()}>{pictureTexts.open}</button>
+          {/if}
+        </div>
+        {#if study.parting !== undefined}
+          <button class="return" onclick={backToGame}>{t.backToGame}</button>
         {/if}
       </div>
       <div class="buttons">
@@ -377,6 +414,19 @@
     }
   }
 
+  .line {
+    display: flex;
+    flex: 1;
+    gap: 0.5rem;
+  }
+
+  /* With large letters, there is no room for a button beside the moves. */
+  @container (width < 20rem) {
+    .line {
+      flex-direction: column;
+    }
+  }
+
   /* It scrolls on its own and never makes the page higher. */
   .moves {
     position: relative;
@@ -393,6 +443,15 @@
     color: var(--ink);
   }
 
+  .return {
+    align-self: flex-start;
+    min-height: 2.75rem;
+    padding: 0 0.625rem;
+    font-size: 0.875rem;
+    color: var(--ink);
+    background: var(--press);
+  }
+
   /* In the colour in which the board shows the last move */
   .best [aria-pressed='true'] {
     background: var(--range);
@@ -402,6 +461,7 @@
      chosen may be hard to tell from the ground, but the two colours of its texts never are. */
   @media (forced-colors: active) {
     .best button,
+    .return,
     .end button {
       border: 1px solid;
     }
