@@ -3,6 +3,7 @@ import { makeFen } from 'chessops/fen';
 import { expect, test } from 'vitest';
 import file from '../../docs/example-games.json?raw';
 import { check } from '../blunder/check';
+import type { Line } from '../board/line';
 import { ENGINE_VERSION, type Engine } from '../engine/engine';
 import de from '../i18n/de/why';
 import { BrowserStorage } from '../progress/browser-storage';
@@ -20,6 +21,8 @@ import { keptGame } from './kept';
 /** They are old enough that whatever is wrong in them is due among “Your mistakes” at once. */
 const from = Date.UTC(2026, 10, 1);
 const HOUR = 60 * 60 * 1000;
+
+const fenOf = ({ position }: Line) => makeFen(position.toSetup());
 
 test('the file has nothing but the moves of these games and their end', async () => {
   const entries = exampleGames.flatMap(({ id, moves, player, strength }, i) => {
@@ -40,7 +43,7 @@ test('the file has nothing but the moves of these games and their end', async ()
 });
 
 test.each(exampleGames)('$id can be read in, and then the app says: $says', async (example) => {
-  const { id, looks, moves, ply, says } = example;
+  const { id, looks, moves, ply, says, unmoved } = example;
   const progress = new Progress(new BrowserStorage(id), {
     choose: async () => new Blob([file]),
     save: async () => {},
@@ -63,8 +66,9 @@ test.each(exampleGames)('$id can be read in, and then the app says: $says', asyn
   const engine: Engine = {
     search: async (position, nodes) => {
       const { before, after } = looks[nodes / 1e6 - 1]!;
-      const isAfter = makeFen(position.toSetup()) === makeFen(blunder.position.toSetup());
-      return readFinding(isAfter ? after : before);
+      const isAt = (line: Line) => fenOf(line) === makeFen(position.toSetup());
+      if (isAt(blunder)) return readFinding(after);
+      return isAt(blunder.back()) ? readFinding(before) : unmoved && readFinding(unmoved);
     },
   };
   const { lost, missed } = (await askInGame(blunder, engine))!;

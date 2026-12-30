@@ -56,13 +56,30 @@ export function choices(position: Chess, which: 'all' | 'captures' = 'all'): Ste
   });
 }
 
-/** A move, whether it is legal or not. */
-export function play(position: Chess, from: Square, to: Square): Step {
-  const promotes = position.board.pawn.has(from) && [0, 7].includes(squareRank(to));
-  const move: NormalMove = { from, to, promotion: promotes ? 'queen' : undefined };
+/** Whether this is a pawn that gets to the last rank. */
+export const promotes = ({ board }: Chess, from: Square, to: Square): boolean =>
+  board.pawn.has(from) && [0, 7].includes(squareRank(to));
+
+/** A move, whether it is legal or not. A pawn on the last rank becomes a queen, or what is given. */
+export function play(position: Chess, from: Square, to: Square, becomes: Role = 'queen'): Step {
+  const promotion = promotes(position, from, to) ? becomes : undefined;
+  const move: NormalMove = { from, to, promotion };
   const after = position.clone();
   after.play(move);
   return step(position, move, after);
+}
+
+/**
+ * The position before the last move, but as if the player had left that one out: the opponent is to
+ * move. Whoever was in check had something else to do first.
+ */
+export function withoutMove(line: Line): Chess | undefined {
+  const { position } = line.back();
+  if (position.isCheck()) return undefined;
+  const before = position.clone();
+  before.turn = opposite(position.turn);
+  before.epSquare = undefined;
+  return before;
 }
 
 /** The squares that a piece attacks. */

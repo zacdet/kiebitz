@@ -23,6 +23,7 @@ import { newId } from '../../src/progress/id';
 import type { WrittenFinding } from '../../src/why/cases.test-support';
 import type { Lost } from '../../src/why/lost';
 import { sentence } from '../../src/why/sentence';
+import { withoutMove } from '../../src/why/steps';
 import { ScreenBoard } from './board';
 import { knows } from './engine';
 import type { Player } from './own-puzzles';
@@ -145,6 +146,10 @@ export function goodMoves(games: string[], except: Record<string, WrittenFinding
       if (!next) break;
       played.push(next);
       line = line.play(move(next));
+      // After a blunder that allows a mate, the app wants to know whether there was one already.
+      const unmoved = 'mate' in (except[played.join(' ')] ?? {}) && withoutMove(line);
+      if (unmoved)
+        found[makeFen(unmoved.toSetup())] = `score cp 0 nodes 1 pv ${allMoves(unmoved)[0]}`;
     }
   }
   return knows(found);
