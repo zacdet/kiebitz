@@ -168,7 +168,7 @@ test('without the internet, every exercise and every other way to get puzzles st
   }
   for (const { area, key } of exercises) {
     await page.goto(`./#practice/${key}`);
-    await expect(page.getByText(`${en[area]}: ${en[key]}`)).toBeVisible();
+    await isCalled(page, `${en[area]}: ${en[key]}`);
     // First comes the demo, and then a puzzle.
     const [first, second] = demos[key].steps.map(({ text }) => text.en);
     await expect(status).toHaveText(first!);

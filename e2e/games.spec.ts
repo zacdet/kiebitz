@@ -443,12 +443,15 @@ test('500 games hardly delay the start page, and their list goes on to the last 
   await expect(games(page).last()).toContainText('Jan 1, 2026');
   // Where the tabs are at the bottom, all of it is above them.
   await page.setViewportSize({ width: 360, height: 640 });
-  await goOnTo(page, 500);
-  const [last, tabs] = await Promise.all(
-    [lineOf(page, 500), page.getByRole('navigation')].map((one) => one.boundingBox()),
-  );
-  expect(last!.y).toBeGreaterThan(0);
-  expect(last!.y + last!.height).toBeLessThanOrEqual(tabs!.y);
+  await expect(async () => {
+    await page.keyboard.press('End');
+    const [last, tabs] = await Promise.all(
+      [lineOf(page, 500), page.getByRole('navigation')].map((one) => one.boundingBox()),
+    );
+    expect(tabs!.width).toBe(360);
+    expect(last!.y).toBeGreaterThan(0);
+    expect(last!.y + last!.height).toBeLessThanOrEqual(tabs!.y);
+  }).toPass({ intervals: [50], timeout: 15_000 });
   await games(page).last().getByRole('link').click();
   await expect(status(page)).toHaveText('You have resigned');
   const [before, after, megabytes] = [without, withThem, file.length / 1e6];
