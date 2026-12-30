@@ -706,6 +706,13 @@ describe('on boards set up by hand', () => {
       found: inCheck.found.replace('a8a4', 'e8a4'),
     };
     expect(inWords(elsewhere)).toBe(falls);
+    // Here it is a pawn, and another one covers the knight. That wins just enough as well.
+    const attackedInCheck = {
+      fen: '3r2k1/4p3/6p1/3n3N/2B2PP1/6K1/8/8 w - - 0 1',
+      wrong: 'c4d5',
+      found: 'd8d5 g3f3 g6h5 g4h5 d5h5 f3g4 h5a5 g4f3 g8f7',
+    };
+    expect(inWords(attackedInCheck)).toBe('nothing');
   });
 
   test('it is not if the reply only takes what covers it', () => {
