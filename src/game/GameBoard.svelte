@@ -163,6 +163,8 @@
   const inSight = new InSight();
 
   $effect(() => {
+    // With another message above it, the reason may be further down.
+    void words;
     if (reasonBox) inSight.follow(reasonBox, !!reason);
   });
 

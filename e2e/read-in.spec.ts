@@ -72,6 +72,8 @@ async function openAndComeBack(page: Page, number: number, inBetween = async () 
 test('a file with 1,000 games shows all of them, and meanwhile the page never stands still', async ({
   page,
 }) => {
+  // Here, no name needs a second line. So the list is as long as it takes the others to be.
+  await page.setViewportSize({ width: 540, height: 640 });
   await replaceEngine(page);
   await page.goto('./#play');
   await page.getByRole('link', { name: 'Read in games' }).click();

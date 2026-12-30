@@ -61,7 +61,7 @@
   /* The line above it ends where the text does. */
   .row {
     display: flex;
-    /* With large letters, what is at the right gets a line of its own. */
+    /* With large letters, what is at the right gets a line of its own, so that the name has enough. */
     flex-wrap: wrap;
     align-items: center;
     gap: 0 0.75rem;
@@ -110,7 +110,7 @@
 
   /* Nobody knows how long a name is. */
   .main {
-    flex: 1;
+    flex: 1 1 8rem;
     min-width: min-content;
     overflow-wrap: anywhere;
   }

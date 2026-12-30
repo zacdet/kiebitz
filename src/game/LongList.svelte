@@ -9,7 +9,7 @@
 </script>
 
 <script lang="ts" generics="T">
-  import { onDestroy, tick, untrack, type Snippet } from 'svelte';
+  import { onDestroy, untrack, type Snippet } from 'svelte';
   import { scrollerOf } from '../page';
   import { isWebsite } from '../platform';
   import { untilSlower } from './flying';
@@ -77,14 +77,7 @@
           // By now, the whole list may be gone, and what it takes to prepare more of it as well.
           if (signal.aborted) return;
           await prepareGroup(g, signal);
-          if (signal.aborted) return;
-          // If its rows are higher than usual, whoever has gone to the last one would lose sight of it.
-          const { scrollTop, scrollHeight, clientHeight } = scroller;
-          const isAtEnd = scrollTop > 0 && scrollTop + clientHeight > scrollHeight - 2;
-          setHeight();
-          if (!isAtEnd) return;
-          await tick();
-          scroller.scrollTop = scroller.scrollHeight;
+          if (!signal.aborted) setHeight();
         } else if (!group.matches(IN_USE)) setHeight(heightIn(g, box));
       },
       {
