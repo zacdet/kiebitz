@@ -8,11 +8,12 @@
   import enPhases from '../i18n/en/why';
   import { texts } from '../i18n/language.svelte';
   import type { Beginning } from '../game/entry';
+  import { describeOpponent } from '../game/wording';
   import type { Scene } from './reviewing';
 
   interface Props {
     /** Who has played. */
-    beginning: Pick<Beginning, 'opponent' | 'player'>;
+    beginning: Beginning;
     scene: Scene;
     /** How much of a hundred something is, in words. */
     percent: (share: number) => string;
@@ -24,7 +25,7 @@
   const gameTexts = $derived(texts({ de: deGame, en: enGame }));
   const phases = $derived(texts({ de: dePhases, en: enPhases }));
 
-  const { opponent, player } = $derived(beginning);
+  const { player } = $derived(beginning);
   const { accuracy, counters } = $derived(scene.review);
   const isBusy = $derived(!scene.isComplete && !scene.hasFailed);
   const sides = $derived([player, opposite(player)]);
@@ -47,7 +48,9 @@
     <tr>
       <td>{isBusy ? t.busy : scene.isComplete ? '' : t.incomplete}</td>
       <th scope="col">{t.you}</th>
-      <th scope="col">{gameTexts.opponent} {opponent.number}</th>
+      <th scope="col" class={{ name: beginning.source }}>
+        {describeOpponent(beginning, gameTexts)}
+      </th>
     </tr>
   </thead>
   <tbody>
@@ -94,6 +97,11 @@
   thead,
   .part {
     color: var(--quiet);
+  }
+
+  /* Nobody knows how long the name of somebody from elsewhere is. */
+  .name {
+    overflow-wrap: anywhere;
   }
 
   .part th {

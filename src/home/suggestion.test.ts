@@ -3,8 +3,9 @@ import type { Puzzle } from '../exercise/puzzle';
 import { Supply } from '../exercise/supply';
 import { supplyOf } from '../exercise/supply.test-support';
 import type { End, RecordedAttempt } from '../game/entry';
-import { begin, kept, play } from '../game/game.test-support';
+import { begin, kept, play, readIn } from '../game/game.test-support';
 import type { FromGames } from '../game/past-blunders';
+import { fromLichess } from '../game/pgn.test-support';
 import { summarize, type Summary } from '../game/summary';
 import { blunder, DAY, START, tried } from '../practice/results.test-support';
 import { barsOf, fromWeakest } from '../profile/bars';
@@ -414,10 +415,12 @@ describe('a game', () => {
   /** A game that began on this day, against an opponent whose strength is known. */
   const game = (day: number, how: string): Summary[] => {
     const goesOn = play(begin('white', { opponent: { number: 2, version: 1 } }), 'e2e4 e7e5');
-    const { entries } = how === 'a game' ? goesOn.resign() : goesOn;
-    return summarize(
-      kept(`${day}`, how === 'abandoned' ? [...entries, abandoned] : entries, START + day * DAY),
-    );
+    const entries = {
+      'a game': goesOn.resign().entries,
+      abandoned: [...goesOn.entries, abandoned],
+      'read in': readIn(fromLichess, 'white'),
+    }[how];
+    return summarize(kept(`${day}`, entries ?? goesOn.entries, START + day * DAY));
   };
 
   const found = (games: Summary[]) => async () => ({ games, attempts: [] });
@@ -469,6 +472,16 @@ describe('a game', () => {
       'counts as played if it was abandoned',
       ['test', 'exercise', 'mixed', 'abandoned', 'exercise'],
       ['exercise', 'mixed', 'game', 'exercise', 'mixed'],
+    ],
+    [
+      'comes all the same if the player has read in one from elsewhere',
+      ['test', 'exercise', 'mixed', 'read in', 'exercise', 'mixed', 'exercise'],
+      ['exercise', 'mixed', 'game', 'game', 'mixed', 'exercise', 'game'],
+    ],
+    [
+      'never comes for somebody who has only read in one from elsewhere',
+      ['exercise', 'read in', 'mixed', 'exercise'],
+      ['mixed', 'mixed', 'exercise', 'mixed'],
     ],
     [
       'can go on if it is not over yet',

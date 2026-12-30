@@ -4,7 +4,7 @@ import { examine, type Known } from '../blunder/examine';
 import type { Line } from '../board/line';
 import { NODES } from '../engine/engine';
 import type { WhyBlunder } from '../why/game';
-import type { Beginning, Entry, RecordedEntry } from './entry';
+import { beginningOf, type Beginning, type Entry, type RecordedEntry } from './entry';
 import { knownIn, writtenIn } from './evaluation';
 import { Game } from './game';
 
@@ -12,7 +12,11 @@ import { Game } from './game';
 export interface FoundBlunder {
   /** The id of the game. */
   game: string;
-  /** When the player has made the move, in milliseconds since 1970. */
+  /**
+   * When the player has made the move, in milliseconds since 1970. In a game that was played elsewhere,
+   * it counts as if they had made all of them, one after the other, right before they first opened it
+   * as this side. Like this, every attempt in the same game comes later, even if the clock was wrong.
+   */
   time: number;
   /** The position before it, as a FEN. */
   position: string;
@@ -20,10 +24,8 @@ export interface FoundBlunder {
 
 /** The same with all that it takes to look for a better move later. */
 export interface PastBlunder extends FoundBlunder, Blunder, WhyBlunder {
-  /** Whom they were playing against. */
-  opponent: Beginning['opponent'];
-  /** How strong they were by then. It says which other moves are good enough. */
-  strength: number;
+  /** How the game began: against whom, and how strong the player was by then. */
+  beginning: Beginning;
   /** What the engine has found in the game. */
   known: Known;
 }
@@ -38,23 +40,26 @@ export const blundersIn = (entries: readonly Entry[]): (Blunder & WhyBlunder)[] 
 
 /** The same for a game that is kept. There are none if this version cannot read its beginning. */
 export function pastBlundersIn(entries: readonly RecordedEntry[], played?: Game): PastBlunder[] {
-  if (entries[0]?.kind !== 'beginning') return [];
+  const beginning = beginningOf(entries);
+  if (!beginning) return [];
   // Without a long look, there is no blunder. To see that takes a fraction of the time.
   if (!entries.some((entry) => entry.kind === 'evaluation' && entry.nodes === NODES)) return [];
-  const { beginning, own } = played ?? Game.of(entries);
-  const { opponent, strength } = beginning;
+  const { own } = played ?? Game.of(entries);
   // Most games have hardly any. To check everything that the engine has found in one of them takes
   // more memory than all the rest, so only what looks like a blunder is worth that.
   const written = writtenIn(entries);
-  const suspects = own.filter(({ line }) => isBlunder(line, strength, written));
+  const suspects = own.filter(({ line }) => isBlunder(line, beginning.strength, written));
   if (suspects.length === 0) return [];
   const known = knownIn(entries);
+  // In a file, all moves stand before the end, and nothing else can ever come in between.
+  const end = entries.findIndex(({ kind }) => kind === 'end');
   return suspects.flatMap((move) => {
     const [blunder] = blundersOf({ beginning, own: [move] }, known);
     if (!blunder) return [];
     const { game, time } = entries[move.at]!;
     const position = makeFen(blunder.better.position.toSetup());
-    return [{ ...blunder, game, time, position, opponent, strength, known }];
+    const madeAt = beginning.source ? beginning.time - (end - move.at) : time;
+    return [{ ...blunder, game, time: madeAt, position, beginning, known }];
   });
 }
 

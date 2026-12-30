@@ -25,7 +25,7 @@ import {
   readIn,
   save,
 } from './support/progress';
-import { enlargeLetters, everythingFits, goOnTo, largeLettersFit } from './support/window';
+import { enlargeLetters, everythingFits, goOnTo, largeLettersFit, lineOf } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -34,6 +34,16 @@ const status = (page: Page) => page.getByRole('status');
 const button = (page: Page, name: string) => page.getByRole('button', { name });
 /** The games on their page, the latest first. */
 const games = (page: Page) => page.getByRole('listitem');
+
+/** Runs in the page: how many lines of the list are there at once at most. */
+function countLines() {
+  const most = { lines: 0 };
+  new MutationObserver(() => {
+    const { length } = document.querySelectorAll('[role=listitem]');
+    most.lines = Math.max(most.lines, length);
+  }).observe(document.body, { childList: true, subtree: true });
+  return most;
+}
 
 /** Starts the app again. The list only comes when everything is written. */
 async function restart(page: Page): Promise<void> {
@@ -416,11 +426,12 @@ test('500 games hardly delay the start page, and their list goes on to the last 
   await expect(status(page)).toHaveText('New or continued games: 500', { timeout: 30_000 });
   const withThem = await seen();
   await page.goto('./#games');
-  // In a large window, a long page takes a lot of memory. So there are only a few lines at first.
+  // All of them at once would take too much memory. So only the lines near the window are there.
   await expect(games(page).first()).toBeVisible();
   expect(await games(page).count()).toBeLessThan(50);
   await expect(games(page).first()).toHaveAttribute('aria-setsize', '500');
   await goOnTo(page, 500);
+  await expect.poll(() => games(page).count()).toBeLessThan(100);
   await expect(games(page).last()).toHaveAttribute('aria-posinset', '500');
   await expect(games(page).last()).toContainText('Jan 1, 2026');
   await games(page).last().getByRole('link').click();
@@ -440,50 +451,59 @@ test('whoever goes through the list by keyboard gets to the last game, also with
   await keep(page, [], longGames(50));
   await page.goto('./#games');
   await enlargeLetters(page);
-  const lines = games(page);
-  await expect(lines.last()).not.toBeInViewport();
-  await lines.first().getByRole('link').focus();
+  await expect(games(page).last()).not.toBeInViewport();
+  await lineOf(page, 1).getByRole('link').focus();
   // Only on a Mac, WebKit passes over the links without this other key.
   const isOnMac = process.platform === 'darwin';
   const tab = browserName === 'webkit' && isOnMac ? 'Alt+Tab' : 'Tab';
-  for (let i = 1; i < 50; i++) {
+  for (let number = 2; number <= 50; number++) {
     // On a busy machine, it takes a moment until there are more.
-    await expect(lines.nth(i)).toBeAttached();
+    await expect(lineOf(page, number)).toBeAttached();
     await page.keyboard.press(tab);
-    await expect(lines.nth(i).getByRole('link')).toBeFocused();
+    await expect(lineOf(page, number).getByRole('link')).toBeFocused();
   }
   await page.keyboard.press('Enter');
   await expect(status(page)).toHaveText('You have resigned');
+  // Every page begins at its top, wherever somebody was when they left it.
+  await page.getByRole('link', { name: 'Your games' }).click();
+  await expect(lineOf(page, 1)).toBeInViewport();
 });
 
 test('the list stays where it is when it goes on, and when somebody comes back to the window', async ({
   context,
   page,
 }) => {
-  await keep(page, [], longGames(100));
+  // They come and go in groups, and the last one of these is only half full.
+  await keep(page, [], longGames(90));
   await page.goto('./#games');
-  const lines = games(page);
-  await expect(lines.first()).toHaveAttribute('aria-setsize', '100');
-  const goDown = async () => {
-    const count = await lines.count();
-    const lowest = lines.nth(count - 4);
-    await lowest.evaluate((line) => line.scrollIntoView({ block: 'end' }));
-    // There are more before anybody sees the last one of these.
-    await expect.poll(() => lines.count()).toBeGreaterThan(count);
-    await expect(lowest).toBeInViewport();
-    return lowest;
-  };
-  await goDown();
-  // If the list begins anew from here on, WebKit does not get back to the same place by itself.
-  const lowest = await goDown();
+  await expect(lineOf(page, 1)).toHaveAttribute('aria-setsize', '90');
+  const topOf = async (number: number) => (await lineOf(page, number).boundingBox())!.y;
+  for (const number of [17, 37, 57]) {
+    await lineOf(page, number).evaluate((line) => line.scrollIntoView({ block: 'end' }));
+    const top = await topOf(number);
+    // There are more before anybody sees the last one of these, and those far above go.
+    await expect(lineOf(page, number + 4)).toBeAttached();
+    if (number > 40) await expect(lineOf(page, 1)).toBeHidden();
+    expect(await topOf(number)).toBeCloseTo(top, 0);
+  }
 
-  const more = await lines.count();
+  const top = await topOf(57);
+  const heightOf = (lines: number) =>
+    page.getByRole('list').evaluate((list, lines) => list.scrollHeight / lines, lines);
+  const height = await heightOf(90);
+  const most = await page.evaluateHandle(countLines);
   const other = await context.newPage();
-  await keep(other, [], longGames(1));
+  await keep(other, [], longGames(100));
   await page.evaluate(() => dispatchEvent(new Event('focus')));
-  await expect(lines.first()).toHaveAttribute('aria-setsize', '101');
-  expect(await lines.count()).toBe(more);
-  await expect(lowest).toBeInViewport();
+  await expect(lineOf(page, 57)).toHaveAttribute('aria-setsize', '190');
+  expect(await topOf(57)).toBeCloseTo(top, 0);
+  expect(await heightOf(190)).toBeCloseTo(height, 0);
+  await page.keyboard.press('End');
+  await expect(lineOf(page, 190)).toBeInViewport();
+  // The others only take their room, also when there are suddenly so many more.
+  expect(await most.evaluate(({ lines }) => lines)).toBeLessThan(100);
+  await page.keyboard.press('Home');
+  await expect(lineOf(page, 1)).toBeInViewport();
 });
 
 test.describe('in German', () => {
@@ -558,7 +578,7 @@ test.describe('in German', () => {
  * of the tests only shows it where a date has too little room.
  */
 function widthsWithCommaAhead(): number[] {
-  const place = document.querySelector<HTMLElement>('ul .quiet')!;
+  const place = document.querySelector<HTMLElement>('[role=list] .quiet')!;
   // Otherwise, it would make room for the colour next to it.
   place.style.flexShrink = '0';
   const date = place.firstChild as Text;

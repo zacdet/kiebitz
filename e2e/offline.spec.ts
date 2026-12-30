@@ -746,9 +746,11 @@ test('nothing of an older version stays on the disk if the browser is closed soo
 }, testInfo) => {
   test.skip(browserName !== 'webkit', 'This is about a mistake of WebKit');
   const profile = testInfo.outputPath('profile');
+  // What is larger than 4 kB, or 16 on a Mac, WebKit keeps in two files. In a version with a shorter
+  // name, there may be one less of these.
   const saved = () =>
     readdirSync(join(profile, 'CacheStorage'), { recursive: true, withFileTypes: true }).filter(
-      (entry) => entry.isFile(),
+      (entry) => entry.isFile() && !entry.name.endsWith('-blob'),
     ).length;
   await (await openFrom(profile, playwright.webkit, website)).context().close();
   const before = saved();

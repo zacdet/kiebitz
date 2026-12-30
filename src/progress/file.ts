@@ -138,10 +138,14 @@ async function* entriesIn(file: Blob, rest: Rest): AsyncGenerator<any[]> {
 }
 
 /** The lines of a file, some at a time. It never has more than a small piece of it in memory. */
-async function* linesOf(file: Blob, rest: Rest): AsyncGenerator<string[]> {
+export async function* linesOf(
+  file: Blob,
+  rest: Rest,
+  encoding?: string,
+): AsyncGenerator<string[]> {
   const piece = 1 << 18;
   const rests = new Rests(rest);
-  const decoder = new TextDecoder();
+  const decoder = new TextDecoder(encoding);
   let begun = '';
   for (let from = 0; from < file.size; from += piece) {
     const bytes = await file.slice(from, from + piece).arrayBuffer();

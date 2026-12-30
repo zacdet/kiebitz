@@ -31,7 +31,8 @@ export class Progress {
     private readonly storage: ProgressStorage,
     private readonly dialogs: Dialogs,
     knownBlunders?: KnownBlunders,
-    private readonly rest?: Rest,
+    /** How the page rests while it goes through a large file. */
+    readonly rest?: Rest,
   ) {
     this.games = new Games(storage, knownBlunders);
     this.writer = new Writer(

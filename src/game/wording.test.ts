@@ -1,13 +1,23 @@
-import { expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { dateWriter } from '../i18n/date';
 import deElo from '../i18n/de/elo';
 import de from '../i18n/de/game';
 import enElo from '../i18n/en/elo';
 import en from '../i18n/en/game';
-import { begin, kept, play } from './game.test-support';
+import { begin, kept, play, readIn } from './game.test-support';
 import { Game } from './game';
-import type { End } from './entry';
+import type { End, Entry } from './entry';
+import { inFile } from './pgn.test-support';
 import { summarize } from './summary';
-import { describeEnd, describeGame, describeOpponents } from './wording';
+import {
+  describeEnd,
+  describeGame,
+  describeOpponent,
+  describeOpponents,
+  describeTime,
+} from './wording';
+
+afterEach(() => vi.unstubAllEnvs());
 
 const opponent = { number: 3, version: 0 };
 const mateByBlack = 'f2f3 e7e5 g2g4 d8h4';
@@ -45,6 +55,9 @@ test('as long as a draw may still lead to a halt, it does not say how the game h
 test('if only another version of the app knows how a game has ended, it says no more than that', () => {
   const end = { kind: 'end', by: 'time', winner: 'black' } as unknown as End;
   expect(describeGame(Game.of([...begin('white').entries, end]), de)).toBe('Partie zu Ende');
+  const inFileOnly = readIn(inFile({}, '1. e4 *'), 'white').filter(({ kind }) => kind !== 'end');
+  const drawn = { kind: 'end', by: 'agreement' } as unknown as End;
+  expect(describeGame(Game.of([...inFileOnly, drawn]), de)).toBe('Partie zu Ende');
 });
 
 test('above the opponents, it says which one is easy and who suits the player', () => {
@@ -63,4 +76,51 @@ test.each([
 ])('in a list, it says what has come of the game for the player: %#', (game, words) => {
   const [summary] = summarize(kept('any', game.entries));
   expect(describeEnd(summary!, de)).toBe(words);
+});
+
+test('in a list, it says when a game was played, which is not when it came out of a file', () => {
+  vi.stubEnv('TZ', 'Europe/Berlin');
+  const inList = (entries: readonly Entry[]) => {
+    const [summary] = summarize(kept('any', entries, Date.UTC(2026, 11, 29, 18, 3)));
+    return describeTime(summary!, dateWriter('de'));
+  };
+  expect(inList(begin('white').entries)).toBe('29.12.2026, 19:03');
+  const from = (tags: Record<string, string>) => inList(readIn(inFile(tags, '1. e4 1-0'), 'white'));
+  expect(from({ Date: '2026.11.12' })).toBe('12.11.2026');
+  expect(from({ Date: '????.??.??' })).toBe('');
+});
+
+describe('a game from a file', () => {
+  const players = { White: 'MadeUpPawn', Black: 'NobodysBishop' };
+  const mate = '1. f3 e5 2. g4 Qh4# 0-1';
+
+  // Next to the board, there is no room for a name of which nobody knows how long it is.
+  test.each([
+    [mate, 'white', 'Schachmatt, du hast verloren', 'Verloren'],
+    [mate, 'black', 'Schachmatt, du hast gewonnen', 'Gewonnen'],
+    // The file does not say why: they may have resigned, or run out of time.
+    ['1. e4 e5 0-1', 'white', 'Du hast verloren', 'Verloren'],
+    ['1. e4 e5 0-1', 'black', 'Du hast gewonnen', 'Gewonnen'],
+    ['1. e4 e5 1-0', 'black', 'Du hast verloren', 'Verloren'],
+    ['1. e4 e5 1/2-1/2', 'white', 'Remis', 'Remis'],
+    ['1. e4 e5 *', 'white', 'Partie abgebrochen', 'Abgebrochen'],
+  ] as const)('%s for %s: %s', (moves, player, words, inList) => {
+    const entries = readIn(inFile(players, moves), player);
+    expect(describeGame(Game.of(entries), de)).toBe(words);
+    expect(describeEnd(summarize(kept('any', entries))[0]!, de)).toBe(inList);
+  });
+
+  test('that lacks its end is not over', () => {
+    const entries = readIn(inFile(players, mate), 'white');
+    const game = Game.of(entries.filter(({ kind }) => kind !== 'end'));
+    expect(describeGame(game, de)).toBe('Noch nicht zu Ende');
+  });
+});
+
+test('whoever plays against the player has a number, a name or at least a colour', () => {
+  expect(describeOpponent(begin('white', { opponent }).beginning, de)).toBe('Gegner 3');
+  const against = (tags: Record<string, string>) =>
+    describeOpponent(Game.of(readIn(inFile(tags, '1. e4 1-0'), 'black')).beginning, de);
+  expect(against({ White: 'MadeUpPawn', Black: 'NobodysBishop' })).toBe('MadeUpPawn');
+  expect(against({ Black: 'NobodysBishop' })).toBe('Weiß');
 });

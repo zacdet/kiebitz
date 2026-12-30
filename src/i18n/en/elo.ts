@@ -18,6 +18,7 @@ export default {
 
   // Beside a game: whether it counts, and if not, why. {n} is a number.
   counts: 'Counts for the Elo',
+  readIn: 'Does not count: read in from a file',
   opponent: 'Does not count: strength of the opponent unknown',
   takenBack: 'Does not count: a move was taken back',
   solution: 'Does not count: you looked at the solution',

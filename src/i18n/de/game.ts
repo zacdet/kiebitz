@@ -36,12 +36,18 @@ export default {
   fiftyMoves: 'Remis: 50 Züge ohne Schlagen und Bauernzug',
   abandoned: 'Partie abgebrochen',
   over: 'Partie zu Ende',
+  // The same for a game from a file. All that it says may be that it was a draw, or who has won.
+  elsewhere: 'Remis',
+  wonElsewhere: 'Du hast gewonnen',
+  lostElsewhere: 'Du hast verloren',
+  mated: 'Schachmatt, du hast verloren',
   again: 'Noch eine Partie',
   analyse: 'Analysieren',
   review: 'Rückblick',
 
   // All games
   yourGames: 'Deine Partien',
+  readIn: 'Partien einlesen',
   noGames: 'Du hast noch keine Partie gespielt',
   isWon: 'Gewonnen',
   isLost: 'Verloren',
@@ -53,5 +59,6 @@ export default {
 
   play: 'Spielen',
   notKept: 'Nicht gespeichert',
+  pageNotLoaded: 'Die Seite lässt sich nicht laden',
   notLoaded: 'Das Brett lässt sich nicht laden',
 };

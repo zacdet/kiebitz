@@ -4,7 +4,9 @@
   import type { PastBlunder } from '../game/blunders';
   import type { Attempt as BlunderAttempt } from '../game/entry';
   import de from '../i18n/de/exercise';
+  import deGame from '../i18n/de/game';
   import en from '../i18n/en/exercise';
+  import enGame from '../i18n/en/game';
   import { language, texts } from '../i18n/language.svelte';
   import { Attempt } from './attempt';
   import AttemptBoard from './AttemptBoard.svelte';
@@ -19,7 +21,9 @@
 
   let { blunder, onresult, ...more }: Props = $props();
 
-  const t = $derived(texts({ de, en }));
+  const t = $derived(
+    texts({ de: { exercise: de, game: deGame }, en: { exercise: en, game: enGame } }),
+  );
 
   const begun = untrack(() => Attempt.atBlunder(blunder));
   const ask = untrack(() => askInstead(blunder, engine));

@@ -2,7 +2,7 @@ import type { Games } from '../progress/games';
 import type { Found } from '../progress/known-blunders';
 import { byTimer, type Rest } from '../progress/rests';
 import { pastBlundersIn, type FoundBlunder, type PastBlunder } from './blunders';
-import type { RecordedAttempt } from './entry';
+import { beginningOf, type RecordedAttempt } from './entry';
 import { Game } from './game';
 import { openingIn, type FoundOpening } from './opening';
 import type { Summary } from './summary';
@@ -166,7 +166,7 @@ export class PastBlunders {
     const { entries: each, isAll } = await this.games.entriesOfEach(games);
     for (const [i, entries] of each.entries()) {
       // Without its beginning, nobody can read it at the moment.
-      if (entries[0]?.kind !== 'beginning') continue;
+      if (!beginningOf(entries)) continue;
       await rest?.();
       const game = games[i]!;
       const played = Game.of(entries);
