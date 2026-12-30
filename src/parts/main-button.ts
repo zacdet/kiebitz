@@ -29,11 +29,12 @@ export function pressMain(event: KeyboardEvent): void {
 /**
  * Some browsers go on to take a link in the bar or a button for chosen after a click with the mouse,
  * and others do not. The page is what counts then, so Enter belongs to its main button. Only pages
- * with the new look have one, so on any other, a button may stay chosen.
+ * with the new look have one, so on any other, a button may stay chosen. In a long list, it does as
+ * well: there, the body scrolls, and keys such as End only reach it from something inside.
  */
 export function letGo({ detail, target }: MouseEvent): void {
   const { activeElement: chosen } = document;
   // A key that clicks counts as 0. Whoever uses the keyboard goes on from there.
-  if (detail === 0 || !chosen?.matches('header a, .look button')) return;
+  if (detail === 0 || !chosen?.matches('header a, .look:not(.long-list) button')) return;
   if (chosen.contains(target as Node)) (chosen as HTMLElement).blur();
 }

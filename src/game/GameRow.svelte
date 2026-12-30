@@ -53,8 +53,10 @@
   /* The line above it ends where the text does. */
   .row {
     display: flex;
+    /* With large letters, what is at the right gets a line of its own. */
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0 0.75rem;
     box-sizing: border-box;
     width: 100%;
     min-height: 2.25rem;
@@ -101,7 +103,7 @@
   /* Nobody knows how long a name is. */
   .main {
     flex: 1;
-    min-width: 0;
+    min-width: min-content;
     overflow-wrap: anywhere;
   }
 
@@ -119,6 +121,7 @@
   }
 
   .aside {
+    margin-left: auto;
     font-variant-numeric: tabular-nums;
     color: var(--quiet);
   }

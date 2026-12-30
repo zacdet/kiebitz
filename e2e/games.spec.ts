@@ -173,7 +173,7 @@ for (const count of [0, 1, 5, 6]) {
     const box = page.getByRole('list').last();
     await expect(box.getByRole('listitem')).toHaveText([
       // The entries of a game stand together, and the games begin with the oldest one.
-      ...Array.from({ length: Math.min(count, 5) }, () => /^Opponent 1 .*2026.* White Lost$/),
+      ...Array.from({ length: Math.min(count, 5) }, () => /^Opponent 1 .*2026.* White Lost\s*$/),
       `All games ${count}`,
       'Read in games …',
     ]);
@@ -598,7 +598,9 @@ test.describe('in German', () => {
     await button(page, 'Nein, behalten').click();
     await button(page, 'Partie fortsetzen').click();
     await expect(button(page, 'Aufgeben')).toBeVisible();
-    expect(await places()).toEqual(waiting);
+    // These are other buttons, but the board is the same.
+    const playing = await places();
+    expect(playing[0]).toEqual(waiting[0]);
     // From now on, nothing can be kept.
     await page.evaluate(fillStorage);
     await button(page, 'Aufgeben').click();
@@ -606,7 +608,7 @@ test.describe('in German', () => {
     await expect(page.getByRole('alert')).toHaveText('Nicht gespeichert');
     // None of the texts there is longer.
     await status(page).evaluate((one, text) => (one.textContent = text), de.fiftyMoves);
-    expect(await places()).toEqual(waiting);
+    expect(await places()).toEqual(playing);
     await largeLettersFit(page);
     // Before the next game, it still says so.
     await button(page, 'Noch eine Partie').click();

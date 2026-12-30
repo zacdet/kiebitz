@@ -215,6 +215,8 @@
   function onchoose(choice: HaltChoice) {
     isAsking = false;
     table[choice]();
+    // The game goes on, and whoever has gone down to the button needs the board again.
+    if (choice === 'playBest' || choice === 'stay') beginPage();
   }
 
   /** Asks whether the player is sure, or takes the question back. */
@@ -284,7 +286,7 @@
               {/if}
               <!-- They keep their places, and what cannot be undone is never where the mouse already
                    is. -->
-              <div class="tools">
+              <div class={{ tools: true, waiting: view.isWaiting }}>
                 {#if view.isWaiting}
                   {#if isAsking}
                     <GreyButton onclick={() => change(abandon)}>
@@ -414,6 +416,11 @@
 
   .tools {
     grid-area: tools;
+  }
+
+  /* As in `MainButton.svelte`, so that the question does not move them */
+  .waiting {
+    --side: min(1rem, 5vw);
   }
 
   .ways {

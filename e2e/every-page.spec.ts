@@ -121,7 +121,10 @@ async function stopAtBlunder(page: Page): Promise<void> {
   const { board, play } = await beginGame(page, sensible, 'white', { halts: true });
   await play(before);
   await board.play(moves.slice(-4));
-  await expect(page.getByRole('status')).toHaveText('This costs material Find a better move');
+  // The reply stays on the board while the app looks for the reason, for up to five seconds.
+  await expect(page.getByRole('status')).toHaveText('This costs material Find a better move', {
+    timeout: 10_000,
+  });
 }
 
 /** A game in every state that has something else to show or to do */

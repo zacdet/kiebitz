@@ -7,7 +7,7 @@ import { toFile } from '../src/progress/file';
 import { play as playLine } from '../src/why/play.test-support';
 import { ScreenBoard } from './support/board';
 import { replaceEngine } from './support/engine';
-import { bishopLost, countedGames, goodMoves } from './support/game';
+import { allGames, bishopLost, countedGames, goodMoves } from './support/game';
 import { areDue } from './support/mistakes';
 import { failToRead, keepStorageBusy, readIn, save } from './support/progress';
 import { chooseGames } from './support/read-in';
@@ -230,7 +230,8 @@ test('a game from a file gets its review, and its blunder comes again after thre
     await expect(arrow(page)).toHaveAccessibleName(name);
     await arrow(page).click();
   }
-  await page.getByRole('link', { name: 'Your games' }).click();
+  await allGames(page).click();
+  await expect(page.getByRole('heading', { name: 'Your games' })).toBeVisible();
   await expect(games(page)).toHaveCount(2);
   await expect(games(page).first()).toContainText('NobodysBishop');
   await expect(games(page).last()).toContainText('MadeUpPawn');
