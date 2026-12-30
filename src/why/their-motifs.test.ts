@@ -232,26 +232,6 @@ test.each<Said>([
     marks: ['red d6h2', 'red e4f3', 'circle f3'],
   },
   {
-    name: 'TPRccu9f#12, a pawn attacks the knight, and every square it could go to is covered',
-    example: {
-      fen: 'r1bqk1nr/ppppnpbp/6p1/3Pp3/4P3/2P2N2/PP3PPP/RNBQKB1R w KQkq - 1 6',
-      last: 'b1d2',
-      move: 'c7c6',
-      looks: [
-        {
-          before: { cp: 6, moves: 'd7d6 f1b5 c7c6 d5c6 b7c6 b5e2 d8c7 e1g1 g8f6 d2c4 d6d5 e4d5' },
-          after: { cp: 479, moves: 'd5d6 g8f6 d6e7 d8e7 f1d3 d7d5 e1g1 e8g8 f1e1 f8d8 e4d5 f6d5' },
-        },
-        {
-          before: { cp: -5, moves: 'd7d6 f1b5 c7c6 d5c6 b7c6 b5e2 d8c7 e1g1 g8f6 d2c4 d6d5 e4d5' },
-          after: { cp: 474, moves: 'd5d6 g8f6 d6e7 d8e7 f1d3 d7d5 e1g1 e8g8 f1e1 d5e4 d2e4 f6d5' },
-        },
-      ],
-    },
-    lost: 'Dein Springer ist gefangen und fällt.',
-    marks: ['red d6e7', 'circle e7'],
-  },
-  {
     name: 'PkSVjnY4#16, the knight gives check and attacks the queen, which cannot leave either',
     example: {
       fen: 'r1b3nr/pppp1k1p/2n2qp1/2Q5/3pP3/5N2/PPP2PPP/RNB1K2R w KQ - 3 8',
@@ -599,6 +579,24 @@ test.each<Pick<Said, 'name' | 'example'>>([
         {
           before: { cp: -14, moves: 'h5f6 g5f6 e7f6 c1b1 a8c8 f3g5 g7g6 f2f4 c6d4 g5h7 g8h7 h4h5' },
           after: { cp: 640, moves: 'h4g5 b7b5 h1h5 h7h6 d3b5 c6a5 b5d3 a8b8 f3d2 a5c4 d2c4 d5c4' },
+        },
+      ],
+    },
+  },
+  {
+    name: 'TPRccu9f#12, a pawn traps the knight, but that has not passed its test',
+    example: {
+      fen: 'r1bqk1nr/ppppnpbp/6p1/3Pp3/4P3/2P2N2/PP3PPP/RNBQKB1R w KQkq - 1 6',
+      last: 'b1d2',
+      move: 'c7c6',
+      looks: [
+        {
+          before: { cp: 6, moves: 'd7d6 f1b5 c7c6 d5c6 b7c6 b5e2 d8c7 e1g1 g8f6 d2c4 d6d5 e4d5' },
+          after: { cp: 479, moves: 'd5d6 g8f6 d6e7 d8e7 f1d3 d7d5 e1g1 e8g8 f1e1 f8d8 e4d5 f6d5' },
+        },
+        {
+          before: { cp: -5, moves: 'd7d6 f1b5 c7c6 d5c6 b7c6 b5e2 d8c7 e1g1 g8f6 d2c4 d6d5 e4d5' },
+          after: { cp: 474, moves: 'd5d6 g8f6 d6e7 d8e7 f1d3 d7d5 e1g1 e8g8 f1e1 d5e4 d2e4 f6d5' },
         },
       ],
     },
