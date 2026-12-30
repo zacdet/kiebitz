@@ -15,6 +15,7 @@ import {
   describeOpponent,
   describeOpponents,
   describeTime,
+  nameGame,
 } from './wording';
 
 afterEach(() => vi.unstubAllEnvs());
@@ -58,6 +59,11 @@ test('if only another version of the app knows how a game has ended, it says no 
   const inFileOnly = readIn(inFile({}, '1. e4 *'), 'white').filter(({ kind }) => kind !== 'end');
   const drawn = { kind: 'end', by: 'agreement' } as unknown as End;
   expect(describeGame(Game.of([...inFileOnly, drawn]), de)).toBe('Partie zu Ende');
+});
+
+test('the page of a game is called after the opponent', () => {
+  expect(nameGame(begin('white', { opponent }), de)).toBe('Partie gegen Gegner 3');
+  expect(nameGame(begin('black', { opponent }), en)).toBe('Game against opponent 3');
 });
 
 test('above the opponents, it says which one is easy and who suits the player', () => {

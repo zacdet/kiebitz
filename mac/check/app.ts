@@ -18,9 +18,11 @@ import {
 import type { Case } from '../../src/game/cases.test-support';
 import texts from '../../src/i18n/en/aftermath';
 import exercise from '../../src/i18n/en/exercise';
+import frame from '../../src/i18n/en/frame';
 import game from '../../src/i18n/en/game';
 import halt from '../../src/i18n/en/halt';
-import home from '../../src/i18n/en/home';
+import practice from '../../src/i18n/en/practice';
+import type { Tab } from '../../src/page';
 
 export { expect };
 
@@ -104,7 +106,7 @@ export class Mac {
   /** Starts the app and goes to the start page. New players first meet the test. */
   async openStartPage(): Promise<App> {
     const app = await this.start();
-    await app.click('Freibauer');
+    await app.goTo('start');
     return app;
   }
 
@@ -194,26 +196,52 @@ export class App {
     await this.ask({ do: 'click', x, y });
   }
 
-  /** Clicks the link, the button or the words next to a box to tick, as soon as they are there. */
+  /**
+   * Clicks a link, a button or the words next to a box to tick, as soon as they are on the page. What
+   * is in the bar does not count, because some of that is called like something on a page.
+   */
   async click(name: string): Promise<void> {
+    await this.clickIn('main', name);
+  }
+
+  /** Goes to the first page of a tab. They are there on every page. */
+  async goTo(tab: Tab): Promise<void> {
+    await this.clickIn('nav', frame[tab]);
+  }
+
+  /** Clicks the arrow, which leads back to the page with this name. */
+  async goBackTo(page: string): Promise<void> {
+    await this.clickIn('header', frame.backTo.replace('{page}', page));
+  }
+
+  /** Clicks the button with the name of the other language. */
+  async speak(language: string): Promise<void> {
+    await this.clickIn('header', language);
+  }
+
+  /** Clicks whatever has this in its name, in one part of the window. */
+  private async clickIn(part: 'header' | 'main' | 'nav', name: string): Promise<void> {
     const find = () =>
-      this.evaluate((name) => {
-        const all = [...document.querySelectorAll('a, button, label')];
-        const element = all.find((element) =>
-          (element.getAttribute('aria-label') ?? element.textContent).includes(name),
-        );
-        element?.scrollIntoView({ block: 'nearest' });
-        const box = element?.getBoundingClientRect();
-        return box && { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      }, name);
+      this.evaluate(
+        (part, name) => {
+          const all = [...document.querySelector(part)!.querySelectorAll('a, button, label')];
+          const element = all.find((element) =>
+            (element.getAttribute('aria-label') ?? element.textContent).includes(name),
+          );
+          element?.scrollIntoView({ block: 'nearest' });
+          const box = element?.getBoundingClientRect();
+          return box && { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        },
+        part,
+        name,
+      );
     await expect.poll(find, { ...often, message: `a link or button with “${name}”` }).toBeTruthy();
     await this.clickAt((await find())!);
   }
 
-  /** Goes from any other page to the profile, as the player does. The numbers are there. */
+  /** Goes to the profile, as the player does. The numbers are there. */
   async toProfile(): Promise<void> {
-    await this.click('Freibauer');
-    await this.click('Profile');
+    await this.goTo('profile');
   }
 
   /** The same, and on to the page that saves progress and reads it in. */
@@ -263,10 +291,10 @@ export class App {
    * long as the player does. Returns whoever plays it.
    */
   async beginGame({ lot, opponent, player }: Case): Promise<Player> {
-    await this.click('Freibauer');
-    // Until the start page is there, “Play normally” may be, and a click on that would get lost.
-    await this.shows(home.solve);
-    await this.click(home.play);
+    // What the start page does with all games so far takes memory as well.
+    await this.goTo('start');
+    await this.shows(practice.solve);
+    await this.goTo('play');
     await this.click(`${game.opponent} ${opponent}`);
     await this.click(game[player]);
     await this.evaluate(drawWithNextClick, byteOf(lot));

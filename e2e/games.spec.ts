@@ -25,7 +25,15 @@ import {
   readIn,
   save,
 } from './support/progress';
-import { enlargeLetters, everythingFits, goOnTo, largeLettersFit, lineOf } from './support/window';
+import { arrow } from './support/tabs';
+import {
+  enlargeLetters,
+  everythingFits,
+  goOnTo,
+  largeLettersFit,
+  lineOf,
+  tabKey,
+} from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -75,7 +83,7 @@ test('in the middle of a game the app starts again, and the player goes on to th
   await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
 
   expect(page.workers()).toHaveLength(1);
-  await page.getByRole('link', { name: 'Your games' }).click();
+  await arrow(page).click();
   await expect(games(page)).toHaveCount(1);
   // Many games take a lot of memory, and the engine as well. In the list, nobody needs it.
   await expect.poll(() => page.workers()).toEqual([]);
@@ -95,7 +103,7 @@ test('in the middle of a game the app starts again, and the player goes on to th
   // It is only there to look at.
   await board.play('a2a3');
   await board.shows(mated);
-  await page.getByRole('link', { name: 'Analyse' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Analyse' }).click();
   await board.shows(mated);
 
   // A game that is over does not wait for anybody.
@@ -140,8 +148,7 @@ test('whoever wants another game is asked first, and the one before stays in the
   await expect(status(page)).toHaveText('The game was abandoned');
   await button(page, 'To the end').click();
   await board.shows(afterTwo);
-  const up = page.getByRole('banner').getByRole('link');
-  await up.click();
+  await arrow(page).click();
   await expect(games(page)).toHaveCount(2);
   // An address can also lead from one game to another.
   const latest = await games(page).first().getByRole('link').getAttribute('href');
@@ -149,9 +156,9 @@ test('whoever wants another game is asked first, and the one before stays in the
   await expect(status(page)).toHaveText('The game was abandoned');
   await page.goto(`./${latest}`);
   await expect(status(page)).toHaveText('Checkmate, you have won');
-  await up.click();
+  await arrow(page).click();
   await expect(games(page)).toHaveCount(2);
-  await up.click();
+  await arrow(page).click();
   await expect(button(page, 'Play normally')).toBeVisible();
 });
 
@@ -173,7 +180,7 @@ test('whoever comes back to a window finds what has happened to the game in the 
   await page.evaluate(() => dispatchEvent(new Event('focus')));
   await board.shows(mated);
   await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
-  await page.getByRole('link', { name: 'Your games' }).click();
+  await arrow(page).click();
   await expect(games(page)).toHaveCount(1);
 
   // The list looks for more as well.
@@ -188,7 +195,7 @@ test('whoever comes back to a window finds what has happened to the game in the 
   await games(page).first().getByRole('link').click();
   await expect(status(page)).toHaveText('Not over yet');
   // The engine would say what to play.
-  await expect(page.getByRole('link', { name: 'Analyse' })).toBeHidden();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Analyse' })).toBeHidden();
 });
 
 test('games from a file wait as well, one after the other, before another one can begin', async ({
@@ -239,7 +246,7 @@ test('while there is no room for a game, the player knows, and nothing is missin
   await expect(warning).toHaveText('Not saved');
   const { play } = sitDown(page, 'white');
   await play('f2f3 e7e5');
-  await page.getByRole('link', { name: 'Your games' }).click();
+  await arrow(page).click();
   await expect(warning).toHaveText('Not saved');
   await expect(games(page)).toContainText('Not over yet');
   await page.goto('./#start');
@@ -311,7 +318,7 @@ test('where nothing can be kept, the player can still play', async ({ page }) =>
   await play(foolsMate);
   await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
   await expect(page.getByRole('alert')).toHaveText('Not saved');
-  await page.getByRole('link', { name: 'Your games' }).click();
+  await arrow(page).click();
   await expect(games(page)).toContainText('Lost');
   const alerts = page.getByRole('alert');
   await expect(alerts).toHaveText(['Not saved', 'Your games could not be loaded']);
@@ -385,7 +392,7 @@ test('whoever saves while a file is being read in gets all of it as well', async
 test('an address without a game says so, and leads back to the others', async ({ page }) => {
   await page.goto('./#games/nobody');
   await expect(page.getByText('This game is not here')).toBeVisible();
-  await page.getByRole('link', { name: 'Your games' }).click();
+  await arrow(page).click();
   await expect(page.getByText('You have not played a game yet')).toBeVisible();
 });
 
@@ -434,6 +441,17 @@ test('500 games hardly delay the start page, and their list goes on to the last 
   await expect.poll(() => games(page).count()).toBeLessThan(100);
   await expect(games(page).last()).toHaveAttribute('aria-posinset', '500');
   await expect(games(page).last()).toContainText('Jan 1, 2026');
+  // Where the tabs are at the bottom, all of it is above them.
+  await page.setViewportSize({ width: 360, height: 640 });
+  await expect(async () => {
+    await page.keyboard.press('End');
+    const [last, tabs] = await Promise.all(
+      [lineOf(page, 500), page.getByRole('navigation')].map((one) => one.boundingBox()),
+    );
+    expect(tabs!.width).toBe(360);
+    expect(last!.y).toBeGreaterThan(0);
+    expect(last!.y + last!.height).toBeLessThanOrEqual(tabs!.y);
+  }).toPass({ intervals: [50], timeout: 15_000 });
   await games(page).last().getByRole('link').click();
   await expect(status(page)).toHaveText('You have resigned');
   const [before, after, megabytes] = [without, withThem, file.length / 1e6];
@@ -453,13 +471,10 @@ test('whoever goes through the list by keyboard gets to the last game, also with
   await enlargeLetters(page);
   await expect(games(page).last()).not.toBeInViewport();
   await lineOf(page, 1).getByRole('link').focus();
-  // Only on a Mac, WebKit passes over the links without this other key.
-  const isOnMac = process.platform === 'darwin';
-  const tab = browserName === 'webkit' && isOnMac ? 'Alt+Tab' : 'Tab';
   for (let number = 2; number <= 50; number++) {
     // On a busy machine, it takes a moment until there are more.
     await expect(lineOf(page, number)).toBeAttached();
-    await page.keyboard.press(tab);
+    await page.keyboard.press(tabKey(browserName));
     await expect(lineOf(page, number).getByRole('link')).toBeFocused();
   }
   await page.keyboard.press('Enter');
@@ -467,6 +482,25 @@ test('whoever goes through the list by keyboard gets to the last game, also with
   // Every page begins at its top, wherever somebody was when they left it.
   await page.getByRole('link', { name: 'Your games' }).click();
   await expect(lineOf(page, 1)).toBeInViewport();
+});
+
+test('whoever goes back through the list by keyboard sees every game below the bar', async ({
+  browserName,
+  page,
+}) => {
+  await keep(page, [], longGames(30));
+  await page.goto('./#games');
+  const { height } = (await page.getByRole('banner').boundingBox())!;
+  await goOnTo(page, 30);
+  await lineOf(page, 30).getByRole('link').focus();
+  for (let number = 29; number > 0; number--) {
+    await expect(lineOf(page, number)).toBeAttached();
+    await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+    const game = lineOf(page, number).getByRole('link');
+    await expect(game).toBeFocused();
+    const top = (await game.boundingBox())!.y;
+    expect(top, `game ${number}`).toBeGreaterThanOrEqual(height - 0.5);
+  }
 });
 
 test('the list stays where it is when it goes on, and when somebody comes back to the window', async ({
@@ -521,7 +555,7 @@ test.describe('in German', () => {
     await page.goto('./#play');
     await expect(status(page)).toHaveText('Deine Partie gegen Gegner 1 ist noch nicht zu Ende');
     const places = async () => {
-      await everythingFits(page);
+      await everythingFits(page, '#play, a game');
       await page.setViewportSize({ width: 360, height: 640 });
       const things = await page.locator('cg-board, .choices > *').all();
       return Promise.all(things.map((thing) => thing.boundingBox()));
@@ -548,7 +582,7 @@ test.describe('in German', () => {
     // Before the next game, it still says so.
     await button(page, 'Noch eine Partie').click();
     await expect(page.getByRole('alert')).toHaveText('Nicht gespeichert');
-    await everythingFits(page);
+    await everythingFits(page, '#play, before a game');
     await largeLettersFit(page);
   });
 
@@ -567,7 +601,7 @@ test.describe('in German', () => {
     await expect(status(page)).toHaveText('Du hast aufgegeben');
     // None of the texts there is longer.
     await status(page).evaluate((one, text) => (one.textContent = text), de.fiftyMoves);
-    await everythingFits(page);
+    await everythingFits(page, '#games/…, a review');
     await largeLettersFit(page);
   });
 });

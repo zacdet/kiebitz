@@ -4,6 +4,7 @@ import { skipDemo } from './support/demo';
 import { otherLinks } from './support/home';
 import { blockStorage } from './support/progress';
 import { answer, servePuzzles } from './support/round';
+import { arrow, isCalled, tab, textOn } from './support/tabs';
 
 // The first click of a double click may lead to another page. The second one is not meant for it.
 
@@ -13,10 +14,10 @@ test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1, locale: 
 test('on the way to an exercise and back, a double click goes only one step', async ({ page }) => {
   await servePuzzles(page);
   await page.goto('./#start');
-  await page.getByRole('link', { name: 'Üben' }).click();
+  await tab(page, 'Practise').click();
   const exercise = page.getByRole('link', { name: 'Doppelangriff und Abzug' });
   await expect(exercise).toBeVisible();
-  // The mouse is still where the link was.
+  // The mouse is still on the tab.
   await clickAgain(page);
   await exercise.hover();
   await clickAgain(page);
@@ -25,14 +26,23 @@ test('on the way to an exercise and back, a double click goes only one step', as
   // A new click does something.
   await exercise.click();
 
-  // The link at the top now leads to the exercises, and from there to the start.
-  const up = page.getByRole('banner').getByRole('link');
-  await expect(up).toHaveText('Üben');
-  await up.click();
-  await expect(up).toHaveText('Freibauer');
+  await expect(arrow(page)).toHaveAccessibleName('Zurück zu Üben');
+  await arrow(page).click();
+  await expect(exercise).toBeVisible();
   await clickAgain(page);
-  await up.click();
+  await tab(page, 'Start').click();
   await expect(page.getByRole('link', { name: 'Aufgabe lösen' })).toBeVisible();
+});
+
+test('where the page before has an arrow as well, a double click goes only one step back', async ({
+  page,
+}) => {
+  await page.goto('./#games/nobody');
+  await arrow(page).click();
+  await isCalled(page, 'Deine Partien');
+  await clickAgain(page);
+  await arrow(page).click();
+  await isCalled(page, 'Spielen');
 });
 
 test('a double click does nothing on the outcome of an exercise, nor in the round after it', async ({
@@ -66,7 +76,7 @@ test('a double click on any link of the start page goes only one step', async ({
   await servePuzzles(page);
   await page.goto('./#start');
   const links = page.getByRole('main').getByRole('link');
-  const back = page.getByRole('banner').getByRole('link', { name: 'Freibauer' });
+  const back = tab(page, 'Start');
   const count = 1 + otherLinks.length;
   for (let i = 0; i < count; i++) {
     // What is next is the first of them, and it comes a moment later than the others.
@@ -96,19 +106,20 @@ test('in the test, a double click does nothing on the first puzzle, nor on the o
   const title = page.getByRole('heading', { level: 2 });
   await expect(title).toHaveText('1 von 1 gelöst');
   await clickAgain(page);
-  const profile = page.getByRole('link', { name: 'Profil' });
+  const profile = page.getByRole('main').getByRole('link', { name: 'Profil' });
   await profile.hover();
   await clickAgain(page);
   await profile.click();
-  await expect(title).toHaveText('Profil');
+  await isCalled(page, 'Profil');
 });
 
 test('whoever uses the keyboard gets from page to page as well', async ({ page }) => {
   await servePuzzles(page);
   await page.goto('./#start');
-  for (const name of ['Üben', 'Doppelangriff und Abzug', 'Üben', 'Freibauer']) {
-    await page.getByRole('link', { name }).press('Enter');
-  }
+  await tab(page, 'Practise').press('Enter');
+  await page.getByRole('link', { name: 'Doppelangriff und Abzug' }).press('Enter');
+  await arrow(page).press('Enter');
+  await tab(page, 'Start').press('Enter');
   await expect(page.getByRole('link', { name: 'Aufgabe lösen' })).toBeVisible();
 });
 
@@ -127,7 +138,7 @@ for (const { width, height } of [
       await page.goto('./#practice/doubleAttack');
       const status = page.getByRole('status');
       // The puzzle has it as well, and stays behind the demo.
-      const name = page.getByText('Taktik: Doppelangriff und Abzug').filter({ visible: true });
+      const name = textOn(page, 'Taktik: Doppelangriff und Abzug').filter({ visible: true });
       const example = page.getByRole('button', { name: 'Beispiel' });
       const skip = page.getByRole('button', { name: 'Überspringen' });
       const showsOnly = async (text: string, ...places: Locator[]) => {
@@ -180,11 +191,11 @@ for (const { width, height, keeps } of [
       const number = page.getByRole('definition').filter({ hasText: '±' }).last();
       await number.hover({ position: onFirstDigit });
       await clickAgain(page);
-      const link = page.getByRole('link', { name: 'Profil' });
+      const link = page.getByRole('main').getByRole('link', { name: 'Profil' });
       await link.hover();
       await clickAgain(page);
       await link.click();
-      await expect(title).toHaveText('Profil');
+      await isCalled(page, 'Profil');
     });
   });
 }

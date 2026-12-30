@@ -3,6 +3,7 @@
   import { demos } from '../../content/demos';
   import DemoBoard from '../exercise/DemoBoard.svelte';
   import Loaded from '../exercise/Loaded.svelte';
+  import PageName from '../frame/PageName.svelte';
   import de from '../i18n/de/practice';
   import en from '../i18n/en/practice';
   import { texts } from '../i18n/language.svelte';
@@ -42,6 +43,7 @@
   }
 </script>
 
+<PageName {name} back="practise" isHidden />
 <Loaded load={hasNoResult}>
   {#snippet children(isNew)}
     {#if isNew && !hasLeftDemo}

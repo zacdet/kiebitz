@@ -7,6 +7,7 @@ import { goodStart, missedAt, openHome, otherLinks, suggests, threeRounds } from
 import { packs } from './support/packs';
 import { blockStorage, lastingStorage } from './support/progress';
 import { answer, servePuzzles } from './support/round';
+import { tab, textOn } from './support/tabs';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -98,7 +99,7 @@ for (const {
     await button.click();
     if (isNew) await skipDemo(page);
     await expect(page.getByRole('banner')).toContainText(`1 of ${puzzles}`);
-    if (title) await expect(page.getByText(title, { exact: true })).toBeVisible();
+    if (title) await expect(textOn(page, title, { exact: true })).toBeVisible();
     await expect(page.getByRole('status')).toHaveText(asks);
   });
 }
@@ -138,7 +139,7 @@ test('without a place to keep results, there is a suggestion as well', async ({ 
   await suggests(page, ...firstTest);
   await page.goto('./#mixed');
   await answer(page, () => true);
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await suggests(page, ...goodStart);
   // Nobody can save in a file what was not kept, so this is no time to remind the player of that.
   await expect(page.getByRole('alert')).toHaveText('Not saved');

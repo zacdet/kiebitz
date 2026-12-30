@@ -39,8 +39,7 @@ export async function repeatKnown(mac: Mac, app: App): Promise<Case[]> {
   await app.pickNext(file);
   await app.click('Read in a file');
   await app.shows(`New results: ${missed.length}`);
-  await app.click('Freibauer');
-  await app.click('Practise');
+  await app.goTo('practise');
   await app.click('Repeat');
   return knownMoves;
 }

@@ -29,6 +29,12 @@ export function replaceStep(step: Step) {
   history.replaceState([...steps().slice(0, -1), step], '');
 }
 
+/** Goes back to the place from where the first one has begun. */
+export function leaveSteps() {
+  const { length } = steps();
+  if (length > 0) history.go(-length);
+}
+
 /** Goes back to the place of the first one, unless it is here. `popstate` says when it is there. */
 export function goToFirst(): boolean {
   const before = steps().length - 1;

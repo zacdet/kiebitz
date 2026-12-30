@@ -73,7 +73,7 @@
 {:else if whole}
   {const readable = $derived(whole)}
   <div role="group" aria-labelledby={id}>
-    <h3 {id}>{t.file.side}</h3>
+    <h2 {id}>{t.file.side}</h2>
     <div class="sides">
       {#each sides as one (one)}
         <button aria-pressed={side === one} onclick={() => (answer = one)}>
@@ -94,7 +94,7 @@
     padding: 0.25rem 0 1rem;
   }
 
-  h3 {
+  h2 {
     margin: 0 0 0.25rem;
     font-size: 0.875rem;
     font-weight: 400;

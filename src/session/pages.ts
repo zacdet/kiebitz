@@ -2,4 +2,7 @@ import type { Pages } from '../page';
 import MixedPage from './MixedPage.svelte';
 import TestPage from './TestPage.svelte';
 
-export default { '#mixed': MixedPage, '#test': TestPage } satisfies Pages;
+export default {
+  '#mixed': { tab: 'practise', page: MixedPage },
+  '#test': { tab: 'practise', page: TestPage },
+} satisfies Pages;

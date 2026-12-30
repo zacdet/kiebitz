@@ -19,6 +19,7 @@ import {
   servePuzzles,
   showsOutcome,
 } from './support/round';
+import { hasTab, tab, type Tab } from './support/tabs';
 import {
   enlargeLetters,
   everythingFits,
@@ -89,7 +90,7 @@ test('a test that is interrupted goes on with the same puzzle, and asks nothing 
   await expect(header).toContainText('6 of 20');
   expect(await currentPuzzle(page)).toBe(sixth);
   // Whoever leaves the test finds the rest of it on the start page.
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   const rest = await suggests(
     page,
     'Go on with the test',
@@ -100,6 +101,13 @@ test('a test that is interrupted goes on with the same puzzle, and asks nothing 
   expect(await answer(page, () => true)).toBe(sixth);
   await page.getByRole('button', { name: 'Next puzzle' }).click();
   await expect(header).toContainText('7 of 20');
+  // It is the first thing in its tab as well, as long as it is not over.
+  const seventh = await currentPuzzle(page);
+  await tab(page, 'Practise').click();
+  await expect(page.getByText('Go on with puzzle 7 of 20')).toBeVisible();
+  await page.getByRole('main').getByRole('link').first().click();
+  await expect(header).toContainText('7 of 20');
+  expect(await currentPuzzle(page)).toBe(seventh);
 });
 
 test('in two windows, it is one test', async ({ page, context }) => {
@@ -133,7 +141,7 @@ test('whoever skips the test gets a mixed round, and is not asked again after it
   const header = page.getByRole('banner');
   await expect(header).toContainText('1 of 10');
   // Nothing has been solved yet, so there is nothing instead of the test.
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await suggests(page, 'Begin the test', '20 puzzles show you where you stand.');
   await page.goto('./');
   await expect(question(page)).toBeVisible();
@@ -299,7 +307,7 @@ test('without a place to keep results, the test goes on until the app starts aga
   await page.getByRole('button', { name: 'I know the rules' }).click();
   await play(page, [true, false]);
   await expect(page.getByRole('alert')).toHaveText('Not saved');
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await suggests(page, 'Go on with the test', '18 more puzzles, and you know where you stand.');
   await page.goBack();
   await expect(page.getByRole('banner')).toContainText('3 of 20');
@@ -312,21 +320,32 @@ test('nobody sees the wrong page while the results are still being read', async 
   context,
 }) => {
   const exercise = (window: Page) => window.getByRole('link', { name: 'Endgame: Pawns' });
-  /** Opens the app and checks that nothing is there until this comes. */
-  const opensWith = async (first: (window: Page) => Locator): Promise<Page> => {
+  /**
+   * Opens the app and checks that only the tabs are there until this comes, and that none of them
+   * says where they are. What comes then does not move them.
+   */
+  const opensWith = async (first: (window: Page) => Locator, itsTab: Tab): Promise<Page> => {
     const storage = await page.evaluateHandle(keepStorageBusy);
     const window = await context.newPage();
     await window.goto('./');
-    await expect(window.locator('#app')).toHaveText('', { useInnerText: true });
+    const tabs = window.getByRole('navigation').getByRole('link');
+    await expect(tabs).toHaveCount(5);
+    await expect(window.getByRole('main')).toHaveText('', { useInnerText: true });
+    await expect(tabs.and(window.locator('[aria-current]'))).toHaveCount(0);
+    const places = () =>
+      tabs.evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON()));
+    const before = await places();
     await storage.evaluate(({ release }) => release());
     await expect(first(window)).toBeVisible();
+    await hasTab(window, itsTab);
+    expect(await places()).toEqual(before);
     return window;
   };
   await page.goto('./#progress');
-  await opensWith(question);
+  await opensWith(question, 'Practise');
   await readIn(page, begun(20));
   await expect(page.getByRole('status')).toHaveText('New results: 20');
-  const window = await opensWith(exercise);
+  const window = await opensWith(exercise, 'Start');
 
   // On the way back, the page before stays until then.
   await exercise(window).click();
@@ -365,13 +384,13 @@ test.describe('in German', () => {
     await putIntoDock(page);
     await page.goto('./');
     await expect(page.getByText('Schon im Browser geübt?')).toBeVisible();
-    await everythingFits(page);
+    await everythingFits(page, '#test, the question');
     await start(page);
     await currentPuzzle(page);
-    await everythingFits(page);
+    await everythingFits(page, '#test, a puzzle');
     await answer(page, () => false);
     await expect(page.getByRole('button', { name: 'Nächste Aufgabe' })).toBeVisible();
-    await everythingFits(page);
+    await everythingFits(page, '#test, a puzzle');
     await largeLettersFit(page);
   });
 

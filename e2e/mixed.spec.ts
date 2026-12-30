@@ -22,6 +22,7 @@ import {
   servePuzzles,
   showsOutcome,
 } from './support/round';
+import { tab } from './support/tabs';
 import { enlargeLetters, largeLettersFit, nothingOutside } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -33,8 +34,8 @@ test('a whole round, and after a restart the rating is still the same', async ({
   await servePuzzles(page);
   // The start page offers it when it is time for one. Whoever wants one now finds it here.
   await page.goto('./#start');
-  await page.getByRole('link', { name: 'Practise' }).click();
-  // The start page has a link of that name as well.
+  await tab(page, 'Practise').click();
+  // One of the tabs has that name as well.
   const offer = page.locator('.offer', { hasText: 'Mixed round' });
   await offer.getByRole('link', { name: 'Play' }).click();
   const header = page.getByRole('banner');
@@ -261,7 +262,7 @@ test('works without a place to keep results, and says so', async ({ page }) => {
   };
   await showsOutcome(page, outcome);
   await expect(page.getByRole('alert')).toHaveText('Not saved');
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
   await page.goBack();
   await showsOutcome(page, outcome);
@@ -304,7 +305,7 @@ test('where no room is left, every round still counts until the app starts again
 
   // As soon as there is room, all of it is kept, and that changes nothing.
   await storage.evaluate(({ makeRoom }) => makeRoom());
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
   await page.goBack();
   await showsOutcome(page, outcome);
@@ -360,7 +361,7 @@ test('an empty board holds the place while the puzzles are loading', async ({ pa
   await expect.poll(look).toEqual([dark, light]);
   await expect(page.getByRole('status')).toBeHidden();
   // Whoever leaves now does not get to see where the round would be.
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   load();
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await expect(page.getByRole('status')).toHaveText(/^Find the best move/);
@@ -402,7 +403,7 @@ test('whoever does not wait for the outcome is left alone on the next page', asy
   const storage = await page.evaluateHandle(keepStorageBusy);
   await answer(page, () => true);
   await page.getByRole('button', { name: 'Outcome' }).click();
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
   await page.goto('./#mixed');
   await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeHidden();
@@ -435,7 +436,7 @@ test('whoever leaves while the app looks for another puzzle is left alone as wel
     await route.fallback();
   });
   await answer(page, () => true);
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   // Whoever comes back before the app has changed the page has never left.
   const start = page.getByRole('link', { name: 'Solve a puzzle' });
   await expect(start).toBeVisible();

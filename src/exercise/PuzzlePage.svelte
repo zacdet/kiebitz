@@ -1,9 +1,15 @@
 <script lang="ts">
+  import PageName from '../frame/PageName.svelte';
+  import de from '../i18n/de/practice';
+  import en from '../i18n/en/practice';
+  import { texts } from '../i18n/language.svelte';
   import { Recorder } from '../progress/recorder.svelte';
   import { openSupply } from './load';
   import Loaded from './Loaded.svelte';
   import { measuredAreas } from './puzzle';
   import PuzzleBoard from './PuzzleBoard.svelte';
+
+  const t = $derived(texts({ de, en }));
 
   /** It outlasts the puzzle that caused a warning, so it has no place in `PuzzleBoard`. */
   const recorder = new Recorder();
@@ -30,6 +36,7 @@
   }
 </script>
 
+<PageName name={t.solve} back="practise" isHidden />
 {#key turn}
   <Loaded load={next}>
     {#snippet children(puzzle)}

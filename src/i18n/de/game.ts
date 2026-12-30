@@ -7,7 +7,10 @@ export default {
   black: 'Schwarz',
   random: 'Auslosen',
 
-  // A game from before. {n} is the number of the opponent.
+  // What the page of a game is called. {n} is the number of the opponent, also below.
+  against: 'Partie gegen Gegner {n}',
+
+  // A game from before
   waits: 'Deine Partie gegen Gegner {n} ist noch nicht zu Ende',
   goOnWithGame: 'Partie fortsetzen',
   newGame: 'Neue Partie',

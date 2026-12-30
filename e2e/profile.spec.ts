@@ -6,7 +6,8 @@ import { brightness, contrast, contrastBetween } from './support/colours';
 import { playerAfter, pointsOf, progressAfter } from './support/profile';
 import { blockStorage, keepStorageBusy, readIn } from './support/progress';
 import { answer, servePuzzles } from './support/round';
-import { enlargeLetters, nothingOutside } from './support/window';
+import { arrow, hasTab, isCalled, tab } from './support/tabs';
+import { allInSight, enlargeLetters } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -116,11 +117,11 @@ test('shows how to begin as long as there is nothing to see', async ({ page }, t
 
   // Whoever has not solved anything yet has left out the test, and that helps the most here.
   await page.getByRole('link', { name: 'To the test' }).click();
-  const title = page.getByRole('heading', { level: 2 });
-  await expect(title).toHaveText('How well do you play, roughly?');
-  await page.getByRole('link', { name: 'Freibauer' }).click();
-  await page.getByRole('link', { name: 'Profile' }).click();
-  await expect(title).toHaveText('Profile');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+    'How well do you play, roughly?',
+  );
+  await tab(page, 'Profile').click();
+  await isCalled(page, 'Profile');
 });
 
 for (const [colorScheme, forcedColors] of [
@@ -208,8 +209,8 @@ test('shows the same rating as the outcome, even without a place to keep results
     await page.getByRole('button', { name: button }).click();
   }
   await expect(page.getByRole('definition').first()).toHaveText('1790 ± 627');
-  await page.getByRole('link', { name: 'Profile' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Profile');
+  await page.getByRole('main').getByRole('link', { name: 'Profile' }).click();
+  await isCalled(page, 'Profile');
   await expect(page.getByRole('definition').first()).toHaveText('1790 ± 627');
   await expect(page.getByRole('alert')).toHaveText(['Not saved', 'Your games could not be loaded']);
 });
@@ -246,14 +247,26 @@ test('a weaker area leads straight to its exercises, and any other leads nowhere
   await openWith(page, playerAfter(12));
   await expect(links).toHaveText(['Calculation']);
   await links.click();
-  // Its exercises are the first thing to see there.
+  // Its exercises are the first thing to see there, right below the bar at the top.
   const area = page.getByRole('heading', { name: 'Calculation' });
   await expect(area).toBeVisible();
-  await expect.poll(async () => Math.abs((await area.boundingBox())!.y)).toBeLessThan(2);
+  const { height } = (await page.getByRole('banner').boundingBox())!;
+  const isBelowTheBar = () =>
+    expect.poll(async () => Math.abs((await area.boundingBox())!.y - height)).toBeLessThan(2);
+  await isBelowTheBar();
   await expect(page.getByRole('link', { name: 'Long lines' })).toBeInViewport({ ratio: 1 });
-  // This is no exercise, so the link at the top does not lead to all of them.
-  await page.getByRole('banner').getByRole('link', { name: 'Freibauer' }).click();
-  await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
+  // This is still the first page of its tab, so there is no way back to it.
+  await hasTab(page, 'Practise');
+  await expect(arrow(page)).toBeHidden();
+
+  // Whoever leaves and comes back with the browser finds it there, although the keyboard is still in
+  // the bar.
+  await tab(page, 'Profile').press('Enter');
+  await isCalled(page, 'Profile');
+  await page.goBack();
+  await isCalled(page, 'Practise');
+  await expect(tab(page, 'Profile')).toBeFocused();
+  await isBelowTheBar();
 });
 
 for (const viewport of [
@@ -268,7 +281,7 @@ for (const viewport of [
       // German has the longer words.
       await page.getByRole('button', { name: 'Deutsch' }).click();
       await expect(page.getByText('wahrscheinlich schwächer')).toBeVisible();
-      await nothingOutside(page);
+      await allInSight(page, '#profile');
     });
   });
 }
@@ -306,7 +319,7 @@ const bars = (page: Page) => page.getByRole('img', { name: /of 5|still empty/ })
  * player has no games, so there is nothing to see about the opening.
  */
 async function shows(page: Page, rating: string, areas: Record<string, string[]>): Promise<void> {
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Profile');
+  await isCalled(page, 'Profile');
   await expect(page.getByRole('term')).toHaveText(['Rating', ...Object.keys(areas), 'Opening']);
   const boxes = Object.values(areas).map(([filled]) => filled!);
   for (const [i, filled] of boxes.entries()) {

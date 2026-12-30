@@ -1,65 +1,30 @@
 <script lang="ts">
-  import type { Component } from 'svelte';
-  import { gameIn, reviewOf } from './game/place';
-  import Home from './home/Home.svelte';
-  import deGame from './i18n/de/game';
-  import de from './i18n/de/practice';
-  import deProfile from './i18n/de/profile';
-  import enGame from './i18n/en/game';
-  import en from './i18n/en/practice';
-  import enProfile from './i18n/en/profile';
-  import { language, languages, texts } from './i18n/language.svelte';
-  import OfflineReady from './offline/OfflineReady.svelte';
-  import { beginPage, ignoreRest, type Pages } from './page';
-  import { hasExercises } from './practice/exercises';
+  import Bar from './frame/Bar.svelte';
+  import { language } from './i18n/language.svelte';
+  import { beginPage, ignoreRest, visited, type Pages } from './page';
   import { progress } from './progress';
   import { isTestDue } from './session/placement';
-  import RoundCounter from './session/RoundCounter.svelte';
-  import TestPage, { hasJustEnded } from './session/TestPage.svelte';
+  import { hasJustEnded } from './session/TestPage.svelte';
 
   /** The pages of all folders. Any other address leads to the start page. */
-  const pages: Record<string, Component> = Object.assign(
+  const pages: Partial<Pages> & Pick<Pages, '#start' | '#test'> = Object.assign(
     {},
     ...Object.values(import.meta.glob<Pages>('./*/pages.ts', { eager: true, import: 'default' })),
   );
 
   let address = $state(location.hash);
-  /** Where the player was before they opened this game. They may have analysed it since. */
-  let before = $state('');
   /**
    * After the first slash, there may be an exercise as in "#practice/zugzwang", an area, a game, an
    * opening, or a position. All of it belongs together, even if there are more slashes in it.
    */
   const [name = '', part] = $derived(address.split(/\/(.*)/));
   /** What there is to see without any address, as soon as that is clear. */
-  let first = $state.raw<Component>();
-  const Page = $derived(address ? (pages[name] ?? Home) : first);
-
-  const t = $derived(texts({ de, en }));
-  const gameTexts = $derived(texts({ de: deGame, en: enGame }));
-  const profileTexts = $derived(texts({ de: deProfile, en: enProfile }));
-  /**
-   * Where the link at the top leads: from an exercise, a game or an opening to all of them, from the
-   * games and from a file with others to where the player plays, and otherwise to the start. Whoever
-   * has opened a game from a file, or looks at the games of an opening, gets from each of them back
-   * to the others, and whoever analyses a game back to its review.
-   */
-  const up = $derived.by(() => {
-    if (name === '#practice' && part && !hasExercises(part)) {
-      return { address: '#practice', name: t.practise };
-    }
-    if (name === '#games' && part) {
-      if (before === '#read-in') return { address: before, name: gameTexts.readIn };
-      if (before.startsWith('#profile/')) return { address: before, name: profileTexts.opening };
-      return { address: '#games', name: gameTexts.yourGames };
-    }
-    if (name === '#games' || name === '#read-in') return { address: '#play', name: gameTexts.play };
-    if (name === '#profile' && part) return { address: '#profile', name: profileTexts.profile };
-    const analysed = name === '#analysis' ? gameIn(part) : undefined;
-    if (analysed) return { address: reviewOf(analysed), name: gameTexts.review };
-    return { address: '#start', name: 'Freibauer' };
+  let first = $state<'#start' | '#test'>();
+  const current = $derived.by(() => {
+    if (address) return pages[name as keyof Pages] ?? pages['#start'];
+    return first && pages[first];
   });
-  const other = $derived(language.current === 'de' ? 'en' : 'de');
+  const Page = $derived(current?.page);
 
   $effect(() => {
     document.documentElement.lang = language.current;
@@ -71,7 +36,7 @@
    */
   async function decide() {
     const results = await progress.resultsKeptOrNot();
-    first = hasJustEnded() || isTestDue(results) ? TestPage : Home;
+    first = hasJustEnded() || isTestDue(results) ? '#test' : '#start';
   }
 
   if (!location.hash) void decide();
@@ -114,7 +79,7 @@
   async function changePage() {
     // Until it is clear what comes, the page before stays.
     if (!location.hash) await decide();
-    if (name !== '#analysis' && !(name === '#games' && part)) before = address;
+    visited.push(address);
     address = location.hash;
     beginPage();
   }
@@ -126,26 +91,10 @@
   onclickcapture={ignoreRest}
 />
 
-<!-- Until it is clear which page comes, nobody can know how wide its header is. So all of it comes at
-     once. -->
-<div class="page" hidden={!Page} {@attach Page === Home && fit}>
-  <header>
-    <h1>
-      {#if Page === Home}
-        Freibauer
-      {:else}
-        <a href={up.address}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-          {up.name}
-        </a>
-      {/if}
-    </h1>
-    <RoundCounter />
-    <div class="end">
-      {#if Page === Home}<OfflineReady />{/if}
-      <button lang={other} onclick={() => (language.current = other)}>{languages[other]}</button>
-    </div>
-  </header>
+<!-- It is there from the first moment on. As long as it is not clear which page comes, none of the tabs
+     is the current one. -->
+<Bar tab={current?.tab} />
+<div class="page" {@attach current === pages['#start'] && fit}>
   <main>
     <!-- Most pages have no property for it. They ignore it. -->
     <Page {...{ part }} />
@@ -157,10 +106,9 @@
      the page scrolls before the board becomes too small to use. The texts need more width than that
      when the letters are large. Then the board stands in the middle of the page. */
   .page {
-    --header: 3.5rem;
     /* This is enough for a puzzle. What the start page needs is measured. */
-    --puzzle: 11rem;
-    --around: max(var(--puzzle), var(--measured, 0px));
+    --puzzle: 7.5rem;
+    --around: calc(var(--taken) + max(var(--puzzle), var(--measured, 0px)));
     --board: max(320px, 100dvh - var(--around));
     /* Only the analysis board and the boards for games have something there. */
     --beside: 0px;
@@ -185,27 +133,27 @@
   /* In a lower window the board is so narrow that the reason stands above the arrows. */
   @media (height < 44rem) {
     .page {
-      --puzzle: 12.5rem;
+      --puzzle: 9rem;
     }
   }
 
   /* Where it is as narrow as on a phone, what the player can ask for has a row of its own. */
   @media (height < 37.5rem), (width < 26rem) {
     .page {
-      --puzzle: 15.25rem;
+      --puzzle: 11.75rem;
     }
   }
 
   /* The test has a row of its own at the bottom. What stands around the board is always the same
      there, so nothing has to be measured, and the board keeps its size to the last puzzle. */
   .page:has(:global(.test)) {
-    --around: 14rem;
+    --around: calc(var(--taken) + 10.5rem);
   }
 
   /* The same as above, but it already happens in a higher window. */
   @media (height < 47rem) {
     .page:has(:global(.test)) {
-      --around: 15rem;
+      --around: calc(var(--taken) + 11.5rem);
     }
   }
 
@@ -215,54 +163,5 @@
       hyphens: auto;
       overflow-wrap: break-word;
     }
-  }
-
-  /* There, the title needs a line of its own as well. */
-  header,
-  .end {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
-  header {
-    min-height: var(--header);
-  }
-
-  .end {
-    justify-content: flex-end;
-    margin-left: auto;
-  }
-
-  h1 {
-    margin: 0 auto 0 0;
-    font-size: 1.25rem;
-    font-weight: 600;
-  }
-
-  /* With large letters, a name of two words needs two lines. */
-  a {
-    display: flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding-right: 0.5rem;
-    margin-left: -0.5rem;
-    color: inherit;
-    text-decoration: none;
-  }
-
-  svg {
-    width: 1.5rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  button {
-    height: 2.75rem;
-    padding: 0 0.5rem;
-    margin-right: -0.5rem;
   }
 </style>

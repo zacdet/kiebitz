@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageName from '../frame/PageName.svelte';
   import de from '../i18n/de/sources';
   import en from '../i18n/en/sources';
   import { language, texts } from '../i18n/language.svelte';
@@ -13,9 +14,9 @@
   const day = $derived(new Date(date).toLocaleDateString(language.current, { dateStyle: 'long' }));
 </script>
 
-<h2>{t.sources}</h2>
+<PageName name={t.sources} back="profile" />
 {#each sources as { title, isOutside, groups } (title)}
-  <h3>{t[title]}</h3>
+  <h2>{t[title]}</h2>
   {#if isOutside}<p>{t.outside}</p>{/if}
   <dl>
     {#each groups as { topic, works } (topic)}
@@ -46,7 +47,7 @@
     {/each}
   </dl>
 {/each}
-<h3>Freibauer</h3>
+<h2>Freibauer</h2>
 <dl>
   <div>
     <dt>{commit ? t.version : t.code}</dt>
@@ -64,7 +65,7 @@
 </dl>
 
 <style>
-  h3 {
+  h2 {
     margin: 2rem 0 0;
     font-size: 1.125rem;
   }

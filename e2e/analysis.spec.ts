@@ -8,6 +8,7 @@ import { best, moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START } from './support/board';
 import { blockEngine, later, tellLater } from './support/engine';
 import { suggestsSomething } from './support/home';
+import { tab } from './support/tabs';
 import { enlargeLetters, everythingFits, largeLettersFit, nothingOutside } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -350,7 +351,7 @@ test('the engine stops when nobody looks at the position any more', async ({ pag
   const { told } = await openWith(page, start);
   await expect.poll(told).toContain('go nodes 100000');
   expect(await told()).not.toContain('stop');
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await expect.poll(told).toContain('stop');
 });
 
@@ -375,7 +376,7 @@ test('its code is only loaded when somebody opens it, and with a new page if tha
   await page.waitForLoadState('networkidle');
   expect(asked.filter((url) => itsCode.test(url))).toEqual([]);
 
-  await page.getByRole('link', { name: 'Analyse' }).click();
+  await tab(page, 'Analyse').click();
   await expect(page.getByRole('alert')).toHaveText('The analysis board could not be loaded');
   await page.unroute(itsCode);
   // Some browsers would never ask for it again on the same page.
@@ -474,7 +475,7 @@ test.describe('in German', () => {
   }) => {
     await openWith(page, crowded, [forWhite, forWhite]);
     await expect(best(page)).toHaveCount(3);
-    await everythingFits(page);
+    await everythingFits(page, '#analysis');
     await largeLettersFit(page);
   });
 

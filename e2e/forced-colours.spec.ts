@@ -8,6 +8,7 @@ import { keep } from './support/progress';
 import { openPuzzle } from './support/puzzle';
 import { bringGame, openGame, reviewedGame } from './support/review';
 import { openOutcome } from './support/round';
+import { arrow, tab } from './support/tabs';
 
 // Whoever needs strong contrasts can tell Windows to replace the colours of all pages by a few of
 // its own. Of the browsers in these tests, only Chromium can imitate that.
@@ -79,6 +80,23 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const lines = page.locator('.line');
       await expect(lines).toHaveCount(4);
       expect(await contrast(page, (await lines.first().boundingBox())!)).toBeGreaterThan(3);
+    });
+
+    test('one can tell which tab the page belongs to, and where the way back is', async ({
+      page,
+    }) => {
+      await page.goto('./#games');
+      await hasEdge(page, arrow(page));
+      for (const width of [1280, 360]) {
+        await page.setViewportSize({ width, height: 640 });
+        const [current, other] = [tab(page, 'Play'), tab(page, 'Profile')];
+        const grounds = await Promise.all([leftOf(current), leftOf(other)]);
+        expect(await contrastBetween(page, ...grounds)).toBeGreaterThan(3);
+        // The browser puts a ground of its own behind letters, and they have to stand out from that.
+        const { x, y, width: wide, height } = (await current.locator('span').boundingBox())!;
+        const inside = { x: x + 2, y: y + 2, width: wide - 4, height: height - 4 };
+        expect(await contrast(page, inside)).toBeGreaterThan(4.5);
+      }
     });
 
     test('before a game, one can tell what is chosen', async ({ page }) => {

@@ -5,13 +5,14 @@ import type { KeptEntry } from '../../src/game/entry';
 import { playedAt } from '../../src/home/played.test-support';
 import type { Result } from '../../src/progress/result';
 import { keep } from './progress';
+import { tab } from './tabs';
 
 const HOUR = 60 * 60 * 1000;
 
 /** Opens the start page after this progress was read in. */
 export async function openHome(page: Page, results: Result[], games?: KeptEntry[]): Promise<void> {
   await keep(page, results, games);
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
 }
 
 /** Checks what the start page suggests, and why. Returns the button that starts it. */
@@ -24,7 +25,7 @@ export async function suggests(page: Page, name: string, why: string): Promise<L
 }
 
 /** Its other links, in English and in this order. */
-export const otherLinks = ['Practise', 'Play', 'Profile', 'Solve a puzzle', 'Analyse', 'Sources'];
+export const otherLinks = ['Solve a puzzle', 'Sources'];
 
 /** Waits until the start page says what is next. By then, it has had a look at the results. */
 export const suggestsSomething = (page: Page): Promise<void> =>

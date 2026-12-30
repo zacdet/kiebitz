@@ -9,6 +9,7 @@ import { engineFiles, replaceEngine } from './support/engine';
 import { readIn, save } from './support/progress';
 import { afterKnight, openAt, stopAfterWrongMove } from './support/puzzle';
 import { answer, servePuzzlesFor } from './support/round';
+import { arrow } from './support/tabs';
 import { largeLettersFit, nothingOutside } from './support/window';
 
 test.describe('in German', () => {
@@ -51,7 +52,7 @@ test.describe('in German', () => {
 
       await page.getByRole('button', { name: 'Du bist dran' }).click();
       await answer(page, () => true);
-      await page.getByRole('link', { name: 'Üben' }).click();
+      await arrow(page).click();
       await page.locator(`a[href="#practice/${key}"]`).click();
       await expect(status).toHaveText('Finde den besten Zug für Weiß');
       await page.getByRole('button', { name: 'Beispiel' }).click();
@@ -73,7 +74,7 @@ test('the demo comes by itself until there is a result, no matter on which devic
   await expect(status).toHaveText(demo);
   await skipDemo(page);
   await expect(status).toHaveText('Find the best move for Black');
-  await page.getByRole('link', { name: 'Practise' }).click();
+  await arrow(page).click();
   await page.getByRole('link', { name: 'Fork and discovered attack' }).click();
   await expect(status, 'after nothing but skipping it').toHaveText(demo);
 
@@ -99,7 +100,7 @@ test('the demo goes on by itself until the player takes over, and again when tol
   await board.shows('3r2kR/ppp2qp1/8/8/2Q5/1P4P1/P4PK1/8');
 
   // Whoever goes back, forward or draws has a closer look, and has all the time.
-  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.clock.runFor('01:00');
   await expect(status).toHaveText(first!);
   await board.shows('3r2k1/ppp2qp1/8/8/2Q5/1P4P1/P4PK1/7R');

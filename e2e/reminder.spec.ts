@@ -6,6 +6,7 @@ import { longGames } from './support/game';
 import { goodStart, suggests, suggestsSomething } from './support/home';
 import { solveOwnPuzzle } from './support/own-puzzles';
 import { lastingStorage, readIn, save } from './support/progress';
+import { tab } from './support/tabs';
 import { putIntoDock } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -121,12 +122,11 @@ test('the browser is asked for it with the first result, and once a week at most
   // Some browsers pass the question on to the player, who should not have to answer all the time.
   await page.reload();
   await solveOwnPuzzle(page);
-  await page.getByRole('link', { name: 'Freibauer' }).click();
-  await page.getByRole('link', { name: 'Profile' }).click();
+  await tab(page, 'Profile').click();
   await expect(page.getByText('Solved today: 2')).toBeVisible();
   expect(await asked(page)).toBe(0);
   await page.clock.fastForward(8 * DAY);
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await solveOwnPuzzle(page);
   await expect.poll(() => asked(page)).toBe(1);
@@ -187,6 +187,6 @@ const asked = (page: Page) =>
 
 /** Goes to the start page and waits until it has had a look at the progress. */
 async function backToStart(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Freibauer' }).click();
+  await tab(page, 'Start').click();
   await suggestsSomething(page);
 }

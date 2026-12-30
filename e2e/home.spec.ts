@@ -3,12 +3,14 @@ import { playedAt } from '../src/home/played.test-support';
 import type { Occasion } from '../src/progress/result';
 import { openHome, otherLinks, suggests, suggestsSomething } from './support/home';
 import { keepStorageBusy, lastingStorage } from './support/progress';
+import { tab } from './support/tabs';
 import { everythingFits, everythingInReach, putIntoDock } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ deviceScaleFactor: 1 });
 
-const links = (page: Page) => page.getByRole('navigation').getByRole('link');
+/** What is next, as soon as that is clear, and its other links */
+const links = (page: Page) => page.getByRole('main').getByRole('link');
 
 const hoursAgo = (hours: number) => Date.now() - hours * 60 * 60 * 1000;
 const practised = (exercise: string): Occasion => ({ kind: 'exercise', round: exercise, exercise });
@@ -43,7 +45,7 @@ async function openLongest(page: Page, reminder: boolean): Promise<void> {
 for (const reminder of [false, true]) {
   test(`everything fits, ${reminder ? 'with' : 'without'} a reminder`, async ({ page }) => {
     await openLongest(page, reminder);
-    await everythingInReach(page);
+    await everythingInReach(page, '#start');
   });
 }
 
@@ -52,7 +54,7 @@ test('everything fits for a new player who has opened the app from the Dock', as
   await page.goto('./#start');
   await suggestsSomething(page);
   await expect(page.getByText('Already practised in the browser?')).toBeVisible();
-  await everythingInReach(page);
+  await everythingInReach(page, '#start');
 });
 
 for (const viewport of [
@@ -65,18 +67,18 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await openLongest(page, false);
     await page.getByRole('button', { name: 'Deutsch' }).click();
-    await links(page).filter({ hasText: 'Quellen' }).click();
+    await page.getByRole('link', { name: 'Quellen' }).click();
     const storage = await page.evaluateHandle(keepStorageBusy);
-    await page.getByRole('link', { name: 'Freibauer' }).click();
+    await tab(page, 'Start').click();
     const places = async () => [
       await page.locator('cg-board').boundingBox(),
-      await page.getByRole('navigation').boundingBox(),
+      await page.getByRole('link', { name: 'Quellen' }).boundingBox(),
     ];
     // As soon as the page is there, a large board becomes smaller in the first frame.
     await expect(links(page)).toHaveCount(otherLinks.length);
     await page.evaluate(() => new Promise(requestAnimationFrame));
     const before = await places();
-    await expect(page.getByRole('main').getByRole('link')).toHaveCount(otherLinks.length);
+    await expect(links(page)).toHaveCount(otherLinks.length);
     await storage.evaluate(({ release }) => release());
     await suggests(
       page,
@@ -93,7 +95,7 @@ test('the board is as large as with a puzzle where the window is high enough', a
   await page.setViewportSize({ width: 1280, height: 1080 });
   await expect.poll(async () => (await board()).width).toBe(768);
   const before = await board();
-  await links(page).filter({ hasText: 'Solve a puzzle' }).click();
+  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await expect(page.getByRole('status')).toContainText('Find the best move');
   expect(await board()).toEqual(before);
 });
@@ -103,8 +105,10 @@ test('the board does not stay small when the window becomes larger again', async
   // Two boxes that stand side by side only where the board is wide enough
   await page.evaluate(() => {
     const box = document.createElement('span');
+    box.className = 'box';
     box.style.cssText = 'display: inline-block; width: 22rem; height: 2rem';
-    document.querySelector('nav')!.after(box, box.cloneNode());
+    const { parentElement: links } = document.querySelector('a[href="#sources"]')!;
+    links!.after(box, box.cloneNode());
   });
   /** How large the board is in each of these windows, one after the other, and where the boxes are */
   const boardIn = async (heights: number[]) => {
@@ -114,7 +118,7 @@ test('the board does not stay small when the window becomes larger again', async
       sizes[height] = await page.evaluate(async () => {
         // By the second frame, everything has found its place.
         for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
-        const [one, other] = document.querySelectorAll<HTMLElement>('nav ~ span');
+        const [one, other] = document.querySelectorAll<HTMLElement>('.box');
         return {
           board: document.querySelector('cg-board')!.clientWidth,
           sideBySide: one!.offsetTop === other!.offsetTop,
@@ -138,7 +142,7 @@ test('the browser finds nothing wrong with a board that changes its size', async
     addEventListener('error', ({ message }) => errors.push(message));
   });
   await openLongest(page, true);
-  await everythingFits(page);
+  await everythingFits(page, '#start');
   const errors = await page.evaluate(() => (globalThis as unknown as { errors: string[] }).errors);
   expect(errors).toEqual([]);
 });
@@ -148,7 +152,7 @@ test('a puzzle has the whole window, however much the start page needs', async (
   await openLongest(page, true);
   await page.setViewportSize({ width: 1280, height: 600 });
   await expect.poll(width).toBeLessThan(400);
-  await links(page).filter({ hasText: 'Solve a puzzle' }).click();
+  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
   await expect(page.getByRole('status')).toContainText('Find the best move');
   expect(await width()).toBe(400);
 });

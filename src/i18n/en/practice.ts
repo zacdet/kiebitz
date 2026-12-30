@@ -12,6 +12,8 @@ export default {
   allKinds: 'Ten puzzles of all kinds. They count for your rating.',
   play: 'Play',
 
+  solve: 'Solve a puzzle',
+
   mistakes: 'Your mistakes',
   comesAgain: 'Mistakes from rounds and games come again after three days.',
   due: 'Due',

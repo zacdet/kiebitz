@@ -1,11 +1,14 @@
 <script lang="ts">
   import type { Color } from 'chessops/types';
   import Loaded from '../exercise/Loaded.svelte';
+  import PageName from '../frame/PageName.svelte';
   import { loadGame } from '../game/load';
-  import { gameIn } from '../game/place';
+  import { gameIn, reviewOf } from '../game/place';
   import de from '../i18n/de/analysis';
+  import deFrame from '../i18n/de/frame';
   import deGame from '../i18n/de/game';
   import en from '../i18n/en/analysis';
+  import enFrame from '../i18n/en/frame';
   import enGame from '../i18n/en/game';
   import { texts } from '../i18n/language.svelte';
 
@@ -21,12 +24,17 @@
 
   const t = $derived(texts({ de, en }));
   const gameTexts = $derived(texts({ de: deGame, en: enGame }));
+  const tabNames = $derived(texts({ de: deFrame, en: enFrame }));
 
   const place = $derived(gameIn(part));
+  const back = $derived(place && { address: reviewOf(place), name: gameTexts.review });
 
   /** Which side is at the bottom. It stays that way when somebody has set up another position. */
   let orientation = $state<Color>('white');
 </script>
+
+<!-- Whatever is on the board, this is where the tab leads. -->
+<PageName name={tabNames.analyse} {back} isFirst isHidden />
 
 <!-- What the board needs only comes when somebody opens the page. Its size is known before that, so
      nothing moves then. -->
@@ -40,6 +48,8 @@
               {#if game?.isOver}
                 <AnalysisBoard {part} {game} ply={place.ply} bind:orientation />
               {:else}
+                <!-- Without a board, the tab leads to one. -->
+                <PageName name={tabNames.analyse} {back} isHidden />
                 <!-- While a game goes on, nobody gets any help. -->
                 <p>{game ? gameTexts.goesOn : gameTexts.notHere}</p>
               {/if}
@@ -59,12 +69,12 @@
   :global(:root:has(.analysis) .page) {
     --bar: 16px;
     --beside: var(--bar);
-    --around: 17.5rem;
+    --around: calc(var(--taken) + 14rem);
   }
 
   .analysis {
     --places: 'board' auto 'rest' 1fr / minmax(0, 1fr);
-    --height: calc(100dvh - var(--header) - 0.5rem);
+    --height: calc(100dvh - var(--taken) - 0.5rem);
     --apart: 0.5rem 0 0;
     /* So wide is each of the best moves at least. */
     --move: 5.75rem;
@@ -73,12 +83,14 @@
     --picture: 1;
   }
 
-  /* On a phone, the board stays in sight meanwhile. In a lower window, nothing else would be left. */
+  /* On a phone, the board stays in sight meanwhile, below the bar at the top. In a lower window,
+     nothing else would be left. */
   @media (max-aspect-ratio: 2/3) {
     @container (width < 36rem) {
       .analysis {
         --scrolls: flex;
         --stays: sticky;
+        --stays-at: var(--header);
         --parts: contents;
       }
     }
@@ -96,7 +108,7 @@
   @media (width >= calc(320px + 25rem)) and (min-aspect-ratio: 6/5) {
     :global(:root:has(.analysis) .page) {
       --beside: calc(var(--bar) + 23rem);
-      --around: 4.5rem;
+      --around: calc(var(--taken) + 1rem);
     }
 
     .analysis {

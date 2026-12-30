@@ -6,10 +6,27 @@
   --quiet: light-dark(#5c5c5e, #a0a0a3);
   /* Pale, but still easy to tell from the ground: the contrast is more than 3 to 1 */
   --pale: light-dark(#848485, #6b6b6d);
+  /* Behind what is under the mouse, and behind what somebody is pressing */
   --press: light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 10%));
+  --down: light-dark(rgb(0 0 0 / 16%), rgb(255 255 255 / 20%));
   --focus: light-dark(#2d6a33, #7fb36a);
   --right: light-dark(#15781b, #7fb36a);
   --wrong: light-dark(#882020, #e08a80);
+
+  /* The ground of a grey button or of several that belong together, and that of the chosen one */
+  --fill: light-dark(rgb(0 0 0 / 6%), rgb(255 255 255 / 9%));
+  --chosen: light-dark(#ffffff, rgb(255 255 255 / 17%));
+  /* What stands out from the page, and the line at its edge */
+  --box: light-dark(#ffffff, #29292a);
+  --line: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 9%));
+
+  /* So high is the bar at the top. The tabs are in it, but in a narrow window, they have a bar of
+     their own at the bottom. Both of them together take this from the height of the window. */
+  --header: 3.5rem;
+  --tabs: 0rem;
+  --taken: calc(var(--header) + var(--tabs));
+  /* Whatever the browser brings into sight stops where the bar ends. */
+  scroll-padding: var(--header) 0 var(--tabs);
 
   /* What is drawn on a rank of the board: the range in the colour of the last move, and numbers like
      the coordinates, light on dark squares and dark on light ones. The squares themselves come from
@@ -26,11 +43,29 @@
   background: var(--ground);
 }
 
-body {
-  margin: 0;
+/* Where the letters are so large that the tabs have no room for their names, neither of the bars grows
+   any further. The board needs the height more than their drawings do. */
+@media (width < 35rem) {
+  :root {
+    --header: min(2.5rem, 14.1vw);
+    --tabs: min(2.75rem, 14.1vw);
+  }
+
+  /* A finger needs an arrow that is as high as this. */
+  @media (pointer: coarse) {
+    :root {
+      --header: var(--tabs);
+    }
+  }
 }
 
-/* What a page is called */
+/* The end of every page is above the tabs. */
+body {
+  margin: 0 0 var(--tabs);
+}
+
+/* What a page is called, and what a round has come to */
+h1,
 h2 {
   margin: 0.5rem 0 0;
   font-size: 1.5rem;

@@ -46,6 +46,10 @@ export const describeOpponents = (
   elo: typeof eloTexts,
 ): string => (suitable > 1 ? elo.suits.replace('{n}', `${suitable}`) : t.opponents);
 
+/** What the page of a game is called that somebody plays or has just played. */
+export const nameGame = ({ beginning }: Game, t: typeof texts): string =>
+  t.against.replace('{n}', `${beginning.opponent?.number}`);
+
 /** That a game from before waits for the player. */
 export const describeWaiting = ({ beginning }: Game, t: typeof texts): string =>
   t.waits.replace('{n}', `${beginning.opponent?.number}`);

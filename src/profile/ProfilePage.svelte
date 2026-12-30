@@ -1,5 +1,6 @@
 <script lang="ts">
   import Loaded from '../exercise/Loaded.svelte';
+  import PageName from '../frame/PageName.svelte';
   import Room from '../game/Room.svelte';
   import de from '../i18n/de/profile';
   import en from '../i18n/en/profile';
@@ -18,6 +19,7 @@
 </script>
 
 {#if part}
+  <PageName name={t.opening} back="profile" isHidden />
   <Room isLong>
     <Loaded
       load={() => withNames(import('./OpeningView.svelte'))}

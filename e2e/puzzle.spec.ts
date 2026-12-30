@@ -10,6 +10,7 @@ import { engineFiles } from './support/engine';
 import { packs } from './support/packs';
 import { blockStorage } from './support/progress';
 import { openPuzzle, reveal } from './support/puzzle';
+import { isCalled } from './support/tabs';
 import { everythingFits, largeLettersFit, nothingOutside } from './support/window';
 
 /** The fork, move by move. The opponent has already made the first move. */
@@ -190,7 +191,7 @@ test('the start page can be used before any puzzle or the engine is there, and a
   await page.waitForLoadState('networkidle');
   expect(requests).toBe(0);
   await page.getByRole('link', { name: 'Solve a puzzle' }).click();
-  await expect(page.getByRole('link', { name: 'Freibauer' })).toBeVisible();
+  await isCalled(page, 'Solve a puzzle');
   await expect.poll(() => requests).toBeGreaterThan(0);
 });
 
@@ -230,8 +231,7 @@ for (const viewport of [
 
     test('everything fits, and nothing moves when the puzzle is over', async ({ page }) => {
       await page.goto('./#start');
-      const links = ['Test beginnen', 'Üben', 'Profil', 'Aufgabe lösen', 'Quellen'];
-      await fits(page, [...links, 'Brett drehen']);
+      await fits(page, ['Test beginnen', 'Aufgabe lösen', 'Quellen', 'Brett drehen']);
 
       const board = await openPuzzle(page, 'fork');
       await board.shows(fork[0]);
@@ -243,12 +243,18 @@ for (const viewport of [
       await board.drag('f4', 'h5');
       await expect(status).toHaveText('Nicht gelöst');
       const choices = ['Dein Zug', 'Tipp', 'Lösung zeigen'];
-      await fits(page, ['Freibauer', 'Nächste Aufgabe', ...choices, 'Zum Anfang', 'Brett drehen']);
+      await fits(page, [
+        'Zurück zu Üben',
+        'Nächste Aufgabe',
+        ...choices,
+        'Zum Anfang',
+        'Brett drehen',
+      ]);
       expect(await flip.boundingBox()).toEqual(before);
 
       await reveal(page);
       await expect(status).toHaveText('Lösung: Das gewinnt Material');
-      await everythingFits(page);
+      await everythingFits(page, '#puzzle');
       await largeLettersFit(page);
     });
 
