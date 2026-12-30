@@ -1,10 +1,25 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openBoard, START } from './support/board';
 import { brightness, contrast } from './support/colours';
+import { blockStorage } from './support/progress';
 
 const languages = [
-  { locale: 'de-AT', lang: 'de', turn: 'Weiß am Zug', flip: 'Brett drehen' },
-  { locale: 'en-GB', lang: 'en', turn: 'White to move', flip: 'Flip board' },
+  {
+    locale: 'de-AT',
+    lang: 'de',
+    name: 'Deutsch',
+    turn: 'Weiß am Zug',
+    flip: 'Brett drehen',
+    practice: 'Üben ändert deine Wertung nicht.',
+  },
+  {
+    locale: 'en-GB',
+    lang: 'en',
+    name: 'English',
+    turn: 'White to move',
+    flip: 'Flip board',
+    practice: 'Practice does not change your rating.',
+  },
 ];
 
 for (const { locale, lang, turn, flip } of languages) {
@@ -50,6 +65,81 @@ test('changes the language without touching the board', async ({ page }) => {
   await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByText('Black to move')).toBeVisible();
 });
+
+for (const asked of languages) {
+  const chosen = languages.find((language) => language !== asked)!;
+  test.describe(`in a browser that asks for ${asked.lang}`, () => {
+    test.use({ locale: asked.locale });
+
+    test(`whoever has chosen ${chosen.lang} finds it again, from the first moment on`, async ({
+      page,
+      context,
+    }) => {
+      await openBoard(page);
+      await page.getByRole('button', { name: chosen.name }).click();
+      await expect(page.getByText(chosen.turn)).toBeVisible();
+
+      await context.addInitScript(listen);
+      await page.reload();
+      const second = await context.newPage();
+      await second.goto('./#practice');
+      // All of this is there at once, before the app has read any results.
+      for (const [window, right, wrong] of [
+        [page, chosen.turn, asked.turn],
+        [second, chosen.practice, asked.practice],
+      ] as const) {
+        await expect(window.getByText(right)).toBeVisible();
+        const said = await window.evaluate(() => (globalThis as unknown as Listening).said());
+        expect(said).toContain(right);
+        expect(said).not.toContain(wrong);
+      }
+    });
+
+    test('without a choice that it knows, the app goes by the browser and keeps nothing', async ({
+      page,
+    }) => {
+      await openBoard(page);
+      // A later version may speak more languages. And no version keeps anything like "de-AT".
+      const unknown = ['fr', chosen.locale].map((value) => ({ 'freibauer.language': value }));
+      for (const kept of [{}, ...unknown]) {
+        await page.evaluate((kept) => void Object.assign(localStorage, kept), kept);
+        await page.reload();
+        await expect(page.getByText(asked.turn)).toBeVisible();
+        expect(await page.evaluate(() => ({ ...localStorage }))).toEqual(kept);
+      }
+    });
+  });
+}
+
+for (const [where, prepare] of [
+  [
+    'in a browser that forbids to keep anything',
+    async (page: Page) => {
+      await page.addInitScript(blockStorage);
+      await page.addInitScript(blockLocalStorage);
+    },
+  ],
+  [
+    'in a browser without any room left',
+    async (page: Page) => {
+      await page.goto('./#start');
+      await page.evaluate(fillLocalStorage);
+    },
+  ],
+] as const) {
+  test(`${where}, the app starts and changes the language all the same`, async ({ page }) => {
+    const errors: Error[] = [];
+    page.on('pageerror', (error) => errors.push(error));
+    await prepare(page);
+    await openBoard(page);
+    await page.getByRole('button', { name: 'Deutsch' }).click();
+    await expect(page.getByText('Weiß am Zug')).toBeVisible();
+    // All it cannot do is remember that.
+    await page.reload();
+    await expect(page.getByText('White to move')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
 
 for (const [screen, deviceScaleFactor] of [
   ['an ordinary screen', 1],
@@ -120,3 +210,36 @@ test.describe('on a screen 360 pixels wide', () => {
     await page.screenshot({ path: testInfo.outputPath('narrow.png') });
   });
 });
+
+/** Runs in the page: the browser does not even let the app look at `localStorage`. */
+function blockLocalStorage(): void {
+  Object.defineProperty(window, 'localStorage', {
+    get: () => {
+      throw new DOMException('The storage is blocked', 'SecurityError');
+    },
+  });
+}
+
+/** Runs in the page: other websites under this address have taken all the room in `localStorage`. */
+function fillLocalStorage(): void {
+  for (let size = 2 ** 22; size >= 1; size /= 2) {
+    try {
+      for (let i = 0; ; i++) localStorage.setItem(`${size}.${i}`, 'x'.repeat(size));
+    } catch {
+      // Something smaller may still fit.
+    }
+  }
+}
+
+interface Listening {
+  said: () => string;
+}
+
+/** Runs in the page: remembers everything that the app says, even if it is gone at once. */
+function listen(): void {
+  const all = new Set<string>();
+  const look = () => all.add(document.querySelector<HTMLElement>('#app')?.innerText ?? '');
+  const everything = { attributes: true, characterData: true, childList: true, subtree: true };
+  new MutationObserver(look).observe(document, everything);
+  Object.assign(window, { said: () => [...all].join('\n') });
+}
