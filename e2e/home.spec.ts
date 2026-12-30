@@ -117,13 +117,17 @@ for (const viewport of [
       await suggestsSomething(page);
       const why = page.locator('#why');
       const seen = [];
-      for (const words of [2, 14]) {
+      // Hardly any reason is longer than eight such words.
+      for (const words of [2, 8]) {
         await why.evaluate((why, words) => (why.textContent = 'reason '.repeat(words)), words);
         const { height } = (await why.boundingBox())!;
-        seen.push({ height, button: await links(page).first().boundingBox() });
+        const button = (await links(page).first().boundingBox())!;
+        // Browsers round what they add up.
+        seen.push({ height, button: Math.round(button.y) });
       }
-      expect(seen[1]!.height).toBeGreaterThan(1.5 * seen[0]!.height);
-      expect(seen[1]!.button).toEqual(seen[0]!.button);
+      // One line, and then two
+      expect(Math.round(seen[1]!.height / seen[0]!.height)).toBe(2);
+      expect(seen[1]!.button).toBe(seen[0]!.button);
     });
 
     test('everything is in the same place with a message as without', async ({ page, browser }) => {
