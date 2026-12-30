@@ -17,7 +17,7 @@
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
   import type { Demo } from '../exercise/demo';
-  import Loaded from '../exercise/Loaded.svelte';
+  import LoadedPuzzle from '../exercise/LoadedPuzzle.svelte';
   import { beginPage } from '../page';
   import { progress } from '../progress';
   import { newId } from '../progress/id';
@@ -85,7 +85,7 @@
   {#if over}
     {@render children(over)}
   {:else}
-    <Loaded load={async () => begin(id)}>
+    <LoadedPuzzle load={async () => begin(id)}>
       {#snippet children(round)}
         {#if round}
           <Flow {round} {about} {demo} {lookThrough} onlast={remember} onover={finish} />
@@ -93,6 +93,6 @@
           {@render nothing?.()}
         {/if}
       {/snippet}
-    </Loaded>
+    </LoadedPuzzle>
   {/if}
 {/await}

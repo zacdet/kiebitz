@@ -209,6 +209,23 @@ function misplaced(): string[] {
   return found;
 }
 
+/** Checks that somebody sees all of a text: it is in the window, and nothing lies on any part of it. */
+export async function isInSight(text: Locator): Promise<void> {
+  await expect(async () => {
+    const hidden = await text.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const lines = [...range.getClientRects()];
+      const seen = ({ left, right, top, bottom }: DOMRect) =>
+        [left + 1, (left + right) / 2, right - 1].every((x) =>
+          [top + 1, bottom - 1].every((y) => element.contains(document.elementFromPoint(x, y))),
+        );
+      return lines.length ? lines.filter((line) => !seen(line)).length : 'all of it';
+    });
+    expect(hidden, 'lines that nobody sees').toBe(0);
+  }).toPass({ timeout: 2_000 });
+}
+
 /** Checks something in all kinds of low and narrow windows. */
 async function inEveryWindow(page: Page, check: () => Promise<void>): Promise<void> {
   for (const [width, height] of [

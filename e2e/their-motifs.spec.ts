@@ -75,7 +75,7 @@ test('next to the reply it says what the opponent wins, at a halt and whenever i
   await page.goto('./#practice/mistakes');
   await board.shows(after(before));
   await board.play('b8c6');
-  await showsFork(page, board, page.locator('.why p'));
+  await showsFork(page, board, page.locator('p[aria-live]'));
 });
 
 test('in the review, the board waits next to the reply until the reason is there', async ({

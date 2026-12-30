@@ -185,22 +185,28 @@ At the top and, in a narrow window, at the bottom, the bar and the tabs take som
 
 ### What a page is made of
 
-The parts are in `src/parts/`, and each of them says at its top what it is for. `src/app.css` has their colours. `e2e/pages/parts.html` shows them in every state, and `e2e/parts.spec.ts` checks them there. Only `BoardAndText` is not on it: `e2e/home.spec.ts` and `e2e/board-width.spec.ts` check that on the start page.
+The parts are in `src/parts/`, and each of them says at its top what it is for. `src/app.css` has their colours. `e2e/pages/parts.html` shows them in every state, and `e2e/parts.spec.ts` checks them there. Two are not on it: `e2e/board-width.spec.ts` checks `BoardAndText` on the pages that use it, and `BoardAndList` has a page of its own, `e2e/pages/board-and-list.html`, with `e2e/board-and-list.spec.ts`.
 
+- `BoardAndList`: a board, what always stays in sight, and a list that scrolls on its own. See below when to take it.
 - `BoardAndText`: a board, and its text below or beside it, whichever leaves more room to the board. `below` reserves the height for the text, so no message ever makes the board smaller.
 - `Box`: a box around what belongs together, with a name above it and a sentence below. `BoxRow` is one row in it. It may lead somewhere, have a second line and show in colour how many of something wait there.
 - `Choice`: a few things side by side, of which one is chosen.
 - `GreyButton`: any other button.
 - `MainButton`: the one thing to do next. It is the only button in colour, and a page has at most one of them in sight. Only before a game there are two, and Enter does nothing.
 
+A page with a board takes one of these two:
+
+- **`BoardAndText`** if what stands next to the board is short, and one knows how long it can get: a message, a reason, a few buttons. The board gets all the rest of the window, and the text goes wherever that makes the board larger. The start page does it that way, and so does [every exercise](src/exercise/Stage.svelte), also while it loads and as an example.
+- **`BoardAndList`** if something next to the board can become as long as it likes, such as the moves of a game. In a window of 360 x 640 pixels or more, the page never scrolls, only the list does. The tools stand below the board and the list at its right. A wide window has both at the right, a high one has them side by side below the board, and a narrow one below each other. A bar can stand at the edge of the board. Whatever has to stay in sight belongs to the tools, and they must not get so high that nothing is left for the list: below the board, both share 224 pixels, and 196 on a phone.
+
 Enter does the same as a click on the main button. It does nothing if
 
 - somebody holds the key down, or another one with it,
 - a link, a button or a field is chosen with the keyboard, because then the key belongs to that,
-- a question is open, such as which piece a pawn becomes,
+- a question is open, such as which piece a pawn becomes, unless something else hides it,
 - the button is disabled or hidden, or something lies on it, or there are two of them.
 
-A click on a tab with the mouse does not choose it. `src/parts/main-button.ts` has all of this, so a page has nothing to do for it.
+A click with the mouse on a tab, or on a button of a page with the new look, does not choose it. `src/parts/main-button.ts` has all of this, so a page has nothing to do for it.
 
 Text has a contrast of at least 4.5 to 1, by day and by night, and at least 11 pixels. Whatever a finger can touch has at least 44 pixels in both directions. `e2e/every-page.spec.ts` checks that, and the button in colour, on every page with the new look.
 

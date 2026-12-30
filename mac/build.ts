@@ -53,7 +53,7 @@ function tabsGoDownSooner(): Plugin {
     },
     buildEnd(error) {
       // src/app.css, src/App.svelte, src/frame/Bar.svelte, src/home/Home.svelte and
-      // src/parts/BoardAndText.svelte
+      // src/parts/BoardAndText.svelte. The first page with src/parts/BoardAndList.svelte adds that one.
       if (!error && found !== 5) throw new Error(`${website} is in ${found} files instead of 5`);
     },
   };

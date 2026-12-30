@@ -31,12 +31,11 @@
 </p>
 
 <style>
-  /* Two lines high even while it is empty, so that nothing moves when there is something to say. With
-     large letters it may need more. */
+  /* Its place is there even while it is empty, so that nothing moves when there is something to say:
+     `--lines` is how many lines the longest sentence takes there. With large letters it may need more. */
   p {
-    align-content: center;
-    min-height: 2lh;
+    min-height: calc(var(--lines) * 1lh);
     margin: 0;
-    font-size: 0.875rem;
+    color: var(--quiet);
   }
 </style>

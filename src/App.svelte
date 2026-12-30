@@ -1,7 +1,7 @@
 <script lang="ts">
   import Bar from './frame/Bar.svelte';
   import { language } from './i18n/language.svelte';
-  import { leaveBar } from './parts/main-button';
+  import { letGo } from './parts/main-button';
   import { beginPage, ignoreRest, visited, type Pages } from './page';
   import { progress } from './progress';
   import { isTestDue } from './session/placement';
@@ -55,7 +55,7 @@
   onhashchange={changePage}
   onmousedowncapture={ignoreRest}
   onclickcapture={ignoreRest}
-  onclick={leaveBar}
+  onclick={letGo}
 />
 
 <!-- It is there from the first moment on. As long as it is not clear which page comes, none of the tabs
@@ -73,9 +73,10 @@
      the page scrolls before the board becomes too small to use. The texts need more width than that
      when the letters are large. Then the board stands in the middle of the page. */
   .page {
-    /* This is enough for a puzzle. */
-    --puzzle: 7.5rem;
-    --around: calc(var(--taken) + var(--puzzle));
+    /* Pages with a board of their own say how much stands around it. The others are only as wide as if
+       they had one, and that is all this is for. */
+    --others: 7.5rem;
+    --around: calc(var(--taken) + var(--others));
     --board: max(320px, 100dvh - var(--around));
     /* Only the analysis board and the boards for games have something there. */
     --beside: 0px;
@@ -97,37 +98,23 @@
     }
   }
 
-  /* In a lower window the board is so narrow that the reason stands above the arrows. */
   @media (height < 44rem) {
     .page {
-      --puzzle: 9rem;
+      --others: 9rem;
     }
   }
 
-  /* Where it is as narrow as on a phone, what the player can ask for has a row of its own. */
   @media (height < 37.5rem), (width < 26rem) {
     .page {
-      --puzzle: 11.75rem;
-    }
-  }
-
-  /* The test has a row of its own at the bottom. What stands around the board is always the same
-     there, so nothing has to be measured, and the board keeps its size to the last puzzle. */
-  .page:has(:global(.test)) {
-    --around: calc(var(--taken) + 10.5rem);
-  }
-
-  /* The same as above, but it already happens in a higher window. */
-  @media (height < 47rem) {
-    .page:has(:global(.test)) {
-      --around: calc(var(--taken) + 11.5rem);
+      --others: 11.75rem;
     }
   }
 
   /* Pages with the new look have the whole window but for its edges, and divide it themselves. */
   .page:has(:global(.look)) {
     width: auto;
-    margin: 0 1rem;
+    /* Where the tabs have only just gone up, the board needs a little of that. */
+    margin: 0 clamp(0.5rem, 50vw - 17.75rem, 1rem);
   }
 
   @media (width < 35rem) {

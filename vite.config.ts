@@ -28,6 +28,7 @@ export default defineConfig(({ mode }) => ({
         mode === 'e2e'
           ? [
               'index.html',
+              'e2e/pages/board-and-list.html',
               'e2e/pages/board.html',
               'e2e/pages/engine.html',
               'e2e/pages/parts.html',

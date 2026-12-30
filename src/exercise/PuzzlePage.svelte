@@ -5,7 +5,7 @@
   import { texts } from '../i18n/language.svelte';
   import { Recorder } from '../progress/recorder.svelte';
   import { openSupply } from './load';
-  import Loaded from './Loaded.svelte';
+  import LoadedPuzzle from './LoadedPuzzle.svelte';
   import { measuredAreas } from './puzzle';
   import PuzzleBoard from './PuzzleBoard.svelte';
 
@@ -38,7 +38,7 @@
 
 <PageName name={t.solve} back="practise" isHidden />
 {#key turn}
-  <Loaded load={next}>
+  <LoadedPuzzle load={next}>
     {#snippet children(puzzle)}
       <PuzzleBoard
         {puzzle}
@@ -48,5 +48,5 @@
         onnext={() => turn++}
       />
     {/snippet}
-  </Loaded>
+  </LoadedPuzzle>
 {/key}

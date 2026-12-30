@@ -105,6 +105,8 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 1fr auto;
     min-height: calc(100dvh - var(--taken));
+    /* So high is the way out. The board leaves it that much. */
+    --under: 2.25rem;
   }
 
   p {
@@ -140,5 +142,15 @@
     justify-self: center;
     min-height: 2.75rem;
     color: var(--quiet);
+  }
+
+  .test > a {
+    min-height: var(--under);
+  }
+
+  @media (pointer: coarse) {
+    .test {
+      --under: 2.75rem;
+    }
   }
 </style>

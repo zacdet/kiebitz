@@ -123,6 +123,6 @@ for (const blunder of blunders) {
     await page.goto('./#practice/mistakes');
     await board.shows(after(before));
     await board.play(move);
-    await saysWhy(page, board, page.locator('.why p'), blunder);
+    await saysWhy(page, board, page.locator('p[aria-live]'), blunder);
   });
 }

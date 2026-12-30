@@ -123,7 +123,7 @@ test('whoever uses the keyboard gets from page to page as well', async ({ page }
   await expect(page.getByRole('link', { name: 'Quellen' })).toBeVisible();
 });
 
-// The buttons stand next to the text on a wide screen, and below it on a narrow one.
+// On a wide screen, the buttons stand beside the board, and on a narrow one below it.
 for (const { width, height } of [
   { width: 1280, height: 720 },
   { width: 360, height: 640 },

@@ -7,6 +7,8 @@
   import enAftermath from '../i18n/en/aftermath';
   import en from '../i18n/en/exercise';
   import { texts } from '../i18n/language.svelte';
+  import GreyButton from '../parts/GreyButton.svelte';
+  import MainButton from '../parts/MainButton.svelte';
   import { beginPage } from '../page';
   import type { Ask } from '../why/ask';
   import Why from '../why/Why.svelte';
@@ -15,6 +17,7 @@
   import type { Demo } from './demo';
   import DemoBoard from './DemoBoard.svelte';
   import { Solving, type Made } from './solving';
+  import Stage from './Stage.svelte';
 
   interface Props {
     /** The attempt before its first move. It never changes: another one needs another board. */
@@ -52,7 +55,7 @@
     return () => solving.end();
   });
 
-  const message = $derived.by(() => {
+  const status = $derived.by(() => {
     const { cost, solved, status, why } = attempt;
     if (cost) return aftermathTexts[cost];
     if (status === 'find') return attempt.player === 'white' ? t.findForWhite : t.findForBlack;
@@ -65,6 +68,34 @@
   const before = $derived.by(() => {
     if (attempt.awaitsReason) return t.checksReason;
     return attempt.shows ? aftermathTexts[attempt.shows] : about;
+  });
+
+  /** The next puzzle begins at the top, also if the page has gone to the reason of this one. */
+  function goToNext() {
+    beginPage();
+    onnext();
+  }
+
+  let reasonBox = $state<HTMLElement>();
+  /** The reason that the page has shown last, where the page was then, and whether it went there. */
+  let shown: { reason: string; at: number; went: boolean } | undefined;
+
+  // With very large letters, not everything has room. Then the page goes to the reason as soon as it
+  // is there, and back when the player goes on. Whoever scrolls away meanwhile, such as to see the
+  // board again, stays there, even if the reason becomes more exact.
+  $effect(() => {
+    if (!reasonBox) return;
+    const stayed = shown?.at === scrollY;
+    if (attempt.why) {
+      const reason = reasonBox.textContent.trim();
+      if (!reason || reason === shown?.reason || (shown && !stayed)) return;
+      const before = scrollY;
+      reasonBox.scrollIntoView({ block: 'nearest' });
+      shown = { reason, at: scrollY, went: shown?.went || scrollY !== before };
+    } else {
+      if (shown?.went && stayed) scrollTo(0, 0);
+      shown = undefined;
+    }
   });
 
   /** Whether the player looks at the demo. The puzzle waits until that is over. */
@@ -88,33 +119,46 @@
 {/if}
 <!-- It stays there even behind the demo, and with it whatever the player has drawn. -->
 <div hidden={showsDemo}>
-  <!-- The solution waits for a player who draws. -->
-  <Board
-    position={attempt.line.position}
-    lastMove={attempt.line.lastMove}
-    {orientation}
-    canMove={attempt.canMove}
-    marks={attempt.marks}
-    onmove={(move) => solving.play(move)}
-    ondraw={() => solving.draw()}
-  />
-  <div class="rows">
-    <div class={{ message: true, tight: notKept }}>
-      <p
-        role="status"
-        class={{
-          right:
-            attempt.status === 'found' || (attempt.solved === true && attempt.status !== 'blunder'),
-          wrong: attempt.status === 'failed',
-        }}
-      >
-        {message}
-      </p>
-      {#if notKept}
-        <p role="alert">{t.notKept}</p>
-      {/if}
-    </div>
-    {#if attempt.after === 'search'}
+  <Stage isShort={attempt.after === 'solution'}>
+    {#snippet board()}
+      <!-- The solution waits for a player who draws. -->
+      <Board
+        position={attempt.line.position}
+        lastMove={attempt.line.lastMove}
+        {orientation}
+        canMove={attempt.canMove}
+        marks={attempt.marks}
+        onmove={(move) => solving.play(move)}
+        ondraw={() => solving.draw()}
+      />
+    {/snippet}
+    {#snippet message()}
+      <div class={{ tight: notKept }}>
+        <p
+          role="status"
+          class={{
+            right:
+              attempt.status === 'found' ||
+              (attempt.solved === true && attempt.status !== 'blunder'),
+            wrong: attempt.status === 'failed',
+          }}
+        >
+          {status}
+        </p>
+        {#if notKept}<p role="alert">{t.notKept}</p>{/if}
+      </div>
+    {/snippet}
+    {#snippet next()}
+      <!-- It has its place from the start, so that nothing moves when it comes. -->
+      <div class={{ none: attempt.solved === undefined }}>
+        <MainButton onclick={goToNext}>{last ? t.outcome : t.next}</MainButton>
+      </div>
+    {/snippet}
+    {#snippet reason()}
+      <div class="reason" bind:this={reasonBox}><Why why={attempt.why} {before} /></div>
+    {/snippet}
+    {#snippet choices()}
+      <!-- The example can only be asked for as long as nothing else can. -->
       <div class="choices">
         <ChoiceButtons
           choices={attempt.choices}
@@ -122,18 +166,12 @@
           onhint={() => solving.hint()}
           onreveal={() => solving.reveal()}
         />
+        {#if demo && attempt.solved === undefined}
+          <div class="demo"><GreyButton onclick={showDemo}>{t.demo}</GreyButton></div>
+        {/if}
       </div>
-    {/if}
-    {#if attempt.solved !== undefined}
-      <button class="primary" onclick={onnext}>{last ? t.outcome : t.next}</button>
-    {/if}
-    <div class="why">
-      <Why why={attempt.why} {before} />
-      {#if demo && attempt.solved === undefined}
-        <button onclick={showDemo}>{t.demo}</button>
-      {/if}
-    </div>
-    <div class="steps">
+    {/snippet}
+    {#snippet steps()}
       <!-- Behind the demo, it must not get the keys. -->
       {#if !showsDemo}
         <Controls
@@ -142,67 +180,24 @@
           bind:orientation
         />
       {/if}
-    </div>
-  </div>
+    {/snippet}
+  </Stage>
 </div>
 
 <style>
-  /* Two rows: what there is to say, with the buttons that go on from here, and the reason next to the
-     arrows. Below a certain width these need more than that. */
-  .rows {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 0.5rem;
-    margin-top: 0.5rem;
-    /* The second click of a double click would mark a word of the next puzzle. */
-    -webkit-user-select: none;
-    user-select: none;
-  }
-
-  /* So high that nothing moves when the button and a second line of text appear. */
-  .message {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    justify-content: center;
-    min-width: 0;
-    min-height: 3rem;
-  }
-
-  /* Here the first row ends. */
-  .rows::before {
-    order: 1;
-    width: 100%;
-    content: '';
-  }
-
-  .why {
-    display: flex;
-    flex: 1;
-    order: 2;
-    justify-content: space-between;
-    -webkit-user-select: text;
-    user-select: text;
-  }
-
-  /* With large letters, the arrows get as narrow as the page. */
-  .steps {
-    display: flex;
-    order: 4;
-    justify-content: flex-end;
-    min-width: 0;
-    margin-left: auto;
-  }
-
   p {
     margin: 0;
   }
 
+  [role='status'] {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
   /* So that the warning has room below two lines of text */
-  .tight {
-    font-size: 0.875rem;
-    line-height: 1rem;
+  .tight p {
+    font-size: 0.75rem;
+    line-height: 0.875rem;
   }
 
   /* The signs that the board shows as well, but only for a moment */
@@ -220,87 +215,19 @@
     color: var(--wrong);
   }
 
-  .why button {
-    padding: 0 0.5rem;
+  .none {
+    visibility: hidden;
   }
 
-  /* Next to the arrows, the longest reason would need more than two lines. So it stands above them,
-     and what the player can ask for takes its place. */
-  @container (width < 33rem) {
-    .why {
-      flex-basis: 100%;
-    }
-
-    .choices {
-      order: 3;
-    }
+  .choices {
+    display: grid;
   }
 
-  /* On a phone these get a row of their own. It is the last one, so that there is no gap between the
-     others as long as the player has not made a wrong move. */
-  @container (width < 25rem) {
-    .choices {
-      flex-basis: 100%;
-      order: 5;
-    }
+  .choices > :global(*) {
+    grid-area: 1 / 1;
   }
 
-  /* On a phone with large letters, the button gets a row of its own, below the text: wherever the
-     letters leave less room than ordinary ones do on the smallest phone, which is 320 pixels wide.
-     The button for the demo stands in that row until there is a result, so nothing moves here
-     either. */
-  @container (width < 18.5rem) {
-    .rows {
-      display: grid;
-      grid-template:
-        'message' minmax(2.5rem, auto)
-        'button' 2.75rem
-        'why' auto
-        'steps' auto
-        'choices' auto / minmax(0, 1fr);
-    }
-
-    .rows::before,
-    .why {
-      display: contents;
-    }
-
-    .message {
-      grid-area: message;
-      min-height: 0;
-      padding: 0.5rem 0;
-    }
-
-    .rows button {
-      grid-area: button;
-      justify-self: end;
-    }
-
-    .why > :global(p) {
-      grid-area: why;
-    }
-
-    .steps {
-      grid-area: steps;
-      margin: 0;
-    }
-
-    .choices {
-      grid-area: choices;
-    }
-  }
-
-  /* Then the longest message needs two lines … */
-  @container (width < 17rem) {
-    .rows {
-      grid-template-rows: minmax(4rem, auto) 2.75rem;
-    }
-  }
-
-  /* … and then most reasons need three. */
-  @container (width < 12rem) {
-    .why > :global(p) {
-      min-height: 3lh;
-    }
+  .demo {
+    justify-self: start;
   }
 </style>
