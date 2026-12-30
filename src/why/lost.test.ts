@@ -278,6 +278,23 @@ describe('a threat that costs no more than a pawn, only in games', () => {
       after: { cp: -45, moves: 'a6c4 b3b1 c4e2 f1e2 a5c3 h2h4 c3f6 g5h5 f8g8 f3g5 f6g5 h5g5' },
       lost: 'Das drohte schon vorher: Dein Bauer fällt.',
     },
+    {
+      name: 'KcBr63hW#38, a pawn has already attacked the other, and the best move wins one itself',
+      fen: '3q1rk1/1pp2pp1/r1n1p2p/b2pP3/p2P2P1/P2PBN2/1PQ2P1P/1K1R3R w - - 1 19',
+      last: 'g4g5',
+      move: 'c6e7',
+      before: {
+        cp: 128,
+        moves:
+          'h6h5 g5g6 f7g6 c2e2 a6b6 b1a2 b6b3 h1g1 d8e7 d1c1 a5b4 e3g5 e7e8 g5e3 f8f7 c1b1 e8f8 g1g6 f7f3 b1g1 f3f5 g6g7 f8g7 g1g7 g8g7',
+      },
+      after: {
+        cp: 513,
+        moves:
+          'g5h6 d8d7 d1g1 g7g6 h2h4 a6c6 c2e2 c6b6 h4h5 g8h7 e3g5 e7g8 g5c1 d7c6 h5g6 f7g6 g1g6 h7g6 h6h7 g8e7 h7h8r f8h8 h1h8',
+      },
+      lost: 'Das drohte schon vorher: Dein Bauer fällt.',
+    },
   ])('$name', async ({ lost, ...blunder }) => {
     expect(await saysAtReply(blunder)).toBe(lost);
   });
