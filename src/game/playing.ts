@@ -6,6 +6,7 @@ import type { ComparingEngine, SharedEngine } from '../engine/engine';
 import { writeMove } from '../engine/uci';
 import { PATIENCE } from '../why/ask';
 import { askInGame, type Look } from '../why/game';
+import { keptWhy } from '../why/kinds';
 import { Evaluating } from './evaluation';
 import type { Game } from './game';
 import { Halting } from './halting';
@@ -254,7 +255,7 @@ export class Playing {
     const { line, halt } = this.current.own.at(-1)!;
     const halting = Halting.at(blunderOf(line, look, this.evaluating.knownIn(this.current)));
     // Somebody comes back to it, and it already says why.
-    this.halt = { look, halting: halt ? halting.decide(halt) : halting };
+    this.halt = { look, halting: halt ? halting.decide(keptWhy(halt) ?? {}) : halting };
   }
 
   /** The board shows what follows the blunder, and the engine finds out why it was wrong. */

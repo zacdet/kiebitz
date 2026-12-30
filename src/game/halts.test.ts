@@ -876,4 +876,29 @@ describe('whoever leaves', () => {
     await after(600);
     expect(again.moves()).toMatch(/^e2e4 e7e5 g1f3 b8c6 f1b5 \w+$/);
   });
+
+  // It may be about the loss, next to the reply, or about the chance, with marks for the solution.
+  test.each(['lost', 'missed'])(
+    'finds it there as well if only a newer version of the app knows why: %s',
+    async (what) => {
+      const player = sitDown(knight);
+      await playUpTo(knight, player);
+      await after(30_000);
+      const reason = { kind: 'fork', says: 'forks', pieces: ['queen'], marks: [{ kind: 'line' }] };
+      const halt = { kind: 'halt', move: 'f3g5', cost: 'tempo', [what]: reason };
+      const entries = player.playing.game.entries.map((entry) =>
+        entry.kind === 'halt' ? halt : entry,
+      ) as Entry[];
+      const again = sitDown(knight, { entries });
+      await after(2200);
+      expect(says(again)).toBe('unsure');
+      expect(seen(again).cost, 'what it costs can still be told').toBe('material');
+      again.playing.reveal();
+      expect(says(again)).toBe('unsure');
+      const [f1, b5] = [5, 33];
+      expect(seen(again).marks).toEqual([{ kind: 'arrow', from: f1, to: b5 }]);
+      const all = again.playing.game.entries;
+      expect(all, 'the reason stays').toEqual([...entries, { kind: 'solution' }]);
+    },
+  );
 });

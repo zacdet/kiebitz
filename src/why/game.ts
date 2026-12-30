@@ -30,24 +30,26 @@ const OVER: Finding = { score: { cp: 0 }, moves: [] };
 /**
  * Asks the engine why a move in a game was wrong. As at puzzles, a reason has to stand twice: at
  * `NODES` positions and at twice as many. If the first look leads to none, there is no second one,
- * and whoever has had that look already can bring it along. The last look comes back as well: it
- * says which move was better, and what follows the blunder. If the engine does not work, or if
- * nobody wants to know any more, nothing comes back.
+ * and whoever has had that look already can bring it along. Where the game has stopped before, but
+ * has kept no reason, fewer kinds count. The last look comes back as well: it says which move was
+ * better, and what follows the blunder. If the engine does not work, or if nobody wants to know any
+ * more, nothing comes back.
  */
 export async function askInGame(
   move: Line,
   engine: Engine,
-  { first, signal }: { first?: Look; signal?: AbortSignal } = {},
+  { first, hasStopped, signal }: { first?: Look; hasStopped?: boolean; signal?: AbortSignal } = {},
 ): Promise<(WhyBlunder & { look: Look }) | undefined> {
+  const where = hasStopped ? 'haltsWithoutReason' : 'games';
   // How the game really went on says nothing about the move.
   const played = move.withoutRest();
   const look = first ?? (await lookAt(played, NODES, engine, signal));
   if (!look) return undefined;
-  const { lost, missed } = whyAfter(played, look);
+  const { lost, missed } = whyAfter(played, look, where);
   if (!lost && !missed) return { look };
   const deeper = await lookAt(played, TWICE, engine, signal);
   if (!deeper) return undefined;
-  const why = whyAfter(played, deeper);
+  const why = whyAfter(played, deeper, where);
   return {
     lost: agreed([lost, why.lost]),
     missed: agreed([missed, why.missed]),
@@ -56,7 +58,7 @@ export async function askInGame(
 }
 
 /** Has the engine look at the positions before and after a move. */
-async function lookAt(
+export async function lookAt(
   move: Line,
   nodes: number,
   engine: Engine,
@@ -68,13 +70,17 @@ async function lookAt(
 }
 
 /** Why it was wrong after one look. There is no solution in a game: the best line stands in. */
-function whyAfter(move: Line, { before, after = OVER }: Look): WhyBlunder {
+function whyAfter(
+  move: Line,
+  { before, after = OVER }: Look,
+  where: 'games' | 'haltsWithoutReason',
+): WhyBlunder {
   const best = solution(move.back(), before);
   // Whoever plays the best move or would be mated anyway loses and misses nothing.
   const isMated = 'mate' in before.score && before.score.mate < 0;
   if (isMated || moveEquals(best.rest[0]!, move.lastMove!)) return {};
-  const lost = named('games', lostBy(move, best, after));
-  const missed = named('games', reasonFor(move, best));
+  const lost = named(where, lostBy(move, best, after));
+  const missed = named(where, reasonFor(move, best));
   const isPiece = lost?.about !== undefined;
   return {
     lost: isPiece && losesAsMuch(best, move.followedBy(after.moves)) ? undefined : lost,

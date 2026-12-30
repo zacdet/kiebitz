@@ -127,9 +127,12 @@ function takeInTurn(
   });
 }
 
-/** How strong the player is who moves after so many moves. */
-export const strengthAt = ({ elo }: Game, ply: number): number =>
-  STRENGTHS.findLast((from) => elo[ply % 2 ? 'black' : 'white'] >= from)!;
+/** The Elo of the player who moves after so many moves. */
+export const eloAt = ({ elo }: Game, ply: number): number => elo[ply % 2 ? 'black' : 'white'];
+
+/** The group that they belong to. */
+export const strengthAt = (game: Game, ply: number): number =>
+  STRENGTHS.findLast((from) => eloAt(game, ply) >= from)!;
 
 /** The game up to that move. */
 export const lineOf = ({ game, ply }: DrawnMove): Line =>

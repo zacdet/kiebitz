@@ -23,7 +23,8 @@ export default {
   hasTooLittleCover: 'Hängende Figur: D{1:er|ie} gegnerische {1} ist zu wenig gedeckt.',
 
   unsure: 'Grund nicht sicher',
-  // This stands before one of the next four if the board has not shown the move.
+  // This stands before one of the next four, or before `notTakenBack`, if the board has not shown the
+  // move.
   inGame: 'In der Partie',
   opponentMates: 'Nach deinem Zug setzt der Gegner matt.',
   mateThreatened: 'Das Matt drohte schon vorher.',

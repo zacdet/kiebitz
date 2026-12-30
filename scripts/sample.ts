@@ -1,14 +1,15 @@
 /** Writes down what the app says about a wrong move. */
 import { makeFen } from 'chessops/fen';
 import { makeUci } from 'chessops/util';
+import { check } from '../src/blunder/check';
 import type { Line } from '../src/board/line';
 import { written } from '../src/board/marks.test-support';
-import type { Engine } from '../src/engine/engine';
+import { NODES, type Engine } from '../src/engine/engine';
 import { Attempt } from '../src/exercise/attempt';
 import type { Puzzle } from '../src/exercise/puzzle';
 import de from '../src/i18n/de/why';
 import { askAbout } from '../src/why/ask';
-import { askInGame } from '../src/why/game';
+import { askInGame, lookAt } from '../src/why/game';
 import type { Lost } from '../src/why/lost';
 import { isMissed, type Missed, type NoReason, type Reason } from '../src/why/reason';
 import { sentence } from '../src/why/sentence';
@@ -87,6 +88,12 @@ export interface SaidInGame {
   /** What the engine would have played, and what it expects after the blunder. */
   best: string;
   reply: string;
+  /**
+   * Whether the app would stop the game there, for a player of this strength. It goes by the long
+   * look, which decides about every blunder. Nobody asks for the short one, which can rule a move out
+   * before that.
+   */
+  halts: boolean;
   /** What the blunder loses, if that is certain, and the sentence about it in German. */
   lost?: Lost['kind'];
   loses?: string;
@@ -97,8 +104,14 @@ export interface SaidInGame {
 }
 
 /** Asks the engine about a move in a game, and lets it look for as long as it needs. */
-export async function whyItWasABlunder(move: Line, engine: Engine): Promise<SaidInGame> {
-  const why = await askInGame(move, engine);
+export async function whyItWasABlunder(
+  move: Line,
+  engine: Engine,
+  elo: number,
+): Promise<SaidInGame> {
+  // In a game, this look decides whether it stops. There may be a longer one for the reason.
+  const first = await lookAt(move, NODES, engine);
+  const why = first && (await askInGame(move, engine, { first }));
   if (!why) throw new Error('The engine does not work');
   const { look, lost, missed } = why;
   const before = move.back();
@@ -108,6 +121,7 @@ export async function whyItWasABlunder(move: Line, engine: Engine): Promise<Said
     blunder: makeUci(move.lastMove!),
     best: look.before.moves.map(makeUci).join(' '),
     reply: look.after?.moves.map(makeUci).join(' ') ?? '',
+    halts: check(move, first, elo).isBlunder,
     lost: lost?.kind,
     loses: lost && sentence(lost, de),
     missed: missed?.kind,

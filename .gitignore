@@ -7,5 +7,6 @@ playwright-report/
 .claude/
 .DS_Store
 blunder-sample-*.jsonl
+evaluations.jsonl
 test-games.jsonl
 why-sample.jsonl

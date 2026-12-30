@@ -22,8 +22,14 @@ export interface FoundBlunder {
   position: string;
 }
 
+/** A blunder with why it was wrong, if the game has stopped there and has found that out. */
+export interface BlunderInGame extends Blunder, WhyBlunder {
+  /** Whether it has stopped there. What it has said then counts, also that nothing was certain. */
+  hasStopped?: boolean;
+}
+
 /** The same with all that it takes to look for a better move later. */
-export interface PastBlunder extends FoundBlunder, Blunder, WhyBlunder {
+export interface PastBlunder extends FoundBlunder, BlunderInGame {
   /** How the game began: against whom, and how strong the player was by then. */
   beginning: Beginning;
   /** What the engine has found in the game. */
@@ -35,7 +41,7 @@ export interface PastBlunder extends FoundBlunder, Blunder, WhyBlunder {
  * keep them, because they come from the moves, the evaluations and the strength at the beginning.
  * Those that the player has taken back are among them, also if they have found something better.
  */
-export const blundersIn = (entries: readonly Entry[]): (Blunder & WhyBlunder)[] =>
+export const blundersIn = (entries: readonly Entry[]): BlunderInGame[] =>
   blundersOf(Game.of(entries), knownIn(entries));
 
 /** The same for a game that is kept. There are none if this version cannot read its beginning. */
@@ -72,12 +78,13 @@ function isBlunder(move: Line, strength: number, known: Known): boolean {
 export function blundersOf(
   { beginning, own }: Pick<Game, 'beginning' | 'own'>,
   known: Known,
-): (Blunder & WhyBlunder)[] {
+): BlunderInGame[] {
   return own.flatMap(({ line, halt }) => {
     const examined = examine(line, beginning.strength, known);
     if ('ask' in examined || !examined.checked.isBlunder) return [];
-    const { lost, missed } = halt ?? {};
     const blunder = blunderOf(line, examined.look, known);
-    return [{ ...blunder, ...(lost && { lost }), ...(missed && { missed }) }];
+    if (!halt) return [blunder];
+    const { lost, missed } = halt;
+    return [{ ...blunder, hasStopped: true, ...(lost && { lost }), ...(missed && { missed }) }];
   });
 }

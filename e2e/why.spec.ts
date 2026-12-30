@@ -227,8 +227,9 @@ for (const { locale, exercise, aftermath, why } of [
 /** Every sentence with every piece in it, and the name of every theme. */
 function allReasons(t: typeof enWhy): string[] {
   const pieces = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'] as const;
-  // What a blunder has lost in a game also stands next to the best move, and says where that was.
-  const lost = ['opponentMates', 'mateThreatened', 'threatened', 'newSquare'];
+  // When a blunder comes again, these also stand next to the best move, and say that it was in the
+  // game: what the blunder has lost there, and that the player did not take back.
+  const inGame = ['opponentMates', 'mateThreatened', 'threatened', 'newSquare', 'notTakenBack'];
   const texts = Object.entries(t).flatMap(([key, text]) => {
     // Only the sentences end with a full stop.
     if (!text.endsWith('.')) return `${t.theme}: ${text}`;
@@ -236,7 +237,7 @@ function allReasons(t: typeof enWhy): string[] {
     const sentences = pieces.flatMap((a) =>
       pieces.flatMap((b) => pieces.map((c) => sentence({ says, pieces: [a, b, c], moves: 5 }, t))),
     );
-    return lost.includes(key)
+    return inGame.includes(key)
       ? sentences.flatMap((one) => [one, `${t.inGame}: ${one}`])
       : sentences;
   });

@@ -230,6 +230,22 @@ describe('why it was wrong', () => {
     expect(both[0]!.why).toEqual({ reason: missed });
   });
 
+  test('whoever takes back at once reads that it was in the game where they did not', () => {
+    const notTakenBack: Missed = {
+      kind: 'takingBack',
+      says: 'notTakenBack',
+      pieces: [],
+      marks: [circle('e5')],
+    };
+    const blunder = { ...knightHangs, missed: notTakenBack };
+    for (const step of watch(ready(blunder).play(move('d2d4')))) {
+      expect(step.why).toEqual({ reason: notTakenBack, inGame: true });
+    }
+    // Whoever makes the blunder again has just not done so here either.
+    const revealed = rest(ready(blunder).play(move('f3g5'))).reveal();
+    expect(revealed.why).toEqual({ reason: notTakenBack });
+  });
+
   test('if the game has stopped there and knows why, nobody has to ask', () => {
     expect(ready({ ...knightHangs, lost }).question).toBeUndefined();
     expect(ready({ ...knightHangs, missed }).question).toBeUndefined();
@@ -296,11 +312,11 @@ describe('why it was wrong', () => {
     expect(solution.proceed().why, 'the better move does not lead to it').toBeUndefined();
   });
 
-  test('a reason that only a newer version knows is none', () => {
+  test('a reason that only a newer version knows is not certain here', () => {
     const newer = { ...missed, says: 'fromTheFuture' } as unknown as Missed;
     const begun = ready({ ...knightHangs, missed: newer });
-    expect(begun.question, 'this version looks for one of its own').toBeDefined();
-    const [solution] = watch(begun.answer(undefined).play(move('d2d4')));
+    expect(begun.question, 'the game has one, so nobody looks for another').toBeUndefined();
+    const [solution] = watch(begun.play(move('d2d4')));
     expect(solution!.why).toEqual({ reason: 'unsure' });
     expect(solution!.marks).toEqual([arrow('d2', 'd4')]);
   });
@@ -327,14 +343,14 @@ describe('why it was wrong', () => {
     ['its pieces have the name of something else', { pieces: ['constructor', 'theme', 'theme'] }],
     ['it has no pieces', { pieces: [] }],
     ['it does not say how long the mate takes', { kind: 'mate', says: 'mateIn', pieces: [] }],
-  ])('a damaged reason is none: %s', (_, damage) => {
+  ])('a damaged reason is not certain either: %s', (_, damage) => {
     const damaged = {
       missed: { ...missed, ...damage } as Missed,
       lost: { ...lost, ...damage } as Lost,
     };
     const begun = ready({ ...knightHangs, ...damaged });
-    expect(begun.question, 'the engine looks for one').toBeDefined();
-    const [solution] = watch(begun.answer(undefined).play(move('d2d4')));
+    expect(begun.question).toBeUndefined();
+    const [solution] = watch(begun.play(move('d2d4')));
     expect(solution!.why).toEqual({ reason: 'unsure' });
     expect(solution!.marks).toEqual([arrow('d2', 'd4')]);
   });
