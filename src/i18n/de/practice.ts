@@ -9,7 +9,7 @@ export default {
   mixed: 'Gemischte Runde',
   allKinds: 'Zehn Aufgaben, bunt gemischt. Sie zählen für deine Wertung.',
 
-  solve: 'Aufgabe lösen',
+  solve: 'Einzelne Aufgabe',
   oneByOne: 'Eine nach der anderen, ohne Runde.',
 
   mistakes: 'Deine Fehler',

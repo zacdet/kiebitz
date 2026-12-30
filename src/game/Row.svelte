@@ -48,10 +48,9 @@
     text-decoration: none;
   }
 
-  /* On this ground, what is quiet elsewhere would be too pale. */
   a:hover,
   button:hover:enabled {
-    --quiet: light-dark(#5e5e63, #b4b4b9);
+    --quiet: var(--quiet-under-mouse);
     background: var(--press);
   }
 

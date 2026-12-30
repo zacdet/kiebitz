@@ -1,5 +1,5 @@
 <script lang="ts">
-  // For tests only: the parts of `src/parts/` in all their states, also those that no page of the app
+  // For tests only: the parts of `src/parts/` in all their states, but for the board with its text, also those that no page of the app
   // needs yet.
   import Box from '../../src/parts/Box.svelte';
   import BoxRow from '../../src/parts/BoxRow.svelte';

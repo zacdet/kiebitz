@@ -176,7 +176,7 @@ test('the list begins with what counts for the rating, and says more about an ex
     'Placement test Go on with puzzle 5 of 20',
     /^Mixed round Ten puzzles of all kinds/,
     /^Your mistakes Mistakes from rounds and games come again after three days/,
-    'Solve a puzzle One after the other, without a round.',
+    'Single puzzle One after the other, without a round.',
   ]);
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     'Tactics',

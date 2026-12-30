@@ -95,14 +95,16 @@
     {#snippet text()}
       {#if suggestion}
         {const { name, action, address, why } = $derived(wordingFor(suggestion, t, names))}
-        <div class="next">
-          <div>
-            <h2 id="next">{name}</h2>
-            <p id="why">{why}</p>
+        <div class="around">
+          <div class="next">
+            <div>
+              <h2 id="next">{name}</h2>
+              <p id="why">{why}</p>
+            </div>
+            <MainButton href={address} labelledby="action next" describedby="why">
+              <span id="action">{action}</span>
+            </MainButton>
           </div>
-          <MainButton href={address} labelledby="action next" describedby="why">
-            <span id="action">{action}</span>
-          </MainButton>
         </div>
       {/if}
       <div class="end">
@@ -145,6 +147,17 @@
 
     .next > div {
       flex-basis: 100%;
+    }
+  }
+
+  /* Where the button is below, it stays in its place when another suggestion has a shorter reason. */
+  .around {
+    container-type: inline-size;
+  }
+
+  @container (width < 35rem) {
+    .next > div {
+      min-height: calc(1.375rem + 2lh);
     }
   }
 

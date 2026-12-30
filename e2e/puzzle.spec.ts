@@ -191,7 +191,7 @@ test('the start page can be used before any puzzle or the engine is there, and a
   await page.waitForLoadState('networkidle');
   expect(requests).toBe(0);
   await solvePuzzles(page);
-  await isCalled(page, 'Solve a puzzle');
+  await isCalled(page, 'Single puzzle');
   await expect.poll(() => requests).toBeGreaterThan(0);
 });
 

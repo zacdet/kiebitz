@@ -63,6 +63,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const practised = playedAt(Date.now() - 60_000, occasion, { tactics: [5, 10] });
       await keep(page, [...player, ...practised]);
       await page.goto('./#practice');
+      // The boxes and the lines between their rows
+      const { x, y } = (await page.getByRole('list').first().boundingBox())!;
+      const edge = { x: Math.floor(x) - 4, y: Math.floor(y) + 20, width: 6, height: 2 };
+      expect(await contrast(page, edge)).toBeGreaterThan(3);
       const squares = page.locator('.latest i');
       await expect(squares).toHaveCount(10);
       const [solved, missed] = await Promise.all(

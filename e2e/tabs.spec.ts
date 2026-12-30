@@ -50,7 +50,7 @@ test.describe('in German', () => {
       ['#mixed', 'Gemischte Runde', 'Practise', 'Üben'],
       ['#practice/zugzwang', 'Endspiel: Zugzwang', 'Practise', 'Üben'],
       ['#practice/mistakes', 'Deine Fehler', 'Practise', 'Üben'],
-      ['#puzzle', 'Aufgabe lösen', 'Practise', 'Üben'],
+      ['#puzzle', 'Einzelne Aufgabe', 'Practise', 'Üben'],
       ['#play', 'Spielen', 'Play'],
       ['#games', 'Deine Partien', 'Play', 'Spielen'],
       ['#read-in', 'Partien einlesen', 'Play', 'Spielen'],
@@ -261,7 +261,7 @@ test('from everywhere, one click leads to every tab, and no more than two to wha
       'Practise',
       'Practise',
       [
-        [link('Solve a puzzle'), 'Solve a puzzle'],
+        [link('Single puzzle'), 'Single puzzle'],
         [link('Long lines'), 'Calculation: Long lines'],
       ],
     ],

@@ -28,7 +28,7 @@
 
   const areas = Map.groupBy(exercises, ({ area }) => area);
   /** Below its box, everything that was practice has ended. */
-  const last = [...areas.keys()].at(-1);
+  const lastArea = [...areas.keys()].at(-1);
 
   let results = $state.raw<Recorded[]>();
   let fromGames = $state.raw<FromGames>();
@@ -87,7 +87,7 @@
         label={t[area]}
         note={area === 'strategy' && misfit
           ? t[misfit]
-          : area === last
+          : area === lastArea
             ? t.changesNothing
             : undefined}
         {@attach area === wanted && show}

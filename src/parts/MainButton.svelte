@@ -18,7 +18,8 @@
 
   let { href, onclick, disabled = false, labelledby, describedby, children }: Props = $props();
 
-  // Every page has its own button, but only one of them may answer.
+  // Each button needs a function of its own: the window takes the same one only once, and it would be
+  // gone for all of them as soon as the first button is.
   function onkeydown(event: KeyboardEvent) {
     pressMain(event);
   }

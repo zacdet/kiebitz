@@ -9,7 +9,7 @@ export default {
   mixed: 'Mixed round',
   allKinds: 'Ten puzzles of all kinds. They count for your rating.',
 
-  solve: 'Solve a puzzle',
+  solve: 'Single puzzle',
   oneByOne: 'One after the other, without a round.',
 
   mistakes: 'Your mistakes',

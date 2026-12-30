@@ -78,6 +78,7 @@ for (const viewport of [
         await page.locator('.picture').boundingBox(),
         await page.getByRole('link', { name: 'Quellen' }).boundingBox(),
       ];
+      const button = () => links(page).first().boundingBox();
       const pieces = page.locator('cg-board piece');
       await expect(links(page)).toHaveCount(otherLinks.length);
       await page.evaluate(() => new Promise(requestAnimationFrame));
@@ -94,6 +95,7 @@ for (const viewport of [
       const board = await page.locator('cg-board').boundingBox();
       expect(board).toEqual(before[0]);
       expect(await places()).toEqual(before);
+      const its = await button();
 
       // Another suggestion brings another picture, and that does not glide there either.
       const exercise = await page.evaluate(piecesOnBoard, false);
@@ -109,13 +111,18 @@ for (const viewport of [
       // So long would a piece be on its way.
       await page.waitForTimeout(300);
       expect(await places()).toEqual(before);
+      expect(await button()).toEqual(its);
       expect(await glided.evaluate(({ stop }) => stop())).toEqual([]);
     });
 
-    test('the board is as large with a message below it as without', async ({ page, browser }) => {
-      const size = async (page: Page) => (await page.locator('cg-board').boundingBox())!.width;
+    test('everything is in the same place with a message as without', async ({ page, browser }) => {
+      const places = async (page: Page) => [
+        await page.locator('cg-board').boundingBox(),
+        await page.getByRole('link', { name: 'Sources' }).boundingBox(),
+        await links(page).first().boundingBox(),
+      ];
       await openLongest(page, false);
-      const without = await size(page);
+      const without = await places(page);
       const { baseURL } = test.info().project.use;
       for (const [prepare, message] of [
         [(page: Page) => lastingStorage(page, false), 'Your browser may delete your progress.'],
@@ -134,7 +141,7 @@ for (const viewport of [
         // The page before may have had a message as well.
         await suggestsSomething(other);
         await expect(other.getByText(message)).toBeVisible();
-        expect(await size(other), message).toBe(without);
+        expect(await places(other), message).toEqual(without);
         // It stands below the suggestion.
         const [button, below] = [links(other).first(), other.getByText(message)];
         const end = ({ y, height }: { y: number; height: number }) => y + height;

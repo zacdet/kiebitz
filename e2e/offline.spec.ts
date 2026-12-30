@@ -99,6 +99,15 @@ test('once it says so, the app works without the internet', async ({ page, websi
   website.cacheControl = 'no-store';
   await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
+  // It has moved nothing: without it, everything is in the same place.
+  const places = () =>
+    page
+      .locator('cg-board, main a')
+      .evaluateAll((all) => all.map((one) => JSON.stringify(one.getBoundingClientRect())));
+  const withIt = await places();
+  await ready(page).evaluate((text) => (text.style.display = 'none'));
+  expect(await places()).toEqual(withIt);
+  expect(withIt).toHaveLength(3);
   await website.stop();
 
   await page.reload();

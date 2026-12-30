@@ -185,13 +185,13 @@ At the top and, in a narrow window, at the bottom, the bar and the tabs take som
 
 ### What a page is made of
 
-The parts are in `src/parts/`, and each of them says at its top what it is for. `src/app.css` has their colours. `e2e/pages/parts.html` shows all of them in every state, and `e2e/parts.spec.ts` checks them there.
+The parts are in `src/parts/`, and each of them says at its top what it is for. `src/app.css` has their colours. `e2e/pages/parts.html` shows them in every state, and `e2e/parts.spec.ts` checks them there. Only `BoardAndText` is not on it: `e2e/home.spec.ts` and `e2e/board-width.spec.ts` check that on the start page.
 
 - `BoardAndText`: a board, and its text below or beside it, whichever leaves more room to the board. `below` reserves the height for the text, so no message ever makes the board smaller.
 - `Box`: a box around what belongs together, with a name above it and a sentence below. `BoxRow` is one row in it. It may lead somewhere, have a second line and show in colour how many of something wait there.
 - `Choice`: a few things side by side, of which one is chosen.
 - `GreyButton`: any other button.
-- `MainButton`: the one thing to do next. It is the only button in colour, and a page has at most one of them in sight.
+- `MainButton`: the one thing to do next. It is the only button in colour, and a page has at most one of them in sight. Only before a game there are two, and Enter does nothing.
 
 Enter does the same as a click on the main button. It does nothing if
 
@@ -244,7 +244,7 @@ To find out how a game has begun takes all of its entries. So the app remembers 
 
 A round has ten puzzles of one exercise, and you can stop at any time. They get as hard as suits you at this very exercise. The puzzles on strategy hardly go below 1200 or above 1800, so the list says if they are hard or easy for you. Practice never changes your rating, because the name of an exercise gives half of the solution away.
 
-“Solve a puzzle” under “Practise” gives puzzles outside of rounds, from easy to hard. What you miss there does not come again, because they are for everybody and many may be far too hard for you.
+“Single puzzle” under “Practise” gives puzzles outside of rounds, from easy to hard. What you miss there does not come again, because they are for everybody and many may be far too hard for you.
 
 ### Your mistakes
 
@@ -260,7 +260,7 @@ Only games that are over count here. As long as one goes on, the list would tell
 
 ### What is next
 
-The start page names one round or one game and says in a sentence why it is next. Its board is a picture of it: the first step of the example that the exercise has, and the starting position for everything else. While the placement test is due, that is the test. After practice it is a mixed round, and after the test or a mixed round it is practice. Rounds that you have chosen yourself count as well.
+The start page names one round or one game and says in a sentence why it is next. While the placement test is due, that is the test. After practice it is a mixed round, and after the test or a mixed round it is practice. Rounds that you have chosen yourself count as well. The board beside it is a picture: the first step of the example that the exercise has, and the starting position for everything else.
 
 After every three rounds without a game, it is a game: the one that you have not finished yet, or another one against the opponent who [suits you](#elo-against-the-computer). Whoever plays another round instead gets the usual suggestions, and after three more rounds it is a game again. As long as you have neither finished the test nor begun any game, it is always a round. To [read in a game](#reading-in-games) does not count as playing one.
 

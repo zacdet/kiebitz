@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Parts } from './pages/parts-state';
 import { contrastBetween } from './support/colours';
-import { tooSmallForFingers } from './support/look';
+import { tooSmallForFingers, wrongLook } from './support/look';
 import { tabKey } from './support/window';
 
 // The parts that all pages have in common, on a page that has nothing else.
@@ -82,6 +82,63 @@ test('whatever else is chosen gets the key', async ({ page }) => {
   await page.keyboard.press('Enter');
   await clicked(page, 0, 1);
 });
+
+test('a click on a piece does not choose it, so Enter still belongs to the main button', async ({
+  page,
+}) => {
+  await page.getByText('A piece', { exact: true }).click();
+  await page.keyboard.press('Enter');
+  await clicked(page, 1);
+});
+
+test('what is under the mouse or pressed shows it, and one can still read it', async ({ page }) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const row = page.getByRole('list').getByRole('link');
+  const parts = [main(page), button('Look back'), button('Black'), row];
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const part of parts) {
+      const look = () =>
+        part.evaluate((one) => {
+          const { backgroundColor, color } = getComputedStyle(one);
+          return `${backgroundColor} ${color}`;
+        });
+      const seen: string[] = [];
+      const isNew = async () => {
+        await expect.poll(async () => seen.includes(await look())).toBe(false);
+        seen.push(await look());
+        const pale = (await page.evaluate(wrongLook)).filter((what) => /contrast/.test(what));
+        expect(pale).toEqual([]);
+      };
+      await page.mouse.move(0, 0);
+      seen.push(await look());
+      await part.hover();
+      await isNew();
+      await page.mouse.down();
+      await isNew();
+      // Let go of it elsewhere, so that nothing happens.
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+    }
+  }
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`one can see what the keyboard has chosen: ${colorScheme}`, async ({
+    page,
+    browserName,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.getByRole('status').click();
+    await page.keyboard.press(tabKey(browserName));
+    await expect(main(page)).toBeFocused();
+    // The ring is two pixels away from the button and two pixels wide.
+    const { x, y, height } = (await main(page).boundingBox())!;
+    const middle = y + height / 2;
+    const ring = await contrastBetween(page, { x: x - 3, y: middle }, { x: x - 8, y: middle });
+    expect(ring).toBeGreaterThan(3);
+  });
+}
 
 test('a disabled button does nothing, but the keyboard can still choose it', async ({
   page,

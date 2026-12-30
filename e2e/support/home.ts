@@ -41,7 +41,7 @@ export const otherLinks = ['Sources'];
 /** Goes to the single puzzles from any page, as the player does. */
 export async function solvePuzzles(page: Page): Promise<void> {
   await tab(page, 'Practise').click();
-  await page.getByRole('link', { name: /^(Solve a puzzle|Aufgabe lösen)/ }).click();
+  await page.getByRole('link', { name: /^(Single puzzle|Einzelne Aufgabe)/ }).click();
 }
 
 /** Waits until the start page says what is next. By then, it has had a look at the results. */

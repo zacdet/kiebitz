@@ -7,7 +7,7 @@
   interface Props extends HTMLAttributes<HTMLElement> {
     label?: string | undefined;
     note?: string | undefined;
-    /** Its rows, see `Row.svelte` */
+    /** Its rows, see `BoxRow.svelte` */
     children: Snippet;
   }
 

@@ -41,7 +41,7 @@
 
   a:hover,
   button:hover:enabled {
-    background: var(--press);
+    background: var(--fill-under-mouse);
   }
 
   a:active,
