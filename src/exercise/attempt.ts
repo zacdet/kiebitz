@@ -511,7 +511,7 @@ export class Attempt {
       case 'waiting':
         return this.badge('wrong');
       case 'reply':
-        return this.nextMove();
+        return this.proof ?? this.nextMove();
       case 'checking':
       case 'back':
       case 'deciding':
@@ -519,6 +519,12 @@ export class Attempt {
       case 'solution':
         return motif?.marks ?? [...this.nextMove(), ...marks];
     }
+  }
+
+  /** What proves next to the reply that the wrong move loses something. */
+  private get proof(): Mark[] | undefined {
+    const { loses } = this;
+    return this.sinceWrongMove === 1 && typeof loses === 'object' ? loses.marks : undefined;
   }
 
   /** Where the piece stands that has to move. */

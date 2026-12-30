@@ -2,6 +2,7 @@ import type { Chess } from 'chessops/chess';
 import { INITIAL_FEN } from 'chessops/fen';
 import type { Color, NormalMove } from 'chessops/types';
 import { makeUci, parseUci } from 'chessops/util';
+import type { Line } from '../board/line';
 import type { ComparingEngine, Finding, SharedEngine } from '../engine/engine';
 import { readFinding, type WrittenFinding } from '../why/cases.test-support';
 import { shortId, versionOf, type BeginningHere, type Entry, type RecordedEntry } from './entry';
@@ -45,6 +46,18 @@ const comparing = (bestMoves: ComparingEngine['bestMoves']): ComparingEngine => 
   search: () => Promise.reject(new Error('An opponent only asks for the best moves')),
   bestMoves,
 });
+
+/** An engine that says the same about a position whoever asks, also in the background. */
+export function engineThatSearches(search: ComparingEngine['search']): SharedEngine {
+  const comparing: ComparingEngine = {
+    search,
+    async bestMoves(asks, _, nodes) {
+      const found = await search('position' in asks ? (asks as Line).position : asks, nodes);
+      return found ? [found] : [];
+    },
+  };
+  return { ...comparing, inBackground: comparing, worked: 0, unload: () => {} };
+}
 
 /** Every move that is possible, the way chess programs write it, but without a new piece. */
 export const allMoves = (position: Chess): string[] =>

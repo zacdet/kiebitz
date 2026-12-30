@@ -2,6 +2,7 @@ import type { Chess } from 'chessops/chess';
 import type { Role, Square } from 'chessops/types';
 import { opposite } from 'chessops/util';
 import type { Line } from '../board/line';
+import type { Mark } from '../board/marks';
 import type { Finding } from '../engine/engine';
 import { LATE_MATE, LONGEST_MATE, lossesUntilQuiet } from './aftermath';
 import { ENOUGH, exchange, exchangeFrom, value, worth } from './material';
@@ -9,12 +10,29 @@ import { choices, play, steps, type Step } from './steps';
 
 /** Why a move was wrong: what it loses. */
 export interface Lost {
-  kind: 'mateThreatened' | 'threatened' | 'newSquare';
-  says: Lost['kind'];
-  /** The piece that falls. Not there if it is mate. */
+  kind: 'mateThreatened' | 'threatened' | 'newSquare' | 'theirMotif' | 'trapped';
+  says:
+    | 'mateThreatened'
+    | 'threatened'
+    | 'newSquare'
+    | 'theirsGetsThrough'
+    | 'theirsClearsTheWay'
+    | 'theirsGainsTime'
+    | 'yoursHasToMove'
+    | 'yoursCannotTakeBack'
+    | 'yoursCannotLeave'
+    | 'theirsAttacksBoth'
+    | 'theirsAttacksTwo'
+    | 'trapped';
+  /** The pieces for the gaps in the sentence, in this order. Others that take part may follow. */
   pieces: Role[];
-  /** Where it stands when it falls. */
+  /**
+   * Where the piece that falls stands when the reply comes, or after it the pawn that gets through.
+   * Not there for a mate.
+   */
   about?: Square;
+  /** What the board shows next to the reply. Not every reason has something to show. */
+  marks?: Mark[];
 }
 
 /** To prove that a mate was a threat, the app looks at so many positions. More would hold it up. */
@@ -22,8 +40,8 @@ const POSITIONS = 5000;
 
 /**
  * What a wrong move loses, if the board proves it after what the engine has found in the position
- * after it. The solution is there to compare. The app only speaks of a mate that was a threat
- * before, and of a piece that falls at once: with the reply.
+ * after it. The solution is there to compare. This only finds a mate that was a threat before, and a
+ * piece that falls at once: with the reply.
  */
 export function lostBy(wrong: Line, solution: Line, { score, moves }: Finding): Lost | undefined {
   const line = wrong.followedBy(moves);

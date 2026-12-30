@@ -1,48 +1,11 @@
-import { describe, expect, test } from 'vitest';
-import type { Line } from '../board/line';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { NODES, type Engine } from '../engine/engine';
 import { exampleGames } from '../game/example-games.test-support';
-import de from '../i18n/de/why';
+import { isWorthTheWait, PATIENCE } from './ask';
+import { butLast, engineFor, lineOf, says, why, type Example } from './blunders.test-support';
 import { readFinding } from './cases.test-support';
 import { askInGame } from './game';
 import { play } from './play.test-support';
-import { sentence } from './sentence';
-
-type Written = Parameters<typeof readFinding>[0];
-
-/** A blunder in a game at Lichess. */
-interface Example {
-  fen: string;
-  /** What the opponent has just played. */
-  last: string;
-  move: string;
-  /** What the engine finds before and after it, first at a million positions, then at two. */
-  looks: { before: Written; after?: Written }[];
-}
-
-const lineOf = ({ fen, last, move }: Example) => play(fen, `${last} ${move}`);
-
-/** An engine that finds just this, and that remembers at how many positions it had to look. */
-function engineFor({ looks }: Pick<Example, 'looks'>, move: Line) {
-  const searches: number[] = [];
-  const search: Engine['search'] = ({ turn }, nodes) => {
-    searches.push(nodes);
-    const look = looks[nodes === NODES ? 0 : 1];
-    const found = turn === move.position.turn ? look?.after : look?.before;
-    return Promise.resolve(found && readFinding(found));
-  };
-  return { searches, engine: { search } satisfies Engine };
-}
-
-function why(example: Example, line = lineOf(example), hasStopped = false) {
-  return askInGame(line, engineFor(example, line).engine, { hasStopped });
-}
-
-/** What the move loses, and what the player has missed. */
-async function says(...blunder: Parameters<typeof why>) {
-  const { lost, missed } = (await why(...blunder))!;
-  return { lost: lost && sentence(lost, de), missed: missed && sentence(missed, de) };
-}
 
 // The names are those of the games at Lichess, with the number of moves before the blunder. The
 // sentences were written by hand while looking at the board.
@@ -312,6 +275,26 @@ describe('the engine', () => {
     await askInGame(line, { search }, { signal });
     expect(signals).toEqual(Array(4).fill(signal));
   });
+
+  test('tells here as well whether it is worth waiting for', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    onTestFinished(() => void vi.useRealTimers());
+    /** An engine that takes so long for a million positions. */
+    const askSlow = async (time: number) => {
+      const { engine } = engineFor(both, line);
+      const search: Engine['search'] = (position, nodes) => {
+        vi.advanceTimersByTime((time * nodes) / NODES);
+        return engine.search(position, nodes);
+      };
+      await askInGame(line, { search });
+    };
+    await askSlow(PATIENCE);
+    expect(isWorthTheWait(), 'twice as many positions may take twice as long').toBe(true);
+    await askSlow(PATIENCE + 1);
+    expect(isWorthTheWait()).toBe(false);
+    await askSlow(PATIENCE);
+    expect(isWorthTheWait()).toBe(true);
+  });
 });
 
 test('how the game really went on does not matter', async () => {
@@ -387,14 +370,6 @@ test('the player can also miss something with a move that ends the game', async 
 
 describe('it says nothing', () => {
   const nothing = { lost: undefined, missed: undefined };
-
-  /** The example, but something else is found, be it only by the last look. */
-  const butLast = (example: Example, found: Partial<Example['looks'][number]>): Example => ({
-    ...example,
-    looks: example.looks.map((look, i, { length }) =>
-      i === length - 1 ? { ...look, ...found } : look,
-    ),
-  });
 
   test('about a piece that was not taken back if the opponent could take back as well', async () => {
     // zyAPoxAR#17: the queens would only be exchanged. The move was wrong because the queen no
@@ -482,32 +457,6 @@ describe('it says nothing', () => {
       ],
     };
     expect(await says(trapped)).toEqual(nothing);
-  });
-
-  test('if a pawn takes the piece and becomes a queen', async () => {
-    // zwpUwdbt#75: the rook takes the one that has protected the pawn.
-    const promotes: Example = {
-      fen: 'n7/7p/6k1/1BK3p1/3P4/6N1/pr3PPP/7R b - - 1 37',
-      last: 'b2b1',
-      move: 'h1b1',
-      looks: [
-        {
-          before: {
-            cp: 736,
-            moves: 'b5d3 g6f6 g3e4 f6e7 h1b1 a2b1r d3b1 a8c7 d4d5 c7a6 c5d4 g5g4',
-          },
-          after: { cp: 571, moves: 'a2b1q c5c4 b1c2 c4b4 g5g4 b5a4 c2b2 a4b3 g6g7 g3f5 g7h8 f5h6' },
-        },
-        {
-          before: {
-            cp: 750,
-            moves: 'b5d3 g6f6 h1b1 a2b1b d3b1 a8c7 g3e4 f6e6 e4g5 e6e7 d4d5 e7f6',
-          },
-          after: { cp: 591, moves: 'a2b1q b5e2 b1c1 c5b4 c1b2 b4c4 g6g7 e2d1 g7h8 g3e4 a8b6 c4c5' },
-        },
-      ],
-    };
-    expect(await says(promotes)).toEqual(nothing);
   });
 
   test('if the move is the best one', async () => {

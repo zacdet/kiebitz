@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import type { Chess } from 'chessops/chess';
 import { makeFen } from 'chessops/fen';
 import { makeUci } from 'chessops/util';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { Line } from '../board/line';
 import type { ComparingEngine, SharedEngine } from '../engine/engine';
 import type { Entry, Evaluation, Halt } from '../game/entry';
@@ -13,6 +13,7 @@ import { PastBlunders } from '../game/past-blunders';
 import { BrowserStorage } from '../progress/browser-storage';
 import { Progress } from '../progress/progress';
 import type { Rest } from '../progress/rests';
+import { isWorthTheWait } from '../why/ask';
 import { readFinding, type WrittenFinding } from '../why/cases.test-support';
 import { Reviewing, type Scene } from './reviewing';
 
@@ -438,6 +439,28 @@ describe('of two blunders', () => {
     }
     expect(asked.slice(0, 2)).toEqual(['4 2000', '!8 2000']);
     expect(latest().blunders.every(({ why }) => why)).toBe(true);
+  });
+
+  test('only that reason tells whether it is worth waiting for the engine', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    onTestFinished(() => void vi.useRealTimers());
+    const slow: Finds = (moves, nodes) => {
+      vi.advanceTimersByTime(nodes / 100);
+      return finds(moves, nodes);
+    };
+    await reviewed(twice, slow);
+    expect(isWorthTheWait(), 'nobody has waited, and others may have gone first').toBe(true);
+    const lookAtSecond = async (finds: Finds) => {
+      const { latest, reviewing } = open(twice, finds);
+      reviewing.start();
+      while (!latest().blunders[1]) await Promise.resolve();
+      reviewing.explain(latest().blunders[1]!);
+      await settle();
+    };
+    await lookAtSecond(slow);
+    expect(isWorthTheWait()).toBe(false);
+    await lookAtSecond(finds);
+    expect(isWorthTheWait()).toBe(true);
   });
 });
 
