@@ -20,7 +20,7 @@ for (const [how, bring] of Object.entries(ways)) {
   }) => {
     const shot = named('first/light-6');
     const app = await mac.openStartPage();
-    await app.click('Analyse');
+    await app.goTo('analyse');
     await app.shows(texts.open);
     await bring(app, resolve(pathOf(shot)));
     await app.shows(setUp.noTurn);
@@ -33,7 +33,7 @@ for (const [how, bring] of Object.entries(ways)) {
 
 test('whoever closes the dialog again stays on the analysis board', async ({ mac }) => {
   const app = await mac.openStartPage();
-  await app.click('Analyse');
+  await app.goTo('analyse');
   await app.click(texts.open);
   await expect.poll(() => app.dialogs).toEqual(['open']);
   await app.shows(texts.open);

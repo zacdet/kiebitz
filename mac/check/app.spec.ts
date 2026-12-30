@@ -81,7 +81,7 @@ test('the page keeps the language that the player has chosen, and the menu that 
   mac,
 }) => {
   const before = await mac.start();
-  await before.click('Deutsch');
+  await before.speak('Deutsch');
   await before.shows(german.question);
   await before.quit();
 
@@ -136,7 +136,7 @@ test('the app says nothing that is only true in a browser', async ({ mac }) => {
   const app = await mac.openStartPage();
   await app.click('Solve a puzzle');
   await app.solvePuzzle();
-  await app.click('Freibauer');
+  await app.goTo('start');
   // By now, the page has had a look at the progress. In a browser, these would come soon after.
   await app.shows(home.test);
   await wait(1_000);

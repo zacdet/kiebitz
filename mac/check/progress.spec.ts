@@ -16,13 +16,14 @@ import { byId, checks } from '../../src/progress/storage.checks';
 import { longGames } from '../../e2e/support/game';
 import { solveOwnPuzzle } from '../../e2e/support/own-puzzles';
 import { readIn, save } from '../../e2e/support/progress';
+import { tab } from '../../e2e/support/tabs';
 import { expect, test, type App, type Mac } from './app';
 
 test('what was solved is still there after a restart', async ({ mac }) => {
   const before = await mac.start();
   await before.toProfile();
   await before.shows('Solved today: 0');
-  await before.click('Freibauer');
+  await before.goTo('start');
   await before.click('Solve a puzzle');
   await before.solvePuzzle();
   await before.quit();
@@ -114,8 +115,7 @@ test('a file moves progress from the browser to the Mac app and back', async ({
   await solveOwnPuzzle(page);
   await page.getByRole('button', { name: 'Next puzzle' }).click();
   await solveOwnPuzzle(page);
-  await page.getByRole('link', { name: 'Freibauer' }).click();
-  await page.getByRole('link', { name: 'Profile' }).click();
+  await tab(page, 'Profile').click();
   await page.getByRole('link', { name: 'In total: 2' }).click();
   const file = join(mac.home, 'from the browser.json');
   writeFileSync(file, (await save(page)).content);
@@ -133,7 +133,7 @@ test('a file moves progress from the browser to the Mac app and back', async ({
   await app.shows('Nothing new in this file');
   await app.shows('In total: 2');
 
-  await app.click('Freibauer');
+  await app.goTo('start');
   await app.click('Solve a puzzle');
   await app.solvePuzzle();
   await app.toProfile();

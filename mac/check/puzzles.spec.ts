@@ -42,8 +42,7 @@ test('every pack of puzzles arrives in the window', async ({ mac }) => {
     };
     Object.assign(window, { arrived });
   });
-  await app.click('Freibauer');
-  await app.click('Practise');
+  await app.goTo('practise');
   await app.click('Repeat');
   await app.shows('Only a newer version of Freibauer knows these puzzles.');
 
@@ -58,7 +57,7 @@ test('every pack of puzzles arrives in the window', async ({ mac }) => {
 
 test('an exercise of every area begins, and its first puzzle can be solved', async ({ mac }) => {
   const app = await mac.openStartPage();
-  await app.click('Practise');
+  await app.goTo('practise');
   for (const [area, [exercise]] of Map.groupBy(exercises, ({ area }) => area)) {
     const name = names[exercise!.key];
     await app.click(name);
@@ -66,7 +65,7 @@ test('an exercise of every area begins, and its first puzzle can be solved', asy
     await app.click(demo.skip);
     await app.shows(`${names[area]}: ${name}`);
     await app.solvePuzzle();
-    await app.click('Practise');
+    await app.goTo('practise');
   }
 });
 

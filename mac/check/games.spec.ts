@@ -31,7 +31,7 @@ test('the app crashes in the middle of a game, and the player goes on with it', 
   await before.crash();
 
   const after = await mac.openStartPage();
-  await after.click('Play');
+  await after.goTo('play');
   await after.shows(`Your game against opponent ${opponent} is not over yet`);
   const player = after.playerOf('white');
   await player.sees(afterTwo);
@@ -45,7 +45,7 @@ test('the app crashes in the middle of a game, and the player goes on with it', 
   await after.quit();
 
   const later = await mac.openStartPage();
-  await later.click('Play');
+  await later.goTo('play');
   await later.shows('Play normally');
   await later.click('Your games');
   await expect.poll(() => later.evaluate(list)).toEqual([expect.stringContaining('Lost')]);
@@ -105,8 +105,7 @@ test('a file moves halts and attempts at blunders between the Mac app and the br
   await app.pickNext(before);
   await app.click('Read in a file');
   await app.shows('New or continued games: 2');
-  await app.click('Freibauer');
-  await app.click('Practise');
+  await app.goTo('practise');
   await app.shows('Due: 2');
   await app.click('Repeat');
   await app.shows('From your game against opponent 3, 5 days ago');
@@ -117,7 +116,7 @@ test('a file moves halts and attempts at blunders between the Mac app and the br
   await app.quit();
 
   const later = await mac.openStartPage();
-  await later.click('Practise');
+  await later.goTo('practise');
   await later.shows('Due: 1');
   const fromMac = join(mac.home, 'from the Mac.json');
   await saveAs(later, fromMac);
@@ -145,8 +144,7 @@ test('a file moves halts and attempts at blunders between the Mac app and the br
     await later.click('Read in a file');
     await later.shows(answer);
   }
-  await later.click('Freibauer');
-  await later.click('Practise');
+  await later.goTo('practise');
   await later.shows('Mistakes from rounds and games come again after three days.');
 
   const back = join(mac.home, 'back again.json');
@@ -162,7 +160,7 @@ test('a file with 1,000 games shows them, and one of them gets its review', asyn
   const file = join(mac.home, 'games.pgn');
   writeFileSync(file, manyGames(1000));
   const app = await mac.openStartPage();
-  await app.click('Play');
+  await app.goTo('play');
   await app.click('Read in games');
   await app.pickNext(file);
   const begin = performance.now();
@@ -176,17 +174,17 @@ test('a file with 1,000 games shows them, and one of them gets its review', asyn
   // The review is there, and the engine has begun with it.
   await app.shows('Checkmate, you have won');
   await app.shows('Accuracy');
-  // From there, the link at the top leads back to the others in the file.
-  await app.click('Read in games');
+  // From there, the arrow leads back to the others in the file.
+  await app.goBackTo('Read in games');
   await app.shows('Games in this file: 1000');
-  await app.click('Play');
+  await app.goTo('play');
   await app.click('Your games');
   await expect.poll(() => app.evaluate(list)).toEqual([expect.stringMatching(/^Made up № 2 Won/)]);
   await app.quit();
 
   // Only that one has stayed.
   const later = await mac.openStartPage();
-  await later.click('Play');
+  await later.goTo('play');
   await later.click('Your games');
   await expect.poll(() => later.evaluate(list)).toHaveLength(1);
   console.log(`    The list of the file is there after ${seconds} s`);
@@ -205,7 +203,7 @@ const entriesIn = (file: string): KeptEntry[] =>
 
 /** Begins a game on the start page. After two moves, it is the turn of the player again. */
 async function playFirstHalf(app: App): Promise<void> {
-  await app.click('Play');
+  await app.goTo('play');
   await app.click(`Opponent ${opponent}`);
   await app.evaluate(drawWithNextClick, byteOf(lot));
   await app.click('Play normally');
@@ -218,15 +216,14 @@ const click = (page: Page, name: string) => page.getByRole('button', { name }).c
 
 /** Checks that so many games are in the list of both of them, and that it is the same list. */
 async function sameList(app: App, page: Page, website: string, count: number): Promise<void> {
-  await app.click('Freibauer');
-  await app.click('Play');
+  await app.goTo('play');
   await app.click('Your games');
   await page.goto(`${website}#games`);
   await expect.poll(() => page.evaluate(list)).toHaveLength(count);
   const inBrowser = await page.evaluate(list);
   await expect.poll(() => app.evaluate(list)).toEqual(inBrowser);
   console.log(`    In both of them: ${inBrowser.join(' | ')}`);
-  await app.click('Play');
+  await app.goTo('play');
 }
 
 /** Runs in the page: every line of the list. Every browser joins a date and a time in its own way. */
