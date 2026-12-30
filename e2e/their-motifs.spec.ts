@@ -38,19 +38,13 @@ const fork = {
 /** The pieces after these moves. */
 const after = (moves: string) => makeBoardFen(playLine(INITIAL_FEN, moves).last().position.board);
 
-/** What is drawn there while the clock stands still. To look at it takes a picture or two. */
-async function drawings(page: Page, board: ScreenBoard, colour: 'red' | 'blue'): Promise<string[]> {
-  const [drawn] = await Promise.all([board.drawings(colour), page.clock.runFor(100)]);
-  return drawn;
-}
-
 /** After the blunder comes the reply, with the sentence next to it and what proves it. */
 async function showsFork(page: Page, board: ScreenBoard, sentence: Locator): Promise<void> {
   // The clock only goes on step by step, so that nothing is over before it is seen.
   await stopAfterWrongMove(page);
   await board.watchUntil((seen) => seen.at(-1) === after(reply));
-  expect(await drawings(page, board, 'red')).toEqual(['f7d8', 'f7h8']);
-  expect(await drawings(page, board, 'blue'), 'the rook falls').toEqual(['h8']);
+  expect(await board.drawingsAtStop('red')).toEqual(['f7d8', 'f7h8']);
+  expect(await board.drawingsAtStop('blue'), 'the rook falls').toEqual(['h8']);
   await says(page, sentence, fork);
   await page.clock.resume();
 }
@@ -105,7 +99,7 @@ test('in the review, the board waits next to the reply until the reason is there
   await board.shows(after(reply));
   await tellLater(page);
   await expect(reason).toHaveText(fork.en);
-  expect(await drawings(page, board, 'red')).toEqual(['f7d8', 'f7h8']);
+  expect(await board.drawingsAtStop('red')).toEqual(['f7d8', 'f7h8']);
   // Now there is time to read it. Then the board goes on by itself.
   await page.clock.runFor(2500);
   await board.shows(after(reply));

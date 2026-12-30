@@ -8,6 +8,7 @@ import type { Lost } from './lost';
 import { ENOUGH, exchange, value, worth } from './material';
 import { best, circle, motifs, type Kind, type Motif } from './motifs';
 import { threatens } from './outcome';
+import { EARLY } from './reason';
 import { choices, reach, steps, type Step } from './steps';
 
 /** The motifs that the app speaks of if they work for the opponent. */
@@ -25,9 +26,6 @@ const against: Partial<Record<Motif['says'], Lost['says']>> = {
   attacksTwo: 'theirsAttacksTwo',
 };
 
-/** With their second move at the latest it has to pay off. What takes longer is hard to see. */
-const EARLY = 3;
-
 /**
  * What a blunder loses because of the reply, if the board proves it after what the engine has found:
  * the reply begins a motif, or it attacks a piece that cannot get away.
@@ -39,11 +37,11 @@ export function lostToMotif(blunder: Line, { score, moves }: Finding): Lost | un
   if (mate < 0 || (mate > 0 && mate <= LONGEST_MATE) || !losses) return undefined;
   const line = Line.from(blunder.position).followedBy(moves);
   const next = steps(line);
-  const isMost = (falls: number, paysOff: number) =>
-    losses.at(-1)! - falls < ENOUGH &&
+  const isMost = (pawns: number, paysOff: number) =>
+    losses.at(-1)! - pawns < ENOUGH &&
     isForGood(losses, next, paysOff) &&
     // If a mate comes soon after, only a queen matters as much.
-    !(mate > 0 && mate <= LATE_MATE && falls < worth.queen - worth.pawn);
+    !(mate > 0 && mate <= LATE_MATE && pawns < worth.queen - worth.pawn);
   return motif(line, isMost) ?? trapped(next, isMost);
 }
 
@@ -51,7 +49,7 @@ export function lostToMotif(blunder: Line, { score, moves }: Finding): Lost | un
  * Whether so many pawns are most of what the blunder loses, and the player does not get them back
  * later on. They are lost once so many half-moves are over.
  */
-type IsMost = (falls: number, paysOff: number) => boolean;
+type IsMost = (pawns: number, paysOff: number) => boolean;
 
 /** In the middle of an exchange nothing counts yet. */
 const isForGood = (losses: number[], next: Step[], paysOff: number): boolean =>
@@ -60,7 +58,7 @@ const isForGood = (losses: number[], next: Step[], paysOff: number): boolean =>
     return i < paysOff - 1 || isTakenBack || loss >= ENOUGH;
   });
 
-/** The reply begins a motif. */
+/** The reply begins a motif, and it pays off with their next move at the latest. */
 function motif(line: Line, isMost: IsMost): Lost | undefined {
   const early = motifs(line, line.position.turn).filter(
     ({ kind, ply, paysOff = Infinity }) => kinds.has(kind) && ply <= 1 && paysOff <= EARLY,
@@ -113,7 +111,7 @@ function trapped([reply, answer, next]: Step[], isMost: IsMost): Lost | undefine
       return exchange(away.after, away.to) - gets >= ENOUGH;
     });
   const role = after.board.getRole(square)!;
-  if (!isLostAnyway || !isMost(worth[role], EARLY)) return undefined;
+  if (!isLostAnyway || !isMost(worth[role], next!.ply!)) return undefined;
   return {
     kind: 'trapped',
     says: 'trapped',

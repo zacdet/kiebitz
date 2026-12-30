@@ -42,8 +42,8 @@ export interface Missed extends Pick<Motif, 'pieces'> {
   wins?: number;
 }
 
-/** Whatever the solution wins after so many half-moves is hard to see beforehand. */
-const EARLY = 3;
+/** Whatever a motif wins after so many half-moves is hard to see beforehand. */
+export const EARLY = 3;
 
 /** What still falls within so many half-moves after the wrong move is not missed. */
 const SOON = 6;

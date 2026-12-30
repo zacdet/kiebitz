@@ -112,7 +112,7 @@ for (const [id, says] of [
     const readOn = async () => read.push((await sentence.textContent())!.trim());
     await board.watchUntil(async () => {
       await readOn();
-      const [drawn] = await Promise.all([board.drawings(), page.clock.runFor(100)]);
+      const drawn = await board.drawingsAtStop();
       expect(drawn, 'that would give the solution away').not.toContain(better);
       return (await page.getByRole('status').textContent()) === 'Find a better move';
     });

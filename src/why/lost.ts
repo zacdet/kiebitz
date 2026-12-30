@@ -26,7 +26,10 @@ export interface Lost {
     | 'trapped';
   /** The pieces for the gaps in the sentence, in this order. Others that take part may follow. */
   pieces: Role[];
-  /** Where the piece stands when it falls, or the pawn that gets through. Not there if it is mate. */
+  /**
+   * Where the piece that falls stands when the reply comes, or after it the pawn that gets through.
+   * Not there for a mate.
+   */
   about?: Square;
   /** What the board shows next to the reply. Not every reason has something to show. */
   marks?: Mark[];
@@ -37,8 +40,8 @@ const POSITIONS = 5000;
 
 /**
  * What a wrong move loses, if the board proves it after what the engine has found in the position
- * after it. The solution is there to compare. The app only speaks of a mate that was a threat
- * before, and of a piece that falls at once: with the reply.
+ * after it. The solution is there to compare. This only finds a mate that was a threat before, and a
+ * piece that falls at once: with the reply.
  */
 export function lostBy(wrong: Line, solution: Line, { score, moves }: Finding): Lost | undefined {
   const line = wrong.followedBy(moves);

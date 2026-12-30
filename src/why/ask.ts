@@ -6,8 +6,8 @@ import { lostBy, type Lost } from './lost';
 import { agreed, holds, isProven, type Missed } from './reason';
 
 /**
- * How long somebody waits for the reply at most, in milliseconds. By then most players will have
- * given up on it.
+ * How long somebody waits for the reply or for the reason at most, in milliseconds. By then most
+ * players will have given up on it.
  */
 export const PATIENCE = 5000;
 
@@ -17,7 +17,10 @@ export const TWICE = 2 * NODES;
 /** Whether the engine needed longer than that, the last time that anybody could tell. */
 let tooSlow = false;
 
-/** Whether to wait for the reply at all. On slow devices, players would wait in vain every time. */
+/**
+ * Whether to wait for the reply or the reason at all. On slow devices, players would wait in vain
+ * every time.
+ */
 export const isWorthTheWait = () => !tooSlow;
 
 /** What the app wants to know about a wrong move, or about one that may be wrong. */

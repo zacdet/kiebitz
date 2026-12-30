@@ -12,7 +12,7 @@ There are two reasons why a move can be wrong, and each has its own moment. What
 
 ## Consequences
 
-“Reason not certain” is a normal answer, not a fault: in blunders from real games the rules name a reason in about one of five. Every kind of reason has to be right in at least 54 of 60 cases of a fresh sample, at puzzles and in games separately. One that misses this, or is too rare for 60 cases, is left out there. The motifs with which the opponent wins something count as one kind, because most of them are too rare to be tested alone.
+“Reason not certain” is a normal answer, not a fault: in blunders from real games the rules name a reason in about one of five. Every kind of reason has to be right in at least 54 of 60 cases of a fresh sample, at puzzles and in games separately. One that misses this, or is too rare for 60 cases, is left out there. The motifs with which the opponent wins something count as one kind, because most of them are too rare to be tested alone. A trapped piece is one of its own, but was tested among them, and of all those that came up, 9 of 10 had to be right by themselves.
 
 A piece that falls is not enough for a reason. The board shows that by itself. The app adds what one can overlook: that the piece was already under threat, that its new square was not safe, or, in a game, that the reply begins a motif that wins it. A threat only counts if the opponent could have carried it out without the wrong move, and if the better move would have stopped it. A motif alone is not enough either: if the wrong move attacks the same pieces or wins about as much, the player has not missed it, and no reason is named.
 

@@ -125,7 +125,7 @@ export class Halting {
     if (phase === 'solution') return pauses.solution;
     if (phase === 'blunder') return this.hasReply ? pauses.wrong : pauses.reading;
     if (!this.hasJustReplied) return pauses.reply;
-    // What it costs has just come up, and maybe it is worth to wait for the reason as well.
+    // What it costs has just come up, and maybe it is worth waiting for the reason as well.
     return this.isDecided || !isWorthTheWait() ? pauses.reading : PATIENCE;
   }
 

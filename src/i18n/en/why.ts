@@ -32,7 +32,7 @@ export default {
   theirsGetsThrough: 'Passed pawn: The enemy pawn becomes a queen.',
   theirsClearsTheWay: 'Discovered attack: The enemy {1} opens the way to your {2}.',
   theirsGainsTime: 'Discovered check: The enemy {1} gives check, so your {2} falls.',
-  yoursHasToMove: 'Skewer: If your {1} moves, the {2} behind it falls.',
+  yoursHasToMove: 'Skewer: If your {1} moves, your {2} behind it falls.',
   yoursCannotTakeBack: 'Pin: Your {1} cannot take back, your king stands behind it.',
   yoursCannotLeave: 'Pin: Your {1} cannot leave, your king stands behind it.',
   theirsAttacksBoth: 'Fork: The enemy {1} attacks your {2} and {3}.',

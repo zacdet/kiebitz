@@ -204,12 +204,12 @@ test.each<{ reason: Parameters<typeof sentence>[0]; de: string; en: string }>([
   {
     reason: { says: 'yoursHasToMove', pieces: ['king', 'rook'] },
     de: 'Spieß: Weicht dein König, fällt dein Turm dahinter.',
-    en: 'Skewer: If your king moves, the rook behind it falls.',
+    en: 'Skewer: If your king moves, your rook behind it falls.',
   },
   {
     reason: { says: 'yoursHasToMove', pieces: ['queen', 'queen'] },
     de: 'Spieß: Weicht deine Dame, fällt deine Dame dahinter.',
-    en: 'Skewer: If your queen moves, the queen behind it falls.',
+    en: 'Skewer: If your queen moves, your queen behind it falls.',
   },
   {
     reason: { says: 'yoursCannotTakeBack', pieces: ['pawn'] },
