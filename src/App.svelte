@@ -1,72 +1,30 @@
 <script lang="ts">
-  import type { Component } from 'svelte';
   import Bar from './frame/Bar.svelte';
-  import { gameIn, reviewOf } from './game/place';
-  import Home from './home/Home.svelte';
-  import deGame from './i18n/de/game';
-  import de from './i18n/de/practice';
-  import deProfile from './i18n/de/profile';
-  import enGame from './i18n/en/game';
-  import en from './i18n/en/practice';
-  import enProfile from './i18n/en/profile';
-  import { language, texts } from './i18n/language.svelte';
-  import OfflineReady from './offline/OfflineReady.svelte';
-  import { beginPage, ignoreRest, type Pages, type Tab } from './page';
-  import { hasExercises } from './practice/exercises';
+  import { language } from './i18n/language.svelte';
+  import { beginPage, ignoreRest, visited, type Pages } from './page';
   import { progress } from './progress';
   import { isTestDue } from './session/placement';
-  import TestPage, { hasJustEnded } from './session/TestPage.svelte';
+  import { hasJustEnded } from './session/TestPage.svelte';
 
   /** The pages of all folders. Any other address leads to the start page. */
-  const pages: Record<string, Component> = Object.assign(
+  const pages: Partial<Pages> & Pick<Pages, '#start' | '#test'> = Object.assign(
     {},
     ...Object.values(import.meta.glob<Pages>('./*/pages.ts', { eager: true, import: 'default' })),
   );
 
   let address = $state(location.hash);
-  /** Where the player was before they opened this game. They may have analysed it since. */
-  let before = $state('');
   /**
    * After the first slash, there may be an exercise as in "#practice/zugzwang", an area, a game, an
    * opening, or a position. All of it belongs together, even if there are more slashes in it.
    */
   const [name = '', part] = $derived(address.split(/\/(.*)/));
   /** What there is to see without any address, as soon as that is clear. */
-  let first = $state.raw<Component>();
-  const Page = $derived(address ? (pages[name] ?? Home) : first);
-
-  const t = $derived(texts({ de, en }));
-  const gameTexts = $derived(texts({ de: deGame, en: enGame }));
-  const profileTexts = $derived(texts({ de: deProfile, en: enProfile }));
-  /**
-   * Where the link at the top leads: from an exercise, a game or an opening to all of them, from the
-   * games and from a file with others to where the player plays, and otherwise to the start. Whoever
-   * has opened a game from a file, or looks at the games of an opening, gets from each of them back
-   * to the others, and whoever analyses a game back to its review.
-   */
-  const up = $derived.by(() => {
-    if (name === '#practice' && part && !hasExercises(part)) {
-      return { address: '#practice', name: t.practise };
-    }
-    if (name === '#games' && part) {
-      if (before === '#read-in') return { address: before, name: gameTexts.readIn };
-      if (before.startsWith('#profile/')) return { address: before, name: profileTexts.opening };
-      return { address: '#games', name: gameTexts.yourGames };
-    }
-    if (name === '#games' || name === '#read-in') return { address: '#play', name: gameTexts.play };
-    if (name === '#profile' && part) return { address: '#profile', name: profileTexts.profile };
-    const analysed = name === '#analysis' ? gameIn(part) : undefined;
-    if (analysed) return { address: reviewOf(analysed), name: gameTexts.review };
-    return Page === Home ? undefined : { address: '#start', name: 'Start' };
+  let first = $state<'#start' | '#test'>();
+  const current = $derived.by(() => {
+    if (address) return pages[name as keyof Pages] ?? pages['#start'];
+    return first && pages[first];
   });
-  /** The tab of each page. In the end, this will stand next to its address. */
-  const tab = $derived.by((): Tab => {
-    if (Page === Home) return 'start';
-    if (['#play', '#games', '#read-in'].includes(name)) return 'play';
-    if (name === '#analysis') return 'analyse';
-    if (['#profile', '#progress', '#sources'].includes(name)) return 'profile';
-    return 'practise';
-  });
+  const Page = $derived(current?.page);
 
   $effect(() => {
     document.documentElement.lang = language.current;
@@ -78,7 +36,7 @@
    */
   async function decide() {
     const results = await progress.resultsKeptOrNot();
-    first = hasJustEnded() || isTestDue(results) ? TestPage : Home;
+    first = hasJustEnded() || isTestDue(results) ? '#test' : '#start';
   }
 
   if (!location.hash) void decide();
@@ -121,7 +79,7 @@
   async function changePage() {
     // Until it is clear what comes, the page before stays.
     if (!location.hash) await decide();
-    if (name !== '#analysis' && !(name === '#games' && part)) before = address;
+    visited.push(address);
     address = location.hash;
     beginPage();
   }
@@ -133,17 +91,14 @@
   onclickcapture={ignoreRest}
 />
 
-<!-- Until it is clear which page comes, nobody can know which tab it belongs to. So all of it comes at
-     once. -->
-<div hidden={!Page}>
-  <Bar {tab} back={up} />
-  <div class="page" {@attach Page === Home && fit}>
-    <main>
-      {#if Page === Home}<OfflineReady />{/if}
-      <!-- Most pages have no property for it. They ignore it. -->
-      <Page {...{ part }} />
-    </main>
-  </div>
+<!-- It is there from the first moment on. As long as it is not clear which page comes, none of the tabs
+     is the current one. -->
+<Bar tab={current?.tab} />
+<div class="page" {@attach current === pages['#start'] && fit}>
+  <main>
+    <!-- Most pages have no property for it. They ignore it. -->
+    <Page {...{ part }} />
+  </main>
 </div>
 
 <style>

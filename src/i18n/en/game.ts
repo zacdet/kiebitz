@@ -7,7 +7,10 @@ export default {
   black: 'Black',
   random: 'Random',
 
-  // A game from before. {n} is the number of the opponent.
+  // What the page of a game is called. {n} is the number of the opponent, also below.
+  against: 'Game against opponent {n}',
+
+  // A game from before
   waits: 'Your game against opponent {n} is not over yet',
   goOnWithGame: 'Go on with the game',
   newGame: 'New game',

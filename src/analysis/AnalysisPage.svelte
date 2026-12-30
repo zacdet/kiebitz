@@ -1,11 +1,14 @@
 <script lang="ts">
   import type { Color } from 'chessops/types';
   import Loaded from '../exercise/Loaded.svelte';
+  import PageName from '../frame/PageName.svelte';
   import { loadGame } from '../game/load';
-  import { gameIn } from '../game/place';
+  import { gameIn, reviewOf } from '../game/place';
   import de from '../i18n/de/analysis';
+  import deFrame from '../i18n/de/frame';
   import deGame from '../i18n/de/game';
   import en from '../i18n/en/analysis';
+  import enFrame from '../i18n/en/frame';
   import enGame from '../i18n/en/game';
   import { texts } from '../i18n/language.svelte';
 
@@ -21,12 +24,21 @@
 
   const t = $derived(texts({ de, en }));
   const gameTexts = $derived(texts({ de: deGame, en: enGame }));
+  const frame = $derived(texts({ de: deFrame, en: enFrame }));
 
   const place = $derived(gameIn(part));
 
   /** Which side is at the bottom. It stays that way when somebody has set up another position. */
   let orientation = $state<Color>('white');
 </script>
+
+<!-- Whatever is on the board, this is where the tab leads. -->
+<PageName
+  name={frame.analyse}
+  back={place && { address: reviewOf(place), name: gameTexts.review }}
+  isFirst
+  isHidden
+/>
 
 <!-- What the board needs only comes when somebody opens the page. Its size is known before that, so
      nothing moves then. -->
@@ -73,12 +85,14 @@
     --picture: 1;
   }
 
-  /* On a phone, the board stays in sight meanwhile. In a lower window, nothing else would be left. */
+  /* On a phone, the board stays in sight meanwhile, below the bar at the top. In a lower window,
+     nothing else would be left. */
   @media (max-aspect-ratio: 2/3) {
     @container (width < 36rem) {
       .analysis {
         --scrolls: flex;
         --stays: sticky;
+        --stays-at: var(--header);
         --parts: contents;
       }
     }

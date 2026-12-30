@@ -3,6 +3,7 @@
   import { parseBoardFen } from 'chessops/fen';
   import type { Color } from 'chessops/types';
   import IconButton from '../board/IconButton.svelte';
+  import PageName from '../frame/PageName.svelte';
   import deBoard from '../i18n/de/board';
   import deExercise from '../i18n/de/exercise';
   import de from '../i18n/de/picture';
@@ -27,12 +28,22 @@
     first: Setting;
     /** The side at the bottom of the board. In the end, it is the same as on the picture. */
     orientation: Color;
-    /** Both as in SetUp.svelte */
+    /** All as in SetUp.svelte */
+    from: string;
     onfinish: (position: Chess) => void;
     oncancel: () => void;
+    onleave: () => void;
   }
 
-  let { file, first, orientation = $bindable(), onfinish, oncancel }: Props = $props();
+  let {
+    file,
+    first,
+    orientation = $bindable(),
+    from,
+    onfinish,
+    oncancel,
+    onleave,
+  }: Props = $props();
 
   const t = $derived(texts({ de, en }));
   const boardTexts = $derived(texts({ de: deBoard, en: enBoard }));
@@ -157,8 +168,16 @@
 <svelte:window onpopstate={arrive} />
 
 {#if next}
-  <SetUp {...next} bind:orientation={below} onfinish={finish} oncancel={goBack} />
+  <SetUp
+    {...next}
+    bind:orientation={below}
+    from={isByHand || before ? t.fromPicture : from}
+    onfinish={finish}
+    oncancel={goBack}
+    {onleave}
+  />
 {:else}
+  <PageName name={t.fromPicture} back={{ name: from, go: cancel }} toFirst={onleave} isHidden />
   <Layout>
     {#snippet board()}
       <!-- It stands where the board is going to be, and is as large. -->

@@ -12,11 +12,15 @@ export const tabs = {
 export type Tab = keyof typeof tabs;
 
 /**
- * Pages by the first part of their addresses. Every folder lists its own in `pages.ts`, and the app
- * takes them from there. A page with a property `part` gets whatever comes after the first slash, as
- * in "#practice/zugzwang".
+ * Pages by the first part of their addresses, each with the tab that it belongs to. Every folder
+ * lists its own in `pages.ts`, and the app takes them from there. A page with a property `part` gets
+ * whatever comes after the first slash, as in "#practice/zugzwang". What it is called, and where the
+ * way back leads, it says itself, see `frame/PageName.svelte`.
  */
-export type Pages = Record<`#${string}`, Component>;
+export type Pages = Record<`#${string}`, { tab: Tab; page: Component }>;
+
+/** The addresses of all pages that the player has left since they opened the app, one after the other. */
+export const visited: string[] = [];
 
 /** Whether a click has begun on what is there now. */
 let isBegun = false;

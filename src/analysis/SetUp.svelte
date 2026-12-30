@@ -8,6 +8,7 @@
   import IconButton from '../board/IconButton.svelte';
   import type { Mark } from '../board/marks';
   import PieceDrawing from '../board/Piece.svelte';
+  import PageName from '../frame/PageName.svelte';
   import deAnalysis from '../i18n/de/analysis';
   import deBoard from '../i18n/de/board';
   import dePicture from '../i18n/de/picture';
@@ -43,11 +44,23 @@
      * then has to take the place of this, as with `location.replace`.
      */
     onfinish: (position: Chess) => void;
-    /** Somebody goes back to where they came from. */
+    /** What the page is called from which they came. */
+    from: string;
+    /** Somebody goes back to it. */
     oncancel: () => void;
+    /** Somebody goes back to the analysis board, whatever was before this. */
+    onleave: () => void;
   }
 
-  let { first, picture, orientation = $bindable(), onfinish, oncancel }: Props = $props();
+  let {
+    first,
+    picture,
+    orientation = $bindable(),
+    from,
+    onfinish,
+    oncancel,
+    onleave,
+  }: Props = $props();
 
   const t = $derived(texts({ de, en }));
   const boardTexts = $derived(texts({ de: deBoard, en: enBoard }));
@@ -221,6 +234,12 @@
   onpopstate={arrive}
 />
 
+<PageName
+  name={t.setUp}
+  back={isAsking ? { name: t.pieces, go: reopen } : { name: from, go: cancel }}
+  toFirst={onleave}
+  isHidden
+/>
 <Layout isLong={!!picture}>
   {#snippet board()}
     <FreeBoard

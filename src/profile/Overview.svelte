@@ -1,6 +1,7 @@
 <script lang="ts">
   import Loaded from '../exercise/Loaded.svelte';
   import { measuredAreas } from '../exercise/puzzle';
+  import PageName from '../frame/PageName.svelte';
   import deElo from '../i18n/de/elo';
   import deGame from '../i18n/de/game';
   import de from '../i18n/de/profile';
@@ -75,7 +76,7 @@
 <svelte:window onfocus={refresh} />
 
 <div class="top">
-  <h2>{t.profile}</h2>
+  <PageName name={t.profile} />
   <!-- Whoever wants to save all this finds that there as well. -->
   <a href="#progress"><Solved /></a>
 </div>

@@ -12,6 +12,8 @@ export default {
   allKinds: 'Zehn Aufgaben, bunt gemischt. Sie zählen für deine Wertung.',
   play: 'Spielen',
 
+  solve: 'Aufgabe lösen',
+
   mistakes: 'Deine Fehler',
   comesAgain: 'Fehler aus Runden und Partien kommen nach drei Tagen wieder.',
   due: 'Fällig',

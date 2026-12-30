@@ -1,6 +1,8 @@
 /** What setting up a position says. {side} is White or Black. */
 export default {
   setUp: 'Set up position',
+  /** Where the way back from the last question leads, after “Back to” */
+  pieces: 'the pieces',
   howTo: 'Choose a piece and then a square, or drag it.',
   remove: 'Delete',
   start: 'Starting position',

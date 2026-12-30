@@ -6,7 +6,9 @@
   --quiet: light-dark(#5c5c5e, #a0a0a3);
   /* Pale, but still easy to tell from the ground: the contrast is more than 3 to 1 */
   --pale: light-dark(#848485, #6b6b6d);
+  /* Behind what is under the mouse, and behind what somebody is pressing */
   --press: light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 10%));
+  --down: light-dark(rgb(0 0 0 / 16%), rgb(255 255 255 / 20%));
   --focus: light-dark(#2d6a33, #7fb36a);
   --right: light-dark(#15781b, #7fb36a);
   --wrong: light-dark(#882020, #e08a80);
@@ -45,6 +47,13 @@
     --header: 2.5rem;
     --tabs: 2.75rem;
   }
+
+  /* A finger needs an arrow that is as high as this. */
+  @media (pointer: coarse) {
+    :root {
+      --header: 2.75rem;
+    }
+  }
 }
 
 /* The end of every page is above the tabs. */
@@ -52,7 +61,8 @@ body {
   margin: 0 0 var(--tabs);
 }
 
-/* What a page is called */
+/* What a page is called, and what a round has come to */
+h1,
 h2 {
   margin: 0.5rem 0 0;
   font-size: 1.5rem;

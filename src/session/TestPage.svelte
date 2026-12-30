@@ -7,8 +7,11 @@
 </script>
 
 <script lang="ts">
+  import PageName from '../frame/PageName.svelte';
   import de from '../i18n/de/placement';
+  import dePractice from '../i18n/de/practice';
   import en from '../i18n/en/placement';
+  import enPractice from '../i18n/en/practice';
   import { texts } from '../i18n/language.svelte';
   import { beginPage } from '../page';
   import { isWebsite } from '../platform';
@@ -23,6 +26,7 @@
   import type { Round } from './round';
 
   const t = $derived(texts({ de, en }));
+  const names = $derived(texts({ de: dePractice, en: enPractice }));
 
   /** The test, unless the player still has to answer the question before it. */
   let round = $state.raw<Round>();
@@ -66,6 +70,7 @@
   }
 </script>
 
+<PageName name={names.test} back="practise" isHidden />
 {#await looking then}
   {#if round && over}
     <Outcome outcome={outcomeOf(round.occasion.round, over)!} notKept={progress.notKept} />

@@ -14,12 +14,14 @@
   import deAftermath from '../i18n/de/aftermath';
   import de from '../i18n/de/analysis';
   import deBoard from '../i18n/de/board';
+  import deFrame from '../i18n/de/frame';
   import dePicture from '../i18n/de/picture';
   import deSetUp from '../i18n/de/setup';
   import deNames from '../i18n/de/why';
   import enAftermath from '../i18n/en/aftermath';
   import en from '../i18n/en/analysis';
   import enBoard from '../i18n/en/board';
+  import enFrame from '../i18n/en/frame';
   import enPicture from '../i18n/en/picture';
   import enSetUp from '../i18n/en/setup';
   import enNames from '../i18n/en/why';
@@ -34,6 +36,7 @@
   import Notation from './Notation.svelte';
   import { spoken } from './notation';
   import SetUp from './SetUp.svelte';
+  import { leaveSteps } from './steps';
   import { Study } from './study';
   import { asNumber, ending, whiteChances, whoIsBetter } from './wording';
 
@@ -58,6 +61,7 @@
   const aftermathTexts = $derived(texts({ de: deAftermath, en: enAftermath }));
   const setUpTexts = $derived(texts({ de: deSetUp, en: enSetUp }));
   const pictureTexts = $derived(texts({ de: dePicture, en: enPicture }));
+  const frame = $derived(texts({ de: deFrame, en: enFrame }));
 
   const begin = () =>
     game
@@ -173,6 +177,12 @@
     beginPage();
   }
 
+  /** Whichever step somebody has got to, the board is there again with all of its moves. */
+  function leaveSetUp() {
+    showSetUp(undefined);
+    leaveSteps();
+  }
+
   let moves = $state<HTMLElement>();
   let input: HTMLInputElement;
 
@@ -225,8 +235,10 @@
   <SetUp
     first={study.shown.position}
     bind:orientation
+    from={frame.analyse}
     onfinish={open}
     oncancel={() => showSetUp(undefined)}
+    onleave={leaveSetUp}
   />
 {:else if setUp}
   {#key setUp}
@@ -234,8 +246,10 @@
       file={setUp}
       first={study.shown.position}
       bind:orientation
+      from={frame.analyse}
       onfinish={open}
       oncancel={() => showSetUp(undefined)}
+      onleave={leaveSetUp}
     />
   {/key}
 {:else}

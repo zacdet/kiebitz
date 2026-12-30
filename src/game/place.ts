@@ -5,6 +5,14 @@ export interface Place {
   ply: number;
 }
 
+/**
+ * From where the player has come to look at a game: the last of these pages, but the review of a game
+ * and the analysis board do not count, because they go back and forth between those. If the app does
+ * not know it, it is where all games are.
+ */
+export const originOf = (visited: readonly string[]): string =>
+  visited.findLast((address) => !/^(#games\/|#analysis|$)/.test(address)) ?? '#games';
+
 /** Where the review of the game begins at this place. */
 export const reviewOf = ({ id, ply }: Place): string => `#games/${id}/${ply}`;
 

@@ -1,4 +1,4 @@
 import type { Pages } from '../page';
 import ProfilePage from './ProfilePage.svelte';
 
-export default { '#profile': ProfilePage } satisfies Pages;
+export default { '#profile': { tab: 'profile', page: ProfilePage } } satisfies Pages;

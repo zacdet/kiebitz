@@ -1,10 +1,11 @@
 import { globSync, readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { readGame, type ReadableGame } from '../src/game/pgn';
 import { inFile } from '../src/game/pgn.test-support';
 import { idOf } from '../src/game/read-in';
+import { named, pathOf } from '../src/image/screenshots.test-support';
 import { toFile } from '../src/progress/file';
-import { bestMoves } from './support/analysis';
+import { bestMoves, hand, isRead } from './support/analysis';
 import { replaceEngine } from './support/engine';
 import { bishopLost, gamesOfEveryKind, stoppedGame } from './support/game';
 import { manyGames } from './support/openings';
@@ -13,6 +14,7 @@ import { fillStorage, keep, lastingStorage, readIn, readUnfinishedGame } from '.
 import { chooseGames } from './support/read-in';
 import { openGame, reviewedGame } from './support/review';
 import { answer, forTheTest, servePuzzles } from './support/round';
+import { hasTab, isCalled, tabsStay, test, type Tab } from './support/tabs';
 import { everythingInReach, putIntoDock } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -25,8 +27,35 @@ const pages = globSync('src/*/pages.ts').flatMap((file) => {
   return found.map(([, address]) => address!);
 });
 
-/** All there is to see. Those files know neither the start page nor what may follow after a slash. */
-const everywhere = ['#start', ...pages, '#practice/mistakes', '#practice/noHint'];
+/** The tab that each of them belongs to, by the first part of its address. */
+const tabs: Record<string, Tab> = {
+  '#analysis': 'Analyse',
+  '#games': 'Play',
+  '#mixed': 'Practise',
+  '#play': 'Play',
+  '#practice': 'Practise',
+  '#profile': 'Profile',
+  '#progress': 'Profile',
+  '#puzzle': 'Practise',
+  '#read-in': 'Play',
+  '#sources': 'Profile',
+  '#start': 'Start',
+  '#test': 'Practise',
+};
+
+/** What a new player finds there. It is called as in `support/old-look.ts`, unless it is all of it. */
+const atFirst: Record<string, string> = {
+  '#mixed': '#mixed, a puzzle',
+  '#play': '#play, before a game',
+  '#practice/mistakes': '#practice/mistakes, nothing due',
+  '#practice/noHint': '#practice/…, a demo',
+  '#test': '#test, the question',
+};
+
+/** All there is to see. Those files do not know what may follow after a slash. */
+const everywhere = [...new Set(['#start', ...pages, '#practice/mistakes', '#practice/noHint'])].map(
+  (address): Visit => ({ address, place: atFirst[address] ?? address }),
+);
 
 /** A game that was played elsewhere. No name on Chess.com is longer than these. */
 const elsewhere = inFile(
@@ -48,10 +77,18 @@ const gamesFromElsewhere = [
   inFile({ FEN: '8/8/8/8/8/8/8/K7 w - - 0 1' }, '1. Kb1 *'),
 ].join('');
 
+interface Visit {
+  address: string;
+  /** What there is to see, as in `support/old-look.ts`. */
+  place: string;
+  /** How a player gets there from the page with this address. */
+  goOn?: (page: Page) => Promise<unknown>;
+}
+
 interface Visitor {
   name: string;
   prepare?: (page: Page) => Promise<void>;
-  visits: string[];
+  visits: Visit[];
   /** What nobody but them sees on the first of these pages. */
   sees: string;
 }
@@ -62,7 +99,7 @@ const visitors: Visitor[] = [
     name: 'a new player who has opened the app from the Dock',
     prepare: putIntoDock,
     // For the start page, e2e/home.spec.ts sees to it.
-    visits: ['#test'],
+    visits: [{ address: '#test', place: '#test, the question' }],
     sees: 'Already practised in the browser?',
   },
   {
@@ -72,27 +109,35 @@ const visitors: Visitor[] = [
       await keep(page, playerAfter(12));
     },
     // Only the start page has this reminder.
-    visits: ['#start'],
+    visits: [{ address: '#start', place: '#start' }],
     sees: 'Your browser may delete your progress.',
   },
   {
     name: 'a player who has not finished a game yet',
     prepare: readUnfinishedGame,
     // The first of these games is over, and the second one is not.
-    visits: ['#play', '#games', '#games/g1', '#games/g2'],
+    visits: [
+      { address: '#play', place: '#play, a game' },
+      { address: '#games', place: '#games' },
+      { address: '#games/g1', place: '#games/…, a review' },
+      { address: '#games/g2', place: '#games/…, a game' },
+    ],
     sees: 'is not over yet',
   },
   {
     name: 'a player with a blunder to repeat',
     prepare: (page) => keep(page, [], stoppedGame(4, bishopLost)),
     // For all the others, that would be the same.
-    visits: ['#practice/mistakes'],
+    visits: [{ address: '#practice/mistakes', place: '#practice/mistakes, a blunder' }],
     sees: 'From your game against opponent 3',
   },
   {
     name: 'a player who looks back at a long game',
     prepare: (page) => openGame(page, reviewedGame('white')),
-    visits: ['#games/one', '#analysis/game/one/0'],
+    visits: [
+      { address: '#games/one', place: '#games/…, a review' },
+      { address: '#analysis/game/one/0', place: '#analysis' },
+    ],
     sees: 'Your blunders',
   },
   {
@@ -108,8 +153,39 @@ const visitors: Visitor[] = [
       await page.goBack();
       await first.click();
     },
-    visits: ['#read-in', '#games', `#games/${idOf(readGame(elsewhere) as ReadableGame)}`],
+    visits: [
+      { address: '#read-in', place: '#read-in' },
+      { address: '#games', place: '#games' },
+      {
+        address: `#games/${idOf(readGame(elsewhere) as ReadableGame)}`,
+        place: '#games/…, a review',
+      },
+    ],
     sees: 'Which side were you?',
+  },
+  {
+    name: 'a player with a position',
+    visits: [
+      {
+        address: '#analysis/rnbqkbnr/ppppp1pp/8/8/8/5p2/PPPPPPPP/RNBQKBNR_w_KQkq_-_0_4',
+        place: '#analysis',
+      },
+      {
+        address: '#analysis',
+        place: '#analysis, setting up',
+        goOn: (page) => page.getByRole('button', { name: 'Set up position' }).click(),
+      },
+      {
+        address: '#analysis',
+        place: '#analysis, a picture',
+        goOn: async (page) => {
+          await hand(page, 'paste', readFileSync(pathOf(named('first/light-1'))));
+          await isRead(page);
+        },
+      },
+    ],
+    // One of the best moves
+    sees: 'xf3',
   },
   {
     name: 'a player with an Elo',
@@ -120,13 +196,24 @@ const visitors: Visitor[] = [
       await readIn(page, toFile(playerAfter(11), games));
       await expect(page.getByRole('status')).toHaveText(/New or continued games: 7$/);
     },
-    visits: ['#start', '#play', '#games', '#profile'],
+    visits: [
+      { address: '#start', place: '#start' },
+      { address: '#play', place: '#play, before a game' },
+      { address: '#games', place: '#games' },
+      { address: '#profile', place: '#profile' },
+    ],
     sees: 'After three rounds, a game is due: opponent',
   },
   {
     name: 'a player with many openings',
     prepare: (page) => keep(page, [], manyGames),
-    visits: ['#profile', '#profile/white/Blumenfeld%20Countergambit%20Accepted'],
+    visits: [
+      { address: '#profile', place: '#profile' },
+      {
+        address: '#profile/white/Blumenfeld%20Countergambit%20Accepted',
+        place: '#profile/…, an opening',
+      },
+    ],
     sees: 'Show all 7',
   },
   {
@@ -144,20 +231,40 @@ const visitors: Visitor[] = [
 ];
 
 for (const { name, prepare, visits, sees } of visitors) {
-  for (const address of visits) {
-    test(`everything on the page is in reach for ${name}: ${address}`, async ({ page }) => {
+  for (const { address, place, goOn } of visits) {
+    test(`everything on the page is in reach for ${name}: ${place}`, async ({ page, onStart }) => {
       await servePuzzles(page, forTheTest);
       await replaceEngine(page, bestMoves);
       await prepare?.(page);
       // Whoever is there already stays. The warning would be gone if the page was loaded again.
       if (!page.url().endsWith(address)) await page.goto(`./${address}`);
-      if (address === visits[0]) await expect(page.getByText(sees)).toBeVisible();
-      // Every page has one of these, but not before it is there, and not if it cannot be loaded.
-      const heading = page.getByRole('heading', { level: 2 });
-      await expect(heading.or(page.locator('cg-board')).first()).toBeVisible();
-      await everythingInReach(page);
+      if (address === visits[0]!.address) await expect(page.getByText(sees)).toBeVisible();
+      await goOn?.(page);
+      await isThere(page);
+      await isInOrder(page, address);
+      await everythingInReach(page, { place, also: () => tabsStay(page, onStart) });
+      // By now, it is in the other language.
+      await isInOrder(page, address);
     });
   }
+}
+
+/** Every page shows a board or what it is about, but not before it is there. */
+const isThere = (page: Page) =>
+  expect
+    .poll(() =>
+      page
+        .getByRole('main')
+        .locator('cg-board, h1, h2')
+        // The name of a page may only be there for screen readers.
+        .evaluateAll((all) => all.some(({ clientWidth }) => clientWidth > 1)),
+    )
+    .toBe(true);
+
+/** Checks which tab the page belongs to, and that it has a name. */
+async function isInOrder(page: Page, address: string) {
+  await hasTab(page, tabs[address.split('/')[0]!]!);
+  await isCalled(page, /\S/);
 }
 
 test('the pages of the app are found', () => {

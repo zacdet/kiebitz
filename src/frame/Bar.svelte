@@ -1,20 +1,30 @@
+<!-- What stands around every page: the tabs, the way back, and at the right how far a round has got. In
+     a narrow window, the tabs are at the bottom. -->
 <script lang="ts">
   import de from '../i18n/de/frame';
   import en from '../i18n/en/frame';
   import { language, languages, texts } from '../i18n/language.svelte';
   import { tabs, type Tab } from '../page';
   import RoundCounter from '../session/RoundCounter.svelte';
+  import { latest } from './PageName.svelte';
 
   interface Props {
-    /** The one that the page belongs to */
-    tab: Tab;
-    back?: { address: string; name: string };
+    /** The one that the page belongs to, as soon as it is clear which page comes. */
+    tab: Tab | undefined;
   }
 
-  let { tab, back }: Props = $props();
+  let { tab }: Props = $props();
 
   const t = $derived(texts({ de, en }));
   const other = $derived(language.current === 'de' ? 'en' : 'de');
+
+  const page = $derived(latest());
+  const isFirst = $derived(page?.isFirst ?? !page?.back);
+  const back = $derived.by(() => {
+    if (typeof page?.back !== 'string') return page?.back;
+    return { name: t[page.back], address: tabs[page.back] };
+  });
+  const backTo = $derived(back && t.backTo.replace('{page}', back.name));
 
   /** A house, a target, a pawn, a magnifying glass and bars. Only a narrow window has room for them. */
   const drawings: Record<Tab, string> = {
@@ -25,21 +35,41 @@
     analyse: 'M10.5 3.5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM15.6 15.6 21 21',
     profile: 'M5 20v-6M12 20V4M19 20v-9.5',
   };
+
+  /**
+   * Whoever is on the first page of a tab already stays there with all that they have done, although
+   * its address may be another one, as with a position to analyse. A click with one of these keys
+   * opens the page somewhere else.
+   */
+  function open(name: Tab, event: MouseEvent) {
+    if (name !== tab || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!isFirst && !page?.toFirst) return;
+    event.preventDefault();
+    if (!isFirst) page?.toFirst?.();
+  }
 </script>
 
+{#snippet drawing(path: string)}
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
+{/snippet}
+
 <header>
-  <div>
-    {#if back}
-      <a class="back" href={back.address} aria-label={t.backTo.replace('{page}', back.name)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-      </a>
-    {/if}
-  </div>
+  {#if back && 'address' in back}
+    <a class="back" href={back.address} aria-label={backTo}>{@render drawing('M15 5l-7 7 7 7')}</a>
+  {:else if back}
+    <button class="back" onclick={back.go} aria-label={backTo}>
+      {@render drawing('M15 5l-7 7 7 7')}
+    </button>
+  {/if}
   <nav aria-label={t.tabs}>
     {#each Object.entries(tabs) as [name, address] (name)}
       {const label = $derived(t[name as Tab])}
-      <a href={address} aria-current={name === tab ? 'page' : undefined}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={drawings[name as Tab]} /></svg>
+      <a
+        href={address}
+        aria-current={name === tab ? (isFirst ? 'page' : 'true') : undefined}
+        onclick={(event) => open(name as Tab, event)}
+      >
+        {@render drawing(drawings[name as Tab])}
         <span data-name={label}>{label}</span>
       </a>
     {/each}
@@ -52,14 +82,12 @@
 
 <style>
   /* It stays at the top while the page scrolls. Pieces that glide are in front of all others, but
-     not of this. Only one that somebody drags is. The tabs keep their place, whatever there is
-     beside them. */
+     not of this. Only one that somebody drags is. */
   header {
     position: sticky;
     z-index: 10;
     top: 0;
-    display: grid;
-    grid-template-columns: minmax(2.75rem, 1fr) auto minmax(8.75rem, 1fr);
+    display: flex;
     align-items: center;
     height: var(--header);
     padding: 0 1rem;
@@ -84,9 +112,12 @@
   .back {
     display: grid;
     place-items: center;
+    box-sizing: border-box;
     width: 2rem;
     height: 2rem;
+    padding: 0;
     border-radius: 50%;
+    color: inherit;
     background: var(--fill);
   }
 
@@ -95,21 +126,24 @@
     margin-left: -0.125rem;
   }
 
-  .back:hover {
-    background: var(--press);
-  }
-
+  /* They stand in the middle of the window, or as far to the left of it as the counter and the
+     language need. Nothing moves them, neither what is beside them nor a scroll bar that takes some
+     of the width from a long page. */
   nav {
+    position: absolute;
+    top: 50%;
+    left: 50vw;
+    translate: min(-50%, 50vw - 10.75rem - 100%) -50%;
     display: flex;
     padding: 0.125rem;
-    border-radius: 1rem;
+    border-radius: 99rem;
     background: var(--fill);
   }
 
   /* The wider the window, the more room there is around the names. */
   nav a {
     padding: 0 clamp(0.375rem, 5vw - 1.5rem, 0.9375rem);
-    border-radius: 0.875rem;
+    border-radius: 99rem;
     line-height: 1.75rem;
     text-align: center;
     white-space: nowrap;
@@ -131,7 +165,18 @@
     visibility: hidden;
   }
 
-  nav [aria-current] {
+  .back:hover,
+  nav a:hover {
+    background: var(--press);
+  }
+
+  .back:active,
+  nav a:active {
+    background: var(--down);
+  }
+
+  nav [aria-current],
+  nav [aria-current]:hover {
     font-weight: 600;
     background: var(--chosen);
     box-shadow: 0 0 2px rgb(0 0 0 / 20%);
@@ -139,29 +184,45 @@
 
   .end {
     display: flex;
-    justify-content: flex-end;
     align-items: center;
     gap: 0.5rem;
+    margin-left: auto;
     white-space: nowrap;
     color: var(--quiet);
   }
 
-  button {
+  .end button {
     min-height: 2rem;
     padding: 0 0.5rem;
     margin-right: -0.5rem;
   }
 
+  @media (pointer: coarse) {
+    .back {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    nav a {
+      line-height: 2.75rem;
+    }
+
+    .end button {
+      min-height: 2.75rem;
+    }
+  }
+
   /* In a narrow window, the tabs are at the bottom, where they have the whole width. */
   @media (width < 35rem) {
     header {
-      grid-template-columns: 1fr auto;
       padding: 0 0.5rem;
     }
 
     nav {
       position: fixed;
-      inset: auto 0 0;
+      inset: auto auto 0 0;
+      translate: none;
+      width: 100vw;
       height: var(--tabs);
       padding: 0;
       border-radius: 0;
@@ -185,10 +246,42 @@
       display: block;
     }
 
-    nav [aria-current] {
+    nav [aria-current],
+    nav [aria-current]:hover {
       color: var(--ink);
       background: none;
       box-shadow: none;
+    }
+
+    /* With very large letters, only the drawings have room. A screen reader still says the names. */
+    @container (width < 19.5rem) {
+      nav span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    }
+  }
+
+  /* As on the analysis board, where it says why */
+  @media (forced-colors: active) {
+    .back {
+      border: 1px solid;
+    }
+
+    nav {
+      outline: 1px solid;
+    }
+
+    nav [aria-current],
+    nav [aria-current]:hover {
+      color: Canvas;
+      background: CanvasText;
+      outline-color: Canvas;
+      outline-offset: -4px;
+      forced-color-adjust: none;
     }
   }
 </style>
