@@ -81,7 +81,9 @@ function causeOf(line: Line, search: MateSearch, unmoved?: Chess): Lost['says'] 
   if (reply!.taken === to) return undefined;
   if (unmoved) {
     const later = withoutPiece(unmoved, from, reply!);
-    if (later && search.isMated(later, (next.length - 1) / 2)) return 'heldOffMate';
+    if (later && search.isMated(later, (next.length - 1) / 2))
+      // If the king could go where the piece stands now, that is to blame as well.
+      return canKingGo(later, to) ? undefined : 'heldOffMate';
     // It only takes longer then, so its new square is not what matters.
     if (later && search.isMated(later, LONGEST_MATE - 1)) return undefined;
   }
@@ -97,6 +99,9 @@ function causeOf(line: Line, search: MateSearch, unmoved?: Chess): Lost['says'] 
   const isInTheWay = (way: Step) => way.from !== king && between(way.from, way.to).has(to);
   return ways.every(isInTheWay) ? 'standsInTheWay' : undefined;
 }
+
+const canKingGo = (position: Chess, to: Square): boolean =>
+  position.dests(position.board.kingOf(position.turn)!).has(to);
 
 /** Whether it would be no mate if the piece still stood where it came from. */
 function wouldHelp(end: Chess, from: Square, piece: Piece): boolean {

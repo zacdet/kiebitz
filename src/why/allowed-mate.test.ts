@@ -161,6 +161,14 @@ describe('it says nothing in games', () => {
       'g2g3 h3h2 f6h4',
     ],
     [
+      // qky0uWPK#36: on d8, the queen guarded the way of the king, and on f8 she stands in it.
+      'if the queen has left her square, but also takes the escape square from her king',
+      'rnbq2k1/pp6/4p2p/2ppBrpQ/8/2P1P2P/PP1NK1P1/R4B1R w - - 1 18',
+      'd2f3 d8f8',
+      2,
+      'h5g6 f8g7 g6g7',
+    ],
+    [
       // 16jyLHuk#51
       'if a quiet move leads to the mate',
       'r6k/2p2p2/2Pb2pp/p4q1b/P1Q4P/1P3pP1/2P2P2/3RR1K1 b - - 4 25',
