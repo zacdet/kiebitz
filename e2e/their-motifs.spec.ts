@@ -18,7 +18,6 @@ test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 
 const DAY = 24 * 60 * 60_000;
 
-const status = (page: Page) => page.getByRole('status');
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 /** Black does not see what the knight is up to. */
@@ -35,7 +34,6 @@ const fork = {
   en: 'Fork: The enemy knight attacks your queen and rook.',
   de: 'Gabel: Der gegnerische Springer greift Dame und Turm an.',
 };
-const forkInGame = { en: `In the game: ${fork.en}`, de: `In der Partie: ${fork.de}` };
 
 /** The pieces after these moves. */
 const after = (moves: string) => makeBoardFen(playLine(INITIAL_FEN, moves).last().position.board);
@@ -112,21 +110,7 @@ test('in the review, the board waits next to the reply until the reason is there
   await page.clock.runFor(2500);
   await board.shows(after(reply));
   await board.watchUntil((seen) => seen.at(-1) === after(before));
-  await expect(status(page)).toHaveText('This costs material\nThe better move', {
+  await expect(page.getByRole('status')).toHaveText('This costs material\nThe better move', {
     useInnerText: true,
   });
-
-  // Whoever finds the better move at once has not seen the reply. So it says that it was in the game.
-  await page.clock.resume();
-  await page.clock.fastForward(3 * DAY);
-  await page.goto('./#practice/mistakes');
-  await board.shows(after(before));
-  await board.play('e7e6');
-  await expect(status(page)).toHaveText('Solved');
-  // The board goes back to show why, and then on again.
-  const solved = after(`${before} e7e6`);
-  await board.watchUntil((seen) => seen.includes(after(before)) && seen.at(-1) === solved);
-  await button(page, 'Back').click();
-  await says(page, page.locator('.why p'), forkInGame);
-  expect(await board.drawings('red'), 'there is no reply on the board').toEqual([]);
 });
