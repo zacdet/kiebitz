@@ -34,7 +34,10 @@
 
 <svelte:window onfocus={refresh} />
 
-<h2>{t.yourGames}</h2>
+<div>
+  <h2>{t.yourGames}</h2>
+  <a href="#read-in">{t.readIn}</a>
+</div>
 {#if games}
   {#if notKept}<p role="alert">{t.notKept}</p>{/if}
   {#if notRead}<p role="alert">{t.notRead}</p>{/if}
@@ -46,6 +49,20 @@
 {/if}
 
 <style>
+  /* With large letters, they stand below each other. */
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1rem;
+  }
+
+  a {
+    padding-block: 0.75rem;
+    color: inherit;
+  }
+
   p {
     margin: 0.25rem 0 0;
     color: var(--quiet);

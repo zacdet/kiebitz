@@ -4,15 +4,18 @@ import type { Color, NormalMove } from 'chessops/types';
 import { makeUci, parseUci } from 'chessops/util';
 import type { ComparingEngine, Finding, SharedEngine } from '../engine/engine';
 import { readFinding, type WrittenFinding } from '../why/cases.test-support';
-import { shortId, type Beginning, type Entry, type RecordedEntry } from './entry';
+import { shortId, versionOf, type BeginningHere, type Entry, type RecordedEntry } from './entry';
 import { evaluationOf } from './evaluation';
 import { Game } from './game';
 import { OPPONENTS_VERSION } from './opponents';
+import { readGame, type ReadableGame } from './pgn';
+import { inFile } from './pgn.test-support';
+import { entriesFrom } from './read-in';
 
 export const move = (uci: string) => parseUci(uci) as NormalMove;
 
 /** A game that has just begun. */
-export const begin = (player: Color, more: Partial<Beginning> = {}): Game =>
+export const begin = (player: Color, more: Partial<BeginningHere> = {}): Game =>
   Game.begin({
     player,
     opponent: { number: 1, version: 0 },
@@ -80,17 +83,30 @@ export const foolsMate = 'f2f3 e7e5 g2g4 d8h4';
 export const finished = (number: number, isWon: boolean, version = OPPONENTS_VERSION): Game =>
   play(begin(isWon ? 'black' : 'white', { opponent: { number, version } }), foolsMate);
 
+/** What is kept of a game from a file, for somebody who has played this side. */
+export const readIn = (file: string, player: Color, strength = 1500) =>
+  entriesFrom(readGame(file) as ReadableGame, player, strength);
+
+/** A game from a file in which White lets a knight be taken twice, and what the engine finds there. */
+export function knightHangsTwice(movesBefore = '') {
+  const openedAs = (player: Color, moves = 'Nf3 e5 Ng5 h6 e4 0-1') =>
+    readIn(inFile({}, movesBefore + moves), player);
+  const [first, second] = [openedAs('white', 'Nf3 e5 Ng5 0-1'), openedAs('white')].map(Game.of);
+  const evaluations = [
+    looked(first!, { cp: 30, moves: 'e2e4' }, { cp: 420, moves: 'd8g5' }),
+    looked(second!, { cp: 30, moves: 'g5f3' }, { cp: 420, moves: 'h6g5' }),
+  ].map(({ entries }) => entries.at(-1)!);
+  return { openedAs, evaluations };
+}
+
 /** The entries of a game the way they come out of the storage, one second after the other. */
 export function kept(game: string, entries: readonly Entry[], from = 0): RecordedEntry[] {
   // Like this, they lose whatever only the app itself could know.
   const written: Entry[] = JSON.parse(JSON.stringify(entries));
   const id = (i: number) => `${i} of ${game}`;
-  return written.map((entry, i) => ({
-    ...entry,
-    version: 1,
-    id: id(i),
-    after: shortId(id(i - 1)),
-    game,
-    time: from + i * 1000,
-  }));
+  return written.map((entry, i) => {
+    const link = i > 0 && { after: shortId(id(i - 1)) };
+    const time = from + i * 1000;
+    return { ...entry, ...link, version: versionOf(entry), id: id(i), game, time } as RecordedEntry;
+  });
 }

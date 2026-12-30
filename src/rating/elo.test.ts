@@ -1,7 +1,8 @@
 import { expect, test, vi } from 'vitest';
 import type { Entry } from '../game/entry';
 import { Game } from '../game/game';
-import { begin, finished, foolsMate, kept, play } from '../game/game.test-support';
+import { begin, finished, foolsMate, kept, play, readIn } from '../game/game.test-support';
+import { fromLichess } from '../game/pgn.test-support';
 import { summarize, type Summary } from '../game/summary';
 import { suitableFor } from '../game/suitable';
 import { eloOf, whyNotCounted } from './elo';
@@ -39,6 +40,8 @@ test.each<[string, Game, string | undefined]>([
   ['in which they play something else', stopped.takeBack().resign(), 'replaced'],
   ['that was abandoned', followedBy(play(against(3), 'e2e4 e7e5'), abandoned), 'abandoned'],
   ['that still goes on', play(against(3), 'e2e4 e7e5'), 'goesOn'],
+  // Its players have an Elo on another scale.
+  ['from a file', Game.of(readIn(fromLichess, 'white')), 'readIn'],
 ])('whether a game counts, and if not, why: a game %s', (_, game, why) => {
   const [summary] = summarize(kept('one', game.entries));
   expect(whyNotCounted([summary!])).toEqual([why]);
@@ -138,11 +141,15 @@ test('what does not count changes nothing', () => {
     [4, 0],
     [4, 0.5],
   ]);
-  const games = [play(against(1, 0), foolsMate), play(against(8), foolsMate).takeBack().resign()];
-  const others = games.flatMap((game, i) => summarize(kept(`x${i}`, game.entries)));
-  expect(whyNotCounted(others)).toEqual(['opponent', 'takenBack']);
-  const [other, another] = others;
-  expect(eloOf([other!, ...counted.slice(0, 2), another!, ...counted.slice(2)])).toEqual(
+  const games = [
+    play(against(1, 0), foolsMate).entries,
+    play(against(8), foolsMate).takeBack().resign().entries,
+    readIn(fromLichess, 'black'),
+  ];
+  const others = games.flatMap((entries, i) => summarize(kept(`x${i}`, entries)));
+  expect(whyNotCounted(others)).toEqual(['opponent', 'takenBack', 'readIn']);
+  const [other, another, last] = others;
+  expect(eloOf([other!, ...counted.slice(0, 2), another!, ...counted.slice(2), last!])).toEqual(
     eloOf(counted),
   );
 });

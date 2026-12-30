@@ -1,14 +1,15 @@
 import {
-  entryVersion,
+  beginningOf,
   flawOfEntry,
   shortId,
+  versionOf,
   type Entry,
   type KeptEntry,
   type RecordedAttempt,
   type RecordedEntry,
 } from '../game/entry';
 import { haltKinds, summarize, summaryKinds, type Summary } from '../game/summary';
-import { newId } from './id';
+import { idFrom, newId } from './id';
 import { KnownBlunders } from './known-blunders';
 import { inOrder } from './order';
 import { isAmong, type Kept, type ProgressStorage, type Which } from './storage';
@@ -71,23 +72,43 @@ export class Games {
       const next = {
         ...entry,
         ...link,
-        version: entryVersion,
+        version: versionOf(entry),
         id: newId(),
         game,
         time,
       } as RecordedEntry;
-      // It would lie there for good, but never count.
-      if (flawOfEntry({ ...next, device: 'any' })) {
-        throw new Error(`This is not an entry: ${JSON.stringify(next)}`);
-      }
       recorded.push(next);
       last = next;
     }
-    this.goOnAfter(last);
-    this.recorded.push(...recorded);
-    // It counts here from now on, even if nobody can write it.
-    this.forget(recorded);
+    this.count(recorded);
     await this.writer.write(...recorded);
+  }
+
+  /**
+   * Keeps a game that was played elsewhere. All that comes from its file is the same on every device
+   * and with every version of the app, down to the ids, which follow from the one of the game. So it
+   * is there only once, also on two devices whose games come together later. After that comes the
+   * beginning, in which the player says which side they were, unless that is known already.
+   */
+  async keep(game: string, entries: readonly Entry[], now = Date.now()): Promise<void> {
+    const beginning = beginningOf(entries)!;
+    const before = beginningOf(await this.entriesOf(game));
+    if (before?.player === beginning.player) return;
+    if (!before) {
+      const fromFile = entries.filter((entry) => entry !== beginning);
+      const ids = fromFile.map((_, i) => idFrom(`${game} ${i}`));
+      const recorded = fromFile.map((entry, i) => {
+        const link = i > 0 && { after: shortId(ids[i - 1]!) };
+        const envelope = { version: versionOf(entry), id: ids[i], game, time: i };
+        return { ...entry, ...link, ...envelope } as RecordedEntry;
+      });
+      this.count(recorded);
+      // What is written together may only come back together. Like this, whoever asks for the list of
+      // all games gets the end without the moves.
+      void this.writer.write(...recorded.slice(0, -1));
+      void this.writer.write(...recorded.slice(-1));
+    }
+    await this.record(game, [beginning], now);
   }
 
   /**
@@ -113,9 +134,9 @@ export class Games {
     const unread = Map.groupBy(others, (entry) => (entry as Partial<KeptEntry>).game);
     const each = games.map((game) => {
       const known = new Set(unread.get(game)?.map(({ id }) => shortId(id)));
-      const counting = (mine.get(game) ?? []).sort(inOrder).filter((entry) => {
-        const counts = entry.kind === 'beginning' || known.has(entry.after);
-        if (counts) known.add(shortId(entry.id));
+      const counting = (mine.get(game) ?? []).sort(inOrder).filter(({ id, after }) => {
+        const counts = !after || known.has(after);
+        if (counts) known.add(shortId(id));
         return counts;
       });
       this.goOnAfter(counting.at(-1));
@@ -182,7 +203,7 @@ export class Games {
       for (const entry of some) {
         if (known.has(entry.id)) continue;
         if (isEntry(entry)) added.add(entry.game);
-        if (entry.kind === 'beginning') whole.add(entry.game);
+        if (!entry.after) whole.add(entry.game);
         if (entry.kind === 'end') beforeEnd.add(entry.after);
       }
     }
@@ -206,7 +227,8 @@ export class Games {
     }
     // Of some games, there may only be what is left of a file that was not read in to its end.
     const beginnings = await this.storage.games.read({ field: 'kind', values: ['beginning'] });
-    return beginnings.filter((entry) => isEntry(entry) && added.has(entry.game)).length;
+    const games = beginnings.filter((entry) => isEntry(entry)).map(({ game }) => game);
+    return new Set(games.filter((game) => added.has(game))).size;
   }
 
   /** Waits for everything that is being written. What could not be written gets another chance. */
@@ -220,6 +242,19 @@ export class Games {
     this.forget(entries);
     await this.storage.games.add(entries);
     this.forget(entries);
+  }
+
+  /** These entries count here from now on, even if nobody can write them. */
+  private count(recorded: readonly RecordedEntry[]): void {
+    for (const entry of recorded) {
+      // It would lie there for good, but never count.
+      if (flawOfEntry({ ...entry, device: 'any' })) {
+        throw new Error(`This is not an entry: ${JSON.stringify(entry)}`);
+      }
+    }
+    this.goOnAfter(recorded.at(-1));
+    this.recorded.push(...recorded);
+    this.forget(recorded);
   }
 
   private forget(entries: readonly RecordedEntry[]): void {

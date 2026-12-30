@@ -40,21 +40,20 @@
   const profileTexts = $derived(texts({ de: deProfile, en: enProfile }));
   /**
    * Where the link at the top leads: from an exercise, a game or an opening to all of them, from the
-   * games to where the player plays them, and otherwise to the start. Whoever looks at the games of an
-   * opening gets from each of them back to the others, and whoever analyses a game back to its review.
+   * games and from a file with others to where the player plays, and otherwise to the start. Whoever
+   * has opened a game from a file, or looks at the games of an opening, gets from each of them back
+   * to the others, and whoever analyses a game back to its review.
    */
   const up = $derived.by(() => {
     if (name === '#practice' && part && !hasExercises(part)) {
       return { address: '#practice', name: t.practise };
     }
-    if (name === '#games') {
-      if (part && before.startsWith('#profile/')) {
-        return { address: before, name: profileTexts.opening };
-      }
-      return part
-        ? { address: '#games', name: gameTexts.yourGames }
-        : { address: '#play', name: gameTexts.play };
+    if (name === '#games' && part) {
+      if (before === '#read-in') return { address: before, name: gameTexts.readIn };
+      if (before.startsWith('#profile/')) return { address: before, name: profileTexts.opening };
+      return { address: '#games', name: gameTexts.yourGames };
     }
+    if (name === '#games' || name === '#read-in') return { address: '#play', name: gameTexts.play };
     if (name === '#profile' && part) return { address: '#profile', name: profileTexts.profile };
     const analysed = name === '#analysis' ? gameIn(part) : undefined;
     if (analysed) return { address: reviewOf(analysed), name: gameTexts.review };

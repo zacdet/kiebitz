@@ -240,7 +240,11 @@
         <h2 id="colours">{t.colour}</h2>
         <!-- The game before could not even be abandoned. -->
         {#if notKept}<p role="alert">{t.notKept}</p>{/if}
-        <a href="#games">{t.yourGames}</a>
+        <div class="links">
+          <!-- As long as nothing can be kept, no game from a file can either. -->
+          {#if !notKept}<a href="#read-in">{t.readIn}</a>{/if}
+          <a href="#games">{t.yourGames}</a>
+        </div>
       </div>
       <div class="choices colours" role="group" aria-labelledby="colours">
         {#each colours as one (one)}
@@ -317,11 +321,17 @@
 
   /* What stands to the right of the words would need a line of its own anywhere else, and in a low
      window there is none left. There is only room for it next to the shorter of the two headings. */
-  .heading {
+  .heading,
+  .links {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.5rem 1rem;
+  }
+
+  /* With large letters, one of them stands below the other on a phone. */
+  .links {
+    row-gap: 0.75rem;
   }
 
   .heading h2 {

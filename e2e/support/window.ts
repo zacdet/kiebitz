@@ -72,10 +72,13 @@ export async function enlargeLetters(page: Page, times = 2): Promise<() => Promi
 function misplaced(): string[] {
   // Some parts of the page scroll on their own. As long as this takes, all of them are at their
   // beginning.
-  const parts = [...document.querySelectorAll('main *')];
+  const parts = [...document.querySelectorAll('body, main *')];
   const scrolled = parts.map((part) => part.scrollTop);
   for (const part of parts) part.scrollTop = 0;
-  const scrolling = parts.filter((part) => /auto|scroll/.test(getComputedStyle(part).overflowY));
+  // Nothing lies around the body. So whatever that hides is only further down.
+  const scrolling = parts.filter(
+    (part) => part !== document.body && /auto|scroll/.test(getComputedStyle(part).overflowY),
+  );
   /** What one sees of a box. Whatever such a part hides lies behind other things. */
   const visible = (node: Node, { left, right, top, bottom }: DOMRect) => {
     for (const part of scrolling) {
@@ -87,7 +90,9 @@ function misplaced(): string[] {
     return { left, right, top, bottom };
   };
 
-  const { scrollWidth, clientWidth } = document.documentElement;
+  // Where the body scrolls instead of the window, nothing makes the window too narrow.
+  const { body, documentElement: root } = document;
+  const { scrollWidth, clientWidth } = getComputedStyle(body).overflowY === 'auto' ? body : root;
   const found: string[] = [];
   if (scrollWidth > clientWidth) found.push(`${scrollWidth - clientWidth} pixels too wide`);
 
@@ -177,14 +182,15 @@ export async function everythingInReach(page: Page): Promise<void> {
   await fits();
 }
 
-/**
- * Goes to the end of the list of all games, again and again until it has so many lines. There are
- * only a few of them at first.
- */
-export async function goOnTo(page: Page, count: number): Promise<void> {
+/** The line with this number in a long list, counted from 1. Only those near the window are there. */
+export const lineOf = (page: Page, number: number): Locator =>
+  page.locator(`[role=listitem][aria-posinset="${number}"]`);
+
+/** Goes to the end of a long list, again and again until this line is there. */
+export async function goOnTo(page: Page, number: number): Promise<void> {
   await expect(async () => {
     await page.keyboard.press('End');
-    await expect(page.getByRole('listitem')).toHaveCount(count, { timeout: 100 });
+    await expect(lineOf(page, number)).toBeVisible({ timeout: 100 });
     // Otherwise it waits longer after every try, and most of the time would go into that.
   }).toPass({ intervals: [50], timeout: 15_000 });
 }

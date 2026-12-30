@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Entry } from '../game/entry';
-import { begin, finished, kept, play } from '../game/game.test-support';
+import { begin, finished, kept, play, readIn } from '../game/game.test-support';
+import { fromLichess } from '../game/pgn.test-support';
 import { summarize } from '../game/summary';
 import de from '../i18n/de/elo';
 import en from '../i18n/en/elo';
@@ -73,6 +74,12 @@ test('a game whose date lies in the future says so', () => {
   const games = summarize(kept('any', entries, Date.now() + 60_000));
   expect(describeCounting(games, de)).toEqual(['Zählt nicht: Datum liegt in der Zukunft']);
   expect(describeCounting(games, en)).toEqual(['Does not count: its date lies in the future']);
+});
+
+test('a game from a file says so', () => {
+  const games = summarize(kept('any', readIn(fromLichess, 'black')));
+  expect(describeCounting(games, de)).toEqual(['Zählt nicht: eingelesen']);
+  expect(describeCounting(games, en)).toEqual(['Does not count: read in from a file']);
 });
 
 test('a game that others have replaced says so', () => {

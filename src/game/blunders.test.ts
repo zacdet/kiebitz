@@ -5,7 +5,15 @@ import { blundersIn, pastBlundersIn } from './blunders';
 import type { Entry, Halt, RecordedEntry } from './entry';
 import { evaluationOf } from './evaluation';
 import { Game } from './game';
-import { begin, kept, looked, lookedAtKnight, play, read } from './game.test-support';
+import {
+  begin,
+  kept,
+  knightHangsTwice,
+  looked,
+  lookedAtKnight,
+  play,
+  read,
+} from './game.test-support';
 
 /** The blunders in a game, by the moves up to them. */
 const found = (game: Game) =>
@@ -95,8 +103,7 @@ describe('in a game that is kept', () => {
     expect(blunder).toMatchObject({
       game: 'one',
       time: BEGAN + 5000,
-      opponent: { number: 1 },
-      strength: 1500,
+      beginning: { opponent: { number: 1 }, strength: 1500 },
       cost: 'material',
     });
     expect(movesOf(blunder!.line)).toBe('e2e4 e7e5 g1f3 b8c6 f3g5');
@@ -108,6 +115,13 @@ describe('in a game that is kept', () => {
     const times = pastBlundersIn(kept('one', entries, BEGAN)).map(({ time }) => time);
     // After the first one come its evaluation and that it was taken back.
     expect(times).toEqual([BEGAN + 5000, BEGAN + 8000]);
+  });
+
+  test('those in a game from a file come right before its beginning, however long it is', () => {
+    const { openedAs, evaluations } = knightHangsTwice('Nf3 Nf6 Ng1 Ng8 '.repeat(600));
+    const entries = kept('one', [...openedAs('white'), ...evaluations]);
+    const opened = entries.find(({ kind }) => kind === 'beginning')!.time;
+    expect(pastBlundersIn(entries).map(({ time }) => time - opened)).toEqual([-3, -1]);
   });
 
   test('it brings along what the engine has found in the game', () => {

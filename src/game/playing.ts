@@ -197,6 +197,8 @@ export class Playing {
 
   private async think(signal: AbortSignal): Promise<void> {
     const { beginning, line } = this.current;
+    // In a game that was played elsewhere, nobody moves here.
+    if (!beginning.opponent) return;
     const opponent = opponentWith(beginning.opponent.number);
     const [move] = await Promise.all([
       moveOf(opponent, line, beginning.lot, this.engine, signal),
