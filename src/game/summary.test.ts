@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
 import type { End, Entry, Halt, TakenBack } from './entry';
 import { Game } from './game';
-import { begin, kept, move, play } from './game.test-support';
-import { haltKinds, summarize, summaryKinds, updated } from './summary';
+import { begin, kept, move, play, readIn } from './game.test-support';
+import { fromLichess } from './pgn.test-support';
+import { haltKinds, isUnfinished, summarize, summaryKinds, updated } from './summary';
 
 const abandoned: End = { kind: 'end', by: 'abandoned' };
 const draw: End = { kind: 'end', by: 'repetition' };
@@ -121,4 +122,28 @@ test.each<[string, Entry[], string | undefined]>([
   );
   expect(listed.length).toBeLessThan(all.length);
   expect(summarize(listed)).toEqual(summarize(all));
+});
+
+test('a game from a file is as old as the first look at it from this side', () => {
+  const [white, black] = [readIn(fromLichess, 'white'), readIn(fromLichess, 'black')];
+  const all = [...white, black.at(-1)!, white.at(-1)!];
+  // Its six other entries come first. After that, somebody has opened it three times.
+  const seen = [7, 8, 9].map((count) => summarize(kept('one', all.slice(0, count), 1000))[0]!);
+  expect(seen.map(({ beginning, time }) => [beginning.player, time])).toEqual([
+    ['white', 7000],
+    ['black', 8000],
+    ['white', 7000],
+  ]);
+  for (const { end, latest, time } of seen) {
+    expect(end).toMatchObject({ by: 'checkmate' });
+    expect(latest).toBe(time);
+  }
+  // What is left of a file that was not read in to its end
+  expect(summarize(kept('one', all.slice(0, 6)))).toEqual([]);
+});
+
+test('nobody can go on with a game from a file, even if its end is missing', () => {
+  const entries = readIn(fromLichess, 'white').filter(({ kind }) => kind !== 'end');
+  const [summary] = summarize(kept('one', entries));
+  expect([summary!.end, isUnfinished(summary!)]).toEqual([undefined, false]);
 });

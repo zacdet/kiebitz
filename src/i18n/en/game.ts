@@ -36,12 +36,18 @@ export default {
   fiftyMoves: 'Draw: 50 moves without a capture or a pawn move',
   abandoned: 'The game was abandoned',
   over: 'The game is over',
+  // The same for a game from a file. All that it says may be that it was a draw, or who has won.
+  elsewhere: 'Draw',
+  wonElsewhere: 'You have won',
+  lostElsewhere: 'You have lost',
+  mated: 'Checkmate, you have lost',
   again: 'Another game',
   analyse: 'Analyse',
   review: 'Review',
 
   // All games
   yourGames: 'Your games',
+  readIn: 'Read in games',
   noGames: 'You have not played a game yet',
   isWon: 'Won',
   isLost: 'Lost',
@@ -53,5 +59,6 @@ export default {
 
   play: 'Play',
   notKept: 'Not saved',
+  pageNotLoaded: 'The page could not be loaded',
   notLoaded: 'The board could not be loaded',
 };

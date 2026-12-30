@@ -16,7 +16,7 @@ import {
 } from './support/game';
 import { openHome, suggests, suggestsSomething, threeRounds } from './support/home';
 import { failToRead, keep, keepStorageBusy, readIn, save } from './support/progress';
-import { goOnTo } from './support/window';
+import { goOnTo, lineOf } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -117,12 +117,11 @@ test('only the latest 50 games count, and the list says so about those before', 
   await readIn(page, toFile([], countedGames(Date.now() - 50 * HOUR, ...games)));
   await expect(status(page)).toHaveText('New or continued games: 52');
   await page.goto('./#games');
-  const list = page.getByRole('listitem');
+  await expect(lineOf(page, 1)).toContainText('Does not count: its date lies in the future');
+  await expect(lineOf(page, 2)).toContainText('Counts for the Elo');
   await goOnTo(page, 52);
-  await expect(list.nth(0)).toContainText('Does not count: its date lies in the future');
-  await expect(list.nth(1)).toContainText('Counts for the Elo');
-  await expect(list.nth(50)).toContainText('Counts for the Elo');
-  await expect(list.nth(51)).toContainText('No longer counts: only the latest 50 do');
+  await expect(lineOf(page, 51)).toContainText('Counts for the Elo');
+  await expect(lineOf(page, 52)).toContainText('No longer counts: only the latest 50 do');
   await page.goto('./#profile');
   await expect(page.getByText('from your latest 50 games')).toBeVisible();
 });

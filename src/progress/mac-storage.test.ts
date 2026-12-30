@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
 import type { KeptEntry } from '../game/entry';
+import { readIn } from '../game/game.test-support';
+import { fromLichess } from '../game/pgn.test-support';
 import { toFile } from './file';
 import { Games } from './games';
 import { shellBehind, type Request } from './mac-shell';
@@ -61,6 +63,15 @@ test('whoever makes a list of games does not get to read their moves', async () 
   await new Games(mac.storage()).add([copiesOf('g1', 25)]);
   expect((await new Games(mac.storage()).list()).games).toHaveLength(25);
   expect(mac.handedOut).toContain('"kind":"beginning"');
+  expect(mac.handedOut).not.toContain('"kind":"move"');
+});
+
+test('nor those of a game from elsewhere that they have opened', async () => {
+  const mac = new Mac();
+  await new Games(mac.storage()).keep('one', readIn(fromLichess, 'white'));
+  mac.handedOut = '';
+  expect((await new Games(mac.storage()).list()).games).toHaveLength(1);
+  expect(mac.handedOut).toContain('"kind":"end"');
   expect(mac.handedOut).not.toContain('"kind":"move"');
 });
 

@@ -13,13 +13,13 @@ import { askInGame } from '../why/game';
  * the same goes as for any other move in a game. If the engine does not work, it tells nothing.
  */
 export const askInstead =
-  ({ known, strength }: Pick<PastBlunder, 'known' | 'strength'>, engine: ComparingEngine): Ask =>
+  ({ beginning, known }: Pick<PastBlunder, 'beginning' | 'known'>, engine: ComparingEngine): Ask =>
   async ({ move }, signal, tell) => {
     const look = await longLook(engine, move, known, signal);
     if (signal.aborted) return;
     if (!look) return tell();
     const { line, cost } = blunderOf(move, look, known);
-    const answer = { line, cost, isGood: isGood(move, look, strength) };
+    const answer = { line, cost, isGood: isGood(move, look, beginning.strength) };
     if (answer.isGood) return tell(answer);
     tell({ ...answer, lost: 'open' });
     const why = await askInGame(move, engine, { first: look, signal });

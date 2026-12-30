@@ -28,7 +28,7 @@ export function eloOf(games: readonly Summary[], now = Date.now()): Elo {
   const reasons = whyNotCounted(games, now);
   const counted = games.filter((_, i) => !reasons[i]);
   const trials = counted.map(({ beginning: { opponent, player }, end }) => {
-    const { elo, error } = strengthOf(opponent)!;
+    const { elo, error } = strengthOf(opponent!)!;
     const { winner } = end!;
     return { strength: elo, error, points: !winner ? 0.5 : winner === player ? 1 : 0 };
   });
@@ -38,6 +38,8 @@ export function eloOf(games: readonly Summary[], now = Date.now()): Elo {
 
 /** Why a game does not count for the Elo. */
 export type WhyNot =
+  /** It was played elsewhere. Whatever Elo the players have there, it is on another scale. */
+  | 'readIn'
   /** Nobody knows how strong the opponent is. */
   | 'opponent'
   | Help
@@ -56,6 +58,7 @@ export function whyNotCounted(games: readonly Summary[], now = Date.now()): (Why
 
 /** Why a game does not count, whatever others there are. Nothing, if it may count. */
 function flawOf({ beginning, end, help, time }: Summary, now: number): WhyNot | undefined {
+  if (!beginning.opponent) return 'readIn';
   if (!strengthOf(beginning.opponent)) return 'opponent';
   if (help) return help;
   if (end?.by === 'abandoned') return 'abandoned';
