@@ -12,10 +12,10 @@ export async function download(name: string, content: AsyncIterable<string>): Pr
 }
 
 /** The file that the player picks. The Mac app opens a dialog for that as a browser does. */
-export async function choose(): Promise<Blob | undefined> {
+export async function choose(accept = '.json,application/json'): Promise<Blob | undefined> {
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = '.json,application/json';
+  input.accept = accept;
   input.hidden = true;
   // Outside the page, it could be cleared away while the dialog is open.
   document.body.append(input);

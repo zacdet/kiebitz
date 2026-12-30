@@ -13,6 +13,7 @@ import type { Case } from '../../src/game/cases.test-support';
 import type { KeptEntry } from '../../src/game/entry';
 import type { Game } from '../../src/game/game';
 import { opponents } from '../../src/game/opponents';
+import { manyGames } from '../../src/game/pgn.test-support';
 import { knownMovesOf, type KnownMove } from '../../src/game/test-games.test-support';
 import aftermath from '../../src/i18n/en/aftermath';
 import board from '../../src/i18n/en/board';
@@ -247,7 +248,7 @@ for (const { name, frame, withEngine: limits } of windows) {
     await app.click(halt.stay);
     await app.click('Your games');
     // Only a few of them have a line so far, but each of those says how many there are.
-    const count = () => app.evaluate(() => document.querySelector('li')?.ariaSetSize);
+    const count = () => app.evaluate(() => document.querySelector('[role=listitem]')?.ariaSetSize);
     await expect.poll(count).toBe('503');
     const slowest = await lookBack(mac, app, unseen);
     console.log('    After a look at all games and at the review of one of them:');
@@ -259,6 +260,66 @@ for (const { name, frame, withEngine: limits } of windows) {
     }
     expect(slowest).toBeLessThan(busy);
   });
+}
+
+for (const { name, frame, withoutEngine: limits } of windows) {
+  test(`in a window ${name}, all of a file with 1,000 games needs little, too`, async ({ mac }) => {
+    const app = await mac.start();
+    // A click right before that would get lost.
+    if (frame) await app.move(frame);
+    const file = join(mac.home, 'games.pgn');
+    writeFileSync(file, manyGames(1000));
+    await app.click('Freibauer');
+    await app.click('Play');
+    await app.click('Read in games');
+    await app.pickNext(file);
+    const begin = performance.now();
+    await app.click('Choose a file');
+    await app.shows('Games in this file: 1000');
+    const seconds = (performance.now() - begin) / 1000;
+    // The list follows a moment later. Without it, the way to its end would be over at once.
+    await app.shows('InventedRook – Made up № 1');
+    // Whoever looks for the oldest one flies past all others, and none of these has to be there. On
+    // the way back they are slower, and every one of them appears.
+    const there = await app.evaluate(goThrough, 8);
+    await app.shows('InventedRook – Made up № 1000');
+    const back = await app.evaluate(goThrough, -2.5);
+
+    console.log(`    With 1,000 games from a file, in a window ${name}:`);
+    console.log(
+      `      Read in ${seconds.toFixed(1)} s. On the way to the last one, ${there} of them appeared, and on the slower way back ${back}.`,
+    );
+    const needs = await needsSoFar(app);
+    expect(there).toBeLessThan(200);
+    expect(back).toBeGreaterThan(900);
+    expect(needs.atMost).toBeLessThan(limits.atMost);
+    expect(needs.atRest).toBeLessThan(limits.atRest);
+    expect(needs.processor).toBeLessThan(processor);
+  });
+}
+
+/**
+ * Runs in the page: goes to the end of a long list, so many windows per second, or back to its
+ * beginning if there is a minus. Returns how many of its lines were there meanwhile.
+ */
+async function goThrough(speed: number): Promise<number> {
+  const { body } = document;
+  const seen = new Set<string | null>();
+  const observer = new MutationObserver(() => {
+    for (const line of document.querySelectorAll('[role=listitem]')) seen.add(line.ariaPosInSet);
+  });
+  observer.observe(body, { childList: true, subtree: true });
+  const { scrollTop: from, scrollHeight, clientHeight } = body;
+  const way = speed < 0 ? -from : scrollHeight - clientHeight - from;
+  const begin = performance.now();
+  for (let share = 0; share < 1;) {
+    await new Promise((next) => requestAnimationFrame(next));
+    const windows = (speed * (performance.now() - begin)) / 1000;
+    share = Math.min((windows * clientHeight) / way, 1);
+    body.scrollTo(0, from + share * way);
+  }
+  observer.disconnect();
+  return seen.size;
 }
 
 test('no opponent thinks for long', async ({ mac }) => {
@@ -430,7 +491,7 @@ async function lookBack(mac: Mac, app: App, { beginning, line }: Game): Promise<
     return expect.poll(ask, { intervals: [20], timeout: 180_000 }).toBe(true);
   };
   console.log(`    The review of a game of ${line.ply / 2} moves for each side:`);
-  await app.click(`Opponent ${beginning.opponent.number}`);
+  await app.click(`Opponent ${beginning.opponent!.number}`);
   await app.click(board.last);
   await app.playerOf('white').sees(makeBoardFen(line.position.board));
   say('The last position is on the board');

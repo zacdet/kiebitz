@@ -4,15 +4,26 @@
   interface Props {
     /** Where it leads, if anywhere */
     href?: string;
+    /** What a click does if it leads nowhere, and whether what belongs to it is there */
+    onclick?: () => void;
+    expanded?: boolean;
     /** All but the first are small print. */
     lines: RowLine[];
   }
 
-  let { href, lines }: Props = $props();
+  let { href, onclick, expanded, lines }: Props = $props();
 </script>
 
 <!-- A row of a list, or something that looks like one. -->
-<svelte:element this={href ? 'a' : 'div'} {href} class="row">
+{#if href}
+  <a {href} class="row">{@render all()}</a>
+{:else if onclick}
+  <button {onclick} aria-expanded={expanded} class="row">{@render all()}</button>
+{:else}
+  <div class="row">{@render all()}</div>
+{/if}
+
+{#snippet all()}
   {#each lines as [left, right], i (i)}
     {const size = $derived({ quiet: i > 0 })}
     <span class="line">
@@ -20,17 +31,20 @@
       {#if right}<span class={size}>{right}</span>{/if}
     </span>
   {/each}
-</svelte:element>
+{/snippet}
 
 <style>
   .row {
     display: grid;
     align-content: center;
+    box-sizing: border-box;
+    width: calc(100% + 1rem);
     min-height: 2.75rem;
     padding: 0.375rem 0.5rem;
     margin: 0 -0.5rem;
     border-radius: 0.375rem;
     color: inherit;
+    text-align: start;
     text-decoration: none;
   }
 
@@ -47,6 +61,12 @@
 
   .line > :nth-child(2) {
     margin-left: auto;
+  }
+
+  /* Nobody knows how long a name is. */
+  .line > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .quiet {

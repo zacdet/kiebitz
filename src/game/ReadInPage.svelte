@@ -1,0 +1,17 @@
+<script lang="ts">
+  import Loaded from '../exercise/Loaded.svelte';
+  import de from '../i18n/de/game';
+  import en from '../i18n/en/game';
+  import { texts } from '../i18n/language.svelte';
+
+  const t = $derived(texts({ de, en }));
+</script>
+
+<h2>{t.readIn}</h2>
+<!-- What reads a file only comes when somebody opens the page. -->
+<Loaded load={() => import('./ReadIn.svelte')} failed={t.pageNotLoaded} isCode>
+  {#snippet waiting()}{/snippet}
+  {#snippet children({ default: ReadIn })}
+    <ReadIn />
+  {/snippet}
+</Loaded>

@@ -201,7 +201,7 @@ extension App: WKUIDelegate {
     return await pick(in: panel).map { [$0] }
   }
 
-  /// The page writes them as `.json`, `application/json` or `image/*`.
+  /// The page writes them as `.json`, `application/json`, `.pgn` or `image/*`.
   private func contentType(of kind: Substring) -> UTType? {
     if kind == "image/*" { return .image }
     if kind.hasPrefix(".") { return UTType(filenameExtension: String(kind.dropFirst())) }

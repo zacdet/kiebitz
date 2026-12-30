@@ -12,6 +12,8 @@ export default {
   checksReason: 'Grund wird noch geprüft',
   // Where a blunder comes from: against which opponent, and how long ago.
   fromGame: 'Aus deiner Partie gegen Gegner {n}, {ago}',
+  // The same for a game from a file. The app only adds how long ago it was if the file says that.
+  fromGameWith: 'Aus deiner Partie gegen {name}',
   solution: 'Lösung',
   mate: 'Matt',
   newQueen: 'Der Bauer wird zur Dame',

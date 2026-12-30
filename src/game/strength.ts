@@ -1,4 +1,4 @@
-import type { Beginning } from './entry';
+import type { BeginningHere } from './entry';
 import json from './strengths.json' with { type: 'json' };
 
 /** How strong somebody is in games, and how well that is known. */
@@ -24,5 +24,5 @@ export const strengths: readonly Strength[] = Object.values(measured).at(-1)!;
  * How strong an opponent is. `pnpm opponents:measure` finds that out. Nobody knows it of a version
  * that has never been measured.
  */
-export const strengthOf = ({ number, version }: Beginning['opponent']): Strength | undefined =>
+export const strengthOf = ({ number, version }: BeginningHere['opponent']): Strength | undefined =>
   measured[version]?.[number - 1];

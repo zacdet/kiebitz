@@ -18,12 +18,12 @@ import { keptWhy } from '../why/kinds';
 export const askInstead =
   (blunder: PastBlunder, engine: ComparingEngine): Ask =>
   async ({ move }, signal, tell) => {
-    const { known, strength } = blunder;
+    const { beginning, known } = blunder;
     const look = await longLook(engine, move, known, signal);
     if (signal.aborted) return;
     if (!look) return tell();
     const { line, cost } = blunderOf(move, look, known);
-    const answer = { line, cost, isGood: isGood(move, look, strength) };
+    const answer = { line, cost, isGood: isGood(move, look, beginning.strength) };
     if (answer.isGood) return tell(answer);
     tell({ ...answer, lost: 'open' });
     const again = moveEquals(move.lastMove!, blunder.line.lastMove!) ? blunder : undefined;
