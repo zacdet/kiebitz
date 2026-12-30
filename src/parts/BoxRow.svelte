@@ -1,9 +1,17 @@
-<!-- A row in a box. Where it leads somewhere, all of it is the link, and an arrow says so. -->
+<!-- A row in a box. Where it leads somewhere, all of it is the link, and an arrow says so. Where it does
+     something, all of it is the button. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { Command } from '../progress/mac-shell';
 
   interface Props {
     href?: string | undefined;
+    /** What it does, if it leads nowhere */
+    onclick?: (() => void) | undefined;
+    /** For a button that stays pressed until the next click: whether it is */
+    pressed?: boolean | undefined;
+    /** Where the menu of the Mac app has it as well, what it is called there */
+    command?: Command | undefined;
     /** What it says in small letters below its name */
     small?: string | undefined;
     /**
@@ -15,7 +23,7 @@
     children: Snippet;
   }
 
-  let { href, small, count, children }: Props = $props();
+  let { href, onclick, pressed, command, small, count, children }: Props = $props();
 </script>
 
 {#snippet all()}
@@ -40,6 +48,10 @@
 <li>
   {#if href}
     <a {href} class={['row', { two: small }]}>{@render all()}</a>
+  {:else if onclick}
+    <button class={['row', { two: small }]} data-command={command} aria-pressed={pressed} {onclick}>
+      {@render all()}
+    </button>
   {:else}
     <div class={['row', { two: small }]}>{@render all()}</div>
   {/if}
@@ -69,6 +81,13 @@
     padding-block: 0.5625rem;
   }
 
+  button {
+    width: 100%;
+    border-radius: 0;
+    line-height: inherit;
+    text-align: left;
+  }
+
   li:first-child .row {
     border-radius: 0.75rem 0.75rem 0 0;
   }
@@ -81,13 +100,21 @@
     border-radius: 0.75rem;
   }
 
-  a:hover {
+  a:hover,
+  button:hover:enabled {
     --quiet: var(--quiet-under-mouse);
     background: var(--press);
   }
 
-  a:active {
+  a:active,
+  button:active:enabled {
     --quiet: var(--ink);
+    background: var(--down);
+  }
+
+  [aria-pressed='true'],
+  [aria-pressed='true']:is(:hover, :active):enabled {
+    font-weight: 600;
     background: var(--down);
   }
 
@@ -159,6 +186,16 @@
   @media (forced-colors: active) {
     li:not(:first-child) {
       border-top: 1px solid;
+    }
+
+    /* As with the tabs */
+    [aria-pressed='true'],
+    [aria-pressed='true']:is(:hover, :active):enabled {
+      color: Canvas;
+      background: CanvasText;
+      outline-color: Canvas;
+      outline-offset: -4px;
+      forced-color-adjust: none;
     }
 
     .count {

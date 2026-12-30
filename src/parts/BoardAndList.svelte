@@ -12,12 +12,18 @@
     tools: Snippet;
     /** It scrolls on its own. For whatever is in it, the `offsetParent` is what scrolls. */
     list: Snippet;
+    /**
+     * There is more than fits into a narrow window. There, the whole page scrolls, and the board stays
+     * in sight below the bar at the top. So does whatever takes `--stays` for its `position`, and a
+     * `top` that is as high as the board.
+     */
+    isLong?: boolean;
   }
 
-  let { board, bar, tools, list }: Props = $props();
+  let { board, bar, tools, list, isLong = false }: Props = $props();
 </script>
 
-<div class={{ stage: true, barred: bar }}>
+<div class={{ stage: true, barred: bar, long: isLong }}>
   <div class="picture">
     <div class="board">{@render board()}</div>
     {#if bar}<div class="bar">{@render bar()}</div>{/if}
@@ -55,6 +61,8 @@
 
   .picture {
     display: flex;
+    /* Otherwise the bar beside the board would get as high as the row. */
+    align-self: start;
     justify-self: center;
     width: calc(var(--size) + var(--bar));
   }
@@ -104,6 +112,48 @@
       grid-template: auto minmax(5rem, 1fr) / minmax(0, 1fr);
       justify-self: stretch;
       width: auto;
+    }
+  }
+
+  /* Two columns as wide as the board would be too narrow for so much. */
+  @media (width >= 35rem) and (width < 44rem) {
+    .long .rest {
+      width: 100%;
+    }
+  }
+
+  /* No part of a grid could stay while its own row leaves. */
+  @media (width < 35rem) {
+    .long {
+      /* What is in the list has no height to fill any more. */
+      --picture: 1;
+      --grows: none;
+      --edge: 0.5rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .long .picture {
+      justify-content: center;
+      width: auto;
+      background: var(--ground);
+    }
+
+    .long :is(.rest, .tools, .list) {
+      display: contents;
+    }
+  }
+
+  /* In a lower window, nothing else would be left. */
+  @media (width < 35rem) and (max-aspect-ratio: 4/5) {
+    .long {
+      --stays: sticky;
+    }
+
+    .long .picture {
+      position: sticky;
+      z-index: 2;
+      top: var(--header);
     }
   }
 

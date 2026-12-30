@@ -1,6 +1,6 @@
 /** What reading a position from a picture says. */
 export default {
-  open: 'Screenshot öffnen',
+  open: 'Screenshot öffnen …',
   fromPicture: 'Stellung aus einem Screenshot',
   /** What a screen reader says for it. */
   yours: 'Dein Bild',
