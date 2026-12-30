@@ -32,9 +32,10 @@ const OVER: Finding = { score: { cp: 0 }, moves: [] };
  * Asks the engine why a move in a game was wrong. As at puzzles, a reason has to stand twice: at
  * `NODES` positions and at twice as many. If the first look leads to none, there is no second one,
  * and whoever has had that look already can bring it along. Where the game has stopped before, but
- * has kept no reason, fewer kinds count. The last look comes back as well: it says which move was
- * better, and what follows the blunder. If the engine does not work, or if nobody wants to know any
- * more, nothing comes back.
+ * has kept no reason, fewer kinds count. What the board shows next to the reply belongs to the first
+ * look, because the reply on the board comes from there. The last look comes back as well: it says
+ * which move was better, and what follows the blunder. If the engine does not work, or if nobody wants
+ * to know any more, nothing comes back.
  */
 export async function askInGame(
   move: Line,
@@ -52,7 +53,8 @@ export async function askInGame(
   if (!deeper) return undefined;
   const why = whyAfter(played, deeper, where);
   return {
-    lost: agreed([lost, why.lost]),
+    // Both looks may find the same with different replies, and the arrows go with only one of them.
+    lost: agreed([lost, why.lost]) && lost,
     missed: agreed([missed, why.missed]),
     look: deeper,
   };

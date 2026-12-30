@@ -85,8 +85,9 @@ export interface SaidInGame {
   fen: string;
   last?: string;
   blunder: string;
-  /** What the engine would have played, and what it expects after the blunder. */
+  /** What the engine would have played. If it has looked twice, that is what it says in the end. */
   best: string;
+  /** The reply that the board shows, and what the engine expects after it. It is from the first look. */
   reply: string;
   /**
    * Whether the app would stop the game there, for a player of this strength. It goes by the long
@@ -122,7 +123,7 @@ export async function whyItWasABlunder(
     last: before.lastMove && makeUci(before.lastMove),
     blunder: makeUci(move.lastMove!),
     best: look.before.moves.map(makeUci).join(' '),
-    reply: look.after?.moves.map(makeUci).join(' ') ?? '',
+    reply: first.after?.moves.map(makeUci).join(' ') ?? '',
     halts: check(move, first, elo).isBlunder,
     lost: lost?.kind,
     loses: lost && sentence(lost, de),

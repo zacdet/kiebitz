@@ -1,21 +1,12 @@
-import { makeSquare } from 'chessops/util';
 import { describe, expect, test } from 'vitest';
-import type { Mark } from '../board/marks';
+import { drawn } from '../board/marks.test-support';
 import type { Score } from '../engine/engine';
 import de from '../i18n/de/why';
-import { butLast, lineOf, says, why, type Example } from './blunders.test-support';
+import { butLast, lineOf, says, twoReplies, why, type Example } from './blunders.test-support';
 import { readFinding } from './cases.test-support';
 import { play } from './play.test-support';
 import { sentence } from './sentence';
 import { lostToMotif } from './their-motifs';
-
-/** Marks as they look on the board: "red f7d8" for an arrow of the opponent, "circle h8". */
-const drawn = (marks: Mark[] = []) =>
-  marks.map((mark) =>
-    mark.kind === 'arrow'
-      ? `${mark.theirs ? 'red' : 'blue'} ${makeSquare(mark.from)}${makeSquare(mark.to)}`
-      : `${mark.kind} ${makeSquare(mark.square)}`,
-  );
 
 /** The knight takes a pawn, and from there it attacks the queen and the rook. */
 const fork: Example = {
@@ -611,6 +602,14 @@ describe('about a motif', () => {
   test('both looks have to find the same', async () => {
     const other = { cp: 602, moves: 'g5f7 d8c7 e1g1 h8g8 f7g5 e7e6 d2d3 h7h6' };
     expect((await says(butLast(fork, { after: other }))).lost).toBeUndefined();
+  });
+
+  test('they may find it with different replies, and the board shows the first one', async () => {
+    const { lost } = (await why(twoReplies))!;
+    expect(sentence(lost!, de)).toBe(
+      'Abzug: Der gegnerische Turm gibt Schach, so fällt dein Läufer.',
+    );
+    expect(drawn(lost!.marks)).toEqual(['red c2g2', 'red e3g5', 'circle g5']);
   });
 
   test('the app says nothing if the player gives mate in the end', async () => {

@@ -2,6 +2,7 @@ import { makeFen } from 'chessops/fen';
 import { describe, expect, test } from 'vitest';
 import { NODES, type Engine } from '../src/engine/engine';
 import { readPack } from '../src/exercise/puzzle';
+import { engineFor, lineOf, twoReplies } from '../src/why/blunders.test-support';
 import cases from '../src/why/cases.json';
 import { gameUpTo, readFinding, type Case } from '../src/why/cases.test-support';
 import { play } from '../src/why/play.test-support';
@@ -125,6 +126,13 @@ describe('about a blunder from a game', () => {
       loses: 'Gabel: Der gegnerische Springer greift König und Turm an.',
       proof: ['a1', 'c2a1', 'c2e1'],
     });
+  });
+
+  test('the list has the reply that the board shows, even if a longer look finds another one', async () => {
+    const line = lineOf(twoReplies);
+    const said = await whyItWasABlunder(line, engineFor(twoReplies, line).engine, 2627);
+    expect(said.reply.split(' ')[0]).toBe('f2e3');
+    expect(said.proof, 'the bishop goes on from there').toEqual(['c2g2', 'e3g5', 'g5']);
   });
 
   test('the app halts there if the first look is enough for it, as in a game', async () => {

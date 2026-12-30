@@ -17,6 +17,26 @@ export interface Example {
   looks: { before: WrittenFinding; after?: WrittenFinding }[];
 }
 
+/**
+ * RhKUfmxz#61: the bishop on f2 steps out of the way of the rook, which gives check, and then it takes
+ * the other bishop on g5. The first look has it go to e3 for that, and the second one to h4.
+ */
+export const twoReplies: Example = {
+  fen: 'r5k1/5p2/1np3p1/pp2p3/4P1B1/PPP4R/3r1bK1/2B4R b - - 3 30',
+  last: 'd2c2',
+  move: 'c1g5',
+  looks: [
+    {
+      before: { cp: -35, moves: 'h3h8 g8g7 h8h7 g7f6 h1f1 c2c1 f1c1 f2e3 c1d1 f6e7 d1d3 e3c1' },
+      after: { cp: 646, moves: 'f2e3 g2g3 e3g5 h3h8 g8g7 h8h7 g7f6 h1f1 g5f4 f1f4 e5f4 g3f4' },
+    },
+    {
+      before: { cp: -26, moves: 'h3h8 g8g7 h8h7 g7f6 h1f1 c2c1 f1c1 f2e3 c1d1 f6e7 a3a4 b5a4' },
+      after: { cp: 699, moves: 'f2h4 g2g1 h4g5 h3h8 g8g7 h1h7 g7f6 h8a8 b6a8 g4d7 a8c7 h7h3' },
+    },
+  ],
+};
+
 export const lineOf = ({ fen, last, move }: Example) => play(fen, `${last} ${move}`);
 
 /** An engine that finds just this, and that remembers at how many positions it had to look. */
