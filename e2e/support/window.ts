@@ -70,11 +70,22 @@ export async function enlargeLetters(page: Page, times = 2): Promise<() => Promi
  * by scrolling.
  */
 function misplaced(): string[] {
-  // Some parts of the page scroll on their own. What is hidden there lies behind other things, but
-  // nobody sees it. So as long as this takes, all of them are at their beginning.
+  // Some parts of the page scroll on their own. As long as this takes, all of them are at their
+  // beginning.
   const parts = [...document.querySelectorAll('main *')];
   const scrolled = parts.map((part) => part.scrollTop);
   for (const part of parts) part.scrollTop = 0;
+  const scrolling = parts.filter((part) => /auto|scroll/.test(getComputedStyle(part).overflowY));
+  /** What one sees of a box. Whatever such a part hides lies behind other things. */
+  const visible = (node: Node, { left, right, top, bottom }: DOMRect) => {
+    for (const part of scrolling) {
+      if (part === node || !part.contains(node)) continue;
+      const edge = part.getBoundingClientRect();
+      top = Math.max(top, edge.top);
+      bottom = Math.min(bottom, edge.bottom);
+    }
+    return { left, right, top, bottom };
+  };
 
   const { scrollWidth, clientWidth } = document.documentElement;
   const found: string[] = [];
@@ -83,11 +94,15 @@ function misplaced(): string[] {
   // The board is one picture. And some buttons only keep their place until somebody needs them.
   const counts = (element: Element) =>
     !element.closest('.frame') && element.checkVisibility({ visibilityProperty: true });
-  const things: { node: Node; name: string; boxes: DOMRect[] }[] = [];
+  const things: { node: Node; name: string; boxes: ReturnType<typeof visible>[] }[] = [];
+  const add = (node: Node, name: string, boxes: DOMRectList) => {
+    const sticksOut = ({ left, right, top }: DOMRect) =>
+      left < -0.5 || right > clientWidth + 0.5 || top + scrollY < -0.5;
+    if ([...boxes].some(sticksOut)) found.push(`${name} sticks out`);
+    things.push({ node, name, boxes: [...boxes].map((box) => visible(node, box)) });
+  };
   for (const node of document.querySelectorAll('button, a, summary')) {
-    if (!counts(node)) continue;
-    const name = node.ariaLabel ?? node.textContent!.trim();
-    things.push({ node, name, boxes: [...node.getClientRects()] });
+    if (counts(node)) add(node, node.ariaLabel ?? node.textContent!.trim(), node.getClientRects());
   }
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
@@ -95,12 +110,9 @@ function misplaced(): string[] {
     const name = node.textContent!.trim();
     if (!name || !counts(node.parentElement!)) continue;
     range.selectNodeContents(node);
-    things.push({ node, name, boxes: [...range.getClientRects()] });
+    add(node, name, range.getClientRects());
   }
   for (const [i, one] of things.entries()) {
-    const sticksOut = ({ left, right, top }: DOMRect) =>
-      left < -0.5 || right > clientWidth + 0.5 || top + scrollY < -0.5;
-    if (one.boxes.some(sticksOut)) found.push(`${one.name} sticks out`);
     for (const other of things.slice(i + 1)) {
       if (one.node.contains(other.node) || other.node.contains(one.node)) continue;
       const share = one.boxes.some((a) =>
