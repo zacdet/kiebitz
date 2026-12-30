@@ -1,6 +1,7 @@
 <!-- A game in a box, or anything else in such a list: what it is, something about it in small letters,
      and at the right what has come of it. Where it leads somewhere, all of it is the link, and an arrow
-     says so. `LongList.svelte` knows it by its class. -->
+     says so. `LongList.svelte` knows it by its class. It looks like a `BoxRow`, but it can also stand in
+     a long list, open what is below it, and refuse to do anything. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
@@ -32,17 +33,24 @@
   {#if refusal}{@render refusal()}{:else if aside !== undefined}<span class="aside">
       {aside}
     </span>{/if}
-  {#if href || onclick || refusal}
+  {#if href || onclick}
     <svg class={{ open: expanded }} viewBox="0 0 24 24" aria-hidden="true">
       <path d="M8 4l8 8-8 8" />
     </svg>
   {/if}
 {/snippet}
 
-{#if refusal}
-  <div class={[its, 'refused']} role="link" aria-disabled="true">{@render all()}</div>
-{:else if href}
-  <a {href} class={its}>{@render all()}</a>
+{#if href}
+  <!-- The keyboard can still choose it when nothing happens there, and stays there. -->
+  <a
+    href={refusal ? undefined : href}
+    class={{ ...its, refused: refusal }}
+    role={refusal ? 'link' : undefined}
+    tabindex={refusal ? 0 : undefined}
+    aria-disabled={refusal ? true : undefined}
+  >
+    {@render all()}
+  </a>
 {:else if onclick}
   <button {onclick} aria-expanded={expanded} class={its}>{@render all()}</button>
 {:else}
@@ -87,14 +95,14 @@
     border-radius: 0.75rem;
   }
 
-  a:hover,
+  a[href]:hover,
   button:hover:enabled {
     --quiet: var(--quiet-under-mouse);
     color: inherit;
     background-color: var(--press);
   }
 
-  a:active,
+  a[href]:active,
   button:active:enabled {
     --quiet: var(--ink);
     background-color: var(--down);

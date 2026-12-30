@@ -12,10 +12,12 @@
 
   interface Props {
     halt: Halting;
+    /** Whether a question is open. Enter must not answer it with a move. */
+    isAsking: boolean;
     onchoose: (choice: HaltChoice) => void;
   }
 
-  let { halt, onchoose }: Props = $props();
+  let { halt, isAsking, onchoose }: Props = $props();
 
   const t = $derived(texts({ de, en }));
 </script>
@@ -28,7 +30,7 @@
 </GreyButton>
 <div class="stay"><GreyButton onclick={() => onchoose('stay')}>{t.stay}</GreyButton></div>
 <div class={{ main: true, none: halt.choices.solution }}>
-  <MainButton onclick={() => onchoose('playBest')}>{t.playBest}</MainButton>
+  <MainButton disabled={isAsking} onclick={() => onchoose('playBest')}>{t.playBest}</MainButton>
 </div>
 
 <style>

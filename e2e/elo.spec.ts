@@ -246,6 +246,7 @@ test('how strong the player is does not change when the games cannot be read', a
   await page.evaluate(failToRead, { which: 'beginning', times: 1 });
   await page.goto('./#play');
   await isChosen(page, 'Opponent 1');
+  await expect(page.getByRole('alert')).toHaveText('Your games could not be loaded');
   // It could not read them, so it looks once more before a game begins.
   await button(page, 'Stop at blunders').click();
   await button(page, 'Resign').click();

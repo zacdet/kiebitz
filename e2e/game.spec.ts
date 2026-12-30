@@ -189,6 +189,20 @@ test('before a game, there are two equal buttons in colour, and Enter begins non
   expect(looks[0]).toEqual(looks[1]);
   await expect(page.locator('cg-board')).toHaveCount(0);
   await page.keyboard.press('Enter');
+  // With large letters, one of them may be in sight without the other.
+  await page.setViewportSize({ width: 360, height: 640 });
+  const shrinkAgain = await enlargeLetters(page);
+  const [first, second] = both;
+  await second!.evaluate((one) => {
+    const [here, tabs] = [one, document.querySelector('nav')!].map((it) => {
+      const { top, bottom } = it.getBoundingClientRect();
+      return (top + bottom) / 2;
+    });
+    scrollBy(0, here! - tabs!);
+  });
+  await expect(first!).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Enter');
+  await shrinkAgain();
   // Nothing happens. If a game began, this would lead to its board.
   await tab(page, 'Start').click();
   await suggestsSomething(page);

@@ -18,6 +18,7 @@ import {
   sitDown,
 } from './support/game';
 import { threeRounds } from './support/home';
+import { looksRight } from './support/look';
 import {
   blockStorage,
   fillStorage,
@@ -356,6 +357,7 @@ test('where nothing can be kept, the player can still play', async ({ page }) =>
   await expect(page.getByText('You have not played a game yet')).toBeHidden();
   await page.goto('./#games/any');
   await expect(alerts).toHaveText(['The board could not be loaded']);
+  await looksRight(page);
   expect(errors).toEqual([]);
 });
 
@@ -420,6 +422,7 @@ test('whoever saves while a file is being read in gets all of it as well', async
 test('an address without a game says so, and leads back to the others', async ({ page }) => {
   await page.goto('./#games/nobody');
   await expect(page.getByText('This game is not here')).toBeVisible();
+  await looksRight(page);
   await arrow(page).click();
   await expect(page.getByText('You have not played a game yet')).toBeVisible();
 });
@@ -613,7 +616,11 @@ test.describe('in German', () => {
     // Before the next game, it still says so.
     await button(page, 'Noch eine Partie').click();
     await expect(page.getByRole('alert')).toHaveText('Nicht gespeichert');
-    await expect(page.getByRole('link', { name: 'Partien einlesen' })).toBeDisabled();
+    const refused = page.getByRole('link', { name: 'Partien einlesen' });
+    await expect(refused).toBeDisabled();
+    // The keyboard gets there all the same, and stays.
+    await refused.focus();
+    await expect(refused).toBeFocused();
     await largeLettersFit(page);
   });
 

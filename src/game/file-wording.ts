@@ -3,6 +3,7 @@ import type gameTexts from '../i18n/en/game';
 import type texts from '../i18n/en/read-in';
 import type { Listed } from './game-file';
 import type { FileFlaw } from './pgn';
+import type { RowTexts } from './wording';
 
 /**
  * What the row of a game in a file says: who has played it, how it has ended, when it was, and why
@@ -12,7 +13,7 @@ export function rowFor(
   { source, result, failed }: Listed,
   t: { file: typeof texts; game: typeof gameTexts },
   writeDate: WriteDate,
-): { name: string; small: string; aside: string } {
+): RowTexts {
   const { white = t.game.white, black = t.game.black, date } = source;
   const small = [date && writeDate(date), failed && describeFlaw(failed, t.file)];
   return {

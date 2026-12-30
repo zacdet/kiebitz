@@ -40,11 +40,7 @@
 <div class="look">
   <div class="head">
     <PageName name={t.yourGames} back="play" />
-    {#if notKept}
-      <GreyButton disabled>{t.readIn} …</GreyButton>
-    {:else}
-      <GreyButton href="#read-in">{t.readIn} …</GreyButton>
-    {/if}
+    <GreyButton href="#read-in" disabled={notKept}>{t.readIn} …</GreyButton>
   </div>
   {#if notKept}<p role="alert">{t.notKept}</p>{/if}
   {#if notRead}<p role="alert">{t.notRead}</p>{/if}

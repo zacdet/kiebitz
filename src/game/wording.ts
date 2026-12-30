@@ -68,6 +68,13 @@ export function describeTime({ beginning, time }: Summary, writeDate: WriteDate)
   return date ? writeDate(date) : '';
 }
 
+/** What `GameRow.svelte` says about a game */
+export interface RowTexts {
+  name: string;
+  small: string;
+  aside: string;
+}
+
 /**
  * What a row of the new look says about a game: whom it was against, when it was and with what, what
  * else there is to say, and how it has ended.
@@ -77,7 +84,7 @@ export function rowOf(
   t: typeof texts,
   writeDate: WriteDate,
   note?: string,
-): { name: string; small: string; aside: string } {
+): RowTexts {
   const small = [describeTime(game, writeDate), t[game.beginning.player], note];
   return {
     name: describeOpponent(game.beginning, t),

@@ -101,13 +101,12 @@
     <MainButton onclick={() => onbegin(true)}>{haltTexts.halting}</MainButton>
   </div>
   <Box label={t.yourGames}>
-    {#if notRead}<li class="alert" role="alert">{t.notRead}</li>{/if}
     {#each latest as game, i (game.id)}
       <li class="game">
         <GameRow
           href="#games/{game.id}"
           {...rowOf(game, t, writeDate)}
-          isFirst={i === 0 && !notRead}
+          isFirst={i === 0}
           isLast={false}
         />
       </li>
@@ -118,7 +117,7 @@
         href="#games"
         name={t.allGames}
         aside={notRead ? undefined : games?.length}
-        isFirst={!notRead && !places && latest.length === 0}
+        isFirst={!places && latest.length === 0}
         isLast={false}
       />
     </li>
@@ -132,6 +131,8 @@
       />
     </li>
   </Box>
+  <!-- Whenever it comes, nothing moves below the box. -->
+  {#if notRead}<p role="alert">{t.notRead}</p>{/if}
 </div>
 
 <style>
@@ -142,7 +143,7 @@
     margin: auto;
   }
 
-  li:not(.game, .place, .alert) {
+  li:not(.game, .place) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -151,7 +152,7 @@
     padding: 0.5625rem 0.875rem;
   }
 
-  li:not(.game, .place, .alert) + li {
+  li:not(.game, .place) + li {
     background: linear-gradient(var(--line), var(--line)) no-repeat 0.875rem 0 /
       calc(100% - 1.75rem) 1px;
   }
@@ -194,8 +195,9 @@
     height: 3rem;
   }
 
-  .alert {
-    padding: 0.5rem 0.875rem;
+  /* As far below the box as a note of its own would be */
+  p {
+    margin: 0.4375rem 0.875rem 0;
   }
 
   [role='alert'] {
@@ -203,7 +205,7 @@
   }
 
   @media (forced-colors: active) {
-    li:not(.game, .place, .alert) + li {
+    li:not(.game, .place) + li {
       border-top: 1px solid;
     }
   }

@@ -207,7 +207,10 @@
 
   /** The same for the game that waits. It may have stopped at a draw, and that counts from now on. */
   function abandon() {
+    const { id } = view!;
     table.abandon();
+    // To read all of the games again takes longer, and until then, this one would not be over.
+    void countIn(id);
     void look();
   }
 
@@ -326,11 +329,13 @@
               </div>
               <div class="ways">
                 {#if halt}
-                  <Halt {halt} {onchoose} />
+                  <Halt {halt} {isAsking} {onchoose} />
                 {:else if view.game.isOver}
                   <MainButton onclick={() => change(clear)}>{t.again}</MainButton>
                 {:else if view.isStuck}
-                  <MainButton onclick={() => table.retry()}>{t.retry}</MainButton>
+                  <MainButton disabled={isAsking} onclick={() => table.retry()}>
+                    {t.retry}
+                  </MainButton>
                 {/if}
               </div>
             </div>

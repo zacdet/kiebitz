@@ -1,15 +1,25 @@
 /** What the keyboard may have chosen, so that Enter belongs to it. */
 const TAKES_KEYS = 'a, button, input, select, summary, textarea, [contenteditable], [tabindex]';
 
-/** Whether somebody can see it: nothing hides it or lies on it, and it is inside of the window. */
-function isInSight(element: Element): boolean {
+/** What there is in the middle of an element, if that is inside of the window. */
+function inMiddleOf(element: Element): Element | null {
   const { x, y, width, height } = element.getBoundingClientRect();
-  return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  return document.elementFromPoint(x + width / 2, y + height / 2);
+}
+
+/** Whether somebody can see it: nothing hides it or lies on it, and it is inside of the window. */
+const isInSight = (element: Element) => element.contains(inMiddleOf(element));
+
+/** Whether somebody would see it if they scrolled there: only the bar or the tabs lie on it. */
+function isFurtherOn(element: Element): boolean {
+  if (!element.checkVisibility({ visibilityProperty: true })) return false;
+  const there = inMiddleOf(element);
+  return !there || !!there.closest('header, nav');
 }
 
 /**
- * Enter does what a click on the main button does. That is only clear where there is exactly one in
- * sight. Whatever else is chosen or open comes first, and a key that somebody holds down must not
+ * Enter does what a click on the main button does. That is only clear where the page has exactly one,
+ * and only if it is in sight. Whatever else is chosen or open comes first, and a key that somebody holds down must not
  * lead through one page after the other.
  */
 export function pressMain(event: KeyboardEvent): void {
@@ -19,9 +29,10 @@ export function pressMain(event: KeyboardEvent): void {
   // On a hidden part of the page, such as the puzzle behind its example, a question can wait.
   const questions = [...document.querySelectorAll('dialog[open], [role=dialog]')];
   if (questions.some((question) => question.getClientRects().length > 0)) return;
-  const inSight = [...document.querySelectorAll<HTMLElement>('[data-main]')].filter(isInSight);
-  const [main] = inSight;
-  if (!main || inSight.length > 1 || main.matches(':disabled, [aria-disabled=true]')) return;
+  const all = [...document.querySelectorAll<HTMLElement>('[data-main]')];
+  const [main, another] = all.filter((one) => isInSight(one) || isFurtherOn(one));
+  if (!main || another || !isInSight(main) || main.matches(':disabled, [aria-disabled=true]'))
+    return;
   event.preventDefault();
   main.click();
 }

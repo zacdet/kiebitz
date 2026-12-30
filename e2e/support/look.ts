@@ -2,13 +2,13 @@ import { expect, type Page } from '@playwright/test';
 
 /**
  * Checks what goes for every page with the new look, by day and by night. Only before a game, there
- * are two buttons in colour, and Enter clicks on none of them.
+ * are two buttons in colour, and Enter clicks on none of them. Whoever expects that gives their names.
  */
-export async function looksRight(page: Page, both: string[] = []): Promise<void> {
-  const allowed = both.length
+export async function looksRight(page: Page, mainButtons: string[] = []): Promise<void> {
+  const allowed = mainButtons.length
     ? [
-        `several buttons in colour: ${both.join(', ')}`,
-        `Enter clicks on “” instead of “${both.join(', ')}”`,
+        `several buttons in colour: ${mainButtons.join(', ')}`,
+        `Enter clicks on “” instead of “${mainButtons.join(', ')}”`,
       ]
     : [];
   for (const colorScheme of ['light', 'dark'] as const) {

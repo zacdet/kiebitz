@@ -173,7 +173,9 @@ test('out of a few that stand side by side, one is chosen', async ({ page }) => 
   // Its bold letters are wider.
   expect(await places()).toEqual(before);
   const fixed = page.getByRole('group', { name: 'Fixed' });
-  await fixed.getByRole('button', { name: 'Two' }).click({ force: true });
+  await fixed
+    .getByRole('button', { name: 'Two, in other words', exact: true })
+    .click({ force: true });
   await expect(fixed.locator('[aria-pressed=true]')).toHaveText('One');
 });
 
