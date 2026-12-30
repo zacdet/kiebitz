@@ -115,9 +115,11 @@
     }
   }
 
-  /* Two columns as wide as the board would be too narrow for so much. */
+  /* Two columns as wide as the board would be too narrow for so much. The tools get as much as on a
+     phone. */
   @media (width >= 35rem) and (width < 44rem) {
     .long .rest {
+      grid-template-columns: minmax(0, 21.5rem) minmax(0, 1fr);
       width: 100%;
     }
   }

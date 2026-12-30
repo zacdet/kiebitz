@@ -429,7 +429,14 @@ test.describe('in German', () => {
         forWhite,
         forWhite,
       ]);
-      if (letters !== 1) await enlargeLetters(page, letters);
+      if (letters !== 1) {
+        await enlargeLetters(page, letters);
+        // Only with the next change of its size, Chromium tells the page how much room there is now.
+        await page.setViewportSize({ width: width + 1, height });
+        await page.evaluate(() => new Promise(requestAnimationFrame));
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => new Promise(requestAnimationFrame));
+      }
       // With large letters, the page scrolls, and some of the moves need two lines.
       const fits = letters === 1;
       const flip = page.getByRole('button', { name: 'Brett drehen' });
