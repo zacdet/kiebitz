@@ -417,7 +417,10 @@ test.describe('in German', () => {
     const size = `${width} x ${height}${letters === 1 ? '' : ` with letters times ${letters}`}`;
     test(`all of it stands ${beside ? 'next to' : 'below'} the board, which never moves: ${size}`, async ({
       page,
+      browserName,
     }) => {
+      // Only Chromium tells the page how large the letters are, and then there is no room beside it.
+      const isBeside = beside && (letters === 1 || browserName !== 'chromium');
       await page.setViewportSize({ width, height });
       const { board } = await openWith(page, crowded, [
         undefined,
@@ -427,8 +430,8 @@ test.describe('in German', () => {
         forWhite,
       ]);
       if (letters !== 1) await enlargeLetters(page, letters);
-      // On a phone with large letters, the page scrolls, and some of the moves need two lines.
-      const fits = beside || letters === 1;
+      // With large letters, the page scrolls, and some of the moves need two lines.
+      const fits = letters === 1;
       const flip = page.getByRole('button', { name: 'Brett drehen' });
       const places = async () => ({
         board: await board.box(),
@@ -448,7 +451,7 @@ test.describe('in German', () => {
       };
 
       const [square, words] = [before.board, (await status(page).boundingBox())!];
-      if (beside) expect(words.x).toBeGreaterThan(square.x + square.width);
+      if (isBeside) expect(words.x).toBeGreaterThan(square.x + square.width);
       else expect(words.y).toBeGreaterThan(square.y + square.height);
       expect(before.bar.height).toBe(square.height);
       // There is enough room beside it, so it is almost as high as the window.

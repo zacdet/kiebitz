@@ -14,9 +14,9 @@ import {
 } from '../src/image/screenshots.test-support';
 import { hand, isRead, moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START, type Box } from './support/board';
-import { tab } from './support/tabs';
+import { arrow, tab } from './support/tabs';
 import { test as online } from './support/website';
-import { largeLettersFit, nothingOutside, pressBack } from './support/window';
+import { largeLettersFit, nothingOutside, pressBack, tenWindows } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -30,7 +30,7 @@ const picture = (page: Page) => page.getByRole('group', { name: /^(Your picture|
 const ways = {
   chosen: async (page: Page, path: string) => {
     const dialog = page.waitForEvent('filechooser');
-    await button(page, 'Open a screenshot').click();
+    await button(page, 'Open a screenshot …').click();
     await (await dialog).setFiles(path);
   },
   pasted: (page: Page, path: string) => hand(page, 'paste', readFileSync(path)),
@@ -69,7 +69,8 @@ for (const [how, bring] of Object.entries(ways)) {
     await board.shows(fen!);
     // Nobody can tell from the picture.
     await expect(status(page)).toHaveText('Whose move is it?');
-    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+    const sides = page.getByRole('group', { name: 'To move' });
+    await expect(sides.getByRole('button', { pressed: false })).toHaveCount(2);
     await page.getByText('Black to move').click();
     await button(page, 'Done').click();
     await expect(status(page)).toHaveText('Black is winning (−5.0)');
@@ -92,7 +93,7 @@ online('without the internet, all of them still lead there', async ({ page, webs
     await bring(page, pathOf(named('first/light-6')));
     await isRead(page);
     await board.shows(named('first/light-6').fen!);
-    await button(page, 'Cancel').click();
+    await arrow(page).click();
   }
 });
 
@@ -182,6 +183,22 @@ test('whatever a picture leaves open, somebody has to say', async ({ page }) => 
   await expect(page).toHaveURL(addressOf(without(reading.fen, 'b6'), 'w'));
 });
 
+for (const isChosen of [true, false]) {
+  const how = isChosen ? 'on the button' : 'while nothing is chosen';
+  test(`whoever holds down Enter ${how} answers one question`, async ({ page }) => {
+    const { board } = await openWith(page, start);
+    await hand(page, 'paste', unclear());
+    await isRead(page);
+    await expect.poll(() => doubts(board)).toEqual(['a7', 'b6', 'e5']);
+    if (isChosen) await button(page, 'Yes').focus();
+    for (let i = 0; i < 5; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await expect.poll(() => doubts(board)).toEqual(['b6', 'e5']);
+    await page.keyboard.press('Enter');
+    await expect.poll(() => doubts(board)).toEqual(['e5']);
+  });
+}
+
 /** The same position without the piece on this square. */
 function without(fen: string, square: string): string {
   const letters = lettersOf(fen);
@@ -200,7 +217,7 @@ test('whoever sees that the other side sits at the bottom turns all of it around
   await button(page, 'Turn around').click();
   // White is in check now, so it has to be the one to move.
   await board.shows(fen!);
-  await expect(page.getByRole('radio', { name: 'White to move' })).toBeChecked();
+  await expect(button(page, 'White to move')).toHaveAttribute('aria-pressed', 'true');
   await button(page, 'Done').click();
   await expect(page).toHaveURL(addressOf(fen!, 'w'));
   await board.shows(fen!);
@@ -233,8 +250,8 @@ test('without a board, or with two of them, the app asks where to look', async (
 
   // Whoever sets up the position by hand still has the picture to look at.
   const goBack = () => pressBack(page, browserName);
-  for (const leave of [goBack, () => button(page, 'Cancel').click()]) {
-    await button(page, 'Set up position').click();
+  for (const leave of [goBack, () => arrow(page).click()]) {
+    await button(page, 'Set up position …').click();
     await board.shows(START);
     await expect(status(page)).toHaveText(/^Choose a piece and then a square,/);
     await expect(picture(page)).toBeVisible();
@@ -380,7 +397,7 @@ test('says what is wrong with a file, and tries again', async ({ page }) => {
   const { board } = await openWith(page, start);
   await hand(page, 'paste', Buffer.from('%PDF-1.7'), 'application/pdf');
   await expect(status(page)).toHaveText('This file cannot be opened as a picture');
-  await button(page, 'Cancel').click();
+  await arrow(page).click();
   await board.shows(START);
 
   const recogniser = /\/recogniser-[^/]*\.bin$/;
@@ -399,7 +416,7 @@ test('the way back leads from the picture to the analysis board as it was', asyn
   const { board } = await openWith(page, start);
   await board.play('e2e4');
   await expect(moves(page)).toHaveCount(1);
-  for (const leave of [() => page.goBack(), () => button(page, 'Cancel').click()]) {
+  for (const leave of [() => page.goBack(), () => arrow(page).click()]) {
     // There is a board on the first one, and none on the second one.
     for (const [name, sign] of [
       ['first/black-1', button(page, 'Clear board')],
@@ -415,12 +432,12 @@ test('the way back leads from the picture to the analysis board as it was', asyn
   }
 
   // A picture may also come while the app asks who can still castle.
-  await button(page, 'Set up position').click();
+  await button(page, 'Set up position …').click();
   await button(page, 'Done').click();
   await expect(status(page)).toHaveText(/^Black to move\. /);
   await paste(page, 'first/none-1');
   await expect(status(page)).toHaveText(/^No board found/);
-  await button(page, 'Set up position').click();
+  await button(page, 'Set up position …').click();
   await expect(button(page, 'Clear board')).toBeVisible();
   // Whoever holds down the button of the browser can also go back several steps at once.
   await page.evaluate(() => history.go(-2));
@@ -438,7 +455,7 @@ test('whoever does not wait for the picture gets it next to the board', async ({
     await route.continue();
   });
   await ways.pasted(page, pathOf(named('first/none-1')));
-  await button(page, 'Set up position').click();
+  await button(page, 'Set up position …').click();
   await expect(picture(page)).toHaveCount(0);
   goOn();
   await expect(picture(page)).toBeVisible();
@@ -449,17 +466,9 @@ test.describe('with the longer German words', () => {
 
   test('the board stays where it is, and there is room for the picture', async ({ page }) => {
     await openWith(page, start);
-    const windows = [
-      { width: 1280, height: 720 },
-      { width: 1280, height: 600 },
-      // The window of the Mac app when it is opened for the first time
-      { width: 800, height: 960 },
-      { width: 390, height: 763 },
-      { width: 360, height: 640 },
-    ];
     const places = async () => {
       const found = [];
-      for (const size of windows) {
+      for (const size of tenWindows) {
         await page.setViewportSize(size);
         found.push(await page.locator('cg-board').boundingBox());
       }
@@ -471,13 +480,16 @@ test.describe('with the longer German words', () => {
     await expect(button(page, 'Stimmt')).toBeVisible();
     expect(await places()).toEqual(before);
 
-    for (const size of windows.slice(0, 3)) {
+    for (const size of tenWindows.filter(({ width }) => width >= 560)) {
       await page.setViewportSize(size);
       await expect(() => nothingOutside(page), `${size.width} pixels`).toPass({ timeout: 2_000 });
     }
     // On a phone there is not enough room for all of it. The board, the question and the picture
     // can be seen at the same time nevertheless.
-    for (const size of windows.slice(3)) {
+    for (const size of [
+      { width: 390, height: 763 },
+      { width: 360, height: 640 },
+    ]) {
       await page.setViewportSize(size);
       await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
       for (const part of [page.locator('cg-board'), status(page), button(page, 'Stimmt')]) {

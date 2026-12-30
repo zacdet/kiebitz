@@ -101,6 +101,21 @@ async function makeMistake(page: Page): Promise<void> {
   await expect(page.getByRole('status')).toHaveText('Find a better move');
 }
 
+/** From the analysis board to the pieces that one can put there */
+const setUp = (page: Page) => page.getByRole('button', { name: 'Set up position' }).click();
+
+/** And from there to the question who can still castle */
+async function askWhoCastles(page: Page): Promise<void> {
+  await setUp(page);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('checkbox')).toHaveCount(4);
+}
+
+async function readPicture(page: Page): Promise<void> {
+  await hand(page, 'paste', readFileSync(pathOf(named('first/light-1'))));
+  await isRead(page);
+}
+
 interface Visitor {
   name: string;
   prepare?: (page: Page) => Promise<void>;
@@ -208,19 +223,21 @@ const visitors: Visitor[] = [
       {
         address: '#analysis',
         place: '#analysis, setting up',
-        goOn: (page) => page.getByRole('button', { name: 'Set up position' }).click(),
+        goOn: setUp,
       },
       {
         address: '#analysis',
         place: '#analysis, a picture',
-        goOn: async (page) => {
-          await hand(page, 'paste', readFileSync(pathOf(named('first/light-1'))));
-          await isRead(page);
-        },
+        goOn: readPicture,
       },
     ],
     // One of the best moves
     sees: 'xf3',
+  },
+  {
+    name: 'a player whom the app asks who can still castle',
+    visits: [{ address: '#analysis', place: '#analysis, setting up', goOn: askWhoCastles }],
+    sees: 'Best moves for White',
   },
   {
     name: 'a player with an Elo',
@@ -340,13 +357,21 @@ for (const { what, spoil, says } of [
 test.describe('with a finger', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 640 } });
 
-  const mistake = { address: '#puzzle', place: '#puzzle', goOn: makeMistake };
-  for (const { address, place, goOn } of [...everywhere, mistake]) {
+  const analysis = { address: '#analysis', place: '#analysis' };
+  const more = [
+    { address: '#puzzle', place: '#puzzle', goOn: makeMistake, then: 'after a mistake' },
+    { ...analysis, goOn: setUp, then: 'setting up' },
+    { ...analysis, goOn: askWhoCastles, then: 'who can still castle' },
+    { ...analysis, goOn: readPicture, then: 'a picture' },
+  ];
+  for (const visit of [...everywhere, ...more]) {
+    const { address, place, goOn } = visit;
     if (oldLook.has(place)) continue;
-    test(`everything is large enough: ${place}${goOn ? ', after a mistake' : ''}`, async ({
+    test(`everything is large enough: ${place}${'then' in visit ? `, ${visit.then}` : ''}`, async ({
       page,
     }) => {
       await servePuzzles(page, forTheTest);
+      await replaceEngine(page, bestMoves);
       await lastingStorage(page, false);
       await keep(page, playerAfter(12));
       await page.goto(`./${address}`);

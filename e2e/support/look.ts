@@ -105,8 +105,10 @@ export function tooSmallForFingers(): string[] {
   const found: string[] = [];
   for (const one of document.querySelectorAll('main :is(a, button, input, select, summary)')) {
     if (!one.checkVisibility({ visibilityProperty: true }) || one.closest('.frame')) continue;
-    one.scrollIntoView({ block: 'center' });
-    const { x, y, width, height } = one.getBoundingClientRect();
+    // A tap on its text does the same.
+    const target = one.closest('label') ?? one;
+    target.scrollIntoView({ block: 'center' });
+    const { x, y, width, height } = target.getBoundingClientRect();
     const [middle, centre] = [x + width / 2, y + height / 2];
     // 44 pixels in both directions. The browser only knows whole ones, so there may be one too few.
     const misses = [
@@ -114,8 +116,8 @@ export function tooSmallForFingers(): string[] {
       [0, 21],
       [-21, 0],
       [21, 0],
-    ].filter(([dx, dy]) => !one.contains(document.elementFromPoint(middle + dx!, centre + dy!)));
-    if (misses.length > 0) found.push(`${one.textContent!.trim()}: ${width} x ${height}`);
+    ].filter(([dx, dy]) => !target.contains(document.elementFromPoint(middle + dx!, centre + dy!)));
+    if (misses.length > 0) found.push(`${target.textContent!.trim()}: ${width} x ${height}`);
   }
   return found;
 }
