@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { Color } from 'chessops/types';
-  import de from '../i18n/de/board';
-  import en from '../i18n/en/board';
-  import { texts } from '../i18n/language.svelte';
-  import Board from './Board.svelte';
-  import Controls from './Controls.svelte';
-  import { Line } from './line';
+  import de from '../../src/i18n/de/board';
+  import en from '../../src/i18n/en/board';
+  import { texts } from '../../src/i18n/language.svelte';
+  import Board from '../../src/board/Board.svelte';
+  import Controls from '../../src/board/Controls.svelte';
+  import { Line } from '../../src/board/line';
 
   const t = $derived(texts({ de, en }));
 

@@ -4,20 +4,17 @@ export default {
 
   test: 'Placement test',
   findsRating: '20 puzzles find out your rating.',
-  begin: 'Begin',
   goOnWith: 'Go on with puzzle',
-  goOn: 'Go on',
 
   mixed: 'Mixed round',
   allKinds: 'Ten puzzles of all kinds. They count for your rating.',
-  play: 'Play',
 
   solve: 'Solve a puzzle',
+  oneByOne: 'One after the other, without a round.',
 
   mistakes: 'Your mistakes',
   comesAgain: 'Mistakes from rounds and games come again after three days.',
   due: 'Due',
-  repeat: 'Repeat',
   newer: 'Only a newer version of Freibauer knows these puzzles.',
 
   tactics: 'Tactics',

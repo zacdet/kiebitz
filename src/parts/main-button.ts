@@ -1,0 +1,35 @@
+/** What the keyboard may have chosen, so that Enter belongs to it. */
+const TAKES_KEYS = 'a, button, input, select, summary, textarea, [contenteditable], [tabindex]';
+
+/** Whether somebody can see it: nothing hides it or lies on it, and it is inside of the window. */
+function isInSight(element: Element): boolean {
+  const { x, y, width, height } = element.getBoundingClientRect();
+  return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+}
+
+/**
+ * Enter does what a click on the main button does. That is only clear where there is exactly one in
+ * sight. Whatever else is chosen or open comes first, and a key that somebody holds down must not
+ * lead through one page after the other.
+ */
+export function pressMain(event: KeyboardEvent): void {
+  if (event.key !== 'Enter' || event.repeat || event.defaultPrevented || event.isComposing) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (document.activeElement?.matches(TAKES_KEYS)) return;
+  if (document.querySelector('dialog[open], [role=dialog]')) return;
+  const inSight = [...document.querySelectorAll<HTMLElement>('[data-main]')].filter(isInSight);
+  const [main] = inSight;
+  if (!main || inSight.length > 1 || main.matches(':disabled, [aria-disabled=true]')) return;
+  event.preventDefault();
+  main.click();
+}
+
+/**
+ * Some browsers go on to take a link in the bar for chosen after a click with the mouse, and others
+ * do not. The page below it is what counts then, so Enter belongs to its main button.
+ */
+export function leaveBar({ detail }: MouseEvent): void {
+  const { activeElement: chosen } = document;
+  // A key that clicks counts as 0. Whoever uses the keyboard goes on from there.
+  if (detail > 0 && chosen?.matches('header a')) (chosen as HTMLElement).blur();
+}

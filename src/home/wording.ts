@@ -6,6 +6,8 @@ import type { Suggestion } from './suggestion';
 export interface Wording {
   /** What it is called. */
   name: string;
+  /** What the button does: begin it, or go on with it. */
+  action: string;
   /** Where it begins. */
   address: string;
   /** One sentence on why it is next. */
@@ -21,22 +23,25 @@ export function wordingFor(
   switch (suggestion.kind) {
     case 'test': {
       const { left } = suggestion;
-      if (left === undefined) return { name: t.beginTest, address: '#test', why: t.test };
+      const test = { name: names.test, address: '#test' };
+      if (left === undefined) return { ...test, action: t.begin, why: t.test };
       const why = left === 1 ? t.lastOfTest : t.restOfTest.replace('{n}', `${left}`);
-      return { name: t.goOnWithTest, address: '#test', why };
+      return { ...test, action: t.goOn, why };
     }
     case 'mixed':
-      return { name: t.mixed, address: '#mixed', why: t.practised };
+      return { name: t.mixed, action: t.begin, address: '#mixed', why: t.practised };
     case 'mistakes':
       return {
         name: names.mistakes,
+        action: t.begin,
         address: '#practice/mistakes',
         why: t.due.replace('{n}', `${suggestion.due}`),
       };
     case 'game': {
       const { goesOn, opponent } = suggestion;
       return {
-        name: goesOn ? t.goOnWithGame : t.game.replace('{n}', `${opponent}`),
+        name: t.game.replace('{n}', `${opponent}`),
+        action: goesOn ? t.goOn : t.begin,
         address: '#play',
         why: (goesOn ? t.unfinished : t.suits).replace('{n}', `${opponent}`),
       };
@@ -46,6 +51,7 @@ export function wordingFor(
       const about = why === 'change' ? suggestion.from : area;
       return {
         name: `${names[area]}: ${names[exercise]}`,
+        action: t.begin,
         address: `#practice/${exercise}`,
         why: t[why].replace('{area}', names[about]),
       };

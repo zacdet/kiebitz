@@ -48,8 +48,17 @@
     text-decoration: none;
   }
 
-  a:hover {
+  /* On this ground, what is quiet elsewhere would be too pale. */
+  a:hover,
+  button:hover:enabled {
+    --quiet: light-dark(#5e5e63, #b4b4b9);
     background: var(--press);
+  }
+
+  a:active,
+  button:active:enabled {
+    --quiet: var(--ink);
+    background: var(--down);
   }
 
   /* Large letters may not leave enough room for both. */

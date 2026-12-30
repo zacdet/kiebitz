@@ -30,7 +30,9 @@ export default defineConfig(({ mode }) => ({
               'index.html',
               'e2e/pages/board.html',
               'e2e/pages/engine.html',
+              'e2e/pages/parts.html',
               'e2e/pages/storage.html',
+              'e2e/pages/try-out.html',
               'e2e/pages/worker.html',
             ]
           : 'index.html',

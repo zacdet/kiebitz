@@ -90,7 +90,9 @@
       <a href="#mixed">{t.skip}</a>
     </div>
     <!-- Whoever opens the app for the first time sees this page and not the start page. -->
-    {#if isWebsite && isNew}<Reminder hasResults={false} />{/if}
+    {#if isWebsite && isNew}
+      <div class="reminder"><Reminder hasResults={false} /></div>
+    {/if}
   {/if}
 {/await}
 
@@ -108,6 +110,10 @@
   p {
     margin: 0.25rem 0 0;
     color: var(--quiet);
+  }
+
+  .reminder {
+    margin-top: 0.5rem;
   }
 
   .answers {
