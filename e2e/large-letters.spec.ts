@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { packs } from './support/packs';
-import { reveal } from './support/puzzle';
+import { afterKnight, openAt, reveal } from './support/puzzle';
+import { replaceEngine } from './support/engine';
 import { answer, forTheTest, openFirstPuzzle, puzzlePages, servePuzzles } from './support/round';
-import { enlargeLetters, largeLettersFit, usePhoneLetters } from './support/window';
+import { enlargeLetters, isInSight, largeLettersFit, usePhoneLetters } from './support/window';
 
 // All of this is for players who have set larger letters. German has the longer words, and WebKit
 // takes much longer to draw a large board.
@@ -106,5 +107,34 @@ for (const address of puzzlePages) {
       await page.getByRole('button', { name: 'Lösung zeigen' }).dispatchEvent('click');
     }
     await says('Lösung: Matt');
+  });
+}
+
+for (const [width, height] of [
+  [360, 640],
+  [1280, 600],
+  [1280, 720],
+] as const) {
+  test(`whoever has large letters sees the reason as soon as it is there: ${width} x ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const board = await openAt(page, './#puzzle', 'fork', 'twoMates');
+    await replaceEngine(page, ...afterKnight);
+    await enlargeLetters(page);
+    await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
+    await board.drag('f4', 'h5');
+    await expect(page.getByRole('status')).toHaveText('Nur eine Chance verpasst');
+    await page.clock.runFor(10_000);
+    await expect(page.getByRole('status')).toHaveText('Finde einen besseren Zug');
+    // With the mouse, the page would scroll there.
+    await page.getByRole('button', { name: 'Lösung zeigen' }).dispatchEvent('click');
+    const reason = page.getByText(/^Gabel: Dein Springer/);
+    await expect(reason).toBeVisible();
+    await isInSight(reason);
+
+    // The next puzzle begins with all of its board.
+    await page.getByRole('button', { name: 'Nächste Aufgabe' }).dispatchEvent('click');
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   });
 }

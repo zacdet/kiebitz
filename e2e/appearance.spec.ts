@@ -157,7 +157,9 @@ for (const [screen, deviceScaleFactor] of [
   test.describe(`on ${screen}`, () => {
     test.use({ deviceScaleFactor });
 
-    test('board and buttons end on the same line in every window', async ({ page }) => {
+    test('below the board, the buttons begin or end where it does, in every window', async ({
+      page,
+    }) => {
       await servePuzzles(page);
       await openFirstPuzzle(page, '#puzzle');
       const sides = async (element: Locator) => {
@@ -168,14 +170,20 @@ for (const [screen, deviceScaleFactor] of [
       for (const [width, height] of [
         [375, 667],
         [390, 844],
+        [803, 758],
         [1000, 703],
         [1440, 791],
       ] as const) {
         await page.setViewportSize({ width, height });
         await expect(async () => {
           const board = await sides(page.locator('cg-board'));
-          const icon = await sides(page.getByRole('button', { name: 'Flip board' }).locator('svg'));
-          expect(Math.abs(icon.right - board.right)).toBeLessThanOrEqual(1);
+          const [first, last] = await Promise.all(
+            ['To the start', 'Flip board'].map((name) => sides(page.getByRole('button', { name }))),
+          );
+          const isBelow = first!.left < board.right;
+          expect(isBelow).toBe(width < 1000);
+          const ends = [first!.left - board.left, last!.right - board.right].map(Math.abs);
+          if (isBelow) expect(Math.min(...ends)).toBeLessThanOrEqual(1);
           expect((board.right - board.left) % 8).toBe(0);
         }, `${width} pixels wide`).toPass({ timeout: 2_000 });
       }

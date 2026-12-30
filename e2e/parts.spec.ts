@@ -83,6 +83,13 @@ test('whatever else is chosen gets the key', async ({ page }) => {
   await clicked(page, 0, 1);
 });
 
+test('a question behind something else does not get the key', async ({ page }) => {
+  await change(page, { dialog: true });
+  await page.getByRole('dialog').evaluate((question) => question.setAttribute('hidden', ''));
+  await page.keyboard.press('Enter');
+  await clicked(page, 1);
+});
+
 test('a click on a piece does not choose it, so Enter still belongs to the main button', async ({
   page,
 }) => {

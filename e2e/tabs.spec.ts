@@ -341,7 +341,7 @@ test('whatever scrolls past the tabs, nothing of it shows between them', async (
   ] as const) {
     await page.goto(`./${address}`);
     for (const [width, height] of [
-      [1000, 400],
+      [1000, 300],
       [360, 500],
     ] as const) {
       await page.setViewportSize({ width, height });

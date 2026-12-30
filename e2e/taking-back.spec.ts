@@ -85,7 +85,7 @@ test('a game that stops there only says what it was next to the solution', async
   await board.shows(after(`${before} d1d4`));
   await button(page, 'Back').click();
   await expect.poll(() => board.drawings()).toEqual(marks('d1d4'));
-  await says(page, page.locator('.why p'), notTakenBack);
+  await says(page, page.locator('p[aria-live]'), notTakenBack);
 });
 
 test('a game out of a file, which has never stopped, says it as well', async ({ page }) => {
@@ -109,5 +109,5 @@ test('a game out of a file, which has never stopped, says it as well', async ({ 
   await board.watchUntil((seen) => seen.includes(asked!) && seen.at(-1) === solved);
   await button(page, 'Back').click();
   await expect.poll(() => board.drawings()).toEqual(marks('e8f7'));
-  await says(page, page.locator('.why p'), notInGame);
+  await says(page, page.locator('p[aria-live]'), notInGame);
 });

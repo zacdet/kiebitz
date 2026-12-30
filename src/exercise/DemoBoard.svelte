@@ -5,7 +5,10 @@
   import de from '../i18n/de/demo';
   import en from '../i18n/en/demo';
   import { texts } from '../i18n/language.svelte';
+  import GreyButton from '../parts/GreyButton.svelte';
+  import MainButton from '../parts/MainButton.svelte';
   import { Playback, type Demo } from './demo';
+  import Stage from './Stage.svelte';
 
   interface Props {
     /** It never changes: another demo needs another board. */
@@ -33,7 +36,7 @@
     return () => clearTimeout(timer);
   });
 
-  const steps = $derived([
+  const all = $derived([
     {
       key: 'ArrowUp',
       label: t.again,
@@ -44,110 +47,51 @@
       key: 'ArrowLeft',
       label: t.back,
       to: playback.back(),
-      icon: 'M16 6l-8 6 8 6z',
+      icon: 'M15 6l-6 6 6 6',
       command: 'previous' as const,
     },
     {
       key: 'ArrowRight',
       label: t.forward,
       to: playback.forward(),
-      icon: 'M8 6l8 6-8 6z',
+      icon: 'M9 6l6 6-6 6',
       command: 'next' as const,
     },
   ]);
 </script>
 
-<!-- It waits for a player who draws. -->
-<Board
-  position={playback.line.position}
-  lastMove={playback.line.lastMove}
-  canMove={false}
-  marks={playback.marks}
-  onmove={() => {}}
-  ondraw={() => (playback = playback.stop())}
-/>
-<div class="below">
-  <div class="rows">
-    <p class="text" role="status">{text}</p>
-    <button class={{ leave: true, primary: playback.isOver }} onclick={onleave}>
-      {playback.isOver ? t.start : t.skip}
-    </button>
-    <p class="about">{t.demo}<br />{about}</p>
-    <div class="steps"><StepButtons {steps} bind:at={playback} /></div>
-  </div>
-</div>
+<Stage>
+  {#snippet board()}
+    <!-- It waits for a player who draws. -->
+    <Board
+      position={playback.line.position}
+      lastMove={playback.line.lastMove}
+      canMove={false}
+      marks={playback.marks}
+      onmove={() => {}}
+      ondraw={() => (playback = playback.stop())}
+    />
+  {/snippet}
+  {#snippet message()}<p role="status">{text}</p>{/snippet}
+  {#snippet next()}
+    {#if playback.isOver}
+      <MainButton onclick={onleave}>{t.start}</MainButton>
+    {:else}
+      <GreyButton onclick={onleave}>{t.skip}</GreyButton>
+    {/if}
+  {/snippet}
+  {#snippet reason()}<p class="about">{t.demo}<br />{about}</p>{/snippet}
+  {#snippet steps()}<StepButtons steps={all} bind:at={playback} />{/snippet}
+</Stage>
 
 <style>
-  .below {
-    container-type: inline-size;
-    margin-top: 0.5rem;
-  }
-
-  /* The same rows as below a puzzle, and as high, apart from what the player can ask for there after
-     a wrong move. So nothing moves, whatever a step has to say. */
-  .rows {
-    display: grid;
-    grid-template: 'text leave' minmax(3rem, auto) 'about steps' 2.75rem / 1fr auto;
-    align-items: center;
-    column-gap: 0.5rem;
-  }
-
   p {
     margin: 0;
   }
 
-  .text {
-    grid-area: text;
-  }
-
+  /* As high as the reason below a puzzle */
   .about {
-    grid-area: about;
-    font-size: 0.875rem;
+    min-height: calc(var(--lines) * 1lh);
     color: var(--quiet);
-  }
-
-  .leave {
-    grid-area: leave;
-    height: 2.75rem;
-  }
-
-  .leave:not(.primary) {
-    padding: 0 0.5rem;
-    margin-right: -0.5rem;
-  }
-
-  /* They stay at the edge when the button above them gets wider. */
-  .steps {
-    grid-area: steps;
-    justify-self: end;
-  }
-
-  /* On a narrow page, the text needs all of the first row. The button goes next to the arrows. */
-  @container (width < 30rem) {
-    .rows {
-      grid-template:
-        'text text' minmax(3rem, auto)
-        'about about' minmax(2.5rem, auto)
-        'leave steps' 2.75rem / 1fr auto;
-    }
-
-    .leave {
-      justify-self: start;
-    }
-
-    .leave:not(.primary) {
-      margin-left: -0.5rem;
-    }
-  }
-
-  /* On a phone with large letters, not even these two fit side by side. */
-  @container (width < 18rem) {
-    .rows {
-      grid-template:
-        'text' minmax(3rem, auto)
-        'about' minmax(2.5rem, auto)
-        'leave' 2.75rem
-        'steps' 2.75rem / minmax(0, 1fr);
-    }
   }
 </style>

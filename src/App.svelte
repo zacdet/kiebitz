@@ -1,7 +1,7 @@
 <script lang="ts">
   import Bar from './frame/Bar.svelte';
   import { language } from './i18n/language.svelte';
-  import { leaveBar } from './parts/main-button';
+  import { letGo } from './parts/main-button';
   import { beginPage, ignoreRest, visited, type Pages } from './page';
   import { progress } from './progress';
   import { isTestDue } from './session/placement';
@@ -55,7 +55,7 @@
   onhashchange={changePage}
   onmousedowncapture={ignoreRest}
   onclickcapture={ignoreRest}
-  onclick={leaveBar}
+  onclick={letGo}
 />
 
 <!-- It is there from the first moment on. As long as it is not clear which page comes, none of the tabs
@@ -111,23 +111,11 @@
     }
   }
 
-  /* The test has a row of its own at the bottom. What stands around the board is always the same
-     there, so nothing has to be measured, and the board keeps its size to the last puzzle. */
-  .page:has(:global(.test)) {
-    --around: calc(var(--taken) + 10.5rem);
-  }
-
-  /* The same as above, but it already happens in a higher window. */
-  @media (height < 47rem) {
-    .page:has(:global(.test)) {
-      --around: calc(var(--taken) + 11.5rem);
-    }
-  }
-
   /* Pages with the new look have the whole window but for its edges, and divide it themselves. */
   .page:has(:global(.look)) {
     width: auto;
-    margin: 0 1rem;
+    /* Where the tabs have only just gone up, the board needs a little of that. */
+    margin: 0 clamp(0.5rem, 50vw - 17.75rem, 1rem);
   }
 
   @media (width < 35rem) {

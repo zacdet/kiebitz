@@ -3,11 +3,14 @@ import { Chess } from 'chessops/chess';
 import { makeBoardFen, parseFen } from 'chessops/fen';
 import { parseUci } from 'chessops/util';
 import { areaByThemes } from '../../src/exercise/puzzle';
+import { playedAt } from '../../src/home/played.test-support';
 import type { Exercise } from '../../src/practice/exercises';
+import { toFile } from '../../src/progress/file';
 import { ScreenBoard } from './board';
 import { skipDemo } from './demo';
 import { blockEngine } from './engine';
 import { servePacks, type TestPuzzle } from './packs';
+import { readIn } from './progress';
 
 /**
  * Puzzles in which White mates with the rook on a8, because pawns block the king in. In those that
@@ -110,13 +113,37 @@ export async function openOutcome(page: Page, over: { round: string; count: numb
 }
 
 /** All kinds of pages with puzzles. */
-export const puzzlePages = ['#mixed', '#practice/noHint', '#puzzle', '#test'] as const;
+export const puzzlePages = [
+  '#mixed',
+  '#practice/mistakes',
+  '#practice/noHint',
+  '#puzzle',
+  '#test',
+] as const;
+
+/** The first of the puzzles that measure were missed some days ago, so they are due again. */
+async function missSome(page: Page): Promise<void> {
+  const before = { kind: 'mixed', round: 'before' } as const;
+  const missed = playedAt(Date.now() - 5 * 24 * 60 * 60_000, before, {
+    // In this order, those from above belong to these areas.
+    tactics: [0, 1],
+    calculation: [0, 1],
+    endgame: [0, 1],
+  });
+  await page.goto('./#progress');
+  await readIn(
+    page,
+    toFile(missed.map((one, i) => ({ ...one, puzzle: { ...one.puzzle, id: `measured-${i}` } }))),
+  );
+  await expect(page.getByRole('status')).toHaveText(/: 3$/);
+}
 
 /** Opens one of them and goes on to the first puzzle. */
 export async function openFirstPuzzle(
   page: Page,
   address: (typeof puzzlePages)[number],
 ): Promise<void> {
+  if (address === '#practice/mistakes') await missSome(page);
   await page.goto(`./${address}`);
   if (address === '#practice/noHint') await skipDemo(page);
   if (address === '#test') {

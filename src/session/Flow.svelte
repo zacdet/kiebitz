@@ -3,7 +3,7 @@
   import BlunderBoard from '../exercise/BlunderBoard.svelte';
   import type { Demo } from '../exercise/demo';
   import { openSupply } from '../exercise/load';
-  import Loaded from '../exercise/Loaded.svelte';
+  import LoadedPuzzle from '../exercise/LoadedPuzzle.svelte';
   import PuzzleBoard from '../exercise/PuzzleBoard.svelte';
   import type { Attempt } from '../game/entry';
   import type { FromGames } from '../game/past-blunders';
@@ -129,7 +129,7 @@
 </script>
 
 {#key turn}
-  <Loaded load={show}>
+  <LoadedPuzzle load={show} isShort={round.occasion.kind === 'test'}>
     {#if current && 'blunder' in current}
       {const { blunder } = $derived(current)}
       <BlunderBoard
@@ -153,5 +153,5 @@
         onnext={goOn}
       />
     {/if}
-  </Loaded>
+  </LoadedPuzzle>
 {/key}

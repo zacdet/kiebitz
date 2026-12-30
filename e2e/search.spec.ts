@@ -11,6 +11,7 @@ import {
   forTheTest,
   openFirstPuzzle,
   positionOf,
+  puzzlePages,
   servePuzzles,
 } from './support/round';
 import { nothingOutside, tabKey } from './support/window';
@@ -31,7 +32,9 @@ const says = (page: Page, text: string) =>
     async () => (await page.getByRole('status').textContent()) === text,
   );
 
-for (const address of ['#practice/noHint', '#mixed', '#puzzle'] as const) {
+for (const address of puzzlePages) {
+  // There, it does, see below.
+  if (address === '#test') continue;
   test(`after a wrong move, the solution does not come by itself: ${address}`, async ({ page }) => {
     await servePuzzles(page, forTheTest);
     await openFirstPuzzle(page, address);
@@ -188,8 +191,8 @@ test('with the keyboard, the buttons come in the order they stand in, and keep t
     await button(name).press('Enter');
     await expect(button(name)).toBeDisabled();
     await expect(button(name)).toBeFocused();
-    const { x, y } = (await button(name).boundingBox())!;
-    const ring = { x: x - 2, y: y + 20, width: 6, height: 6 };
+    const { x, y, height } = (await button(name).boundingBox())!;
+    const ring = { x: x - 5, y: y + height / 2 - 3, width: 6, height: 6 };
     expect.soft(await contrast(page, ring), name).toBeGreaterThan(3);
   }
 });

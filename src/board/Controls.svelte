@@ -19,34 +19,34 @@
 
   const t = $derived(texts({ de, en }));
 
-  // Bars stand for the ends of the line, arrows for the way there.
+  // Bars stand for the ends of the line, angles for the way there.
   const steps = $derived([
     {
       key: 'ArrowUp',
       label: t.first,
       to: line.first(),
-      icon: 'M6 5v14M18 6l-8 6 8 6z',
+      icon: 'M6 6v12M17 6l-6 6 6 6',
       command: 'first' as const,
     },
     {
       key: 'ArrowLeft',
       label: t.back,
       to: line.back(),
-      icon: 'M16 6l-8 6 8 6z',
+      icon: 'M15 6l-6 6 6 6',
       command: 'previous' as const,
     },
     {
       key: 'ArrowRight',
       label: t.forward,
       to: onward ?? line.forward(),
-      icon: 'M8 6l8 6-8 6z',
+      icon: 'M9 6l6 6-6 6',
       command: 'next' as const,
     },
     {
       key: 'ArrowDown',
       label: t.last,
       to: onward ?? line.last(),
-      icon: 'M18 5v14M6 6l8 6-8 6z',
+      icon: 'M18 6v12M7 6l6 6-6 6',
       command: 'last' as const,
     },
   ]);

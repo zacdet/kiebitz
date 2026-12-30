@@ -1,0 +1,133 @@
+<!-- A board, what belongs to it, and a list. All of it fits into the window, and only the list scrolls.
+     In a wide window, both stand at the right of the board, in a high one side by side below it, and in a
+     narrow one below each other. -->
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+
+  interface Props {
+    board: Snippet;
+    /** A narrow strip at the right edge of the board, as high as that */
+    bar?: Snippet;
+    /** What always stays in sight, such as the steps */
+    tools: Snippet;
+    /** It scrolls on its own. For whatever is in it, the `offsetParent` is what scrolls. */
+    list: Snippet;
+  }
+
+  let { board, bar, tools, list }: Props = $props();
+</script>
+
+<div class={{ stage: true, barred: bar }}>
+  <div class="picture">
+    <div class="board">{@render board()}</div>
+    {#if bar}<div class="bar">{@render bar()}</div>{/if}
+  </div>
+  <div class="rest">
+    <div class="tools">{@render tools()}</div>
+    <div class="list">{@render list()}</div>
+  </div>
+</div>
+
+<style>
+  .stage {
+    --bar: 0px;
+    --gap: 1.25rem;
+    /* So much height the tools and the list get below the board */
+    --below: 14rem;
+    --height: calc(100dvh - var(--taken));
+    --most: min(100cqi - var(--bar), 48rem, max(320px, var(--height) - var(--below)));
+    --size: var(--most);
+    display: grid;
+    grid-template: auto minmax(min-content, 1fr) / minmax(0, 1fr);
+    min-height: var(--height);
+  }
+
+  .barred {
+    --bar: 1rem;
+  }
+
+  /* This leaves eight squares of whole pixels, see App.svelte. */
+  @supports (width: round(down, 1px, 1px)) {
+    .stage {
+      --size: round(down, var(--most), 8px);
+    }
+  }
+
+  .picture {
+    display: flex;
+    justify-self: center;
+    width: calc(var(--size) + var(--bar));
+  }
+
+  .board {
+    /* The board fills this. */
+    --board: 100%;
+    --beside: 0px;
+    flex: 0 0 var(--size);
+    width: var(--size);
+  }
+
+  .bar {
+    position: relative;
+    flex: 0 0 var(--bar);
+  }
+
+  /* Side by side, both are together as wide as the board, but no narrower than their texts need. */
+  .rest {
+    display: grid;
+    grid-template: minmax(5rem, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.5rem 1.25rem;
+    justify-self: center;
+    width: min(100%, max(var(--size) + var(--bar), 28rem));
+    padding: 0.5rem 0;
+  }
+
+  .tools,
+  .list {
+    min-width: 0;
+  }
+
+  /* However long it is, it never makes the page any higher. */
+  .list {
+    position: relative;
+    min-height: 5rem;
+    overflow-y: auto;
+    contain: size;
+  }
+
+  @media (width < 35rem) {
+    .stage {
+      --below: 12.25rem;
+    }
+
+    .rest {
+      grid-template: auto minmax(5rem, 1fr) / minmax(0, 1fr);
+      justify-self: stretch;
+      width: auto;
+    }
+  }
+
+  /* From here on, the board gets larger with everything else beside it. */
+  @media (width >= 41rem) and (min-aspect-ratio: 53/50) {
+    .stage {
+      --least: 17.25rem;
+      --most: min(
+        100cqi - var(--bar) - var(--gap) - var(--least),
+        48rem,
+        max(320px, var(--height) - 1rem)
+      );
+      grid-template: minmax(min-content, 1fr) / auto minmax(var(--least), 30rem);
+      column-gap: var(--gap);
+      justify-content: center;
+      min-height: calc(var(--size) + 1rem);
+    }
+
+    .rest {
+      grid-template: auto minmax(5rem, 1fr) / minmax(0, 1fr);
+      justify-self: stretch;
+      width: auto;
+      padding: 0;
+      margin-bottom: 1rem;
+    }
+  }
+</style>
