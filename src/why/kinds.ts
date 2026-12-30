@@ -1,5 +1,5 @@
 import { ROLES } from 'chessops/types';
-import { canShow, type Mark } from '../board/marks';
+import { canShow } from '../board/marks';
 import sentences from '../i18n/en/why';
 import type { WhyBlunder } from './game';
 import { isMissed, type Reason } from './reason';
@@ -48,22 +48,21 @@ export function keptWhy({ lost, missed }: WhyBlunder): WhyBlunder | undefined {
  * kinds of marks, or from a damaged file. Whatever this one has no words for is no reason here, and
  * what it cannot draw is left out.
  */
-function namedInGame<T extends Reason>(reason?: T): T | undefined {
+function namedInGame<T extends Reason>(kept?: T): T | undefined {
+  const reason = named('games', kept);
   if (!reason || !hasWords(reason)) return undefined;
-  const draws = isMissed(reason) || reason.marks !== undefined;
-  const known = draws ? { ...reason, marks: drawable(reason.marks) } : reason;
-  return named('games', known);
+  const marks = Array.isArray(reason.marks) ? reason.marks.filter(canShow) : [];
+  // Next to the reply, the board shows the next move if there is nothing else to draw.
+  return { ...reason, marks: marks.length > 0 || isMissed(reason) ? marks : undefined };
 }
 
 /** Whether there is a sentence for it, and everything that belongs into its gaps. */
 function hasWords(reason: Reason): boolean {
   const { says, pieces } = reason;
-  if (!Object.hasOwn(sentences, says) || !Array.isArray(pieces)) return false;
+  if (!Object.keys(sentences).includes(says) || !Array.isArray(pieces)) return false;
   if (!pieces.every((piece) => ROLES.includes(piece))) return false;
   const sentence = sentences[says];
   // The gaps for its pieces are numbered from 1 on.
   if (sentence.includes(`{${pieces.length + 1}`)) return false;
   return !sentence.includes('{moves}') || ('moves' in reason && reason.moves !== undefined);
 }
-
-const drawable = (marks?: Mark[]): Mark[] => (Array.isArray(marks) ? marks.filter(canShow) : []);

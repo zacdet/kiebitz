@@ -366,7 +366,12 @@ describe('why it was wrong', () => {
   });
 
   // Somebody may have changed a file with progress by hand, or it was damaged on its way.
+  /** Whoever wants to make a text out of it fails. */
+  const noText = { toString: 1, valueOf: 1 };
+
   test.each<[string, object]>([
+    ['it is of no kind at all', { kind: noText }],
+    ['what it says is no text', { says: noText }],
     ['its pieces are missing', { pieces: undefined }],
     ['its pieces are no list', { pieces: 'pawn' }],
     ['one of its pieces does not exist', { pieces: ['pawn', 'dragon', 'bishop'] }],
@@ -395,6 +400,7 @@ describe('why it was wrong', () => {
     ['there are none', undefined, []],
     ['they are no list', null, []],
     ['one of them is nothing', [null, ...missed.marks], missed.marks],
+    ['one of them is of no kind at all', [{ kind: noText }, ...missed.marks], missed.marks],
   ])('damaged marks are left out, and the reason stays: %s', (_, damage, marks) => {
     const damaged = JSON.parse(JSON.stringify({ ...missed, marks: damage })) as Missed;
     const [solution] = watch(ready({ ...knightHangs, missed: damaged }).play(move('d2d4')));

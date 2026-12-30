@@ -442,13 +442,16 @@ describe('after a halt', () => {
     expect(again.asked).toEqual([]);
   });
 
-  test('a reason without arrows still has its sentence', async () => {
+  test.each<[string, unknown]>([
+    ['there are none', undefined],
+    ['they are damaged', null],
+    ['only a newer version can draw them', [{ kind: 'glow', square: 53 }]],
+  ])('a reason without arrows still has its sentence: %s', async (_, marks) => {
     const { entries } = (await haltAt(fork)).playing.game;
-    const older = structuredClone(entries).map((entry) => {
-      if (entry.kind === 'halt') delete entry.lost!.marks;
-      return entry;
-    });
-    const again = sitDown(fork, { entries: older });
+    const kept = entries.map((entry) =>
+      entry.kind === 'halt' ? { ...entry, lost: { ...entry.lost, marks } } : entry,
+    );
+    const again = sitDown(fork, { entries: JSON.parse(JSON.stringify(kept)) as Entry[] });
     await after(2200);
     expect(says(again)).toBe(forked);
     expect(seen(again).marks, 'the arrow is for the next move').toEqual([
