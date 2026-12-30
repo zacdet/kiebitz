@@ -467,7 +467,7 @@
   /* Where the board stays in sight, so does the question, right below it. */
   .controls .head {
     position: var(--stays, static);
-    top: calc(min(100cqw, var(--board) + var(--bar)) - var(--bar));
+    top: calc(var(--header) + min(100cqw, var(--board) + var(--bar)) - var(--bar));
     z-index: 1;
     background: var(--ground);
   }

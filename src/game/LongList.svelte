@@ -144,9 +144,18 @@
     }
 
     :global(:root:has(main > .long-list) body) {
-      height: calc(100dvh - var(--tabs));
+      height: calc(100dvh - var(--taken));
+      margin-top: var(--header);
       overflow-y: auto;
       outline: none;
+    }
+
+    /* The bar at the top stays without being inside. If the list went on behind it, WebKit would keep
+       a layer of its own for the bar as well. */
+    :global(:root:has(main > .long-list) header) {
+      position: absolute;
+      right: 0;
+      left: 0;
     }
 
     :global(:root:has(main > .long-list) .page) {
