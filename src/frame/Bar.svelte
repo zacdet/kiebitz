@@ -26,6 +26,7 @@
   });
   const backTo = $derived(back && t.backTo.replace('{page}', back.name));
 
+  const arrow = 'M15 5l-7 7 7 7';
   /** A house, a target, a pawn, a magnifying glass and bars. Only a narrow window has room for them. */
   const drawings: Record<Tab, string> = {
     start: 'M3.5 10.6 12 3.8l8.5 6.8V19a1.6 1.6 0 0 1-1.6 1.6H15v-6H9v6H5.1A1.6 1.6 0 0 1 3.5 19z',
@@ -41,7 +42,7 @@
    * its address may be another one, as with a position to analyse. A click with one of these keys
    * opens the page somewhere else.
    */
-  function open(name: Tab, event: MouseEvent) {
+  function stayIfThere(name: Tab, event: MouseEvent) {
     if (name !== tab || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (!isFirst && !page?.toFirst) return;
     event.preventDefault();
@@ -55,11 +56,9 @@
 
 <header>
   {#if back && 'address' in back}
-    <a class="back" href={back.address} aria-label={backTo}>{@render drawing('M15 5l-7 7 7 7')}</a>
+    <a class="back" href={back.address} aria-label={backTo}>{@render drawing(arrow)}</a>
   {:else if back}
-    <button class="back" onclick={back.go} aria-label={backTo}>
-      {@render drawing('M15 5l-7 7 7 7')}
-    </button>
+    <button class="back" onclick={back.go} aria-label={backTo}>{@render drawing(arrow)}</button>
   {/if}
   <nav aria-label={t.tabs}>
     {#each Object.entries(tabs) as [name, address] (name)}
@@ -67,7 +66,7 @@
       <a
         href={address}
         aria-current={name === tab ? (isFirst ? 'page' : 'true') : undefined}
-        onclick={(event) => open(name as Tab, event)}
+        onclick={(event) => stayIfThere(name as Tab, event)}
       >
         {@render drawing(drawings[name as Tab])}
         <span data-name={label}>{label}</span>

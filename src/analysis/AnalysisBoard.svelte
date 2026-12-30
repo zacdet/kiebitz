@@ -61,7 +61,7 @@
   const aftermathTexts = $derived(texts({ de: deAftermath, en: enAftermath }));
   const setUpTexts = $derived(texts({ de: deSetUp, en: enSetUp }));
   const pictureTexts = $derived(texts({ de: dePicture, en: enPicture }));
-  const frame = $derived(texts({ de: deFrame, en: enFrame }));
+  const tabNames = $derived(texts({ de: deFrame, en: enFrame }));
 
   const begin = () =>
     game
@@ -235,7 +235,7 @@
   <SetUp
     first={study.shown.position}
     bind:orientation
-    from={frame.analyse}
+    from={tabNames.analyse}
     onfinish={open}
     oncancel={() => showSetUp(undefined)}
     onleave={leaveSetUp}
@@ -246,7 +246,7 @@
       file={setUp}
       first={study.shown.position}
       bind:orientation
-      from={frame.analyse}
+      from={tabNames.analyse}
       onfinish={open}
       oncancel={() => showSetUp(undefined)}
       onleave={leaveSetUp}

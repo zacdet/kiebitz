@@ -24,7 +24,7 @@ GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pu
 
 The browser tests have [a font of their own](scripts/test-font.ts), so every text is as wide on your computer as on GitHub. It is one of the widest: what fits there fits with other fonts as well. `e2e/every-page.spec.ts` visits all pages in both languages, in small windows and with large letters. [A new page](#a-new-page) is in it by itself. Only its tab has to be added there, and whatever follows after a slash, as in `#practice/mistakes`.
 
-`e2e/board-width.spec.ts` knows how wide the board was in ten windows before the app got its tabs, on every page that has one. It must not get any smaller. One page after the other gets its new look now, and [`e2e/support/old-look.ts`](e2e/support/old-look.ts) says which of them still have the old one.
+`e2e/board-width.spec.ts` knows how wide the board was in ten windows before the app got its tabs, on every kind of page that has one. It must not get any smaller. One page after the other gets its new look now, and [`e2e/support/old-look.ts`](e2e/support/old-look.ts) says which of them still have the old one. There, the tabs at the bottom of a narrow window may take some of the width until then. Whoever gives a page its new look takes it off that list and writes down in the test how wide its board is now.
 
 A new rule needs a check that fails without it. Break the rule once on purpose and see for yourself.
 
@@ -162,7 +162,7 @@ A better example for an exercise that is already there takes the place of the ol
 
 Everything stands on a page that belongs to one of the five [tabs](GLOSSARY.md#getting-around). This is how the page “Sources” has got there:
 
-1. Every folder lists its pages in its `pages.ts`, each with its address, and `src/App.svelte` takes them from there. It knows none of them itself:
+1. Every folder lists its pages in its `pages.ts`, each with its address, and `src/App.svelte` takes them from there. Of all of them, it only knows the two that the app may begin with:
 
    ```ts
    '#sources': { tab: 'profile', page: Sources },
@@ -315,7 +315,7 @@ To add a case that the rules must get right, write the puzzle and the wrong move
 
 You move for both sides, and for every position the app says who is better and shows the three best moves. A click on one of them plays how it can go on. Only the first move of that is reliable, and from the second one on the app says so. Until the board is back, the bar and the list stay with this move, whatever the engine finds in the meantime. `src/analysis/study.ts` says what the board shows and what a click, a key or a move of your own changes about it.
 
-Whoever comes from the [review of a game](#looking-back-at-a-game) has all of its moves there, the same position and their own side at the bottom. Another move than the one of the game takes nothing away from it. Your own moves have a line below them, and “Back to the game” brings back all of its moves, at the place where yours begin. If the review is just playing through a blunder, what it has shown by then stands there like moves of your own. “Review” leads back to where you have left it.
+Whoever comes from the [review of a game](#looking-back-at-a-game) has all of its moves there, the same position and their own side at the bottom. Another move than the one of the game takes nothing away from it. Your own moves have a line below them, and “Back to the game” brings back all of its moves, at the place where yours begin. If the review is just playing through a blunder, what it has shown by then stands there like moves of your own. The arrow at the top leads back to where you have left the review.
 
 Who is better goes by the winning chances, which the bar next to the board shows as well. They come from the score of the engine by [the formula of Lichess](https://lichess.org/page/accuracy). A pawn more counts for a lot in an even position and for little when one side is a queen up. From 55 of 100 on a side is slightly better, from 65 on it is better, and from 75 on it is winning. `src/analysis/wording.ts` has these limits, and `src/engine/chance.ts` the formula. The app sees for itself when the game is over: by checkmate, by stalemate or because there are too few pieces.
 

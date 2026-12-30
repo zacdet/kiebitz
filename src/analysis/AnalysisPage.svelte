@@ -24,7 +24,7 @@
 
   const t = $derived(texts({ de, en }));
   const gameTexts = $derived(texts({ de: deGame, en: enGame }));
-  const frame = $derived(texts({ de: deFrame, en: enFrame }));
+  const tabNames = $derived(texts({ de: deFrame, en: enFrame }));
 
   const place = $derived(gameIn(part));
 
@@ -34,7 +34,7 @@
 
 <!-- Whatever is on the board, this is where the tab leads. -->
 <PageName
-  name={frame.analyse}
+  name={tabNames.analyse}
   back={place && { address: reviewOf(place), name: gameTexts.review }}
   isFirst
   isHidden

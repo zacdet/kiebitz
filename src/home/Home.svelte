@@ -21,7 +21,7 @@
 
   const t = $derived(texts({ de, en }));
   const names = $derived(texts({ de: dePractice, en: enPractice }));
-  const frame = $derived(texts({ de: deFrame, en: enFrame }));
+  const tabNames = $derived(texts({ de: deFrame, en: enFrame }));
 
   let results = $state.raw<Recorded[]>();
   let suggestion = $state.raw<Suggestion>();
@@ -60,7 +60,7 @@
 
 <svelte:window onfocus={refresh} />
 
-<PageName name={frame.start} isHidden />
+<PageName name={tabNames.start} isHidden />
 <TryOutBoard />
 <div class="below">
   <!-- There is room for it from the start, so nothing moves when it comes. -->

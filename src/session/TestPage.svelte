@@ -95,8 +95,8 @@
 {/await}
 
 <style>
-  /* As high as the window below the header. So the way out stays at the bottom, even while the next
-     puzzle is loading and there is nothing below the board. */
+  /* As high as what the bar and the tabs leave of the window. So the way out stays at the bottom, even
+     while the next puzzle is loading and there is nothing below the board. */
   .test {
     display: grid;
     /* Without this, wide buttons below the board would make the board wider than the page. */
