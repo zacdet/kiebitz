@@ -7,9 +7,12 @@ import type { Finding } from '../engine/engine';
 import { LONGEST_MATE } from './aftermath';
 import type { Lost } from './lost';
 import { MateSearch } from './mate-search';
-import { choices, play, steps, type Step } from './steps';
+import { choices, play, steps, withoutMove, type Step } from './steps';
 
-/** The app tries so many moves to find out where a mate comes from. More would hold it up. */
+/**
+ * The app tries so many moves to find out where a mate comes from. More would hold it up. It takes
+ * more than for a mate that was a threat, because here no first move of the opponent is given.
+ */
 const MOVES = 20_000;
 
 /**
@@ -21,31 +24,21 @@ export function lostToMate(blunder: Line, { score, moves }: Finding): Lost | und
   const mate = 'mate' in score ? score.mate : 0;
   if (mate <= 0 || mate > LONGEST_MATE) return undefined;
   const line = blunder.followedBy(moves);
-  const next = steps(line);
   const end = line.last().position;
-  const isForced = next.every(({ side, after }) => side === end.turn || after.isCheck());
+  const isForced = steps(line).every(({ side, after }) => side === end.turn || after.isCheck());
   if (!end.isCheckmate() || !isForced) return undefined;
-  const before = blunder.back().position;
-  const { from, to } = blunder.lastMove!;
-  const role = before.board.getRole(from)!;
+  const role = blunder.back().position.board.getRole(blunder.lastMove!.from)!;
+  const isKing = role === 'king';
   // The board shows that at once.
-  if (role === 'king' && mate === 1) return undefined;
+  if (isKing && mate === 1) return undefined;
   const search = new MateSearch(MOVES);
   // Whoever was in check had to do something, so nobody can say what would have come without it.
-  const left = before.isCheck() ? undefined : passed(before);
-  if (left && isThreat(left, search)) return undefined;
-  const says = role === 'king' ? 'walksIntoMate' : causeOf(next, from, to, end, search, left);
+  const unmoved = withoutMove(blunder);
+  if (unmoved && isThreat(unmoved, search)) return undefined;
+  const says = isKing ? 'walksIntoMate' : causeOf(line, search, unmoved);
   // A search that has given up has not proved anything.
   if (!says || search.hasGivenUp) return undefined;
-  return { kind: 'allowedMate', says, pieces: role === 'king' ? [] : [role] };
-}
-
-/** The position as if the player had left out the move. */
-function passed(position: Chess): Chess {
-  const after = position.clone();
-  after.turn = opposite(position.turn);
-  after.epSquare = undefined;
-  return after;
+  return { kind: 'allowedMate', says, pieces: isKing ? [] : [role] };
 }
 
 /** Whether there is a mate already, whatever it begins with. A short one takes less time to find. */
@@ -55,31 +48,30 @@ function isThreat(position: Chess, search: MateSearch): boolean {
   return false;
 }
 
-/** What the piece that has moved has to do with the mate: that it has left, or where it stands now. */
-function causeOf(
-  next: Step[],
-  from: Square,
-  to: Square,
-  end: Chess,
-  search: MateSearch,
-  left?: Chess,
-): Lost['says'] | undefined {
+/**
+ * What the piece that has moved last has to do with the mate that follows: that it has left, or
+ * where it stands now. The position before that is there to compare, as if it had not moved.
+ */
+function causeOf(line: Line, search: MateSearch, unmoved?: Chess): Lost['says'] | undefined {
+  const { from, to } = line.lastMove!;
+  const next = steps(line);
   const [reply] = next;
   if (reply!.taken === to) return undefined;
-  if (left) {
-    const later = withoutPiece(left, from, reply!);
+  if (unmoved) {
+    const later = withoutPiece(unmoved, from, reply!);
     if (later && search.isMated(later, (next.length - 1) / 2)) return 'heldOffMate';
     // It only takes longer then, so its new square is not what matters.
     if (later && search.isMated(later, LONGEST_MATE - 1)) return undefined;
   }
   if (next.some((step) => step.from === to || step.taken === to)) return undefined;
+  const end = line.last().position;
   const free = end.clone();
   free.board.take(to);
-  const king = end.board.kingOf(end.turn)!;
   const ways = choices(free);
   if (!ways.length)
-    return left && wouldHelp(free, from, end.board.get(to)!) ? 'heldOffMate' : undefined;
-  if (ways.every((way) => way.from === king && way.to === to)) return 'takesFlight';
+    return unmoved && wouldHelp(free, from, unmoved.board.get(from)!) ? 'heldOffMate' : undefined;
+  const king = end.board.kingOf(end.turn)!;
+  if (ways.every((way) => way.from === king && way.to === to)) return 'takesEscape';
   const isInTheWay = (way: Step) => way.from !== king && between(way.from, way.to).has(to);
   return ways.every(isInTheWay) ? 'standsInTheWay' : undefined;
 }

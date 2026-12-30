@@ -148,7 +148,7 @@ const ways: {
     way: 'their own move',
     before: 'f2f3 e7e5',
     blunders: [
-      // The pawn stood where it could have gone in between the queen and the king.
+      // On h2 the pawn protected g3, and on g2 it could still have gone in between.
       {
         move: 'h2h3',
         reply: 'd8h4',

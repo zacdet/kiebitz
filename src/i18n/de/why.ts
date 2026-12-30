@@ -30,7 +30,7 @@ export default {
   mateThreatened: 'Das Matt drohte schon vorher.',
   heldOffMate: 'Dein{1:|e} {1} hielt vorher das Matt auf.',
   walksIntoMate: 'Dein König läuft ins Matt.',
-  takesFlight: 'Dein{1:|e} {1} nimmt deinem König das Fluchtfeld, so wird er matt.',
+  takesEscape: 'Dein{1:|e} {1} nimmt deinem König das Fluchtfeld, so wird er matt.',
   standsInTheWay: 'Dein{1:|e} {1} steht jetzt im Weg, so wird dein König matt.',
   threatened: 'Das drohte schon vorher: Dein{1:|e} {1} fällt.',
   newSquare: 'Dein{1:|e} {1} wird auf dem neuen Feld geschlagen.',

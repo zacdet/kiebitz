@@ -65,6 +65,19 @@ export function play(position: Chess, from: Square, to: Square): Step {
   return step(position, move, after);
 }
 
+/**
+ * The position before the last move, but as if the player had left that one out: the opponent is to
+ * move. Whoever was in check had something else to do first.
+ */
+export function withoutMove(line: Line): Chess | undefined {
+  const { position } = line.back();
+  if (position.isCheck()) return undefined;
+  const before = position.clone();
+  before.turn = opposite(position.turn);
+  before.epSquare = undefined;
+  return before;
+}
+
 /** The squares that a piece attacks. */
 export function reach({ board }: Chess, from: Square, occupied = board.occupied): SquareSet {
   const piece = board.get(from);

@@ -277,12 +277,12 @@ test.each<{ reason: Parameters<typeof sentence>[0]; de: string; en: string }>([
     en: 'Your king walks into the mate.',
   },
   {
-    reason: { says: 'takesFlight', pieces: ['pawn'] },
+    reason: { says: 'takesEscape', pieces: ['pawn'] },
     de: 'Dein Bauer nimmt deinem König das Fluchtfeld, so wird er matt.',
     en: 'Your pawn takes the escape square from your king, so it is mate.',
   },
   {
-    reason: { says: 'takesFlight', pieces: ['queen'] },
+    reason: { says: 'takesEscape', pieces: ['queen'] },
     de: 'Deine Dame nimmt deinem König das Fluchtfeld, so wird er matt.',
     en: 'Your queen takes the escape square from your king, so it is mate.',
   },

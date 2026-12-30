@@ -18,7 +18,7 @@ const DAY = 24 * 60 * 60_000;
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
-/** White opens the way to their king, and then the pawn leaves the square next to it. */
+/** White opens the way to their king, and then moves the pawn that still protects g3. */
 const before = 'f2f3 e7e5';
 const blunder = `${before} h2h3`;
 const reply = `${blunder} d8h4`;

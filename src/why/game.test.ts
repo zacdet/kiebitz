@@ -433,8 +433,9 @@ describe('it says nothing', () => {
         after: { mate: 4, moves: 'g2g8 e8e7 g8g7 h5f7 f1f7 e7d8 g7g8' },
       }),
     };
-    const lost = 'Dein Turm hielt vorher das Matt auf.';
-    expect(await says(isMated)).toEqual({ lost, missed: undefined });
+    const { lost, missed } = await says(isMated);
+    expect(missed).toBe(undefined);
+    expect(lost, 'the other one stands').toBe('Dein Turm hielt vorher das Matt auf.');
   });
 
   test('if the best move loses as much', async () => {

@@ -1,12 +1,11 @@
 import type { Role, Square } from 'chessops/types';
-import { opposite } from 'chessops/util';
 import type { Line } from '../board/line';
 import type { Mark } from '../board/marks';
 import type { Finding } from '../engine/engine';
 import { LATE_MATE, LONGEST_MATE, lossesUntilQuiet } from './aftermath';
 import { ENOUGH, exchange, exchangeFrom, value, worth } from './material';
 import { MateSearch } from './mate-search';
-import { choices, play, steps, type Step } from './steps';
+import { choices, play, steps, withoutMove, type Step } from './steps';
 
 /** Why a move was wrong: what it loses. */
 export interface Lost {
@@ -15,7 +14,7 @@ export interface Lost {
     | 'mateThreatened'
     | 'heldOffMate'
     | 'walksIntoMate'
-    | 'takesFlight'
+    | 'takesEscape'
     | 'standsInTheWay'
     | 'threatened'
     | 'newSquare'
@@ -75,17 +74,10 @@ export function lostBy(wrong: Line, solution: Line, { score, moves }: Finding): 
   return { kind, says: kind, pieces: [reply.before.board.getRole(about)!], about };
 }
 
-/**
- * The reply, but in the position before the wrong move, as if the player had left that one out. If
- * it is possible there, it was a threat. Whoever was in check had something else to do first.
- */
+/** The reply, but as if the player had left out the wrong move. If it is possible, it was a threat. */
 function asThreat({ from, to, promotion }: Step, wrong: Line): Step | undefined {
-  const { position } = wrong.back();
-  if (position.isCheck()) return undefined;
-  const before = position.clone();
-  before.turn = opposite(position.turn);
-  before.epSquare = undefined;
-  return before.isLegal({ from, to, promotion }) ? play(before, from, to) : undefined;
+  const before = withoutMove(wrong);
+  return before?.isLegal({ from, to, promotion }) ? play(before, from, to) : undefined;
 }
 
 /**
