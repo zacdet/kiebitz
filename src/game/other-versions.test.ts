@@ -25,7 +25,7 @@ import { sentence } from '../why/sentence';
 import { pastBlundersIn, type PastBlunder } from './blunders';
 import type { Halt } from './entry';
 import type { Game } from './game';
-import { allMoves, begin, kept, looked, move, play } from './game.test-support';
+import { allMoves, begin, engineThat, kept, looked, move, play } from './game.test-support';
 import { describeHalt, whyHalt } from './halt-wording';
 import { Halting } from './halting';
 import { keptGame } from './kept';
@@ -105,7 +105,7 @@ function engineFor({ before, after, instead = {} }: Example, game: Game): Shared
       return found ? [found] : [];
     },
   };
-  return { ...comparing, inBackground: comparing, unload: () => {} };
+  return { ...engineThat(comparing.bestMoves), ...comparing, inBackground: comparing };
 }
 
 const settle = () => new Promise((done) => setTimeout(done));
