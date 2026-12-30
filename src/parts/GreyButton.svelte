@@ -1,6 +1,7 @@
 <!-- Any button that is not the main one -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { Command } from '../progress/mac-shell';
 
   interface Props {
     /** Where it leads, or what it does */
@@ -8,16 +9,22 @@
     onclick?: () => void;
     /** Nothing happens at the moment. The keyboard can still choose it, and stays there. */
     disabled?: boolean;
+    /** Where the menu of the Mac app has it as well, what it is called there */
+    command?: Command;
     children: Snippet;
   }
 
-  let { href, onclick, disabled = false, children }: Props = $props();
+  let { href, onclick, disabled = false, command, children }: Props = $props();
 </script>
 
 {#if href}
   <a {href}>{@render children()}</a>
 {:else}
-  <button aria-disabled={disabled || undefined} onclick={() => disabled || onclick?.()}>
+  <button
+    data-command={command}
+    aria-disabled={disabled || undefined}
+    onclick={() => disabled || onclick?.()}
+  >
     {@render children()}
   </button>
 {/if}
@@ -28,7 +35,8 @@
     display: inline-block;
     box-sizing: border-box;
     min-height: 1.875rem;
-    padding: calc(0.25rem - 1px) calc(min(0.875rem, 5vw) - 1px);
+    /* Whoever has little room for a row of them sets `--side`. */
+    padding: calc(0.25rem - 1px) calc(var(--side, min(0.875rem, 5vw)) - 1px);
     /* Where a system replaces the colours, this can be seen. */
     border: 1px solid transparent;
     border-radius: 99rem;
@@ -49,11 +57,19 @@
     background: var(--down);
   }
 
+  /* Not `opacity`: the ring around it has to stay as clear as ever. */
   [aria-disabled='true'],
   [aria-disabled='true']:is(:hover, :active):enabled {
-    background: var(--fill);
-    opacity: 0.35;
+    color: color-mix(in srgb, var(--ink) 35%, transparent);
+    background: color-mix(in srgb, var(--fill) 35%, transparent);
     cursor: default;
+  }
+
+  @media (forced-colors: active) {
+    [aria-disabled='true'],
+    [aria-disabled='true']:is(:hover, :active):enabled {
+      color: GrayText;
+    }
   }
 
   @media (pointer: coarse) {

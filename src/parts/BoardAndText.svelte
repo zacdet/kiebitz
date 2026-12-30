@@ -34,7 +34,8 @@
     --finger: 1;
     --gap: 1.25rem;
     --least: 17.25rem;
-    --height: calc(100dvh - var(--taken));
+    /* A page may have something of its own below all this, and that is how high it is. */
+    --height: calc(100dvh - var(--taken) - var(--under, 0rem));
     /* As large as there is room, with the text below it or beside it */
     --most: min(
       100cqi,
@@ -65,7 +66,15 @@
     }
   }
 
-  @media (width < 30rem) {
+  @media (width < 28rem) {
+    .stage {
+      --text: calc(var(--phone) * var(--finger));
+    }
+  }
+
+  /* So low that the board has its smallest size in any case. Then the text is as narrow as on a phone, or
+     beside the board. */
+  @media (width >= 35rem) and (height < 31rem) {
     .stage {
       --text: calc(var(--phone) * var(--finger));
     }
@@ -86,7 +95,8 @@
   }
 
   /* Below the board, it is as wide as that. Beside it, it takes what is left, up to a width at which
-     lines are still easy to read. The large factor tells one from the other. */
+     lines are still easy to read. `--lack` is how much is missing for that place beside the board, and
+     the large factor makes it tell one from the other. */
   .text {
     display: flex;
     flex: 1 1 var(--least);
@@ -94,9 +104,7 @@
     box-sizing: border-box;
     min-width: 0;
     min-height: var(--text);
-    max-width: max(
-      22.5rem,
-      min(var(--size), (var(--least) + var(--gap) - (100cqi - var(--size))) * 9999)
-    );
+    --lack: calc(var(--least) + var(--gap) - (100cqi - var(--size)));
+    max-width: max(min(var(--size), var(--lack) * 9999), min(22.5rem, (1px - var(--lack)) * 9999));
   }
 </style>

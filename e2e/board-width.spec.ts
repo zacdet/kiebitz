@@ -56,7 +56,9 @@ type Place = keyof typeof before;
  * prints them.
  */
 const since: Partial<Record<Place, number[]>> = {
-  '#start': [320, 352, 432, 472, 552, 584, 768, 592, 616, 768],
+  '#practice/…, a demo': [344, 440, 480, 480, 568, 584, 768, 592, 616, 768],
+  '#puzzle': [344, 440, 480, 480, 568, 584, 768, 592, 616, 768],
+  '#start': [320, 352, 432, 472, 568, 584, 768, 592, 616, 768],
 };
 
 /** How a player gets to each of these places. */

@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import { demos } from '../../content/demos';
   import DemoBoard from '../exercise/DemoBoard.svelte';
-  import Loaded from '../exercise/Loaded.svelte';
+  import LoadedPuzzle from '../exercise/LoadedPuzzle.svelte';
   import PageName from '../frame/PageName.svelte';
   import de from '../i18n/de/practice';
   import en from '../i18n/en/practice';
@@ -44,7 +44,7 @@
 </script>
 
 <PageName {name} back="practise" isHidden />
-<Loaded load={hasNoResult}>
+<LoadedPuzzle load={hasNoResult}>
   {#snippet children(isNew)}
     {#if isNew && !hasLeftDemo}
       <DemoBoard {demo} about={name} onleave={goOn} />
@@ -58,4 +58,4 @@
       </RoundPage>
     {/if}
   {/snippet}
-</Loaded>
+</LoadedPuzzle>

@@ -43,10 +43,21 @@
 </div>
 
 <style>
-  /* On a phone with large letters, all of them together get as narrow as the page. */
+  /* One group, as wide as its buttons. On a phone with large letters, all of them together get as narrow
+     as the page. */
   div {
     display: flex;
+    align-self: center;
+    width: fit-content;
     min-width: 0;
-    margin-right: -0.5rem;
+    max-width: 100%;
+    border-radius: 99rem;
+    background: var(--fill);
+  }
+
+  @media (forced-colors: active) {
+    div {
+      outline: 1px solid;
+    }
   }
 </style>

@@ -16,11 +16,13 @@
     isCode?: boolean;
     /** What to show until then. Otherwise, an empty board keeps the place of the one that comes. */
     waiting?: Snippet;
+    /** What to show if it fails, with what there is to say and the way to try it again. */
+    failing?: Snippet<[text: string, retry: () => void]>;
     /** What to show with that. */
     children: Snippet<[T]>;
   }
 
-  let { load, failed, isCode, waiting, children }: Props = $props();
+  let { load, failed, isCode, waiting, failing, children }: Props = $props();
 
   const t = $derived(texts({ de, en }));
 
@@ -46,8 +48,13 @@
 {:then loaded}
   {@render children(loaded)}
 {:catch}
-  <p role="alert">{failed ?? t.notLoaded}</p>
-  <button class="primary" onclick={() => (loading = retry())}>{t.retry}</button>
+  {const again = () => void (loading = retry())}
+  {#if failing}
+    {@render failing(failed ?? t.notLoaded, again)}
+  {:else}
+    <p role="alert">{failed ?? t.notLoaded}</p>
+    <button class="primary" onclick={again}>{t.retry}</button>
+  {/if}
 {/await}
 
 <style>

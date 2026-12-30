@@ -28,8 +28,8 @@
 <ol aria-label={t.moves}>
   {#each writeDown(line, parting) as { number, moves } (number)}
     {const isOwn = $derived(moves[0]!.ply > parting)}
-    <li class={{ own: isOwn }}>
-      {number}
+    <li class={{ own: isOwn, black: number.endsWith('…') }}>
+      <span>{number}</span>
       {#each moves as { ply, san } (ply)}
         {const said = $derived(remark?.(ply))}
         <button
@@ -54,10 +54,19 @@
     color: var(--quiet);
   }
 
+  /* One line for each turn, with White at the left and Black at the right. With very large letters, a
+     move goes to the next line. */
   li {
-    display: inline-block;
-    margin-right: 0.5rem;
-    white-space: nowrap;
+    --number: 2.25em;
+    --least: 5em;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  span {
+    flex: 0 0 var(--number);
+    font-variant-numeric: tabular-nums;
   }
 
   .own {
@@ -65,14 +74,28 @@
   }
 
   button {
-    min-height: 1.75rem;
-    padding: 0 0.25rem;
+    flex: 1 1 var(--least);
+    max-width: max(var(--least), (100% - var(--number)) / 2);
+    min-height: 1.5rem;
+    padding: 0 0.375rem;
+    border-radius: 0.4375rem;
+    text-align: left;
     color: var(--ink);
   }
 
-  /* In the colour in which the board shows the last move, also under the mouse */
+  .black button {
+    margin-left: auto;
+  }
+
   ol button[aria-current] {
-    background: var(--range);
+    font-weight: 600;
+    background: var(--press);
+  }
+
+  @media (pointer: coarse) {
+    button {
+      min-height: 2.75rem;
+    }
   }
 
   /* As on the analysis board: there, a system that replaces the colours takes away the ground. */

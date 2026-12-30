@@ -401,7 +401,6 @@ test.describe('in German', () => {
 
   for (const viewport of [
     { width: 360, height: 640 },
-    // From this height on, the board is so wide that the reason stands next to the arrows.
     { width: 1280, height: 752 },
     { width: 1280, height: 720 },
     { width: 1280, height: 680 },

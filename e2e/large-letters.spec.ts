@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { cases, openCase } from './support/cases';
 import { packs } from './support/packs';
-import { reveal } from './support/puzzle';
+import { afterKnight, openAt, reveal, stopAfterWrongMove } from './support/puzzle';
+import { replaceEngine } from './support/engine';
 import { answer, forTheTest, openFirstPuzzle, puzzlePages, servePuzzles } from './support/round';
-import { enlargeLetters, largeLettersFit, usePhoneLetters } from './support/window';
+import { enlargeLetters, isInSight, largeLettersFit, usePhoneLetters } from './support/window';
 
 // All of this is for players who have set larger letters. German has the longer words, and WebKit
 // takes much longer to draw a large board.
@@ -108,3 +110,67 @@ for (const address of puzzlePages) {
     await says('Lösung: Matt');
   });
 }
+
+for (const [width, height] of [
+  [360, 640],
+  [1280, 600],
+  [1280, 720],
+] as const) {
+  test(`whoever has large letters sees the reason as soon as it is there: ${width} x ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const board = await openAt(page, './#puzzle', 'fork', 'twoMates');
+    await replaceEngine(page, ...afterKnight);
+    await enlargeLetters(page);
+    await board.shows('4r3/2p3k1/p1Nppqpp/1p6/2P1pn2/PP4QP/5PP1/3R1RK1');
+    await board.drag('f4', 'h5');
+    await expect(page.getByRole('status')).toHaveText('Nur eine Chance verpasst');
+    await page.clock.runFor(10_000);
+    await expect(page.getByRole('status')).toHaveText('Finde einen besseren Zug');
+    // With the mouse, the page would scroll there.
+    await page.getByRole('button', { name: 'Lösung zeigen' }).dispatchEvent('click');
+    const reason = page.getByText(/^Gabel: Dein Springer/);
+    await expect(reason).toBeVisible();
+    await isInSight(reason);
+
+    // Whoever looks at the board again stays there, also while the same reason goes on.
+    const scrolled = () => page.evaluate(() => scrollY);
+    await page.evaluate(() => scrollTo(0, 0));
+    const step = (name: string) => page.getByRole('button', { name, exact: true });
+    for (const name of ['Vor', 'Zurück']) {
+      await expect(step(name)).toBeEnabled();
+      await step(name).dispatchEvent('click');
+      await page.clock.runFor(1000);
+      await expect(reason).toBeVisible();
+      expect(await scrolled(), name).toBe(0);
+    }
+
+    // The next puzzle begins with all of its board.
+    await page.getByRole('button', { name: 'Nächste Aufgabe' }).dispatchEvent('click');
+    await expect.poll(scrolled).toBe(0);
+  });
+}
+
+test.describe('in English', () => {
+  test.use({ locale: 'en-GB' });
+
+  for (const [width, height] of [
+    [360, 640],
+    [1280, 600],
+  ] as const) {
+    test(`whoever has large letters also sees the reason next to the reply: ${width} x ${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      const example = cases.find(({ puzzle }) => puzzle.id === 'XbyX1')!;
+      const board = await openCase(page, example);
+      await enlargeLetters(page);
+      await board.play(example.wrong);
+      await stopAfterWrongMove(page);
+      const reason = page.getByText('Your queen gets taken on its new square.');
+      await board.watchUntil(() => reason.isVisible());
+      await isInSight(reason);
+    });
+  }
+});

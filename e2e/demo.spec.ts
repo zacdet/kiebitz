@@ -6,6 +6,7 @@ import type { Result } from '../src/progress/result';
 import { ScreenBoard } from './support/board';
 import { skipDemo } from './support/demo';
 import { engineFiles, replaceEngine } from './support/engine';
+import { packs } from './support/packs';
 import { readIn, save } from './support/progress';
 import { afterKnight, openAt, stopAfterWrongMove } from './support/puzzle';
 import { answer, servePuzzlesFor } from './support/round';
@@ -64,6 +65,42 @@ test.describe('in German', () => {
     });
   }
 });
+
+for (const language of ['de', 'en'] as const) {
+  test.describe(`with a finger, in ${language}`, () => {
+    test.use({ hasTouch: true, isMobile: true, locale: { de: 'de-DE', en: 'en-GB' }[language] });
+
+    test('whatever the demos say, the buttons stay where they are', async ({ page }) => {
+      const texts = Object.values(demos).flatMap(({ steps, question }) => [
+        ...steps.map(({ text }) => text[language]),
+        question[language],
+      ]);
+      await openAt(page, './#practice/removeDefender', 'deflection');
+      const status = page.getByRole('status');
+      await expect(status).toBeVisible();
+      for (const [width, height] of [
+        [360, 640],
+        [390, 844],
+        [480, 640],
+        [500, 758],
+        [800, 960],
+        [1000, 668],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        const moving = await status.evaluate((status, texts) => {
+          const steps = document.querySelector('.steps')!;
+          const top = (text: string) => {
+            status.textContent = text;
+            return steps.getBoundingClientRect().top;
+          };
+          const before = top('');
+          return texts.filter((text) => Math.abs(top(text) - before) > 0.5);
+        }, texts);
+        expect(moving, `${width} x ${height}`).toEqual([]);
+      }
+    });
+  });
+}
 
 test('the demo comes by itself until there is a result, no matter on which device', async ({
   page,
@@ -170,6 +207,70 @@ test('in the middle of a puzzle, the player can ask for the demo and loses nothi
   await page.goto('./#progress');
   const [result] = JSON.parse((await save(page)).content).results;
   expect(result.duration, 'the time with the demo does not count').toBeLessThan(60_000);
+});
+
+test('the board and the buttons stay where they are while the puzzle loads, and with the example', async ({
+  page,
+}) => {
+  const windows = [
+    [360, 640],
+    [480, 640],
+    [496, 720],
+    [500, 758],
+    [590, 758],
+    [800, 758],
+    [800, 960],
+    [1000, 668],
+    [1280, 688],
+    [1470, 891],
+  ] as const;
+  /** In every window: where the board is, or the empty one in its place, and all of these buttons. */
+  const places = async (...names: string[]) => {
+    const found = [];
+    for (const [width, height] of windows) {
+      await page.setViewportSize({ width, height });
+      const board = page.locator('.picture > *').filter({ visible: true });
+      const buttons = names.map((name) => page.getByRole('button', { name, exact: true }));
+      const boxes = [board, ...buttons].map((thing) => thing.boundingBox());
+      found.push({ width, height, boxes: await Promise.all(boxes) });
+    }
+    return found;
+  };
+  const status = page.getByRole('status');
+  await openAt(page, './#practice/removeDefender', 'deflection');
+  await expect(status).toBeVisible();
+  const demo = await places();
+  await skipDemo(page);
+  await expect(status).toHaveText('Find the best move for Black');
+  const all = ['Example', 'To the start', 'Forward', 'Flip board'];
+  const puzzle = await places(...all);
+  expect(puzzle.map(({ boxes }) => boxes[0])).toEqual(demo.map(({ boxes }) => boxes[0]));
+
+  await page.getByRole('button', { name: 'Example' }).click();
+  await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible();
+  expect(await places()).toEqual(demo);
+  await skipDemo(page);
+  expect(await places(...all)).toEqual(puzzle);
+
+  let load = () => {};
+  const loading = new Promise<void>((done) => (load = done));
+  await page.route(packs, async (route) => {
+    await loading;
+    await route.fallback();
+  });
+  await page.goto('./#puzzle');
+  await page.reload();
+  await expect(page.locator('.picture')).toBeVisible();
+  await expect(status).toBeHidden();
+  const empty = await places();
+  load();
+  await expect(status).toBeVisible();
+  expect(await places()).toEqual(empty);
+
+  await page.route(packs, (route) => route.abort());
+  await page.reload();
+  await expect(page.getByRole('alert')).toHaveText('The puzzles could not be loaded');
+  expect(await places()).toEqual(empty);
 });
 
 test('from a wrong move on, nobody can ask for the demo, so nothing gets in the way of the reply', async ({

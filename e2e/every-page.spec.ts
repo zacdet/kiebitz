@@ -95,6 +95,12 @@ interface Visit {
   goOn?: (page: Page) => Promise<unknown>;
 }
 
+/** From now on, the player can ask for something, and go on. */
+async function makeMistake(page: Page): Promise<void> {
+  await answer(page, () => false);
+  await expect(page.getByRole('status')).toHaveText('Find a better move');
+}
+
 interface Visitor {
   name: string;
   prepare?: (page: Page) => Promise<void>;
@@ -140,6 +146,25 @@ const visitors: Visitor[] = [
     // For all the others, that would be the same.
     visits: [{ address: '#practice/mistakes', place: '#practice/mistakes, a blunder' }],
     sees: 'From your game against opponent 3',
+  },
+  {
+    name: 'a player who has made a mistake',
+    visits: [{ address: '#puzzle', place: '#puzzle', goOn: makeMistake }],
+    sees: 'Find the best move for White',
+  },
+  {
+    name: 'a player who has solved a puzzle',
+    visits: [
+      {
+        address: '#puzzle',
+        place: '#puzzle',
+        goOn: async (page) => {
+          await answer(page, () => true);
+          await expect(page.getByRole('button', { name: 'Next puzzle' })).toBeVisible();
+        },
+      },
+    ],
+    sees: 'Find the best move for White',
   },
   {
     name: 'a player who looks back at a long game',
@@ -315,14 +340,18 @@ for (const { what, spoil, says } of [
 test.describe('with a finger', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 640 } });
 
-  for (const { address, place } of everywhere) {
+  const mistake = { address: '#puzzle', place: '#puzzle', goOn: makeMistake };
+  for (const { address, place, goOn } of [...everywhere, mistake]) {
     if (oldLook.has(place)) continue;
-    test(`everything is large enough: ${place}`, async ({ page }) => {
+    test(`everything is large enough: ${place}${goOn ? ', after a mistake' : ''}`, async ({
+      page,
+    }) => {
       await servePuzzles(page, forTheTest);
       await lastingStorage(page, false);
       await keep(page, playerAfter(12));
       await page.goto(`./${address}`);
       await isThere(page);
+      await goOn?.(page);
       if (place === '#start') {
         await expect(page.getByText('Your browser may delete your progress.')).toBeVisible();
       }

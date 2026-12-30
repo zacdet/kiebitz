@@ -72,5 +72,5 @@ test('next to the reply it says what the mate comes from, at a halt and whenever
   await page.goto('./#practice/mistakes');
   await board.shows(after(before));
   await board.play('h2h3');
-  await saysHow(page, board, page.locator('.why p'));
+  await saysHow(page, board, page.locator('p[aria-live]'));
 });

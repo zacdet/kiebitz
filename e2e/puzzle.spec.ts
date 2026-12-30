@@ -4,6 +4,9 @@ import { Chess } from 'chessops/chess';
 import { makeBoardFen, parseFen } from 'chessops/fen';
 import { parseUci } from 'chessops/util';
 import type { Pack } from '../src/exercise/puzzle';
+import enWhy from '../src/i18n/en/why';
+import deWhy from '../src/i18n/de/why';
+import { withPieces } from '../src/why/sentence';
 import { ScreenBoard } from './support/board';
 import { contrast } from './support/colours';
 import { engineFiles } from './support/engine';
@@ -220,6 +223,76 @@ test('the start page leads to the puzzles that come with the app', async ({ page
   await expect(page.getByRole('status')).toHaveText('Solved');
   // One pack of every area is enough to find it.
   expect(requests).toBe(3);
+});
+
+test('the steps are no wider than their five buttons', async ({ page }) => {
+  await openPuzzle(page, 'fork');
+  const flip = page.getByRole('button', { name: 'Flip board' });
+  for (const [width, height] of [
+    [360, 640],
+    [500, 758],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(async () => {
+      const first = (await page.getByRole('button', { name: 'To the start' }).boundingBox())!;
+      const last = (await flip.boundingBox())!;
+      const all = (await flip.locator('..').boundingBox())!;
+      expect(last.x + last.width - first.x).toBeLessThanOrEqual(5 * 44);
+      expect(all.width).toBeLessThanOrEqual(last.x + last.width - first.x + 8);
+    }).toPass({ timeout: 2_000 });
+  }
+});
+
+test('a step that leads nowhere any more keeps the keyboard', async ({ page }) => {
+  const board = await openPuzzle(page, 'fork');
+  await board.shows(fork[0]);
+  const back = page.getByRole('button', { name: 'Back', exact: true });
+  await back.press('Enter');
+  await expect(back).toBeDisabled();
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Enter');
+  await board.shows('4r3/2p3k1/p2ppqpp/Np6/2P1pn2/PP4QP/5PP1/3R1RK1');
+  await expect(back).toBeFocused();
+});
+
+/** The longest that can stand there as a reason: all of these with the longest names. */
+const longest = [enWhy, deWhy].map((t) => {
+  const all = Object.values(t).map((text) => withPieces(text, ['knight', 'knight', 'knight'], t));
+  return `${t.inGame}: ${all.sort((a, b) => b.length - a.length)[0]}`;
+});
+
+test('nothing moves, however long the reason is', async ({ page }) => {
+  const board = await openPuzzle(page, 'fork');
+  await board.shows(fork[0]);
+  await board.drag('f4', 'h5');
+  await expect(page.getByRole('status')).toHaveText('Find a better move');
+  const things = page.locator('cg-board').or(page.getByRole('main').getByRole('button'));
+  const say = (text: string) =>
+    page.locator('p[aria-live]').evaluate((reason, text) => (reason.textContent = text), text);
+  for (const [width, height] of [
+    [360, 640],
+    [480, 640],
+    [496, 720],
+    [500, 758],
+    [590, 758],
+    [800, 758],
+    [800, 960],
+    [1000, 668],
+    [1280, 688],
+    [1470, 891],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await say('');
+    await expect(() => nothingOutside(page), `${width} x ${height}`).toPass({ timeout: 2_000 });
+    const places = async () =>
+      Promise.all((await things.all()).map((thing) => thing.boundingBox()));
+    const before = await places();
+    for (const text of longest) {
+      await say(text);
+      expect(await places(), `${width} x ${height}: ${text}`).toEqual(before);
+    }
+  }
 });
 
 for (const viewport of [
