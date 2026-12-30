@@ -266,6 +266,11 @@ test('the board and the buttons stay where they are while the puzzle loads, and 
   load();
   await expect(status).toBeVisible();
   expect(await places()).toEqual(empty);
+
+  await page.route(packs, (route) => route.abort());
+  await page.reload();
+  await expect(page.getByRole('alert')).toHaveText('The puzzles could not be loaded');
+  expect(await places()).toEqual(empty);
 });
 
 test('from a wrong move on, nobody can ask for the demo, so nothing gets in the way of the reply', async ({
