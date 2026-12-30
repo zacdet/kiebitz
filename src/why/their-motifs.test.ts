@@ -602,6 +602,26 @@ describe('about a motif', () => {
     expect((await says(butLast(fork, { after: mated }))).lost).toBeUndefined();
   });
 
+  test('what the app can say without one goes before it', async () => {
+    // DrWlYz1x#48: the rook takes the knight, and the pawn next to it must not take back.
+    const newSquare: Example = {
+      fen: '3r4/ppp1b2p/3nk3/4np2/2P1pB2/PP5P/5PP1/3R1RK1 w - - 1 24',
+      last: 'f1e1',
+      move: 'e5d3',
+      looks: [
+        {
+          before: { cp: 476, moves: 'd6f7 d1d8 e7d8 f4e5 f7e5 e1d1 d8e7 g2g4 f5g4 h3g4 e5g4 b3b4' },
+          after: { cp: 429, moves: 'd1d3 b7b6 d3d5 d8g8 e1d1 h7h5 a3a4 h5h4 a4a5 g8h8 a5a6 h8g8' },
+        },
+        {
+          before: { cp: 471, moves: 'd6f7 d1d8 e7d8 e1e2 e5d3 f4e3 c7c5 f2f3 d8f6 a3a4 f7d6 f3e4' },
+          after: { cp: 427, moves: 'd1d3 b7b6 d3d5 d8g8 e1d1 h7h5 a3a4 g8c8 d5e5 e6f6 h3h4 d6f7' },
+        },
+      ],
+    };
+    expect((await says(newSquare)).lost).toBe('Dein Springer wird auf dem neuen Feld geschlagen.');
+  });
+
   test('it says nothing either where a game has stopped without a reason', async () => {
     // Maybe an older version has looked there, which did not know any motifs of the opponent.
     expect((await says(fork, lineOf(fork), true)).lost).toBeUndefined();
@@ -657,6 +677,16 @@ describe('on boards set up by hand', () => {
     expect(inWords(attacked)).toBe('nothing');
   });
 
+  test('it is not if the reply only takes what covers it', () => {
+    // The rook has attacked the knight before.
+    const uncovered = {
+      fen: 'r5k1/2p2ppp/3p4/8/N7/1PP5/1B1n1PPP/6K1 w - - 0 1',
+      wrong: 'h2h3',
+      found: 'd2b3 g1h2 a8a4 h2g3 g8f8 g3f3 f8e7',
+    };
+    expect(inWords(uncovered)).toBe('nothing');
+  });
+
   test('it is not as long as another one covers it', () => {
     // The pawn next to it goes on, and only then the rook can take the knight.
     const covered = {
@@ -684,19 +714,55 @@ describe('on boards set up by hand', () => {
     expect(inWords(pinned)).toBe('nothing');
   });
 
+  test('with a skewer, the piece in front must not be able to cover the one behind it', () => {
+    const skewer = {
+      fen: '1r4k1/5ppp/8/8/8/7R/4K2P/8 w - - 0 1',
+      wrong: 'e2e3',
+      found: 'b8b3 e3e4 b3h3 e4e5 g8f8 e5d5 f8e7',
+    };
+    expect(inWords(skewer)).toBe('Spieß: Weicht dein König, fällt dein Turm dahinter.');
+    // From f3 the king can go next to its rook, whatever the engine would rather do.
+    const covered = {
+      fen: '1r4k1/5ppp/8/8/8/7R/5K1P/8 w - - 0 1',
+      wrong: 'f2f3',
+      found: skewer.found.replace('e3e4', 'f3e4'),
+    };
+    expect(inWords(covered)).toBe('nothing');
+    // On the line the queen would cover the rook, but then she falls herself.
+    const queen = {
+      fen: '6k1/4bpp1/7p/8/8/8/5PPP/R2Q2K1 w - - 0 1',
+      wrong: 'd1d4',
+      found: 'e7f6 d4e4 f6a1 e4e8 g8h7 e8e4 g7g6',
+    };
+    expect(inWords(queen)).toBe('Spieß: Weicht deine Dame, fällt dein Turm dahinter.');
+  });
+
   test('nothing if the engine does not show how it ends', () => {
     // Four half-moves have to pass in which nothing is taken. Until then there may be more to come.
     const tooShort = edge.found.split(' ').slice(0, -1).join(' ');
     expect(inWords({ ...edge, found: tooShort })).toBe('nothing');
   });
 
-  test('a mate goes before everything else, and only a queen weighs as much as a later one', () => {
-    const passed = {
-      fen: '6k1/5ppp/8/8/8/1p6/5PPP/6K1 w - - 0 1',
-      wrong: 'h2h3',
-      found: 'b3b2 g1h2 b2b1q h2g3 b1b8 f2f4 b8b3 g3h2',
+  /** A pawn that nobody can stop. */
+  const passed = {
+    fen: '6k1/5ppp/8/8/8/1p6/5PPP/6K1 w - - 0 1',
+    wrong: 'h2h3',
+    found: 'b3b2 g1h2 b2b1q h2g3 b1b8 f2f4 b8b3 g3h2',
+  };
+  const becomesQueen = 'Freibauer: Der gegnerische Bauer wird zur Dame.';
+
+  test('a motif has to begin with the reply', () => {
+    expect(inWords(passed)).toBe(becomesQueen);
+    // It has gone further before, and the opponent plays something else first.
+    const later = {
+      ...passed,
+      fen: passed.fen.replace('8/1p6/5PPP', '8/8/1p3PPP'),
+      found: passed.found.replace('b3b2', 'g8f8'),
     };
-    const becomesQueen = 'Freibauer: Der gegnerische Bauer wird zur Dame.';
+    expect(inWords(later)).toBe('nothing');
+  });
+
+  test('a mate goes before everything else, and only a queen weighs as much as a later one', () => {
     const inMoves = (mate: number) => ({ score: { mate } });
     expect(inWords({ ...passed, ...inMoves(5) })).toBe('nothing');
     expect(inWords({ ...passed, ...inMoves(6) })).toBe(becomesQueen);

@@ -1,3 +1,5 @@
+import { between } from 'chessops/attacks';
+import type { Chess } from 'chessops/chess';
 import type { Square } from 'chessops/types';
 import { opposite } from 'chessops/util';
 import { Line } from '../board/line';
@@ -72,6 +74,7 @@ function motif(line: Line, isMost: IsMost): Lost | undefined {
     ) ?? first;
   const says = found && against[found.says];
   if (!says || !isMost(found.value, found.paysOff!)) return undefined;
+  if (says === 'yoursHasToMove' && !losesBehind(line.forward().position, found)) return undefined;
   const { pieces } = found;
   const [reply] = line.rest;
   return {
@@ -104,14 +107,8 @@ function trapped([reply, answer, next]: Step[], isMost: IsMost): Lost | undefine
   const others = after.board[opposite(side)].without(square);
   if ([...others.intersect(reach(after, by))].some((other) => threatens(after, by, other)))
     return undefined;
-  const isLostAnyway = choices(after)
-    .filter(({ from }) => from === square)
-    .every((away) => {
-      const gets = away.taken === undefined ? 0 : value(after, away.taken);
-      return exchange(away.after, away.to) - gets >= ENOUGH;
-    });
   const role = after.board.getRole(square)!;
-  if (!isLostAnyway || !isMost(worth[role], next!.ply!)) return undefined;
+  if (!losesAnyway(after, square) || !isMost(worth[role], next!.ply!)) return undefined;
   return {
     kind: 'trapped',
     says: 'trapped',
@@ -120,5 +117,24 @@ function trapped([reply, answer, next]: Step[], isMost: IsMost): Lost | undefine
     marks: [theirs(by, square), circle(square)],
   };
 }
+
+/** Whether the piece in front of a skewer cannot cover the one behind it, wherever it goes. */
+function losesBehind(position: Chess, { falls, marks }: Motif): boolean {
+  const by = marks.find((mark) => mark.kind === 'arrow')!.from;
+  const front = between(by, falls!).intersect(position.board.occupied).first()!;
+  return losesAnyway(position, front, falls);
+}
+
+/**
+ * Whether the player loses something with each move of a piece: that piece itself, or what has stood
+ * behind it. What it takes on its way counts against that.
+ */
+const losesAnyway = (position: Chess, piece: Square, behind = piece): boolean =>
+  choices(position)
+    .filter(({ from }) => from === piece)
+    .every(({ after, taken, to }) => {
+      const gets = taken === undefined ? 0 : value(position, taken);
+      return Math.max(exchange(after, to), exchange(after, behind)) - gets >= ENOUGH;
+    });
 
 const theirs = (from: Square, to: Square): Mark => ({ kind: 'arrow', from, to, theirs: true });
