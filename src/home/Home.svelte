@@ -1,5 +1,9 @@
 <script lang="ts">
-  import TryOutBoard from '../board/TryOutBoard.svelte';
+  import { Chess } from 'chessops/chess';
+  import { demos } from '../../content/demos';
+  import Board from '../board/Board.svelte';
+  import EmptyBoard from '../board/EmptyBoard.svelte';
+  import { Playback } from '../exercise/demo';
   import { openSupply } from '../exercise/load';
   import { Supply } from '../exercise/supply';
   import PageName from '../frame/PageName.svelte';
@@ -12,6 +16,8 @@
   import enPractice from '../i18n/en/practice';
   import { texts } from '../i18n/language.svelte';
   import OfflineReady from '../offline/OfflineReady.svelte';
+  import BoardAndText from '../parts/BoardAndText.svelte';
+  import MainButton from '../parts/MainButton.svelte';
   import { isWebsite } from '../platform';
   import { progress } from '../progress';
   import type { Recorded } from '../progress/progress';
@@ -56,93 +62,173 @@
   }
 
   void refresh();
+
+  /** The exercise that is next, if it is one. It says which picture is on the board. */
+  const exercise = $derived(suggestion?.kind === 'exercise' ? suggestion.exercise : undefined);
+  /** The first step of its example, or else the starting position */
+  const picture = $derived(exercise && Playback.of(demos[exercise]));
 </script>
 
 <svelte:window onfocus={refresh} />
 
 <PageName name={tabNames.start} isHidden />
-<TryOutBoard />
-<div class="below">
-  <!-- There is room for it from the start, so nothing moves when it comes. -->
-  <div class="next">
-    {#if suggestion}
-      {const { name, address, why } = $derived(wordingFor(suggestion, t, names))}
-      <a class="primary" href={address} aria-describedby="why">{name}</a>
-      <p id="why">{why}</p>
-    {/if}
-  </div>
-  <div class="more">
-    <a href="#puzzle">{names.solve}</a>
-    <a href="#sources">{t.sources}</a>
-    <OfflineReady />
-  </div>
-  {#if notKept}
-    <p role="alert">{t.notKept}</p>
-  {:else if isWebsite && results}
-    <Reminder hasResults={results.length > 0} />
-  {/if}
+<div class="look">
+  <BoardAndText below={{ wide: 7.375, narrow: 12.4, phone: 12.5 }}>
+    {#snippet board()}
+      {#if suggestion}
+        <!-- It is only a picture. Another one is another board, so no piece glides to its place. -->
+        {#key exercise}
+          <div inert>
+            <Board
+              position={picture?.line.position ?? Chess.default()}
+              lastMove={picture?.line.lastMove}
+              marks={picture?.marks}
+              canMove={false}
+              onmove={() => {}}
+            />
+          </div>
+        {/key}
+      {:else}
+        <EmptyBoard />
+      {/if}
+    {/snippet}
+    {#snippet text()}
+      {#if suggestion}
+        {const { name, action, address, why } = $derived(wordingFor(suggestion, t, names))}
+        <div class="around">
+          <div class="next">
+            <div>
+              <h2 id="next">{name}</h2>
+              <p id="why">{why}</p>
+            </div>
+            <MainButton href={address} labelledby="action next" describedby="why">
+              <span id="action">{action}</span>
+            </MainButton>
+          </div>
+        </div>
+      {/if}
+      <div class="end">
+        <div class="news">
+          {#if notKept}
+            <p role="alert">{t.notKept}</p>
+          {:else if isWebsite && results}
+            <Reminder hasResults={results.length > 0} />
+          {/if}
+        </div>
+        <div class="last">
+          <OfflineReady />
+          <a href="#sources">{t.sources}</a>
+        </div>
+      </div>
+    {/snippet}
+  </BoardAndText>
 </div>
 
 <style>
-  /* As wide as the board, unless a low window makes that very small. In such a narrow column, the
-     texts would take so many lines that even the smallest board leaves no room for them. */
-  .below {
-    --width: max(100%, min(42rem, 100vw - 2rem));
-    width: var(--width);
-    margin-left: calc((100% - var(--width)) / 2);
-    text-align: center;
-    container-type: inline-size;
-  }
-
   .next {
-    display: grid;
-    align-content: start;
-    justify-items: center;
-    gap: 0.25rem;
-    min-height: calc(2.75rem + 0.25rem + 2 * 1.4em);
-    margin-top: 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.625rem 1.25rem;
+    margin-top: 0.75rem;
   }
 
-  @container (width >= 36rem) {
+  /* The button stands beside both lines, unless there is too little room for them. */
+  .next > div {
+    flex: 1 1 18rem;
+    min-width: 0;
+  }
+
+  @media (width < 35rem) {
     .next {
-      min-height: calc(2.75rem + 0.25rem + 1.4em);
+      margin-top: 0.375rem;
+    }
+
+    .next > div {
+      flex-basis: 100%;
     }
   }
 
-  /* As high with one line as with two */
-  .primary {
-    display: grid;
-    align-content: center;
-    box-sizing: border-box;
-    min-width: min(20rem, 100%);
-    min-height: 2.75rem;
-    line-height: 1.2;
-    white-space: normal;
+  /* Where the button is below, it stays in its place when another suggestion has a shorter reason. */
+  .around {
+    --line-of-reason: 1.4em;
+    container-type: inline-size;
+  }
+
+  @container (width < 36rem) {
+    .next > div {
+      min-height: calc(1.375rem + 2 * var(--line-of-reason));
+    }
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.0625rem;
+    line-height: 1.375rem;
+  }
+
+  #why {
+    line-height: var(--line-of-reason);
   }
 
   p {
     margin: 0;
-    /* No word stands alone in a second line. */
-    text-wrap: balance;
     color: var(--quiet);
+  }
+
+  /* It is at the lower end, and what comes later grows upwards. So nothing else moves. */
+  .end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    align-items: last baseline;
+    column-gap: 1.25rem;
+    padding: 0.125rem 0;
+    margin-top: auto;
+    font-size: var(--small);
+    line-height: 1rem;
+    color: var(--quiet);
+  }
+
+  /* It takes all that is left, so the link stays at the edge, also in a line of its own. */
+  .news {
+    flex: 9999 1 18rem;
+  }
+
+  .last {
+    display: flex;
+    flex: 1 1 auto;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    min-height: 1.5rem;
+  }
+
+  /* Where there is too little room beside each other, this has the whole line. */
+  @media (width < 35rem) {
+    .last {
+      flex: 1 0 100%;
+    }
   }
 
   [role='alert'] {
-    margin-top: 0.5rem;
     color: var(--wrong);
   }
 
-  /* With large letters they need more than one line, and those are about equally long. */
-  .more {
-    line-height: 2.75rem;
-    text-wrap: balance;
-    color: var(--quiet);
+  .end a {
+    margin-left: auto;
+    color: inherit;
   }
 
-  .more a {
-    display: inline-block;
-    margin: 0 0.5rem;
-    white-space: nowrap;
-    color: inherit;
+  @media (pointer: coarse) {
+    .end a {
+      /* In front of the reminder, whose link reaches down here */
+      position: relative;
+      z-index: 1;
+      min-width: 2.75rem;
+      line-height: 2.75rem;
+      text-align: end;
+    }
   }
 </style>

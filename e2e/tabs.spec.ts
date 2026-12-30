@@ -50,7 +50,7 @@ test.describe('in German', () => {
       ['#mixed', 'Gemischte Runde', 'Practise', 'Üben'],
       ['#practice/zugzwang', 'Endspiel: Zugzwang', 'Practise', 'Üben'],
       ['#practice/mistakes', 'Deine Fehler', 'Practise', 'Üben'],
-      ['#puzzle', 'Aufgabe lösen', 'Practise', 'Üben'],
+      ['#puzzle', 'Einzelne Aufgabe', 'Practise', 'Üben'],
       ['#play', 'Spielen', 'Play'],
       ['#games', 'Deine Partien', 'Play', 'Spielen'],
       ['#read-in', 'Partien einlesen', 'Play', 'Spielen'],
@@ -256,15 +256,15 @@ test('from everywhere, one click leads to every tab, and no more than two to wha
   const link = (name: string) => main.getByRole('link', { name });
   /** What the tab leads to, and what comes after one more click there. */
   const ways: [Tab, string, [Locator, string][]][] = [
+    ['Start', 'Start', [[link('Sources'), 'Sources']]],
     [
-      'Start',
-      'Start',
+      'Practise',
+      'Practise',
       [
-        [link('Solve a puzzle'), 'Solve a puzzle'],
-        [link('Sources'), 'Sources'],
+        [link('Single puzzle'), 'Single puzzle'],
+        [link('Long lines'), 'Calculation: Long lines'],
       ],
     ],
-    ['Practise', 'Practise', [[link('Long lines'), 'Calculation: Long lines']]],
     // The game goes on there. Without one, there is a link to all games.
     ['Play', game, [[arrow(page), 'Your games']]],
     ['Analyse', 'Analyse', []],

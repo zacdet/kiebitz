@@ -48,8 +48,16 @@
     text-decoration: none;
   }
 
-  a:hover {
+  a:hover,
+  button:hover:enabled {
+    --quiet: var(--quiet-under-mouse);
     background: var(--press);
+  }
+
+  a:active,
+  button:active:enabled {
+    --quiet: var(--ink);
+    background: var(--down);
   }
 
   /* Large letters may not leave enough room for both. */

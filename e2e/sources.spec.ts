@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { openBoard } from './support/board';
+import { suggestsSomething } from './support/home';
 import { tab } from './support/tabs';
 import { builtFrom } from './support/website';
 
 test('the start page leads to the sources, and their page leads back', async ({ page }) => {
   // So low that the link lies outside, and opening the sources starts from the lower end.
   await page.setViewportSize({ width: 1000, height: 300 });
-  await openBoard(page);
+  await page.goto('./#start');
+  await suggestsSomething(page);
   await page.getByRole('link', { name: 'Sources' }).click();
   await expect(page.getByRole('heading', { name: 'Sources' })).toBeInViewport();
   const works = page.getByRole('definition');
@@ -33,7 +34,7 @@ test('the start page leads to the sources, and their page leads back', async ({ 
   );
 
   await tab(page, 'Start').click();
-  await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sources' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Sources' })).toBeVisible();
 });

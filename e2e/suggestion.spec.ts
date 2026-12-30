@@ -1,9 +1,23 @@
 import { expect, test, type Page } from '@playwright/test';
+import { makeBoardFen } from 'chessops/fen';
+import { demos } from '../content/demos';
+import { Playback } from '../src/exercise/demo';
+import type { ExerciseKey } from '../src/practice/exercises';
 import { playedAt } from '../src/home/played.test-support';
+import type { KeptEntry } from '../src/game/entry';
 import type { Result } from '../src/progress/result';
+import { ScreenBoard, START } from './support/board';
 import { skipDemo } from './support/demo';
-import { bishopLost, blunderAgain, stoppedGame } from './support/game';
-import { goodStart, missedAt, openHome, otherLinks, suggests, threeRounds } from './support/home';
+import { bishopLost, blunderAgain, countedGames, stoppedGame } from './support/game';
+import {
+  goodStart,
+  missedAgain,
+  missedAt,
+  openHome,
+  otherLinks,
+  suggests,
+  threeRounds,
+} from './support/home';
 import { packs } from './support/packs';
 import { blockStorage, lastingStorage } from './support/progress';
 import { answer, servePuzzles } from './support/round';
@@ -18,7 +32,7 @@ const DAY = 24 * HOUR;
 /** Any evening, and that is when the player opens the app. */
 const NOW = Date.UTC(2026, 0, 10, 18);
 
-const firstTest = ['Begin the test', '20 puzzles show you where you stand.'] as const;
+const firstTest = ['Placement test', '20 puzzles show you where you stand.'] as const;
 const mixedRound = ['Mixed round', 'After practice, a mixed round shows where you stand.'] as const;
 
 /** The test, and after that an exercise. */
@@ -94,13 +108,109 @@ for (const {
     const [round, why] = suggestion;
     const button = await suggests(page, round, why);
     // Everything else is one click away.
-    await expect(page.getByRole('main').getByRole('link')).toHaveText([round, ...otherLinks]);
+    await expect(page.getByRole('main').getByRole('link')).toHaveText(['Begin', ...otherLinks]);
 
     await button.click();
     if (isNew) await skipDemo(page);
     await expect(page.getByRole('banner')).toContainText(`1 of ${puzzles}`);
     if (title) await expect(textOn(page, title, { exact: true })).toBeVisible();
     await expect(page.getByRole('status')).toHaveText(asks);
+  });
+}
+
+for (const { name, results = [], games, suggestion, does = 'Begin', address, exercise } of [
+  { name: 'the test', suggestion: firstTest, address: '#test' },
+  {
+    name: 'the rest of the test',
+    results: playedAt(NOW - HOUR, { kind: 'test', round: 'test' }, { tactics: [2, 5] }),
+    suggestion: ['Placement test', '15 more puzzles, and you know where you stand.'],
+    does: 'Continue',
+    address: '#test',
+  },
+  { name: 'a mixed round', results: practised, suggestion: mixedRound, address: '#mixed' },
+  {
+    name: 'mistakes',
+    results: missedAt(NOW - 4 * DAY),
+    suggestion: missedAgain,
+    address: '#practice/mistakes',
+  },
+  {
+    name: 'a game',
+    results: threeRounds(NOW),
+    suggestion: [
+      'Game against opponent 4',
+      'After three rounds, a game is due: opponent 4 suits you.',
+    ],
+    address: '#play',
+  },
+  {
+    name: 'the rest of a game',
+    results: threeRounds(NOW),
+    // The last entry of a game says how it has ended.
+    games: countedGames(NOW - 9 * HOUR, [2, false]).slice(0, -2),
+    suggestion: ['Game against opponent 2', 'Your game against opponent 2 is not over yet.'],
+    does: 'Continue',
+    address: '#play',
+  },
+  {
+    name: 'an exercise',
+    results: playedAt(NOW - HOUR, { kind: 'mixed', round: 'mixed' }, { tactics: [6, 10] }),
+    suggestion: goodStart,
+    address: '#practice/punish',
+    exercise: 'punish',
+  },
+] satisfies {
+  name: string;
+  results?: Result[];
+  games?: KeptEntry[];
+  suggestion: readonly [string, string];
+  does?: 'Begin' | 'Continue';
+  address: string;
+  exercise?: ExerciseKey;
+}[]) {
+  test(`the start page shows ${name} on its board, and a click leads there just as Enter does`, async ({
+    page,
+  }) => {
+    await lastingStorage(page, true);
+    await page.clock.setFixedTime(NOW);
+    // Nobody can read in a file without anything in it.
+    if (results.length > 0) await openHome(page, results, games);
+    else await page.goto('./#start');
+    const isThere = async () => {
+      const button = await suggests(page, suggestion[0], suggestion[1], does);
+      await expect(page.locator('[data-main]')).toHaveCount(1);
+      return button;
+    };
+    await isThere();
+    // An exercise begins with an example. Everything else has the pieces where every game begins.
+    const picture = exercise && Playback.of(demos[exercise]);
+    const board = new ScreenBoard(page);
+    await board.shows(picture ? makeBoardFen(picture.line.position.board) : START);
+    expect(await board.drawings()).toHaveLength(picture?.marks.length ?? 0);
+
+    const isOn = async () => {
+      await expect(page.locator('#why')).toBeHidden();
+      expect(new URL(page.url()).hash).toBe(address);
+    };
+    // Whoever has just clicked on the tab has not chosen it for Enter.
+    await page.keyboard.press('Enter');
+    await isOn();
+    await tab(page, 'Start').click();
+    await (await isThere()).click();
+    await isOn();
+    await page.goto('./#start');
+    await page.reload();
+    await isThere();
+    await page.keyboard.press('Enter');
+    await isOn();
+    // With the keyboard, the tab itself is what is chosen.
+    await tab(page, 'Start').press('Enter');
+    await isThere();
+    await expect(tab(page, 'Start')).toBeFocused();
+    await page.keyboard.press('Enter');
+    // Long enough for any other page
+    await page.waitForTimeout(200);
+    await isThere();
   });
 }
 

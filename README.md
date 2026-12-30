@@ -21,7 +21,7 @@ A chess trainer that finds out where you stand, gives you the one round to do ne
 - **What is next:** The start page names one round, or a game for a change, and says why.
 - **Practice:** 23 exercises, each with a short example on the board, and about 33,000 puzzles.
 - **Your mistakes:** After a wrong move you see the best reply and what your move costs, and then you search on. Once you have found what was better, or had it shown, the app says why, if it is sure of it. What you have missed in a round comes again three days later, and so does every blunder from your games.
-- **Just for fun:** Single puzzles, from easy to hard, and a board to try things out on.
+- **Just for fun:** Single puzzles, from easy to hard, without a round around them.
 - **Games:** Play against the computer, with eight opponents from very easy to very strong. The app knows which one suits you, and you can take back whatever you like. If you want it to, the game stops when you blunder, shows you the reply and lets you look for something better. Go on another day, and look at old games again.
 - **Review:** After a game, a curve shows where it has turned. You see how accurate you were in the opening, the middlegame and the endgame, and what each of your blunders cost. Games from Lichess and Chess.com get the same, if you read in a file with them.
 - **Analysis board:** Move for both sides, take a game of yours along, set up any position or read one from a screenshot, and see who is better, what the best moves are and how it can go on.

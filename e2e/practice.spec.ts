@@ -4,6 +4,7 @@ import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { skipDemo } from './support/demo';
 import { bishopLost, stoppedGame } from './support/game';
+import { areDue } from './support/mistakes';
 import { blockStorage, keep, keepStorageBusy, readIn } from './support/progress';
 import { reveal } from './support/puzzle';
 import { answer, currentPuzzle, isStrategy, play, servePuzzles } from './support/round';
@@ -84,12 +85,13 @@ test('what was missed comes again after three days, until it is solved', async (
   await play(page, [false, false]);
 
   const nothingDue = page.getByText('Mistakes from rounds and games come again after three days.');
-  const repeat = page.getByRole('link', { name: 'Repeat' });
+  const repeat = page.getByRole('link', { name: 'Your mistakes' });
   await page.goto('./#practice');
   await expect(nothingDue).toBeVisible();
+  await areDue(page, 0);
   await expect(repeat).toBeHidden();
   await later(page, 3 * DAY - 2 * MINUTE);
-  await expect(nothingDue).toBeVisible();
+  await areDue(page, 0);
   await later(page, 2 * MINUTE);
   await expect(page.getByText('Due: 2')).toBeVisible();
 
@@ -102,7 +104,7 @@ test('what was missed comes again after three days, until it is solved', async (
   await expect(nothingDue).toBeVisible();
   await expect(page.getByRole('button', { name: 'Another round' })).toBeHidden();
   await page.getByRole('link', { name: 'All exercises' }).click();
-  await expect(nothingDue).toBeVisible();
+  await areDue(page, 0);
 
   await later(page, 3 * DAY);
   await expect(page.getByText('Due: 1')).toBeVisible();
@@ -111,7 +113,7 @@ test('what was missed comes again after three days, until it is solved', async (
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 of 1 solved');
   await page.getByRole('link', { name: 'All exercises' }).click();
   await later(page, 3 * DAY);
-  await expect(nothingDue).toBeVisible();
+  await areDue(page, 0);
   // Not an exercise, so no exercise has a standing now.
   await expect(page.getByText(/ of \d/)).toHaveCount(0);
 
@@ -128,14 +130,15 @@ test('the list does not wait for the games, and nothing moves when it knows what
   const storage = await page.evaluateHandle(keepStorageBusy, 'freibauer.games');
   await page.goto('./#practice');
   await shows(page, 'Fork and discovered attack');
-  const parts = page.locator('h2, li a');
-  // The heading leaves some room to the button that comes up beside it, but it stays where it is.
+  // What is due gets a number and becomes a link, and only then.
+  const parts = page.locator('h2, li, li b');
   const cornersOf = async () =>
     (await placesOnPage(page, parts)).map((places) => places.map((place) => [place?.x, place?.y]));
   const corners = await cornersOf();
-  await expect(page.getByText('come again after three days')).toBeHidden();
+  const due = page.getByRole('link', { name: 'Your mistakes' });
+  await expect(due).toBeHidden();
   await storage.evaluate(({ release }) => release());
-  await expect(page.getByText('Due: 1')).toBeVisible();
+  await expect(due).toContainText('Due: 1');
   expect(await cornersOf()).toEqual(corners);
 });
 
@@ -151,9 +154,69 @@ test('after a puzzle, an exercise names its own theme, and the repetition the on
   await expect(page.getByText('Theme: King safety')).toBeVisible();
   await page.getByRole('button', { name: 'Outcome' }).click();
   await later(page, 3 * DAY);
-  await page.getByRole('link', { name: 'Repeat' }).click();
+  await page.getByRole('link', { name: 'Your mistakes' }).click();
   await answer(page, () => true);
   await expect(page.getByText('Theme: Gaining space')).toBeVisible();
+});
+
+test('the list begins with what counts for the rating, and says more about an exercise on demand', async ({
+  page,
+}) => {
+  const time = Date.now() - 5 * MINUTE;
+  const test = [0, 1, 2, 3].map((i) => result(time + i, `test ${i}`, 1400, true));
+  const occasion = { kind: 'exercise', round: 'one', exercise: 'punish' } as const;
+  const practised = [true, true, false].map((solved, i) => ({
+    ...result(time + MINUTE + i, `practice ${i}`, 1400, solved),
+    ...occasion,
+  }));
+  await keep(page, [...test, ...practised]);
+  await tab(page, 'Practise').click();
+  const first = page.getByRole('list').first();
+  await expect(first.getByRole('listitem')).toHaveText([
+    'Placement test Go on with puzzle 5 of 20',
+    /^Mixed round Ten puzzles of all kinds/,
+    /^Your mistakes Mistakes from rounds and games come again after three days/,
+    'Single puzzle One after the other, without a round.',
+  ]);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+    'Tactics',
+    'Calculation',
+    'Strategy',
+    'Endgame',
+    'Opening',
+  ]);
+  await expect(page.getByTitle('2 solved, last tried today')).toContainText('2 of 3');
+  // Practice ends with the last box.
+  const last = page.locator('section').last();
+  await expect(last).toContainText('Practice does not change your rating.');
+});
+
+test('in a row with more than one line, there is room above and below the letters', async ({
+  page,
+}) => {
+  // With its numbers beside it, a long name takes two lines.
+  const occasion = { kind: 'exercise', round: 'one', exercise: 'doubleAttack' } as const;
+  const results = Array.from({ length: 20 }, (_, i) => ({
+    ...result(Date.now() - MINUTE + i, `practice ${i}`, 1400, true),
+    ...occasion,
+  }));
+  await keep(page, results);
+  await tab(page, 'Practise').click();
+  await expect(page.getByText('20 of 20')).toBeVisible();
+  for (const language of ['Deutsch', 'English']) {
+    await page.getByRole('button', { name: language }).click();
+    const rooms = await page.getByRole('listitem').evaluateAll((all) =>
+      all.map((row) => {
+        const range = document.createRange();
+        range.selectNodeContents(row.querySelector('.name, .main')!);
+        const { top, bottom } = row.getBoundingClientRect();
+        const lines = [...range.getClientRects()];
+        const above = Math.min(...lines.map((line) => line.top)) - top;
+        return Math.min(above, bottom - Math.max(...lines.map((line) => line.bottom)));
+      }),
+    );
+    expect(Math.min(...rooms)).toBeGreaterThanOrEqual(8);
+  }
 });
 
 test('puzzles that only a newer version of the app knows are left out, and the player is told', async ({
@@ -215,7 +278,7 @@ test('works without a place to keep results, and says so', async ({ page }) => {
   await expect(page.getByText('2 solved, last tried today 2 of 3')).toBeVisible();
   await expect(notSaved).toBeVisible();
   await later(page, 3 * DAY);
-  await page.getByRole('link', { name: 'Repeat' }).click();
+  await page.getByRole('link', { name: 'Your mistakes' }).click();
   await play(page, [false]);
   await expect(title).toHaveText('0 of 1 solved');
   await expect(notSaved).toBeVisible();
@@ -318,7 +381,7 @@ test('the list fits on a narrow screen, even with many results, long ago', async
   await expect(page.getByText('100 solved, last tried 11 months ago')).toHaveCount(
     exercises.length,
   );
-  await expect(page.getByRole('link', { name: 'Repeat' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Your mistakes' })).toBeVisible();
   expect(await tooWide(page)).toBe(0);
   await page.getByRole('button', { name: 'Deutsch' }).click();
   expect(await tooWide(page)).toBe(0);

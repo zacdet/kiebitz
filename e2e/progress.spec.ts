@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Result } from '../src/progress/result';
 import { firstFile } from '../src/progress/storage.checks';
 import type { ScreenBoard } from './support/board';
+import { solvePuzzles } from './support/home';
 import { blockStorage, databases, forget, openDialog, readIn, save } from './support/progress';
 import { openPuzzle } from './support/puzzle';
 import { tab } from './support/tabs';
@@ -197,7 +198,7 @@ test('what could not be kept is kept with the next result, and the warning stays
   await toProfile(page);
   await shows(page, { today: '–', total: '–' });
   await tab(page, 'Start').click();
-  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await solvePuzzles(page);
   await expect(warning).toHaveText('Not saved');
 
   await page.evaluate((open) => void (IDBFactory.prototype.open = open), open);
@@ -221,7 +222,8 @@ test('whoever has left before a result turns out not to be kept sees it on comin
   });
   await solveOn(page, board);
   await tab(page, 'Start').click();
-  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  // The list of what somebody can practise waits for the storage too, but this address does not.
+  await page.goto('./#puzzle');
   await board.shows('7r/1pR2pb1/pP1k4/P2Pp1p1/4P1q1/4Q3/6Br/R5K1');
   const warning = page.getByRole('alert');
   await expect(warning).toBeHidden();
@@ -232,7 +234,7 @@ test('whoever has left before a result turns out not to be kept sees it on comin
 
   // Once it is known, nobody has to wait for the next refusal to see it.
   await tab(page, 'Start').click();
-  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await page.goto('./#puzzle');
   await expect(warning).toHaveText('Not saved');
 });
 

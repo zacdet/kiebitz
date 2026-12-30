@@ -107,7 +107,7 @@ test('a file moves halts and attempts at blunders between the Mac app and the br
   await app.shows('New or continued games: 2');
   await app.goTo('practise');
   await app.shows('Due: 2');
-  await app.click('Repeat');
+  await app.click('Your mistakes');
   await app.shows('From your game against opponent 3, 5 days ago');
   const player = app.playerOf('white');
   await player.sees(bishopLost.pieces);
@@ -129,7 +129,7 @@ test('a file moves halts and attempts at blunders between the Mac app and the br
   // Then comes the other one, in the browser.
   await page.goto(`${website}#practice`);
   await expect(page.getByText('Due: 1')).toBeVisible();
-  await page.getByRole('link', { name: 'Repeat' }).click();
+  await page.getByRole('link', { name: 'Your mistakes' }).click();
   await expect(page.getByText('From your game against opponent 3, 4 days ago')).toBeVisible();
   const board = new ScreenBoard(page);
   await board.shows(queenLost.pieces);
