@@ -1,0 +1,26 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	auch_mit_chance	begruendung
+01	ja	ja	ja	ja	Lxe5 nimmt den Bauern e5, den der Sc6 bis dahin deckte; mehr als dieser Bauer geht netto nicht verloren.
+02	ja	ja	ja	ja	Txc4 nimmt den Sc4, den der Sa5 nicht mehr deckt; auch nach b5 Txc6 dxc6 bleiben zwei Springer für einen Turm verloren, der Sc4 wiegt am schwersten.
+03	ja	ja	ja	ja	Dxe6+ nimmt den Le6, den f7 bis dahin deckte, für nichts; danach fallen nur noch Bauern.
+04	ja	ja	ja	ja	Lxd5 nimmt den Sd5, den die Dd8 bis dahin deckte; der spätere Tausch auf f7 (Turm und Läufer gegen Springer) wiegt weniger, und der verpasste Springer f7 etwa gleich viel.
+05	ja	ja	ja	ja	Sxf4 nimmt den Lf4, den e3 bis dahin deckte; exd5 scheitert an Se2+ mit Gabel auf König und Dc3.
+06	ja	ja	ja	ja	Lxd8 nimmt die Dame, weil der Se7 die Linie g5-d8 geräumt hat; dafür gibt es nur Springer und Läufer.
+07	ja	ja	ja	ja	Txc6 nimmt den ungedeckten Sc6, weil der Sf6 die 6. Reihe geräumt hat; Ende −3.
+08	ja	ja	ja	ja	Lxe2 nimmt die Dame, weil der Sf3 die Diagonale h5-e2 geräumt hat; zurück kommt nur der Läufer.
+09	ja	ja	ja	ja	Txc1+ nimmt den Turm, weil der Sc3 die c-Linie geräumt hat; Dxc1 geht wegen der Fesselung durch die Db4 nicht.
+10	ja	ja	ja	ja	Dxh8 nimmt den Turm, weil der Sf6 die Diagonale c3-h8 geräumt hat, für nichts.
+11	ja	ja	ja	ja	Sxe5 nimmt den Se5, den die Dd4 bis dahin deckte, für nichts; der verpasste Bauer c7 wiegt weniger.
+12	ja	ja	ja	ja	Dxa8+ nimmt den Turm, den der Td8 bis dahin deckte; das entscheidet schon, die Umwandlung auf c8 kommt erst später dazu.
+13	ja	ja	ja	ja	Txd4 nimmt den Ld4, den c3 bis dahin deckte, für nichts.
+14	ja	ja	ja	ja	Dxe8+ nimmt den Te8, den der Tf8 bis dahin deckte, für nichts.
+15	ja	ja	ja	ja	Lxh1 nimmt den Turm, weil der Bauer g2 die Diagonale b7-h1 geräumt hat, für nichts.
+16	ja	ja	ja	ja	Dxa8+ nimmt den Ta8, den der Tf8 bis dahin deckte; der Bauer b2 wiegt weniger.
+17	ja	ja	ja	ja	Txd2 nimmt den Ld2, weil die Dame die d-Linie geräumt hat und ihn auch nicht mehr deckt; Ende −3.
+18	ja	ja	ja	ja	Lxd1 nimmt die Dame, weil der Sf3 die Diagonale h5-d1 geräumt hat; dafür gibt es nur den Sd4.
+19	ja	ja	ja	ja	Dxc3+ nimmt den Sc3, den b2 bis dahin deckte, für nichts.
+20	ja	ja	ja	ja	Dxg5 nimmt den Lg5, den der Sf3 bis dahin deckte, für nur einen Bauern.
+21	ja	ja	ja	ja	Sxe5 nimmt den Bauern e5, den der Sc6 bis dahin deckte; Ende −1, mehr geht nicht verloren.
+22	ja	ja	ja	ja	Dxd4 nimmt den Bauern d4, den c3 bis dahin deckte; später fällt mit f2 nur noch ein gleich schwerer Bauer.
+23	ja	ja	ja	ja	Sxe3 nimmt den Le3, den f2 bis dahin deckte, für nichts.
+24	ja	ja	ja	ja	Lxd8 nimmt die Dame, weil der Se7 die Linie g5-d8 geräumt hat; dafür gibt es nur Läufer und Bauer, und der verpasste Bauer c6 wiegt weniger.
+25	ja	ja	ja	ja	Sxd3+ nimmt den Ld3, den c2 bis dahin deckte; die Dd1 ist durch den Sd2 verstellt.

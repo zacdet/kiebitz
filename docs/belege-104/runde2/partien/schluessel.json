@@ -1,0 +1,452 @@
+[
+ {
+  "pruefer": "A",
+  "fall": "01",
+  "key": "p10006 0szqnEP4#57 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "02",
+  "key": "p6057 ptppGLoU#59 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "03",
+  "key": "p8564 KsuEbFHy#56 pawnThreatened",
+  "doppelt": true
+ },
+ {
+  "pruefer": "A",
+  "fall": "04",
+  "key": "p7396 uatMyHPA#19 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "05",
+  "key": "p10554 AFxx5SSo#19 pawnThreatened",
+  "doppelt": true
+ },
+ {
+  "pruefer": "A",
+  "fall": "06",
+  "key": "p11176 21uATkFb#30 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "07",
+  "key": "p7218 oRGKaako#33 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "08",
+  "key": "p7864 9Nn3KiW0#3 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "09",
+  "key": "p7937 COI0zsDY#17 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "10",
+  "key": "p8816 8bg5dMDW#39 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "11",
+  "key": "p7377 6B8gZW5E#19 pawnThreatened",
+  "doppelt": true
+ },
+ {
+  "pruefer": "A",
+  "fall": "12",
+  "key": "p7521 ayR6AeJM#96 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "13",
+  "key": "p6328 nKHoxfik#7 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "14",
+  "key": "p11645 r4BJIlQi#29 pawnThreatened",
+  "doppelt": true
+ },
+ {
+  "pruefer": "A",
+  "fall": "15",
+  "key": "p6397 0J7Ke19U#16 pawnThreatened",
+  "doppelt": true
+ },
+ {
+  "pruefer": "A",
+  "fall": "16",
+  "key": "p9711 zatY62EM#22 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "17",
+  "key": "p9509 0H0ffei3#14 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "18",
+  "key": "p7153 b4pEhOC1#11 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "19",
+  "key": "p6078 Wyw1sfnu#37 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "20",
+  "key": "p7235 h4mJ6zKq#34 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "21",
+  "key": "p7911 HtvLagNl#31 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "22",
+  "key": "p9330 TcTVijjy#61 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "23",
+  "key": "p10510 dFvq7Dtd#57 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "24",
+  "key": "p5933 mbBaTClz#21 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "A",
+  "fall": "25",
+  "key": "p11073 06htQzXh#74 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "01",
+  "key": "p6271 BPxHTHl6#18 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "02",
+  "key": "p9509 0H0ffei3#14 pawnThreatened",
+  "doppelt": true
+ },
+ {
+  "pruefer": "B",
+  "fall": "03",
+  "key": "p6199 Wm3yOxy4#8 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "04",
+  "key": "p8463 jWY3ArCB#80 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "05",
+  "key": "p11822 vgOgRrhA#17 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "06",
+  "key": "p6490 VbWSCmd2#8 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "07",
+  "key": "p10366 XP6kUTdu#22 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "08",
+  "key": "p7965 ckmUujEY#42 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "09",
+  "key": "p7562 u3ilFb7s#39 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "10",
+  "key": "p7864 9Nn3KiW0#3 pawnThreatened",
+  "doppelt": true
+ },
+ {
+  "pruefer": "B",
+  "fall": "11",
+  "key": "p11800 bzf6WZUS#38 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "12",
+  "key": "p7521 ayR6AeJM#96 pawnThreatened",
+  "doppelt": true
+ },
+ {
+  "pruefer": "B",
+  "fall": "13",
+  "key": "p7396 uatMyHPA#19 pawnThreatened",
+  "doppelt": true
+ },
+ {
+  "pruefer": "B",
+  "fall": "14",
+  "key": "p7348 eDrvNBjW#4 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "15",
+  "key": "p8513 ypHGHLPx#29 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "16",
+  "key": "p6193 x7ROKx7m#20 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "17",
+  "key": "p7300 5dN7u3bw#8 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "18",
+  "key": "p6031 hv5K67sK#31 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "19",
+  "key": "p6328 nKHoxfik#7 pawnThreatened",
+  "doppelt": true
+ },
+ {
+  "pruefer": "B",
+  "fall": "20",
+  "key": "p9598 QsB4oDIT#19 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "21",
+  "key": "p7136 2wdxFMjM#20 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "22",
+  "key": "p10783 VqOvFLSb#42 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "23",
+  "key": "p5740 15sCShG2#18 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "24",
+  "key": "p10654 scH5YcQH#24 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "B",
+  "fall": "25",
+  "key": "p5815 Ptsjassm#29 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "01",
+  "key": "p7136 2wdxFMjM#20 pawnThreatened",
+  "doppelt": true
+ },
+ {
+  "pruefer": "C",
+  "fall": "02",
+  "key": "p11645 r4BJIlQi#29 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "03",
+  "key": "p9021 uRCyvMqr#42 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "04",
+  "key": "p10783 VqOvFLSb#42 pawnThreatened",
+  "doppelt": true
+ },
+ {
+  "pruefer": "C",
+  "fall": "05",
+  "key": "p7348 eDrvNBjW#4 pawnThreatened",
+  "doppelt": true
+ },
+ {
+  "pruefer": "C",
+  "fall": "06",
+  "key": "p9260 YvKcpm9Y#25 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "07",
+  "key": "p11272 w0SjyEgX#33 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "08",
+  "key": "p7300 5dN7u3bw#8 pawnThreatened",
+  "doppelt": true
+ },
+ {
+  "pruefer": "C",
+  "fall": "09",
+  "key": "p10865 JyMv6RLv#43 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "10",
+  "key": "p7904 3ws0uIBy#20 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "11",
+  "key": "p7377 6B8gZW5E#19 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "12",
+  "key": "p8039 KBlgLZEB#28 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "13",
+  "key": "p6397 0J7Ke19U#16 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "14",
+  "key": "p8564 KsuEbFHy#56 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "15",
+  "key": "p9167 QQDuCFkS#78 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "16",
+  "key": "p6422 o9h6U15Y#55 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "17",
+  "key": "p11366 jZsCmv4R#8 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "18",
+  "key": "p7195 GijEEofz#12 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "19",
+  "key": "p7486 K1LZu0wy#17 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "20",
+  "key": "p10554 AFxx5SSo#19 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "21",
+  "key": "p10930 RPQxffcH#16 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "22",
+  "key": "p7755 1eJWeYme#60 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "23",
+  "key": "p6193 x7ROKx7m#20 pawnThreatened",
+  "doppelt": true
+ },
+ {
+  "pruefer": "C",
+  "fall": "24",
+  "key": "p7001 kpNoD7QO#19 pawnThreatened",
+  "doppelt": false
+ },
+ {
+  "pruefer": "C",
+  "fall": "25",
+  "key": "p8712 UKHwvScL#32 pawnThreatened",
+  "doppelt": false
+ }
+]

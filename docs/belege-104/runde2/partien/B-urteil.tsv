@@ -1,0 +1,26 @@
+fall	angaben_wahr	nennt_wichtigstes	stimmt	auch_mit_chance	begruendung
+01	ja	ja	ja	ja	Txg7 schlägt den ungedeckten Bauern g7 umsonst; das drohte seit Tg1, und Sh5 hätte ihn gedeckt.
+02	ja	ja	ja	ja	Dxb7 gewinnt den ungedeckten Bauern b7, was schon vorher ging; der stärker bedrohte Springer d5 ist nach Le6 gedeckt.
+03	ja	ja	ja	ja	exf6 gewinnt den Springer f6 für nur einen Bauern; er war schon angegriffen, Se4 hätte ihn gerettet.
+04	nein	nein	nein	nein	Der d-Bauer fällt auch mit dem besseren Zug (d4 41.Txd4 Txd4 42.Txd4), und in beiden Folgen holt Lxa3 einen Bauern zurück; der eigentliche Schaden kommt danach: 46.Txa5 und der Freibauer, der den Läufer kostet (50...Lxd6 51.exd6 Txd6).
+05	ja	ja	ja	ja	exd4 gewinnt den Bauern d4, danach fällt noch c3 (11...dxc3); das drohte schon, und die Chance auf e5 wiegt nicht mehr.
+06	ja	ja	ja	ja	Sxe5 gewinnt den Bauern e5 umsonst; das drohte schon, e4 hätte ihn gerettet.
+07	ja	ja	ja	ja	fxg4 gewinnt den Läufer für einen Bauern (Sxg4); das drohte schon. Die Dame d4 fällt erst später und nicht erzwungen.
+08	ja	ja	ja	ja	Lxh7+ gewinnt den Bauern h7 umsonst und öffnet den König; das drohte schon, f5 hätte es verhindert.
+09	ja	ja	ja	ja	Lxd4 gewinnt den Bauern d4 umsonst; das drohte schon, c3 hätte ihn gedeckt.
+10	ja	ja	ja	ja	Sxe4 gewinnt den Bauern e4 umsonst; das drohte schon, e5 hätte ihn gerettet.
+11	ja	ja	ja	ja	Dxf5 gewinnt den ungedeckten Läufer, dafür gibt es nur Bauern (Txb2, später Txa2); das drohte schon, Dg6 hätte ihn gedeckt.
+12	ja	ja	ja	ja	Dxb7+ gewinnt den Bauern b7, danach fallen c6 und d5 und der Gewinn ist weg; das drohte schon, b6 hätte es verhindert.
+13	ja	ja	ja	ja	Sxb2 gewinnt den Bauern b2 mit Gabel auf d1 und d3; der Läufer d3 wird nur getauscht (Sxd3+ Dxd3). Das drohte schon.
+14	ja	ja	ja	ja	Dxe5+ gewinnt den Bauern e5 mit Schach; das drohte schon, Sc6 hätte ihn gedeckt.
+15	ja	ja	ja	ja	Sxg3 gewinnt den Bauern g3 mit Angriff auf den Turm h1; das drohte schon, g4 hätte ihn gerettet.
+16	ja	ja	ja	ja	Lxf5 gewinnt den Bauern f5 umsonst; das drohte schon, f4 hätte ihn abgetauscht.
+17	ja	ja	ja	ja	Dxe5+ gewinnt den Bauern e5 mit Schach; das drohte schon, Ld6 hätte ihn gedeckt. Der Turm h8 bleibt nach De7 stehen.
+18	ja	ja	ja	ja	Lxd4 gewinnt den Bauern d4 mit Angriff auf den Turm a1; das drohte schon, Le3 hätte ihn gedeckt.
+19	ja	ja	ja	ja	exd4 gewinnt den Bauern d4, danach fällt noch e4; d4 war schon vorher angegriffen (Sxd4). Der verpasste Vorteil wiegt höchstens gleich viel.
+20	ja	ja	ja	ja	cxd4 gewinnt den Bauern d4 mit Angriff auf den Läufer e3; das drohte schon, dxc5 hätte ihn abgetauscht.
+21	ja	ja	ja	ja	Lxc5 gewinnt den Bauern c5, weil der Läufer e7 gefesselt ist; das drohte schon, c4 hätte ihn gerettet.
+22	ja	ja	ja	ja	Txd7+ gewinnt den Bauern d7 mit Schach; das drohte schon. Läufer b7 und Turm g6 gehen nach Te6 nicht mehr verloren.
+23	ja	ja	ja	ja	Dxb7 gewinnt den Bauern b7; das drohte schon, Tb8 hätte ihn gedeckt. Zurück holt Schwarz ihn erst viel später (16...Txb2, 20...Sxe4).
+24	ja	ja	ja	ja	Lxh7+ gewinnt den Bauern h7 und öffnet den König; das drohte schon, h6 hätte es verhindert.
+25	ja	ja	ja	ja	Txd3 gewinnt den ungedeckten Bauern d3 umsonst; das drohte schon, Tfd1 hätte ihn gedeckt.
