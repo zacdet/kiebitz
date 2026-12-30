@@ -135,8 +135,8 @@
 
   /* Nobody sees this, but it saves about 11 MB in the Mac app once somebody has gone past 1,000 rows.
      It seems that WebKit keeps how it has shaped short texts, also after their rows are gone. By its
-     source, it does not do so with a space between the letters. The rows need it themselves: those
-     that are buttons do not inherit it. */
+     source, it does not do so with extra space between the letters. The rows need it themselves:
+     those that are buttons do not inherit it. */
   .long-list :global(.row) {
     letter-spacing: 0.001px;
   }
