@@ -1,5 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
-import { everythingInReach } from './window';
+import { everythingInReach, tabKey } from './window';
 
 /** What the tabs are called, in the order in which they stand. */
 export const tabNames = {
@@ -42,23 +42,46 @@ export async function isCalled(page: Page, name: string | RegExp): Promise<void>
 export const textOn = (page: Page, text: string, options?: { exact: boolean }) =>
   page.getByText(text, options).and(page.locator(':not(h1)'));
 
-/** Where the tabs are in this window, at the beginning and at the end of the page. */
+/**
+ * Where the tabs are in this window, at the beginning and at the end of the page, and how many of
+ * them a keyboard can get to there.
+ */
 async function places(page: Page) {
   return bar(page).evaluate((bar) => {
-    const { body, documentElement: root } = document;
+    const { activeElement: chosen, body, documentElement: root } = document;
     const scroller = getComputedStyle(body).overflowY === 'auto' ? body : root;
     const before = scroller.scrollTop;
+    const inReach: number[] = [];
     const found = [0, scroller.scrollHeight].map((top) => {
       scroller.scrollTop = top;
-      return [...bar.querySelectorAll('a')].map((link) => {
+      const links = [...bar.querySelectorAll('a')];
+      const takesFocus = (link: HTMLElement) => {
+        link.focus({ preventScroll: true });
+        return link.tabIndex === 0 && document.activeElement === link;
+      };
+      inReach.push(links.filter(takesFocus).length);
+      return links.map((link) => {
         const { x, y, width, height } = link.getBoundingClientRect();
         return [x, y, width, height].map((side) => Math.round(10 * side) / 10);
       });
     });
+    // Everything is as it was before.
+    (document.activeElement as HTMLElement).blur();
+    (chosen as HTMLElement).focus({ preventScroll: true });
     scroller.scrollTop = before;
     const { fontSize } = getComputedStyle(root);
-    return { window: `${innerWidth} x ${innerHeight}, ${fontSize}, ${root.lang}`, found };
+    return { window: `${innerWidth} x ${innerHeight}, ${fontSize}, ${root.lang}`, found, inReach };
   });
+}
+
+/** Checks that the keyboard gets from each of the tabs to the next one. */
+export async function keyLeadsThroughTabs(page: Page, browser: string): Promise<void> {
+  const [first, ...others] = tabNames.en;
+  await tab(page, first).focus();
+  for (const name of others) {
+    await page.keyboard.press(tabKey(browser));
+    await expect(tab(page, name)).toBeFocused();
+  }
 }
 
 /** For tests that compare where the tabs are on a page and on the start page. */
@@ -85,8 +108,12 @@ export const test = base.extend<object, { onStart: Map<string, unknown> }>({
   ],
 });
 
-/** Checks that the tabs are where they are on the start page, also when somebody has scrolled. */
+/**
+ * Checks that the tabs are where they are on the start page and that a keyboard can get to all of
+ * them, also when somebody has scrolled.
+ */
 export async function tabsStay(page: Page, onStart: Map<string, unknown>): Promise<void> {
-  const { window, found } = await places(page);
+  const { window, found, inReach } = await places(page);
   expect(found, window).toEqual(onStart.get(window));
+  expect(inReach, window).toEqual([5, 5]);
 }

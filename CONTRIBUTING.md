@@ -178,7 +178,7 @@ Everything stands on a page that belongs to one of the five [tabs](GLOSSARY.md#g
 
 3. `e2e/every-page.spec.ts` lists the tab that every page belongs to, and `e2e/tabs.spec.ts` its name and where the arrow leads.
 
-At the top and, in a narrow window, at the bottom, the bar and the tabs take some of the height. `src/app.css` says how much: `--taken` is both together. Whatever stays in its place while the page scrolls, or is as high as the window, has to leave them that.
+At the top and, in a narrow window, at the bottom, the bar and the tabs take some of the height. `src/app.css` says how much: `--taken` is both together. Whatever stays in its place while the page scrolls, or is as high as the window, has to leave them that. Where the body scrolls instead of the window, as in `src/game/LongList.svelte`, it needs a `scroll-padding` of its own, or the keyboard leads to lines behind the bar.
 
 ## How it works
 

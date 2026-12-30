@@ -3,8 +3,16 @@ import { hand, isRead, moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START } from './support/board';
 import { brightness, contrast } from './support/colours';
 import { replaceEngine } from './support/engine';
-import { afterTwo, beginGame, findingsFor, foolsMate, mated, sensible } from './support/game';
-import { readUnfinishedGame } from './support/progress';
+import {
+  afterTwo,
+  beginGame,
+  findingsFor,
+  foolsMate,
+  longGames,
+  mated,
+  sensible,
+} from './support/game';
+import { keep, readUnfinishedGame } from './support/progress';
 import { bringGame, reviewedGame } from './support/review';
 import { forTheTest, servePuzzles } from './support/round';
 import { arrow, hasTab, isCalled, tab, tabNames, test, type Tab } from './support/tabs';
@@ -171,6 +179,23 @@ test('the same goes for a whole game on the analysis board, and the arrow leads 
   await isOn(page, 'Review', 'Play', 'Back to Your games');
 });
 
+test('where a sentence stands instead of the analysis board, the tab leads to the board', async ({
+  page,
+}) => {
+  await readUnfinishedGame(page);
+  for (const [game, sentence] of [
+    ['nowhere', 'This game is not here'],
+    ['g2', 'Not over yet'],
+  ] as const) {
+    await page.goto(`./#analysis/game/${game}/1`);
+    await expect(page.getByRole('main')).toContainText(sentence);
+    await isOn(page, 'Analyse', 'Analyse', 'Back to Review');
+    await tab(page, 'Analyse').click();
+    await isOn(page, 'Analyse', 'Analyse');
+    await new ScreenBoard(page).shows(START);
+  }
+});
+
 test('while somebody sets up a position, the arrow goes one step back, and the tab to the board', async ({
   page,
 }) => {
@@ -335,6 +360,35 @@ test('whatever scrolls past the tabs, nothing of it shows between them', async (
   }
 });
 
+test('the page stays where it is while the keyboard goes through the bar', async ({
+  browserName,
+  page,
+}) => {
+  await keep(page, [], longGames(30));
+  // On the first of these pages, the window scrolls, and on the other one the body.
+  for (const address of ['#sources', '#games']) {
+    await page.goto(`./${address}`);
+    for (const width of [1000, 360]) {
+      await page.setViewportSize({ width, height: 640 });
+      const scrollTo = (top?: number) =>
+        page.evaluate((top) => {
+          const { body, documentElement: root } = document;
+          const scroller = getComputedStyle(body).overflowY === 'auto' ? body : root;
+          if (top) scroller.scrollTop = top;
+          return scroller.scrollTop;
+        }, top);
+      // As soon as the page is long enough for that
+      await expect.poll(() => scrollTo(300)).toBe(300);
+      await arrow(page).focus();
+      for (const next of [...tabNames.en.map((name) => tab(page, name)), button(page, 'Deutsch')]) {
+        await page.keyboard.press(tabKey(browserName));
+        await expect(next).toBeFocused();
+        expect(await scrollTo(), `${address}, ${width} wide`).toBe(300);
+      }
+    }
+  }
+});
+
 test('with letters so large that the names have no room, the drawings stay, and so do the names for screen readers', async ({
   page,
 }) => {
@@ -426,26 +480,74 @@ for (const colorScheme of ['light', 'dark'] as const) {
       }
     });
 
-    test('the bar shows what the mouse is on, what it presses and what the keyboard has chosen', async ({
+    test('one can see which tab the page belongs to, wherever the tabs are', async ({ page }) => {
+      await page.goto('./#games');
+      for (const [width, by] of [
+        [1280, 'backgroundColor'],
+        [360, 'color'],
+      ] as const) {
+        await page.setViewportSize({ width, height: 640 });
+        const looks = await Promise.all(
+          tabNames.en.map((name) =>
+            tab(page, name).evaluate((link, by) => {
+              const style = getComputedStyle(link);
+              return `${style.fontWeight}, ${style[by]}`;
+            }, by),
+          ),
+        );
+        const [current] = looks.splice(2, 1);
+        // All others look the same, and nothing about this one is as it is there.
+        expect(new Set(looks).size, `${width} wide: ${looks}`).toBe(1);
+        const [weight, colour] = looks[0]!.split(/, (.*)/);
+        expect(current).toMatch(/^600, /);
+        expect(weight).toBe('400');
+        expect(current).not.toContain(colour);
+      }
+    });
+
+    test('the bar shows what the mouse is on, what it presses and what the keyboard has chosen, and its words stay easy to read', async ({
       page,
       browserName,
     }) => {
       await page.goto('./#games');
-      const things = [arrow(page), tab(page, 'Profile'), button(page, 'Deutsch')];
-      for (const thing of things) {
-        const { x, y, width, height } = (await thing.boundingBox())!;
-        // Inside, where neither a name nor a drawing is
-        const ground = () => brightness(page, { x: x + width / 2, y: y + 3 });
-        await page.mouse.move(0, 0);
-        const looks = [await ground()];
-        await page.mouse.move(x + width / 2, y + height / 2);
-        looks.push(await ground());
-        await page.mouse.down();
-        looks.push(await ground());
-        // It lets go somewhere else, so that was no click.
-        await page.mouse.move(0, 0);
-        await page.mouse.up();
-        expect.soft(new Set(looks).size, `${await thing.textContent()}: ${looks}`).toBe(3);
+      const [back, other, language] = [arrow(page), tab(page, 'Profile'), button(page, 'Deutsch')];
+      /** Checks words or a drawing, that many pixels away from the edge of what they are in. */
+      const isEasyToRead = async (words: Locator, edge: number, about: string) => {
+        const { x, y, width, height } = (await words.boundingBox())!;
+        const inside = { width: width - 2 * edge, height: height - 2 * edge };
+        const ratio = await contrast(page, { x: x + edge, y: y + edge, ...inside });
+        expect.soft(ratio, about).toBeGreaterThanOrEqual(4.5);
+      };
+      for (const size of [
+        { width: 1280, height: 720 },
+        { width: 360, height: 640 },
+      ]) {
+        await page.setViewportSize(size);
+        for (const [thing, words, edge] of [
+          [back, back.locator('svg'), 0],
+          [other, other.locator('span'), 0],
+          // Its words have no box of their own.
+          [language, language, 5],
+        ] as const) {
+          const { x, y, width, height } = (await thing.boundingBox())!;
+          const name = await thing.textContent();
+          const looks: number[] = [];
+          const look = async (when: string) => {
+            // Inside, where neither a name nor a drawing is
+            looks.push(await brightness(page, { x: x + width / 2, y: y + 3 }));
+            await isEasyToRead(words, edge, `${name}, ${when}, ${size.width} wide`);
+          };
+          await page.mouse.move(0, 0);
+          await look('at rest');
+          await page.mouse.move(x + width / 2, y + height / 2);
+          await look('under the mouse');
+          await page.mouse.down();
+          await look('pressed');
+          // It lets go somewhere else, so that was no click.
+          await page.mouse.move(0, 0);
+          await page.mouse.up();
+          expect.soft(new Set(looks).size, `${name}: ${looks}`).toBe(3);
+        }
       }
       await tab(page, 'Start').focus();
       for (const thing of [tab(page, 'Practise'), tab(page, 'Play'), tab(page, 'Analyse')]) {
@@ -455,6 +557,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
         const ring = { x: x + width / 2, y: y - 2, width: 4, height: 6 };
         expect.soft(await contrast(page, ring)).toBeGreaterThanOrEqual(3);
       }
+      // With a key, somebody can press a button that the mouse is not on.
+      await language.focus();
+      await page.keyboard.down('Space');
+      await isEasyToRead(language, 5, 'pressed with a key');
     });
   });
 }

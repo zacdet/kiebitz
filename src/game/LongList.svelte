@@ -146,7 +146,14 @@
     :global(:root:has(main > .long-list) body) {
       height: calc(100dvh - var(--tabs));
       overflow-y: auto;
+      scroll-padding-top: var(--header);
       outline: none;
+    }
+
+    /* The page stays where it is when the keyboard gets to the bar. `Bar.svelte` sees to that, but in
+       WebKit only where the window itself scrolls. */
+    :global(:root:has(main > .long-list):has(header :focus) body) {
+      scroll-padding-top: 0;
     }
 
     :global(:root:has(main > .long-list) .page) {

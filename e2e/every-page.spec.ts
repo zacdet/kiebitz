@@ -14,7 +14,7 @@ import { fillStorage, keep, lastingStorage, readIn, readUnfinishedGame } from '.
 import { chooseGames } from './support/read-in';
 import { openGame, reviewedGame } from './support/review';
 import { answer, forTheTest, servePuzzles } from './support/round';
-import { hasTab, isCalled, tabsStay, test, type Tab } from './support/tabs';
+import { hasTab, isCalled, keyLeadsThroughTabs, tabsStay, test, type Tab } from './support/tabs';
 import { everythingInReach, putIntoDock } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -232,7 +232,11 @@ const visitors: Visitor[] = [
 
 for (const { name, prepare, visits, sees } of visitors) {
   for (const { address, place, goOn } of visits) {
-    test(`everything on the page is in reach for ${name}: ${place}`, async ({ page, onStart }) => {
+    test(`everything on the page is in reach for ${name}: ${place}`, async ({
+      browserName,
+      page,
+      onStart,
+    }) => {
       await servePuzzles(page, forTheTest);
       await replaceEngine(page, bestMoves);
       await prepare?.(page);
@@ -245,6 +249,7 @@ for (const { name, prepare, visits, sees } of visitors) {
       await everythingInReach(page, place, () => tabsStay(page, onStart));
       // By now, it is in the other language.
       await isInOrder(page, address);
+      await keyLeadsThroughTabs(page, browserName);
     });
   }
 }

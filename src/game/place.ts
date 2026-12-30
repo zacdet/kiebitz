@@ -6,12 +6,17 @@ export interface Place {
 }
 
 /**
- * From where the player has come to look at a game: the last of these pages, but the review of a game
- * and the analysis board do not count, because they go back and forth between those. If the app does
- * not know it, it is where all games are.
+ * From where the player has come to look at this game: the last page with a link to it. From any
+ * other one, they have only come back. "#play" has a link to the game that has just ended there, but
+ * whoever has gone there from this very game has come back as well. If the app does not know it, it is
+ * where all games are.
  */
-export const originOf = (visited: readonly string[]): string =>
-  visited.findLast((address) => !/^(#games\/|#analysis|$)/.test(address)) ?? '#games';
+export const originOf = (visited: readonly string[], id: string): string =>
+  visited.findLast(
+    (address, i) =>
+      /^#(games$|read-in$|profile\/)/.test(address) ||
+      (address === '#play' && !`${visited[i - 1]}/`.startsWith(`#games/${id}/`)),
+  ) ?? '#games';
 
 /** Where the review of the game begins at this place. */
 export const reviewOf = ({ id, ply }: Place): string => `#games/${id}/${ply}`;

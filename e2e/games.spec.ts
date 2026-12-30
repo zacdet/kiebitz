@@ -484,6 +484,25 @@ test('whoever goes through the list by keyboard gets to the last game, also with
   await expect(lineOf(page, 1)).toBeInViewport();
 });
 
+test('whoever goes back through the list by keyboard sees every game below the bar', async ({
+  browserName,
+  page,
+}) => {
+  await keep(page, [], longGames(30));
+  await page.goto('./#games');
+  const { height } = (await page.getByRole('banner').boundingBox())!;
+  await goOnTo(page, 30);
+  await lineOf(page, 30).getByRole('link').focus();
+  for (let number = 29; number > 0; number--) {
+    await expect(lineOf(page, number)).toBeAttached();
+    await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+    const game = lineOf(page, number).getByRole('link');
+    await expect(game).toBeFocused();
+    const top = (await game.boundingBox())!.y;
+    expect(top, `game ${number}`).toBeGreaterThanOrEqual(height - 0.5);
+  }
+});
+
 test('the list stays where it is when it goes on, and when somebody comes back to the window', async ({
   context,
   page,

@@ -251,11 +251,22 @@ test('a weaker area leads straight to its exercises, and any other leads nowhere
   const area = page.getByRole('heading', { name: 'Calculation' });
   await expect(area).toBeVisible();
   const { height } = (await page.getByRole('banner').boundingBox())!;
-  await expect.poll(async () => Math.abs((await area.boundingBox())!.y - height)).toBeLessThan(2);
+  const isBelowTheBar = () =>
+    expect.poll(async () => Math.abs((await area.boundingBox())!.y - height)).toBeLessThan(2);
+  await isBelowTheBar();
   await expect(page.getByRole('link', { name: 'Long lines' })).toBeInViewport({ ratio: 1 });
   // This is still the first page of its tab, so there is no way back to it.
   await hasTab(page, 'Practise');
   await expect(arrow(page)).toBeHidden();
+
+  // Whoever leaves and comes back with the browser finds it there, although the keyboard is still in
+  // the bar.
+  await tab(page, 'Profile').press('Enter');
+  await isCalled(page, 'Profile');
+  await page.goBack();
+  await isCalled(page, 'Practise');
+  await expect(tab(page, 'Profile')).toBeFocused();
+  await isBelowTheBar();
 });
 
 for (const viewport of [

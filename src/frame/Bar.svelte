@@ -5,6 +5,7 @@
   import en from '../i18n/en/frame';
   import { language, languages, texts } from '../i18n/language.svelte';
   import { tabs, type Tab } from '../page';
+  import { isWebsite } from '../platform';
   import RoundCounter from '../session/RoundCounter.svelte';
   import { latest } from './PageName.svelte';
 
@@ -39,11 +40,12 @@
 
   /**
    * Whoever is on the first page of a tab already stays there with all that they have done, although
-   * its address may be another one, as with a position to analyse. A click with one of these keys
-   * opens the page somewhere else.
+   * its address may be another one, as with a position to analyse. With one of these keys, a browser
+   * opens the page somewhere else, but the Mac app only has this window.
    */
   function stayIfThere(name: Tab, event: MouseEvent) {
-    if (name !== tab || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const isElsewhere = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    if (name !== tab || (isWebsite && isElsewhere)) return;
     if (!isFirst && !page?.toFirst) return;
     event.preventDefault();
     if (!isFirst) page?.toFirst?.();
@@ -92,6 +94,14 @@
     padding: 0 1rem;
     font-size: 0.8125rem;
     background: var(--ground);
+  }
+
+  /* What is in the bar is always in sight, but because of the `scroll-padding` in app.css, a browser
+     takes it for covered. As if it stood below the bar, the page stays where it is when the keyboard
+     gets there. */
+  a,
+  button {
+    scroll-margin: calc(-1 * var(--header)) 0 var(--header);
   }
 
   a {
@@ -167,12 +177,14 @@
 
   .back:hover,
   nav a:hover {
+    color: var(--ink);
     background: var(--press);
   }
 
   .back:active,
   nav a:active,
   .end button:active {
+    color: var(--ink);
     background: var(--down);
   }
 

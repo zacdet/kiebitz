@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Component } from 'svelte';
+  import { untrack, type Component } from 'svelte';
   import Loaded from '../exercise/Loaded.svelte';
   import PageName from '../frame/PageName.svelte';
   import de from '../i18n/de/game';
@@ -59,7 +59,7 @@
 
 {#if part}
   {#key part}
-    {const origin = originOf(visited)}
+    {const origin = untrack(() => originOf(visited, placeIn(part).id))}
     <PageName name={t.review} back={wayBack(origin)} isHidden />
     <Room isLong>
       <Loaded load={() => load(part)} failed={t.notLoaded} isCode>

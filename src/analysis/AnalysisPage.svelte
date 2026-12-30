@@ -27,18 +27,14 @@
   const tabNames = $derived(texts({ de: deFrame, en: enFrame }));
 
   const place = $derived(gameIn(part));
+  const back = $derived(place && { address: reviewOf(place), name: gameTexts.review });
 
   /** Which side is at the bottom. It stays that way when somebody has set up another position. */
   let orientation = $state<Color>('white');
 </script>
 
 <!-- Whatever is on the board, this is where the tab leads. -->
-<PageName
-  name={tabNames.analyse}
-  back={place && { address: reviewOf(place), name: gameTexts.review }}
-  isFirst
-  isHidden
-/>
+<PageName name={tabNames.analyse} {back} isFirst isHidden />
 
 <!-- What the board needs only comes when somebody opens the page. Its size is known before that, so
      nothing moves then. -->
@@ -52,6 +48,8 @@
               {#if game?.isOver}
                 <AnalysisBoard {part} {game} ply={place.ply} bind:orientation />
               {:else}
+                <!-- Without a board, the tab leads to one. -->
+                <PageName name={tabNames.analyse} {back} isHidden />
                 <!-- While a game goes on, nobody gets any help. -->
                 <p>{game ? gameTexts.goesOn : gameTexts.notHere}</p>
               {/if}

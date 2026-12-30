@@ -146,6 +146,25 @@ test('the app says nothing that is only true in a browser', async ({ mac }) => {
   }
 });
 
+test('a click with a key opens no second window, so the tab of the analysis board leaves it alone then as well', async ({
+  mac,
+}) => {
+  const app = await mac.openStartPage();
+  // The click that leads there comes later than what the test does right after it.
+  await app.shows('Sources');
+  const address = '#analysis/4k3/4p3/8/8/8/8/4P3/4K3_w_-_-_0_1';
+  await app.evaluate((address) => void (location.hash = address), address);
+  await app.shows('Set up position');
+  for (const key of ['metaKey', 'shiftKey'] as const) {
+    await app.evaluate((key) => {
+      const tab = document.querySelector('nav [aria-current]')!;
+      tab.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, [key]: true }));
+    }, key);
+    await wait(200);
+    expect(await app.evaluate(() => location.hash)).toBe(address);
+  }
+});
+
 test('links to websites open in the browser', async ({ mac }) => {
   const app = await mac.openStartPage();
   await app.click('Sources');

@@ -25,6 +25,7 @@
   --header: 3.5rem;
   --tabs: 0rem;
   --taken: calc(var(--header) + var(--tabs));
+  /* Whatever the browser brings into sight stops where the bar ends. */
   scroll-padding: var(--header) 0 var(--tabs);
 
   /* What is drawn on a rank of the board: the range in the colour of the last move, and numbers like
