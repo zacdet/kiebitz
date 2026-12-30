@@ -504,6 +504,27 @@ describe('an engine that is unloaded', () => {
     await ask((program) => program.fail());
     expect(isWaiting.slice(2)).toEqual([true, false, false, true]);
   });
+
+  test('tells how much it has worked since then, also in a search that was called off', async () => {
+    const { engine, programs } = start();
+    expect(engine.worked).toBe(0);
+    const first = engine.search(position(threat), 1000);
+    await settled();
+    answer(programs[0]!);
+    await first;
+    // Every search counts as a quarter of a million positions more than it has looked at.
+    expect(engine.worked).toBe(250_745);
+    const goesOn = new AbortController();
+    const second = engine.search(position(mated), 1_000_000, goesOn.signal);
+    await settled();
+    goesOn.abort();
+    programs[0]!.say(matedLine);
+    programs[0]!.say('bestmove f3e2 ponder f6b2');
+    await second;
+    expect(engine.worked).toBe(250_745 + 250_328);
+    engine.unload();
+    expect(engine.worked).toBe(0);
+  });
 });
 
 describe('a search in the background', () => {

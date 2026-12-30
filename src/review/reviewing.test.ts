@@ -51,10 +51,12 @@ function open(
   const steps: string[] = [];
   const engineOf = (sign: string): ComparingEngine => {
     const bestMoves: ComparingEngine['bestMoves'] = async (asks, _count, nodes, signal) => {
-      const line = lineAt(asks instanceof Line ? asks.position : asks);
-      const what = `${sign}${line.ply} ${nodes / 1000}`;
       // Nobody can find anything at a single position. It only loads the engine.
       const isLoading = nodes === 1;
+      const line = isLoading
+        ? game.line.first()
+        : lineAt(asks instanceof Line ? asks.position : asks);
+      const what = `${sign}${line.ply} ${nodes / 1000}`;
       if (!isLoading) asked.push(what);
       steps.push(isLoading ? 'load' : what);
       await Promise.resolve();
@@ -78,7 +80,8 @@ function open(
     unloads.push(asked.length);
     steps.push('unload');
   };
-  const engine: SharedEngine = { ...engineOf('!'), inBackground: engineOf(''), unload };
+  // The review counts for itself how much that is.
+  const engine: SharedEngine = { ...engineOf('!'), inBackground: engineOf(''), worked: 0, unload };
   const scenes: Scene[] = [];
   const kept: Evaluation[] = [];
   const reviewing = new Reviewing(

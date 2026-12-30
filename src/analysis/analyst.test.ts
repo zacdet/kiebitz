@@ -1,23 +1,42 @@
 import type { Chess } from 'chessops/chess';
-import { expect, test } from 'vitest';
-import type { ComparingEngine, Finding } from '../engine/engine';
+import { describe, expect, test } from 'vitest';
+import type { ComparingEngine, Finding, SharedEngine } from '../engine/engine';
+import type { Rest } from '../progress/rests';
 import { readFinding } from '../why/cases.test-support';
 import { position } from '../why/play.test-support';
 import { Analyst, type Analysis } from './analyst';
 
+const search = (): never => {
+  throw new Error('It is asked for several moves only.');
+};
+
 /** An engine that tells what it was asked, and finds what a test wants. */
-class Searches implements ComparingEngine {
+class Searches implements SharedEngine {
   readonly asked: { count: number; nodes: number; find: (found: Finding[]) => void }[] = [];
+  /** How many positions these were, and whatever else has happened to it in between. */
+  readonly steps: string[] = [];
+  worked = 0;
+  readonly search = search;
+  /** Nobody asks it for anything there. That only loads it. */
+  readonly inBackground: ComparingEngine = {
+    search,
+    bestMoves: async () => {
+      this.steps.push('load');
+      return soon;
+    },
+  };
 
   bestMoves(_: Chess, count: number, nodes: number, signal?: AbortSignal): Promise<Finding[]> {
+    this.steps.push(`${nodes}`);
     return new Promise((find) => {
       this.asked.push({ count, nodes, find });
       signal?.addEventListener('abort', () => find([]));
     });
   }
 
-  search(): never {
-    throw new Error('It is asked for several moves only.');
+  unload(): void {
+    this.steps.push('unload');
+    this.worked = 0;
   }
 }
 
@@ -112,4 +131,72 @@ test('if the engine does not work, there are no moves in the end', async () => {
   engine.asked[1]!.find([]);
   await settled();
   expect(told.at(-1)).toEqual({ moves: [], isFinal: true });
+});
+
+describe('an engine that has worked for long', () => {
+  /** Somebody looks at positions, and the engine is not far from what is too much for WebKit. */
+  function open(rest: Rest = async () => {}) {
+    const engine = new Searches();
+    engine.worked = 17_000_000;
+    const analyst = new Analyst(engine, (milliseconds) => {
+      engine.steps.push(`rest ${milliseconds}`);
+      return rest(milliseconds);
+    });
+    const told: Analysis[] = [];
+    const look = (at: Chess) => {
+      const goesOn = new AbortController();
+      void analyst.analyse(at, goesOn.signal, (it) => told.push(it));
+      return () => goesOn.abort();
+    };
+    return { engine, look, told };
+  }
+
+  const other = position('8/8/8/4k3/8/8/4P3/4K3 w - - 0 1');
+
+  test('starts anew before the thorough look, and the first answer does not wait for that', async () => {
+    const { engine, look, told } = open();
+    look(start);
+    await settled();
+    expect(engine.steps).toEqual(['100000']);
+    engine.asked[0]!.find(soon);
+    await settled();
+    expect(told).toEqual([{ moves: soon, isFinal: false }]);
+    const anew = ['unload', 'rest 1000', 'load', 'rest 1000'];
+    expect(engine.steps.slice(1)).toEqual([...anew, '3000000']);
+  });
+
+  test('starts only once, also for somebody who goes on in the meantime', async () => {
+    let goOn = () => {};
+    const { engine, look } = open(() => new Promise<void>((done) => (goOn = done)));
+    const leave = look(start);
+    await settled();
+    engine.asked[0]!.find(soon);
+    await settled();
+    leave();
+    look(other);
+    await settled();
+    expect(engine.steps).toEqual(['100000', 'unload', 'rest 1000']);
+    goOn();
+    await settled();
+    expect(engine.steps.slice(3), 'it has to be loaded first').toEqual(['load', 'rest 1000']);
+    goOn();
+    await settled();
+    expect(engine.steps.slice(5), 'and this is about the other position').toEqual(['100000']);
+  });
+
+  test('is not loaded again once nobody waits for it', async () => {
+    let goOn = () => {};
+    const { engine, look } = open(() => new Promise<void>((done) => (goOn = done)));
+    const leave = look(start);
+    await settled();
+    engine.asked[0]!.find(soon);
+    await settled();
+    leave();
+    goOn();
+    await settled();
+    expect(engine.steps).toEqual(['100000', 'unload', 'rest 1000']);
+    look(other);
+    await settled();
+    expect(engine.steps.at(-1), 'until somebody does').toBe('100000');
+  });
 });

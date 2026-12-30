@@ -4,6 +4,7 @@ import { SquareSet } from 'chessops/squareSet';
 import type { NormalMove } from 'chessops/types';
 import { parseUci } from 'chessops/util';
 import { Line } from '../board/line';
+import { START } from './anew';
 import type { ComparingEngine, Finding, SharedEngine } from './engine';
 import { writeMove } from './uci';
 
@@ -38,6 +39,7 @@ export class Stockfish implements SharedEngine {
   };
 
   hasToLoad = true;
+  worked = 0;
   /** There is none before the first search, nor after it broke down or was unloaded. */
   private program: Connection | undefined;
   /** How many moves the program looks for. */
@@ -111,16 +113,19 @@ export class Stockfish implements SharedEngine {
     const findings = await new Promise<Finding[] | undefined>((done) => {
       // It goes one half-move deeper with every round, and has a line for every move then.
       const rounds: Judgement[][] = [];
+      let looked = 0;
       // When it has seen enough positions, it says once more how far it has got. With one move, that
       // is good enough: every round begins with the best one so far. With several, some of them may
       // not have had their turn in this round, and nothing else shows that.
       const isOver = ([first]: Judgement[]) => wanted === 1 || first!.nodes < nodes;
       this.hear = (line) => {
         const judgement = read(line);
+        if (judgement) looked = judgement.nodes;
         if (judgement?.place === 1) rounds.push([]);
         if (judgement) rounds.at(-1)!.push(judgement);
         if (line.startsWith('bestmove')) {
           this.hasToLoad = false;
+          this.worked += START + looked;
           const isGood = (round: Judgement[]) =>
             round.length === wanted && isOver(round) && isSettled(round);
           done(rounds.findLast(isGood) ?? []);
@@ -167,6 +172,7 @@ export class Stockfish implements SharedEngine {
     this.program?.close();
     this.program = undefined;
     this.hasToLoad = true;
+    this.worked = 0;
   }
 }
 

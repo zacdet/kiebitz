@@ -64,6 +64,11 @@ export interface SharedEngine extends ComparingEngine {
    */
   readonly inBackground: ComparingEngine;
   /**
+   * How much it has worked since it was loaded: all positions that it has looked at, and for every
+   * search `START` more.
+   */
+  readonly worked: number;
+  /**
    * Gives back all the memory that the engine takes. The next search loads it again. If it is in the
    * middle of one, that one begins anew.
    */
