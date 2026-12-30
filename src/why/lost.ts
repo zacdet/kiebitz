@@ -9,7 +9,15 @@ import { choices, play, steps, withoutMove, type Step } from './steps';
 
 /** Why a move was wrong: what it loses. */
 export interface Lost {
-  kind: 'mateThreatened' | 'threatened' | 'newSquare' | 'theirMotif' | 'trapped' | 'allowedMate' | 'cover' | 'pawnThreatened';
+  kind:
+    | 'mateThreatened'
+    | 'threatened'
+    | 'newSquare'
+    | 'theirMotif'
+    | 'trapped'
+    | 'allowedMate'
+    | 'cover'
+    | 'pawnThreatened';
   says:
     | 'mateThreatened'
     | 'heldOffMate'
@@ -88,11 +96,7 @@ function asThreat({ from, to, promotion }: Step, wrong: Line): Step | undefined 
  * Where the piece stood that the reply takes, if it is most of what the wrong move loses: the player
  * does not get it back, no pawn becomes a queen there, and nothing bigger falls after it.
  */
-export function fallen(
-  line: Line,
-  { taken, promotion }: Step,
-  pawns = ENOUGH,
-): Square | undefined {
+export function fallen(line: Line, { taken, promotion }: Step, pawns = ENOUGH): Square | undefined {
   const losses = lossesUntilQuiet(line);
   if (taken === undefined || promotion || !losses) return undefined;
   const inTheEnd = losses.at(-1)!;
@@ -105,20 +109,21 @@ export function fallen(
 const gain = ({ from, to, before }: Step): number => exchangeFrom(before, from, to);
 
 /**
- * The same for a single pawn that was a threat before, only in games. Where a bigger piece falls and
- * only a pawn is missing in the end, nothing is said: the player has got something for it.
+ * The same from a loss of a single pawn on, only in games. Where a piece falls and only a pawn is
+ * missing in the end, it is about the piece, if that would have been lost for good before.
  */
 export function lostPawn(blunder: Line, best: Line, { score, moves }: Finding): Lost | undefined {
   const line = blunder.followedBy(moves);
   const [reply] = steps(line);
   if (!reply || 'mate' in score) return undefined;
   const about = fallen(line, reply, worth.pawn);
-  if (about === undefined || value(reply.before, about) > worth.pawn) return undefined;
+  if (about === undefined || about === blunder.lastMove!.to) return undefined;
   const threat = asThreat(reply, blunder);
-  if (about === blunder.lastMove!.to || !threat || !pays(threat, worth.pawn)) return undefined;
+  if (!threat || !pays(threat, Math.min(value(reply.before, about), ENOUGH))) return undefined;
   if (fallsAnyway(best.at(blunder.ply - 1), about, worth.pawn)) return undefined;
   if (!isAboutPawn(line, best)) return undefined;
-  return { kind: 'pawnThreatened', says: 'threatened', pieces: ['pawn'], about };
+  const pieces = [reply.before.board.getRole(about)!];
+  return { kind: 'pawnThreatened', says: 'threatened', pieces, about };
 }
 
 /**
@@ -131,7 +136,9 @@ export function isAboutPawn(line: Line, best: Line): boolean {
     ({ after }) => balance(before, before.turn) - balance(after, before.turn),
   );
   const isMore = losses.map((loss) => loss > ENOUGH);
-  const staysMore = isMore.some((_, i) => i + QUIET <= isMore.length && isMore.slice(i, i + QUIET).every(Boolean));
+  const staysMore = isMore.some(
+    (_, i) => i + QUIET <= isMore.length && isMore.slice(i, i + QUIET).every(Boolean),
+  );
   const wins = best.last().position.isCheckmate() ? Infinity : won(best);
   return !staysMore && !isMore.at(-1) && wins <= worth.pawn && wins > -worth.pawn;
 }

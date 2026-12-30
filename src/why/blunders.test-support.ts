@@ -68,6 +68,16 @@ export async function says(...blunder: Parameters<typeof why>) {
   return { lost: lost && sentence(lost, de), missed: missed && sentence(missed, de) };
 }
 
+/** A blunder where the engine finds the same at a million positions and at two. */
+export interface Settled extends Pick<Example, 'fen' | 'last' | 'move'> {
+  before: WrittenFinding;
+  after: WrittenFinding;
+}
+
+/** What the app says next to the reply. */
+export const saysAtReply = async ({ before, after, ...blunder }: Settled) =>
+  (await says({ ...blunder, looks: [1, 2].map(() => ({ before, after })) })).lost;
+
 /** The example, but something else is found, be it only by the last look. */
 export const butLast = (example: Example, found: Partial<Example['looks'][number]>): Example => ({
   ...example,

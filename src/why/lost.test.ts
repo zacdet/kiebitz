@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Score } from '../engine/engine';
 import de from '../i18n/de/why';
+import { saysAtReply, type Settled } from './blunders.test-support';
 import cases from './cases.json';
 import { readFinding, saidAtReply, type Case } from './cases.test-support';
 import { lostBy, type Lost } from './lost';
@@ -241,5 +242,53 @@ describe('on boards set up by hand', () => {
       score: { mate: -1 },
     };
     expect(says(smothered)).toBe('nothing');
+  });
+});
+
+describe('a threat that costs no more than a pawn, only in games', () => {
+  // The names are those of the games at Lichess, with the number of moves before the blunder. The
+  // sentences were written by hand while looking at the board.
+  test.each<Settled & { name: string; lost: string }>([
+    {
+      name: 'IQ0q0l6K#45, the bishop has already attacked the pawn',
+      fen: '5k2/1bq3pp/1p2p1n1/b1pp2Q1/2P5/1R2PN2/4BPPP/6K1 b - - 0 22',
+      last: 'b7a6',
+      move: 'g1f1',
+      before: { cp: 382, moves: 'g5g4 c7d6 b3b1 g6e5 f3e5 d6e5 b1d1 f8e8 h2h4 a6b7' },
+      after: { cp: -45, moves: 'a6c4 b3b1 c4e2 f1e2 a5c3 h2h4 c3f6 g5h5 f8g8 f3g5 f6g5 h5g5' },
+      lost: 'Das drohte schon vorher: Dein Bauer fällt.',
+    },
+    {
+      name: 'p3tto183#37, the queen falls, but the player gets two bishops for it',
+      fen: '2rq1rk1/p4pbp/1p3np1/3p4/3Qp3/2P4P/PP2BPP1/R1B2RK1 b - - 0 18',
+      last: 'f6g4',
+      move: 'e2g4',
+      before: { cp: -65, moves: 'd4a4 g4h6 f1d1 h6f5 e2g4 d8d6 a4a7 c8a8 a7b7 a8a5' },
+      after: { cp: 498, moves: 'g7d4 g4c8 d4c5 c8a6 d8f6 c1d2 f8d8 a2a4 h7h5 a1d1 f6e5 d2c1' },
+      lost: 'Das drohte schon vorher: Deine Dame fällt.',
+    },
+  ])('$name', async ({ lost, ...blunder }) => {
+    expect(await saysAtReply(blunder)).toBe(lost);
+  });
+
+  test.each<Settled & { name: string }>([
+    {
+      name: 'nothing if the pawn is also taken after the best move (mFo8D3WK#24)',
+      fen: 'rnbqr1k1/1p3ppp/p2b1n2/3pN3/1P6/PBNP4/2P2PPP/R1BQ1RK1 w - - 4 12',
+      last: 'e5f3',
+      move: 'c8d7',
+      before: { cp: -107, moves: 'c8g4 h2h3 d6e5 d3d4 g4f3 d1f3 e5d4 a1b1 d4c3 f3c3 b8c6 c1b2' },
+      after: { cp: 340, moves: 'c3d5 d7g4 c1g5 b8d7 d3d4 h7h6 g5h4 g7g5 h4g3 f6d5 g3d6 d5c3' },
+    },
+    {
+      name: 'nothing if the pawn was covered well enough before (wiINJoTu#30)',
+      fen: 'r2q1rk1/pb1p2b1/1pnP2pp/2p1pp2/4NP2/2PP2P1/PP4BP/R1BQ1RK1 w - - 0 15',
+      last: 'e4f2',
+      move: 'g8h8',
+      before: { cp: 139, moves: 'e5f4 c1f4 g6g5 f4d2 d8b8 d3d4 c5d4 f1e1 b8d6 c3d4 a8e8 e1e8' },
+      after: { cp: 255, moves: 'f4e5 a8c8 f1e1 d8e8 d3d4 g6g5 b2b3 f5f4 g2e4 f4g3 h2g3 c6d8' },
+    },
+  ])('$name', async (blunder) => {
+    expect(await saysAtReply(blunder)).toBeUndefined();
   });
 });

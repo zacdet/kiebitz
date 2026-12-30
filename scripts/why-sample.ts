@@ -69,11 +69,15 @@ if (month) {
     );
     return { ...blunder, ...said };
   });
-  const kindsOf = ({ lost, missed }: (typeof rows)[number]) => [lost, missed];
-  report(rows, kindsOf, 'strength');
+  // A blunder can have a reason in both places.
+  const places: Place<(typeof rows)[number]>[] = [
+    { name: 'next to the reply', kindOf: ({ lost }) => lost },
+    { name: 'at the solution', kindOf: ({ missed }) => missed },
+  ];
+  report(rows, places, 'strength');
   console.log('\nOnly where the app would halt');
   const halts = rows.filter((row) => row.halts);
-  report(halts, kindsOf, 'strength');
+  report(halts, places, 'strength');
 } else {
   const draws = draw(puzzles, seed, count, used);
   const ids = draws.map(({ puzzle }) => puzzle.id);
@@ -85,7 +89,11 @@ if (month) {
     );
     return { id, exercise: exercise.key, ply, plausible, ...said };
   });
-  report(rows, ({ lost, kind }) => [lost, kind], 'exercise');
+  const places: Place<(typeof rows)[number]>[] = [
+    { name: 'next to the reply', kindOf: ({ lost }) => lost },
+    { name: 'at the solution', kindOf: ({ kind }) => kind },
+  ];
+  report(rows, places, 'exercise');
 }
 
 /** Asks the engine about everything that was drawn, and writes one line for each into the file. */
@@ -107,21 +115,33 @@ async function writeDown<Drawn, Row>(
   return rows;
 }
 
-/** Says for how many there is a reason: for all, for each kind and for each group of them. */
-function report<Row>(rows: Row[], kindsOf: (row: Row) => (string | undefined)[], group: keyof Row) {
+/** Where the app gives a reason, and its kind. */
+interface Place<Row> {
+  name: string;
+  kindOf: (row: Row) => string | undefined;
+}
+
+/** Says for how many there is a reason: for all, for each place and kind, and for each group. */
+function report<Row>(rows: Row[], places: Place<Row>[], group: keyof Row) {
   const say = (name: string, of: Row[], all = rows) =>
     console.log(
       name.padEnd(28),
-      `${of.length}`.padStart(5) + `${Math.round((100 * of.length) / all.length)} %`.padStart(7),
+      `${of.length}`.padStart(5) + `${((100 * of.length) / all.length).toFixed(1)} %`.padStart(9),
       ` of ${all.length}`,
     );
-  const withReason = rows.filter((row) => kindsOf(row).some(Boolean));
+  const withReason = rows.filter((row) => places.some(({ kindOf }) => kindOf(row)));
   say('With a reason', withReason);
-  for (const kind of new Set(rows.flatMap(kindsOf).filter((kind) => kind !== undefined))) {
+  for (const { name, kindOf } of places) {
     say(
-      `  ${kind}`,
-      rows.filter((row) => kindsOf(row).includes(kind)),
+      `  ${name}`,
+      rows.filter((row) => kindOf(row)),
     );
+    for (const kind of new Set(rows.map(kindOf).filter((kind) => kind !== undefined))) {
+      say(
+        `    ${kind}`,
+        rows.filter((row) => kindOf(row) === kind),
+      );
+    }
   }
   for (const key of new Set(rows.map((row) => row[group]))) {
     const isIn = (row: Row) => row[group] === key;
