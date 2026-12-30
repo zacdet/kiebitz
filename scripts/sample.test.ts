@@ -110,6 +110,23 @@ describe('about a blunder from a game', () => {
     });
   });
 
+  test('if the opponent wins with a motif, the list says what the board shows there', async () => {
+    // From c2, the knight attacks the king and the rook.
+    const start = '6k1/5ppp/8/8/1n6/8/5PPP/R3K3 b - - 0 1';
+    const engine: Engine = {
+      search: ({ turn }) => {
+        const before = { cp: 200, moves: 'e1d2 h7h6 a1a4 b4d5 a4a8 h8h7' };
+        const after = { cp: 500, moves: 'b4c2 e1d2 c2a1 d2d3 h7h6 d3d4 h8h7 d4d5' };
+        return Promise.resolve(readFinding(turn === 'white' ? before : after));
+      },
+    };
+    expect(await whyItWasABlunder(play(start, 'g8h8 h2h3'), engine, 1534)).toMatchObject({
+      lost: 'theirMotif',
+      loses: 'Gabel: Der gegnerische Springer greift deinen König und deinen Turm an.',
+      proof: ['a1', 'c2a1', 'c2e1'],
+    });
+  });
+
   test('the app halts there if the first look is enough for it, as in a game', async () => {
     const blunder = play(fen, 'f8g8 d3e5');
     // After the move, White is still four pawns ahead.

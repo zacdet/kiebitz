@@ -177,6 +177,91 @@ test.each<{ reason: Parameters<typeof sentence>[0]; de: string; en: string }>([
     en: 'Your queen gets taken on its new square.',
   },
   {
+    reason: { says: 'theirsGetsThrough', pieces: [] },
+    de: 'Freibauer: Der gegnerische Bauer wird zur Dame.',
+    en: 'Passed pawn: The enemy pawn becomes a queen.',
+  },
+  {
+    reason: { says: 'theirsClearsTheWay', pieces: ['bishop', 'queen', 'rook'] },
+    de: 'Abzug: Der gegnerische Läufer gibt den Weg zu deiner Dame frei.',
+    en: 'Discovered attack: The enemy bishop opens the way to your queen.',
+  },
+  {
+    reason: { says: 'theirsClearsTheWay', pieces: ['queen', 'rook', 'bishop'] },
+    de: 'Abzug: Die gegnerische Dame gibt den Weg zu deinem Turm frei.',
+    en: 'Discovered attack: The enemy queen opens the way to your rook.',
+  },
+  {
+    reason: { says: 'theirsGainsTime', pieces: ['rook', 'queen'] },
+    de: 'Abzug: Der gegnerische Turm gibt Schach, so fällt deine Dame.',
+    en: 'Discovered check: The enemy rook gives check, so your queen falls.',
+  },
+  {
+    reason: { says: 'theirsGainsTime', pieces: ['queen', 'knight'] },
+    de: 'Abzug: Die gegnerische Dame gibt Schach, so fällt dein Springer.',
+    en: 'Discovered check: The enemy queen gives check, so your knight falls.',
+  },
+  {
+    reason: { says: 'yoursHasToMove', pieces: ['king', 'rook'] },
+    de: 'Spieß: Weicht dein König, fällt dein Turm dahinter.',
+    en: 'Skewer: If your king moves, the rook behind it falls.',
+  },
+  {
+    reason: { says: 'yoursHasToMove', pieces: ['queen', 'queen'] },
+    de: 'Spieß: Weicht deine Dame, fällt deine Dame dahinter.',
+    en: 'Skewer: If your queen moves, the queen behind it falls.',
+  },
+  {
+    reason: { says: 'yoursCannotTakeBack', pieces: ['pawn'] },
+    de: 'Fesselung: Dein Bauer darf nicht zurückschlagen.',
+    en: 'Pin: Your pawn cannot take back, your king stands behind it.',
+  },
+  {
+    reason: { says: 'yoursCannotTakeBack', pieces: ['queen'] },
+    de: 'Fesselung: Deine Dame darf nicht zurückschlagen.',
+    en: 'Pin: Your queen cannot take back, your king stands behind it.',
+  },
+  {
+    reason: { says: 'yoursCannotLeave', pieces: ['rook'] },
+    de: 'Fesselung: Dein Turm muss vor seinem König bleiben.',
+    en: 'Pin: Your rook cannot leave, your king stands behind it.',
+  },
+  {
+    reason: { says: 'yoursCannotLeave', pieces: ['queen'] },
+    de: 'Fesselung: Deine Dame muss vor ihrem König bleiben.',
+    en: 'Pin: Your queen cannot leave, your king stands behind it.',
+  },
+  {
+    reason: { says: 'theirsAttacksBoth', pieces: ['knight', 'queen', 'rook'] },
+    de: 'Gabel: Der gegnerische Springer greift deine Dame und deinen Turm an.',
+    en: 'Fork: The enemy knight attacks your queen and your rook.',
+  },
+  {
+    reason: { says: 'theirsAttacksBoth', pieces: ['queen', 'king', 'queen'] },
+    de: 'Gabel: Die gegnerische Dame greift deinen König und deine Dame an.',
+    en: 'Fork: The enemy queen attacks your king and your queen.',
+  },
+  {
+    reason: { says: 'theirsAttacksTwo', pieces: ['knight'] },
+    de: 'Gabel: Der gegnerische Springer greift zwei deiner Figuren an.',
+    en: 'Fork: The enemy knight attacks two of your pieces.',
+  },
+  {
+    reason: { says: 'theirsAttacksTwo', pieces: ['queen'] },
+    de: 'Gabel: Die gegnerische Dame greift zwei deiner Figuren an.',
+    en: 'Fork: The enemy queen attacks two of your pieces.',
+  },
+  {
+    reason: { says: 'trapped', pieces: ['knight'] },
+    de: 'Dein Springer ist gefangen und fällt.',
+    en: 'Your knight is trapped and falls.',
+  },
+  {
+    reason: { says: 'trapped', pieces: ['queen'] },
+    de: 'Deine Dame ist gefangen und fällt.',
+    en: 'Your queen is trapped and falls.',
+  },
+  {
     reason: { says: 'mateAtOnce', pieces: [], moves: 1 },
     de: 'Du konntest sofort mattsetzen.',
     en: 'You could have given mate at once.',

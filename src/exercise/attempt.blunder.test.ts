@@ -220,6 +220,32 @@ describe('why it was wrong', () => {
     expect(only.why).toBeUndefined();
   });
 
+  /** The queen takes the knight, and from there she attacks a pawn and the king behind it. */
+  const pinned: Lost = {
+    kind: 'theirMotif',
+    says: 'yoursCannotLeave',
+    pieces: ['pawn'],
+    about: square('d2'),
+    marks: [theirs('g5', 'd2'), circle('d2')],
+  };
+
+  test('the arrows for what the opponent wins stand next to the reply, and nowhere else', () => {
+    const checked = ready().play(move('f3e5'));
+    const answer = follows(checked, 'd8g5 b1c3 g5d2 c1d2', 'material', true);
+    const steps = watch(checked.answer({ ...answer, lost: pinned }));
+    expect(steps.slice(0, 3).map(({ marks }) => marks)).toEqual([
+      [theirs('d8', 'g5')],
+      [theirs('g5', 'd2'), circle('d2')],
+      [theirs('g5', 'd2')],
+    ]);
+    expect(steps[1]!.why).toEqual({ reason: pinned });
+    // The solution is about something else.
+    expect(steps.at(-1)!.reveal().marks).toEqual([arrow('d2', 'd4')]);
+    const atOnce = watch(ready({ ...knightHangs, lost: pinned }).play(move('d2d4')));
+    expect(atOnce.map(({ why }) => why)).toEqual(Array(2).fill({ reason: pinned, inGame: true }));
+    expect(atOnce.map(({ marks }) => marks)).toEqual([[arrow('d2', 'd4')], []]);
+  });
+
   test('whoever solves it at once reads what the blunder has lost in the game', () => {
     const [solution, end] = watch(ready({ ...knightHangs, lost }).play(move('d2d4')));
     expect(solution!.why).toEqual({ reason: lost, inGame: true });
@@ -327,6 +353,10 @@ describe('why it was wrong', () => {
     const [solution] = watch(ready({ ...knightHangs, missed: newer }).play(move('d2d4')));
     expect(solution!.why).toEqual({ reason: missed });
     expect(solution!.marks).toEqual([arrow('d2', 'd4'), circle('e5')]);
+
+    const loses = { ...pinned, marks: [glow, ...pinned.marks!] };
+    const [, reply] = watch(ready({ ...knightHangs, lost: loses }).play(move('f3g5')));
+    expect(reply!.why).toEqual({ reason: pinned });
   });
 
   test('a missed mate says in how many moves it was', () => {
@@ -362,10 +392,11 @@ describe('why it was wrong', () => {
   });
 
   test.each<[string, unknown, Mark[]]>([
+    ['there are none', undefined, []],
     ['they are no list', null, []],
     ['one of them is nothing', [null, ...missed.marks], missed.marks],
   ])('damaged marks are left out, and the reason stays: %s', (_, damage, marks) => {
-    const damaged = { ...missed, marks: damage as Mark[] };
+    const damaged = JSON.parse(JSON.stringify({ ...missed, marks: damage })) as Missed;
     const [solution] = watch(ready({ ...knightHangs, missed: damaged }).play(move('d2d4')));
     expect(solution!.why).toEqual({ reason: { ...missed, marks } });
     expect(solution!.marks).toEqual([arrow('d2', 'd4'), ...marks]);

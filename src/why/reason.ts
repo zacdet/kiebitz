@@ -77,7 +77,9 @@ export function reasonFor(wrong: Line, solution: Line): Missed | undefined {
 
 /** Whether a reason is about the better move, and not only about what the wrong one loses. */
 export const isMissed = (reason?: Reason | NoReason): reason is Missed =>
-  typeof reason === 'object' && 'marks' in reason;
+  typeof reason === 'object' && Object.hasOwn(missed, reason.kind);
+
+const missed: Record<Missed['kind'], true> = { mate: true, takingBack: true, winning: true };
 
 /** Whether the board alone proves a reason: then it is certain, however long the engine looks. */
 export const isProven = ({ kind }: Reason): boolean => kind === 'mate' || kind === 'mateThreatened';

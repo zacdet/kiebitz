@@ -23,13 +23,23 @@ export default {
   hasTooLittleCover: 'Hängende Figur: D{1:er|ie} gegnerische {1} ist zu wenig gedeckt.',
 
   unsure: 'Grund nicht sicher',
-  // This stands before one of the next four, or before `notTakenBack`, if the board has not shown the
-  // move.
+  // This stands before `opponentMates`, before `notTakenBack` or before what the move loses, if the
+  // board has not shown the move.
   inGame: 'In der Partie',
   opponentMates: 'Nach deinem Zug setzt der Gegner matt.',
   mateThreatened: 'Das Matt drohte schon vorher.',
   threatened: 'Das drohte schon vorher: Dein{1:|e} {1} fällt.',
   newSquare: 'Dein{1:|e} {1} wird auf dem neuen Feld geschlagen.',
+  theirsGetsThrough: 'Freibauer: Der gegnerische Bauer wird zur Dame.',
+  theirsClearsTheWay: 'Abzug: D{1:er|ie} gegnerische {1} gibt den Weg zu dein{2:em|er} {2} frei.',
+  theirsGainsTime: 'Abzug: D{1:er|ie} gegnerische {1} gibt Schach, so fällt dein{2:|e} {2}.',
+  yoursHasToMove: 'Spieß: Weicht dein{1:|e} {1}, fällt dein{2:|e} {2} dahinter.',
+  yoursCannotTakeBack: 'Fesselung: Dein{1:|e} {1} darf nicht zurückschlagen.',
+  yoursCannotLeave: 'Fesselung: Dein{1:|e} {1} muss vor {1:seinem|ihrem} König bleiben.',
+  theirsAttacksBoth:
+    'Gabel: D{1:er|ie} gegnerische {1} greift dein{2:en|e} {2} und dein{3:en|e} {3} an.',
+  theirsAttacksTwo: 'Gabel: D{1:er|ie} gegnerische {1} greift zwei deiner Figuren an.',
+  trapped: 'Dein{1:|e} {1} ist gefangen und fällt.',
   mateAtOnce: 'Du konntest sofort mattsetzen.',
   mateIn: 'Du hattest Matt in {moves} Zügen.',
   notTakenBack: 'Du hast nicht zurückgeschlagen.',

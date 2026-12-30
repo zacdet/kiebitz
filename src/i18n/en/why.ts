@@ -22,13 +22,22 @@ export default {
   hasTooLittleCover: 'Hanging piece: The enemy {1} has too little cover.',
 
   unsure: 'Reason not certain',
-  // This stands before one of the next four, or before `notTakenBack`, if the board has not shown the
-  // move.
+  // This stands before `opponentMates`, before `notTakenBack` or before what the move loses, if the
+  // board has not shown the move.
   inGame: 'In the game',
   opponentMates: 'After your move, the opponent gives mate.',
   mateThreatened: 'That mate was already a threat.',
   threatened: 'That was already a threat: Your {1} falls.',
   newSquare: 'Your {1} gets taken on its new square.',
+  theirsGetsThrough: 'Passed pawn: The enemy pawn becomes a queen.',
+  theirsClearsTheWay: 'Discovered attack: The enemy {1} opens the way to your {2}.',
+  theirsGainsTime: 'Discovered check: The enemy {1} gives check, so your {2} falls.',
+  yoursHasToMove: 'Skewer: If your {1} moves, the {2} behind it falls.',
+  yoursCannotTakeBack: 'Pin: Your {1} cannot take back, your king stands behind it.',
+  yoursCannotLeave: 'Pin: Your {1} cannot leave, your king stands behind it.',
+  theirsAttacksBoth: 'Fork: The enemy {1} attacks your {2} and your {3}.',
+  theirsAttacksTwo: 'Fork: The enemy {1} attacks two of your pieces.',
+  trapped: 'Your {1} is trapped and falls.',
   mateAtOnce: 'You could have given mate at once.',
   mateIn: 'You had mate in {moves} moves.',
   notTakenBack: 'You did not take back.',

@@ -2,12 +2,13 @@ import { ROLES } from 'chessops/types';
 import { canShow, type Mark } from '../board/marks';
 import sentences from '../i18n/en/why';
 import type { WhyBlunder } from './game';
-import type { Reason } from './reason';
+import { isMissed, type Reason } from './reason';
 
 /**
  * The kinds of reasons that the app names at puzzles and in games. Each of them has passed a test
- * there: of 60 sentences that were drawn by chance, at least 54 were right. CONTRIBUTING.md says how
- * to repeat it.
+ * there: of 60 sentences that were drawn by chance, at least 54 were right. A trapped piece is too
+ * rare for that, so it was tested among the motifs, and 9 of 10 had to be right by themselves.
+ * CONTRIBUTING.md says how to repeat it.
  *
  * Where a game has stopped and has kept no reason, the app looks for one later. But maybe an older
  * version has looked already and was not sure, and then that stays so. So only the kinds that halts
@@ -15,7 +16,16 @@ import type { Reason } from './reason';
  */
 const kinds: Record<'puzzles' | 'games' | 'haltsWithoutReason', Reason['kind'][]> = {
   puzzles: ['mateThreatened', 'threatened', 'newSquare', 'mate', 'takingBack', 'winning'],
-  games: ['mateThreatened', 'threatened', 'newSquare', 'mate', 'takingBack', 'winning'],
+  games: [
+    'mateThreatened',
+    'threatened',
+    'newSquare',
+    'theirMotif',
+    'trapped',
+    'mate',
+    'takingBack',
+    'winning',
+  ],
   haltsWithoutReason: ['mateThreatened', 'threatened', 'newSquare', 'mate', 'winning'],
 };
 
@@ -40,7 +50,8 @@ export function keptWhy({ lost, missed }: WhyBlunder): WhyBlunder | undefined {
  */
 function namedInGame<T extends Reason>(reason?: T): T | undefined {
   if (!reason || !hasWords(reason)) return undefined;
-  const known = 'marks' in reason ? { ...reason, marks: drawable(reason.marks) } : reason;
+  const draws = isMissed(reason) || reason.marks !== undefined;
+  const known = draws ? { ...reason, marks: drawable(reason.marks) } : reason;
   return named('games', known);
 }
 
@@ -55,4 +66,4 @@ function hasWords(reason: Reason): boolean {
   return !sentence.includes('{moves}') || ('moves' in reason && reason.moves !== undefined);
 }
 
-const drawable = (marks: Mark[]): Mark[] => (Array.isArray(marks) ? marks.filter(canShow) : []);
+const drawable = (marks?: Mark[]): Mark[] => (Array.isArray(marks) ? marks.filter(canShow) : []);

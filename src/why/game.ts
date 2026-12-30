@@ -7,6 +7,7 @@ import { named } from './kinds';
 import { lostBy, type Lost } from './lost';
 import { ENOUGH, won } from './material';
 import { agreed, holds, reasonFor, type Missed } from './reason';
+import { lostToMotif } from './their-motifs';
 
 /** What the engine has found about a move in a game, looking at as many positions each time. */
 export interface Look {
@@ -79,7 +80,7 @@ function whyAfter(
   // Whoever plays the best move or would be mated anyway loses and misses nothing.
   const isMated = 'mate' in before.score && before.score.mate < 0;
   if (isMated || moveEquals(best.rest[0]!, move.lastMove!)) return {};
-  const lost = named(where, lostBy(move, best, after));
+  const lost = named(where, lostBy(move, best, after) ?? lostToMotif(move, after));
   const missed = named(where, reasonFor(move, best));
   const isPiece = lost?.about !== undefined;
   return {

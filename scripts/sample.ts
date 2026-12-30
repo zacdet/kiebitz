@@ -97,6 +97,8 @@ export interface SaidInGame {
   /** What the blunder loses, if that is certain, and the sentence about it in German. */
   lost?: Lost['kind'];
   loses?: string;
+  /** What is drawn on the board next to that sentence, if anything. */
+  proof?: string[];
   /** What the player has missed, if that is certain, with the sentence and the marks. */
   missed?: Missed['kind'];
   misses?: string;
@@ -124,6 +126,7 @@ export async function whyItWasABlunder(
     halts: check(move, first, elo).isBlunder,
     lost: lost?.kind,
     loses: lost && sentence(lost, de),
+    proof: lost?.marks && written(lost.marks),
     missed: missed?.kind,
     misses: missed && sentence(missed, de),
     marks: missed && written(missed.marks),
