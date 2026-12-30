@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Line } from '../board/line';
 import { NODES, type Engine } from '../engine/engine';
+import { exampleGames } from '../game/example-games.test-support';
 import de from '../i18n/de/why';
 import { readFinding } from './cases.test-support';
 import { askInGame } from './game';
@@ -33,13 +34,13 @@ function engineFor({ looks }: Pick<Example, 'looks'>, move: Line) {
   return { searches, engine: { search } satisfies Engine };
 }
 
-function why(example: Example, line = lineOf(example)) {
-  return askInGame(line, engineFor(example, line).engine);
+function why(example: Example, line = lineOf(example), hasStopped = false) {
+  return askInGame(line, engineFor(example, line).engine, { hasStopped });
 }
 
 /** What the move loses, and what the player has missed. */
-async function says(example: Example, line?: Line) {
-  const { lost, missed } = (await why(example, line))!;
+async function says(...blunder: Parameters<typeof why>) {
+  const { lost, missed } = (await why(...blunder))!;
   return { lost: lost && sentence(lost, de), missed: missed && sentence(missed, de) };
 }
 
@@ -97,16 +98,8 @@ const bishopTakes: Example = {
   fen: 'rn2kb1r/1pp1pppp/pq3n2/8/2BP2b1/2N2N2/PPPB1PPP/R2QK2R w KQkq - 4 8',
   last: 'c4f7',
   move: 'e8d8',
-  looks: [
-    {
-      before: { cp: -248, moves: 'e8f7 f3e5 f7g8 e5g4 b6d4 g4f6 e7f6 d1f3 b8c6 e1c1 d4c4 h1e1' },
-      after: { cp: 618, moves: 'h2h3 g4f3 d1f3 e7e6 e1c1 d8e7 f7h5 b8c6 d2e3 b6a5 d4d5 c6b4' },
-    },
-    {
-      before: { cp: -264, moves: 'e8f7 f3e5 f7g8 e5g4 b6d4 g4f6 e7f6 d1f3 b8c6 e1c1 d4c4 d2f4' },
-      after: { cp: 604, moves: 'h2h3 g4f5 f7b3 e7e6 e1g1 b8d7 d2e3 h7h6 d4d5 f8c5 f3d4 c5d4' },
-    },
-  ],
+  // Whoever wants to see it in the app can read in the whole game.
+  looks: exampleGames.find(({ id }) => id === 'kGnU5uMW')!.looks,
 };
 
 const both: Example = {
@@ -125,7 +118,16 @@ const both: Example = {
   ],
 };
 
-test.each<{ name: string; example: Example; lost?: string; missed?: string }>([
+interface Said {
+  name: string;
+  example: Example;
+  lost?: string;
+  missed?: string;
+  /** Older versions were not sure about it in a game, and their halts have kept nothing. */
+  isNew?: boolean;
+}
+
+test.each<Said>([
   {
     name: 'KrITwtzk#13, the queen was attacked, and White brings out a knight',
     example: queenHangs,
@@ -211,6 +213,12 @@ test.each<{ name: string; example: Example; lost?: string; missed?: string }>([
     missed: 'Du hattest Matt in 2 Zügen.',
   },
   {
+    name: 'kGnU5uMW#16, the king could take the bishop that has taken a pawn next to him',
+    example: bishopTakes,
+    missed: 'Du hast nicht zurückgeschlagen.',
+    isNew: true,
+  },
+  {
     name: 'vMliUtjy#48, a knight could attack the king and the rook',
     example: {
       fen: 'r5k1/1q3ppp/1p6/3n4/4b1P1/1P2BN1P/2P1KP2/2QR4 w - - 0 24',
@@ -241,8 +249,10 @@ test.each<{ name: string; example: Example; lost?: string; missed?: string }>([
     lost: 'Dein Springer wird auf dem neuen Feld geschlagen.',
     missed: 'Du konntest den ungedeckten Springer schlagen.',
   },
-])('$name', async ({ example, lost, missed }) => {
+])('$name', async ({ example, lost, missed, isNew }) => {
   expect(await says(example)).toEqual({ lost, missed });
+  const atOldHalt = isNew ? {} : { lost, missed };
+  expect(await says(example, undefined, true), 'at a halt without a reason').toEqual(atOldHalt);
 });
 
 test.each([
@@ -386,10 +396,21 @@ describe('it says nothing', () => {
     ),
   });
 
-  test('about a piece that was not taken back', async () => {
-    // kGnU5uMW#16: a bishop has just taken a pawn next to the king. At a puzzle the app would say
-    // so, but in games there were too few of them to tell how often that is right.
-    expect(await says(bishopTakes)).toEqual(nothing);
+  test('about a piece that was not taken back if the opponent could take back as well', async () => {
+    // zyAPoxAR#17: the queens would only be exchanged. The move was wrong because the queen no
+    // longer protects the pawn in front of the rook.
+    const queensMeet: Example = {
+      fen: 'r1bqk2r/pppp1pp1/2n2B1p/8/4P3/2Q5/PPP2PPP/R3KBNR b KQkq - 0 8',
+      last: 'd8f6',
+      move: 'c3e3',
+      looks: [
+        {
+          before: { cp: 56, moves: 'c3f6 g7f6 g1e2 d7d6 e2g3 a7a5 a2a3 c8e6 f1d3 h6h5' },
+          after: { cp: 332, moves: 'f6b2 a1d1 c6b4 f1d3 b2c2 g1e2 c2d3 d1d3 b4c2 e1d2 c2e3 d3e3' },
+        },
+      ],
+    };
+    expect(await says(queensMeet)).toEqual(nothing);
   });
 
   test('if the engine takes something else for best when it looks for longer', async () => {

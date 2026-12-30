@@ -17,7 +17,7 @@ import { evaluationsOf, keyOf, knownIn } from '../game/evaluation';
 import type { Game, OwnMove } from '../game/game';
 import { byTimer, type Rest } from '../progress/rests';
 import { askInGame, type WhyBlunder } from '../why/game';
-import { namedInGame } from '../why/kinds';
+import { keptWhy } from '../why/kinds';
 import { isSuspicious, review, type Review } from './review';
 
 /** What there is to see of a review. */
@@ -38,6 +38,8 @@ export interface OwnBlunder extends Blunder {
   at: Line;
   /** The player has taken it back, so it does not count anywhere else. */
   isTakenBack: boolean;
+  /** The game has stopped there. */
+  hasStopped?: boolean;
   /** Why it was wrong. As long as it is not there, nobody has found out. */
   why?: WhyBlunder;
 }
@@ -89,8 +91,8 @@ export class Reviewing {
   }
 
   /** The player looks at this blunder. Now they wait for the reason, so it comes first. */
-  explain({ line, why }: OwnBlunder): void {
-    if (!why) void this.findReason(line, this.engine, this.working.signal);
+  explain(blunder: OwnBlunder): void {
+    if (!blunder.why) void this.findReason(blunder, this.engine, this.working.signal);
   }
 
   private async work(signal: AbortSignal): Promise<void> {
@@ -118,8 +120,9 @@ export class Reviewing {
 
   /** Returns whether anybody knows by now why each of the blunders was wrong. */
   private async findReasons(signal: AbortSignal): Promise<boolean> {
-    for (const { line, why } of this.blunders) {
-      if (!why && !(await this.findReason(line, this.engine.inBackground, signal))) return false;
+    const { inBackground } = this.engine;
+    for (const blunder of this.blunders) {
+      if (!blunder.why && !(await this.findReason(blunder, inBackground, signal))) return false;
     }
     return true;
   }
@@ -153,23 +156,31 @@ export class Reviewing {
   }
 
   /** Returns whether anybody knows by now why this blunder was wrong. */
-  private findReason(line: Line, engine: ComparingEngine, signal: AbortSignal): Promise<boolean> {
-    const moves = movesUpTo(line);
-    let finding = this.explaining.get(moves);
-    if (!finding) this.explaining.set(moves, (finding = this.ask(line, engine, signal)));
+  private findReason(
+    blunder: OwnBlunder,
+    engine: ComparingEngine,
+    signal: AbortSignal,
+  ): Promise<boolean> {
+    const { id } = blunder;
+    let finding = this.explaining.get(id);
+    if (!finding) this.explaining.set(id, (finding = this.ask(blunder, engine, signal)));
     return finding;
   }
 
-  private async ask(line: Line, engine: ComparingEngine, signal: AbortSignal): Promise<boolean> {
+  private async ask(
+    { hasStopped, id, line }: OwnBlunder,
+    engine: ComparingEngine,
+    signal: AbortSignal,
+  ): Promise<boolean> {
     const examined = examine(line, this.game.beginning.strength, this.known);
     if ('ask' in examined) return false;
     const asking: Engine = {
       search: (position, nodes) => this.look({ ask: Line.from(position), nodes }, engine, signal),
     };
-    const why = await askInGame(line, asking, { first: examined.look, signal });
+    const why = await askInGame(line, asking, { first: examined.look, hasStopped, signal });
     if (!why || signal.aborted) return false;
     const { lost, missed } = why;
-    this.reasons.set(movesUpTo(line), { lost, missed });
+    this.reasons.set(id, { lost, missed });
     this.show();
     return true;
   }
@@ -218,10 +229,7 @@ export class Reviewing {
       const { line } = blunder;
       const id = movesUpTo(line);
       const at = lastShared(game.line, line);
-      const isKept = lost || missed;
-      const why = isKept
-        ? { lost: namedInGame(lost), missed: namedInGame(missed) }
-        : reasons.get(id);
+      const why = keptWhy({ lost, missed }) ?? reasons.get(id);
       all.set(id, { ...blunder, id, at, isTakenBack: at.ply < line.ply, ...(why && { why }) });
     }
     return [...all.values()];

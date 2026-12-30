@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Line } from '../board/line';
 import type { ComparingEngine, Finding } from '../engine/engine';
 import { pastBlundersIn } from '../game/blunders';
+import type { Halt } from '../game/entry';
 import { begin, kept, looked, play } from '../game/game.test-support';
 import de from '../i18n/de/why';
 
@@ -72,11 +73,15 @@ function engineThatWorks() {
   return { engine, asked };
 }
 
-/** Somebody who sees the position again. The game knows the first look at the blunder. */
-function sitDown(engine: ComparingEngine) {
+/**
+ * Somebody who sees the position again. The game knows the first look at the blunder. It may also
+ * have stopped there, with or without a reason.
+ */
+function sitDown(engine: ComparingEngine, halt?: Pick<Halt, 'lost' | 'missed'>) {
   const [before, blunder] = [found['e1g1']![0]!, found['e1g1 b4c2']![0]!];
   const game = looked(play(begin('black', { start }), 'e1g1 b4c2'), before, blunder);
-  const [past] = pastBlundersIn(kept('a game', game.entries));
+  const stopped = halt && game.note({ kind: 'halt', move: 'b4c2', cost: 'material', ...halt });
+  const [past] = pastBlundersIn(kept('a game', (stopped ?? game).entries));
   const made: Made[] = [];
   const player = new Solving(Attempt.atBlunder(past!), askInstead(past!, engine), {
     onchange: () => {},
@@ -156,6 +161,43 @@ test('whoever makes the same blunder again reads what it loses, and only once', 
   expect(says(player)).toBe('Dein Springer wird auf dem neuen Feld geschlagen.');
   expect(asked).toEqual(['e1g1: 2', 'e1g1 b4c2: 2']);
   player.end();
+});
+
+describe('whoever makes the blunder again after another wrong move', () => {
+  const newSquare = 'Dein Springer wird auf dem neuen Feld geschlagen.';
+
+  /** What the app says next to the reply, and what the engine had to look at for that. */
+  async function again(halt?: Pick<Halt, 'lost' | 'missed'>) {
+    const { engine, asked } = engineThatWorks();
+    const { player } = sitDown(engine, halt);
+    await moves(player, 'b4d3');
+    await until(player, 'reply');
+    await after(4200);
+    expect(says(player), 'the other move has a reason of its own').toBe(newSquare);
+    await until(player, 'player');
+    asked.length = 0;
+    player.play(move('b4c2'));
+    await until(player, 'reply');
+    await after(3000);
+    player.end();
+    return { asked, says: says(player) };
+  }
+
+  test('reads what the game has said when it has stopped there', async () => {
+    // By now, the engine would find something else.
+    const lost: Halt['lost'] = { kind: 'threatened', says: 'threatened', pieces: ['rook'] };
+    expect(await again({ lost })).toEqual({
+      asked: [],
+      says: 'Das drohte schon vorher: Dein Turm fällt.',
+    });
+  });
+
+  test.each([
+    ['the game has not stopped', undefined],
+    ['the player went on before it had found anything', {}],
+  ])('has the engine look for a reason if %s', async (_, halt) => {
+    expect(await again(halt)).toEqual({ asked: ['e1g1: 2', 'e1g1 b4c2: 2'], says: newSquare });
+  });
 });
 
 describe('whoever moves before the reason is there', () => {

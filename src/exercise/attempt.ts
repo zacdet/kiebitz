@@ -10,7 +10,7 @@ import type { WrongMove } from '../progress/result';
 import { withoutSolution, type Cost } from '../why/aftermath';
 import type { Answer, Question } from '../why/ask';
 import type { WhyBlunder } from '../why/game';
-import { named, namedInGame } from '../why/kinds';
+import { keptWhy, named } from '../why/kinds';
 import type { Lost } from '../why/lost';
 import type { Motif } from '../why/motifs';
 import {
@@ -195,20 +195,18 @@ export class Attempt {
       player: better.position.turn,
     });
     // Why it was wrong is only kept if the game has stopped there and has got that far.
-    const lost = namedInGame(why.lost);
-    const missed = namedInGame(why.missed);
-    const isDecided = !!lost || !!missed;
+    const kept = keptWhy(why);
     const wrong = line.withoutRest();
     return attempt.know({
       line: wrong,
       better,
-      reason: missed,
+      reason: kept?.missed,
       question: { move: wrong, solution: better },
       answer: {
         line: withoutSolution(line, better),
         cost,
-        lost: isDecided ? lost : 'open',
-        isSure: isDecided || undefined,
+        lost: kept ? kept.lost : 'open',
+        isSure: kept ? true : undefined,
       },
     });
   }
@@ -424,12 +422,16 @@ export class Attempt {
   /**
    * The same at a blunder from a game. Any good move will do there, so it only stands next to the best
    * one, from the position before it on. Whoever has found something better at once has seen no
-   * reply. So they also read there what the blunder has lost in the game.
+   * reply. So they also read there what the blunder has lost in the game. And that they did not take
+   * back was in the game as well: here they may have just done so.
    */
   private get whyBlunder(): Why | undefined {
     const { answer, better, said } = this.state.lastWrong!;
     if (!said || this.line.ply < better.ply) return undefined;
-    if (said !== 'lost' && said !== 'opponentMates') return { reason: said };
+    if (said !== 'lost' && said !== 'opponentMates') {
+      const isAboutGame = this.isOnlyInGame && said !== 'unsure' && said.says === 'notTakenBack';
+      return { reason: said, inGame: isAboutGame || undefined };
+    }
     if (this.isOnlyInGame) {
       return { reason: said === 'lost' ? certainLoss(answer) : said, inGame: true };
     }
