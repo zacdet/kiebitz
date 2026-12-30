@@ -33,7 +33,7 @@ const CERTAIN = 6;
 const LONGEST = 10;
 
 /** Material counts once so many half-moves follow in which nothing is taken or promoted. */
-export const QUIET = 4;
+const QUIET = 4;
 
 /** From so many points of a hundred on, a lower chance to win makes a position worse. */
 const WORSE = 5;
@@ -121,6 +121,12 @@ export function lossesUntilQuiet(wrong: Line): number[] | undefined {
   return course(wrong)
     .slice(0, length)
     .map(({ loss }) => loss);
+}
+
+/** Whether more than so many pawns are missing at the end, or for a while before that. */
+export function losesMoreThan(pawns: number, wrong: Line): boolean {
+  const isMore = course(wrong).map(({ loss }) => loss > pawns);
+  return isMore.some((_, i) => isMore.slice(i, i + QUIET).every(Boolean));
 }
 
 /** How many half-moves follow until that point, at least one. */

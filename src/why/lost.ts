@@ -2,8 +2,8 @@ import type { Role, Square } from 'chessops/types';
 import type { Line } from '../board/line';
 import type { Mark } from '../board/marks';
 import type { Finding } from '../engine/engine';
-import { LATE_MATE, LONGEST_MATE, lossesUntilQuiet, QUIET } from './aftermath';
-import { balance, ENOUGH, exchange, exchangeFrom, value, won, worth } from './material';
+import { LATE_MATE, LONGEST_MATE, losesMoreThan, lossesUntilQuiet } from './aftermath';
+import { ENOUGH, exchange, exchangeFrom, value, won, worth } from './material';
 import { MateSearch } from './mate-search';
 import { choices, play, steps, withoutMove, type Step } from './steps';
 
@@ -109,7 +109,7 @@ export function fallen(line: Line, { taken, promotion }: Step, pawns = ENOUGH): 
 const gain = ({ from, to, before }: Step): number => exchangeFrom(before, from, to);
 
 /**
- * The same from a loss of a single pawn on, only in games. Where a piece falls and only a pawn is
+ * A threat like in `lostBy`, but from a loss of a single pawn on, and only in games. Where a piece falls and only a pawn is
  * missing in the end, it is about the piece, if that would have been lost for good before.
  */
 export function lostPawn(blunder: Line, best: Line, { score, moves }: Finding): Lost | undefined {
@@ -132,15 +132,8 @@ export function lostPawn(blunder: Line, best: Line, { score, moves }: Finding): 
  * move does not win more than that, or lose as much.
  */
 export function isAboutPawn(line: Line, best: Line): boolean {
-  const { position: before } = line.back();
-  const losses = steps(line).map(
-    ({ after }) => balance(before, before.turn) - balance(after, before.turn),
-  );
-  const isMore = losses.map((loss) => loss > ENOUGH);
-  // For a while, or at the end.
-  const staysMore = isMore.some((_, i) => isMore.slice(i, i + QUIET).every(Boolean));
   const wins = best.last().position.isCheckmate() ? Infinity : won(best);
-  return !staysMore && wins <= worth.pawn && wins > -worth.pawn;
+  return !losesMoreThan(ENOUGH, line) && wins <= worth.pawn && wins > -worth.pawn;
 }
 
 /** Whether a threat to take a piece wins it, and the player has nothing just as good in return. */

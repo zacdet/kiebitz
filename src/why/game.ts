@@ -94,8 +94,10 @@ function whyAfter(
     named(where, lostBy(move, best, after)) ??
     named(where, lostToMate(move, after)) ??
     named(where, lostToMotif(move, after)) ??
-    named(where, unlessItIsMore(before, after, lostCover(move, best, after))) ??
-    named(where, unlessItIsMore(before, after, lostPawn(move, best, after)));
+    unlessMoreThanAPawn(
+      { before, after },
+      named(where, lostCover(move, best, after)) ?? named(where, lostPawn(move, best, after)),
+    );
   const missed = named(where, reasonFor(move, best));
   const isPiece = lost?.about !== undefined;
   return {
@@ -108,7 +110,7 @@ function whyAfter(
 const MORE_THAN_A_PAWN = 500;
 
 /** A reason, unless it is about a pawn and the engine says that much more is lost. */
-function unlessItIsMore(before: Finding, after: Finding, lost?: Lost): Lost | undefined {
+function unlessMoreThanAPawn({ before, after }: Required<Look>, lost?: Lost): Lost | undefined {
   if (lost?.pieces[0] !== 'pawn') return lost;
   // Each score is for whoever moves then.
   const costs = inPawns(before) + inPawns(after);
