@@ -94,8 +94,8 @@ function whyAfter(
     named(where, lostBy(move, best, after)) ??
     named(where, lostToMate(move, after)) ??
     named(where, lostToMotif(move, after)) ??
-    named(where, lostCover(move, best, after)) ??
-    named(where, lostPawn(move, best, after));
+    named(where, unlessItIsMore(before, after, lostCover(move, best, after))) ??
+    named(where, unlessItIsMore(before, after, lostPawn(move, best, after)));
   const missed = named(where, reasonFor(move, best));
   const isPiece = lost?.about !== undefined;
   return {
@@ -103,6 +103,21 @@ function whyAfter(
     missed: missed && holds(missed, move, after) ? missed : undefined,
   };
 }
+
+/** From so many hundredths of a pawn on, a blunder has to cost more than one single pawn. */
+const MORE_THAN_A_PAWN = 500;
+
+/** A reason, unless it is about a pawn and the engine says that much more is lost. */
+function unlessItIsMore(before: Finding, after: Finding, lost?: Lost): Lost | undefined {
+  if (lost?.pieces[0] !== 'pawn') return lost;
+  // Each score is for whoever moves then.
+  const costs = inPawns(before) + inPawns(after);
+  return costs < MORE_THAN_A_PAWN ? lost : undefined;
+}
+
+/** A score in hundredths of a pawn. A mate is worth more than any of them. */
+const inPawns = ({ score }: Finding): number =>
+  'cp' in score ? score.cp : Math.sign(score.mate) * Infinity;
 
 /**
  * Whether the best line loses about as much as what follows the blunder. At a puzzle nobody has to

@@ -279,19 +279,19 @@ describe('a threat that costs no more than a pawn, only in games', () => {
       lost: 'Das drohte schon vorher: Dein Bauer fällt.',
     },
     {
-      name: 'KcBr63hW#38, a pawn has already attacked the other, and the best move wins one itself',
-      fen: '3q1rk1/1pp2pp1/r1n1p2p/b2pP3/p2P2P1/P2PBN2/1PQ2P1P/1K1R3R w - - 1 19',
-      last: 'g4g5',
-      move: 'c6e7',
+      name: 'I0X4B5Ea#61, the rook has already attacked the pawn, and the best move wins one itself',
+      fen: '5rk1/6pp/p3R1p1/1p1p4/7P/2P5/PP3rPK/6R1 b - - 1 30',
+      last: 'f2b2',
+      move: 'e6d6',
       before: {
-        cp: 128,
+        cp: -63,
         moves:
-          'h6h5 g5g6 f7g6 c2e2 a6b6 b1a2 b6b3 h1g1 d8e7 d1c1 a5b4 e3g5 e7e8 g5e3 f8f7 c1b1 e8f8 g1g6 f7f3 b1g1 f3f5 g6g7 f8g7 g1g7 g8g7',
+          'e6a6 b2c2 a6d6 f8f4 h2h3 c2c3 g2g3 d5d4 g1e1 h7h5 d6g6 g8f7 g6d6 f4f3 d6d7 f7g6 d7d6 g6h7 e1g1 f3d3',
       },
       after: {
-        cp: 513,
+        cp: 251,
         moves:
-          'g5h6 d8d7 d1g1 g7g6 h2h4 a6c6 c2e2 c6b6 h4h5 g8h7 e3g5 e7g8 g5c1 d7c6 h5g6 f7g6 g1g6 h7g6 h6h7 g8e7 h7h8r f8h8 h1h8',
+          'b2a2 g1e1 a2a4 h2h3 a4e4 e1a1 f8a8 d6d5 e4e8 a1a5 e8f8 g2g3 h7h5 d5c5 f8f5 c5c7 g8h7',
       },
       lost: 'Das drohte schon vorher: Dein Bauer fällt.',
     },
@@ -315,6 +315,22 @@ describe('a threat that costs no more than a pawn, only in games', () => {
       move: 'b5a4',
       before: { cp: -9, moves: 'b5d3 d5e4 d3e4 g8f6 b1c3 f6e4 c3e4 c6c5 d2d4 b8c6 c1e3 c5d4' },
       after: { cp: 248, moves: 'd5e4 f3g1 b7b5 a4b3 a7a5 a2a3 g8f6 d2d4 c6c5 g1e2 b8c6 c2c3' },
+    },
+    {
+      name: 'nothing if the blunder costs as much as a rook, because the king is under attack (KcBr63hW#38)',
+      fen: '3q1rk1/1pp2pp1/r1n1p2p/b2pP3/p2P2P1/P2PBN2/1PQ2P1P/1K1R3R w - - 1 19',
+      last: 'g4g5',
+      move: 'c6e7',
+      before: {
+        cp: 128,
+        moves:
+          'h6h5 g5g6 f7g6 c2e2 a6b6 b1a2 b6b3 h1g1 d8e7 d1c1 a5b4 e3g5 e7e8 g5e3 f8f7 c1b1 e8f8 g1g6 f7f3 b1g1 f3f5 g6g7 f8g7 g1g7 g8g7',
+      },
+      after: {
+        cp: 513,
+        moves:
+          'g5h6 d8d7 d1g1 g7g6 h2h4 a6c6 c2e2 c6b6 h4h5 g8h7 e3g5 e7g8 g5c1 d7c6 h5g6 f7g6 g1g6 h7g6 h6h7 g8e7 h7h8r f8h8 h1h8',
+      },
     },
     {
       name: 'nothing if the pawn was covered well enough before (wiINJoTu#30)',

@@ -167,13 +167,23 @@ describe('on boards set up by hand', () => {
       last: 'g1h1',
       move: 'd6d5',
       before: { cp: 300, moves: 'a7a6 h1g1 g8f8 g1f1 h7h6 f1e2' },
-      after: { cp: 400, moves: 'e1e5 a7a6 h1g1 h7h6 g1f1 g8h7' },
+      after: { cp: 100, moves: 'e1e5 a7a6 h1g1 h7h6 g1f1 g8h7' },
     };
 
     test('if that is what the blunder is about', async () => {
       expect(await saysAtReply(pawnGoesOn)).toBe(
         'Dein Bauer fällt, weil ein anderer ihn nicht mehr deckt.',
       );
+    });
+
+    test('nothing if the blunder costs five pawns or more, because there must be more to it', async () => {
+      const { before, after } = pawnGoesOn;
+      expect(await saysAtReply({ ...pawnGoesOn, after: { ...after, cp: 199 } })).toBeDefined();
+      expect(await saysAtReply({ ...pawnGoesOn, after: { ...after, cp: 200 } })).toBeUndefined();
+      const { moves } = after;
+      expect(
+        await saysAtReply({ ...pawnGoesOn, before, after: { mate: 9, moves } }),
+      ).toBeUndefined();
     });
 
     test('nothing if the best move loses a pawn, too', async () => {
