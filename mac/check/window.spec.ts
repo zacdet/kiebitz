@@ -1,9 +1,11 @@
 import { setTimeout as wait } from 'node:timers/promises';
+import { INITIAL_FEN, makeBoardFen } from 'chessops/fen';
 import { games } from '../../e2e/support/game';
 import analysis from '../../src/i18n/en/analysis';
 import exercise from '../../src/i18n/en/exercise';
 import halt from '../../src/i18n/en/halt';
 import setUp from '../../src/i18n/en/setup';
+import { play as playLine } from '../../src/why/play.test-support';
 import { expect, ownEntries, test, type App } from './app';
 
 /** The page in a window of this size, as soon as the program knows about it. */
@@ -280,10 +282,11 @@ test('the menu does what the buttons of a puzzle do', async ({ mac }) => {
 test('the menu does what the buttons do when a game stops at a blunder', async ({ mac }) => {
   const app = await mac.start();
   const lost = games.find(({ player }) => player === 'white')!;
-  const [first, , blunder] = lost.moves.split(' ');
+  const [first, reply, blunder] = lost.moves.split(' ');
+  const before = playLine(INITIAL_FEN, `${first} ${reply}`).last().position.board;
   const player = await app.beginGame(lost);
   await player.move(first!.slice(0, 2), first!.slice(2));
-  await app.shows('It is your turn');
+  await player.sees(makeBoardFen(before));
   await player.move(blunder!.slice(0, 2), blunder!.slice(2));
   await app.shows(halt.search);
   const ready = async () => (await app.look()).ready;
