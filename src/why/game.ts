@@ -2,7 +2,7 @@ import { moveEquals } from 'chessops/util';
 import type { Line } from '../board/line';
 import { NODES, type Engine, type Finding } from '../engine/engine';
 import { endsInMate, lengthUntilQuiet, lossesUntilQuiet } from './aftermath';
-import { TWICE } from './ask';
+import { timedSearch, TWICE } from './ask';
 import { named } from './kinds';
 import { lostBy, type Lost } from './lost';
 import { ENOUGH, won } from './material';
@@ -65,8 +65,8 @@ export async function lookAt(
   engine: Engine,
   signal?: AbortSignal,
 ): Promise<Look | undefined> {
-  const before = await engine.search(move.back().position, nodes, signal);
-  const after = before && (await engine.search(move.position, nodes, signal));
+  const before = await timedSearch(engine, move.back().position, nodes, signal);
+  const after = before && (await timedSearch(engine, move.position, nodes, signal));
   return before && (after || move.position.isEnd()) ? { before, after } : undefined;
 }
 

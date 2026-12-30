@@ -175,6 +175,8 @@ export class Reviewing {
     const examined = examine(line, this.game.beginning.strength, this.known);
     if ('ask' in examined) return false;
     const asking: Engine = {
+      // In the background others go first, so a search there may take as long as a first one.
+      hasToLoad: engine !== this.engine || engine.hasToLoad,
       search: (position, nodes) => this.look({ ask: Line.from(position), nodes }, engine, signal),
     };
     const why = await askInGame(line, asking, { first: examined.look, hasStopped, signal });

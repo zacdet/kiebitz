@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { NODES, type Engine } from '../engine/engine';
 import { exampleGames } from '../game/example-games.test-support';
+import { isWorthTheWait, PATIENCE } from './ask';
 import { butLast, engineFor, lineOf, says, why, type Example } from './blunders.test-support';
 import { readFinding } from './cases.test-support';
 import { askInGame } from './game';
@@ -273,6 +274,26 @@ describe('the engine', () => {
     };
     await askInGame(line, { search }, { signal });
     expect(signals).toEqual(Array(4).fill(signal));
+  });
+
+  test('tells here as well whether it is worth waiting for', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    onTestFinished(() => void vi.useRealTimers());
+    /** An engine that takes so long for a million positions. */
+    const askSlow = async (time: number) => {
+      const { engine } = engineFor(both, line);
+      const search: Engine['search'] = (position, nodes) => {
+        vi.advanceTimersByTime((time * nodes) / NODES);
+        return engine.search(position, nodes);
+      };
+      await askInGame(line, { search });
+    };
+    await askSlow(PATIENCE);
+    expect(isWorthTheWait(), 'twice as many positions may take twice as long').toBe(true);
+    await askSlow(PATIENCE + 1);
+    expect(isWorthTheWait()).toBe(false);
+    await askSlow(PATIENCE);
+    expect(isWorthTheWait()).toBe(true);
   });
 });
 
