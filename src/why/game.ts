@@ -2,6 +2,7 @@ import { moveEquals } from 'chessops/util';
 import type { Line } from '../board/line';
 import { NODES, type Engine, type Finding } from '../engine/engine';
 import { endsInMate, lengthUntilQuiet, lossesUntilQuiet } from './aftermath';
+import { lostToMate, wasMateThreat } from './allowed-mate';
 import { timedSearch, TWICE } from './ask';
 import { named } from './kinds';
 import { lostBy, type Lost } from './lost';
@@ -35,7 +36,8 @@ const OVER: Finding = { score: { cp: 0 }, moves: [] };
  * has kept no reason, fewer kinds count. What the board shows next to the reply belongs to the first
  * look, because the reply on the board comes from there. The last look comes back as well: it says
  * which move was better, and what the engine expects after the blunder in the end, which may be
- * another reply. If the engine does not work, or if nobody wants
+ * another reply. If the blunder is said to allow a mate, the engine also has to look at whether there
+ * was one already, and then the app does not say so. If the engine does not work, or if nobody wants
  * to know any more, nothing comes back.
  */
 export async function askInGame(
@@ -53,10 +55,13 @@ export async function askInGame(
   const deeper = await lookAt(played, TWICE, engine, signal);
   if (!deeper) return undefined;
   const why = whyAfter(played, deeper, where);
+  // Both looks may find the same with different replies. The board shows the first one, so the
+  // arrows have to be from there.
+  const stands = agreed([lost, why.lost]) && lost;
+  const isOld = stands?.kind === 'allowedMate' && (await wasMateThreat(played, engine, signal));
+  if (isOld === undefined) return undefined;
   return {
-    // Both looks may find the same with different replies. The board shows the first one, so the
-    // arrows have to be from there.
-    lost: agreed([lost, why.lost]) && lost,
+    lost: isOld ? undefined : stands,
     missed: agreed([missed, why.missed]),
     look: deeper,
   };
@@ -84,7 +89,10 @@ function whyAfter(
   // Whoever plays the best move or would be mated anyway loses and misses nothing.
   const isMated = 'mate' in before.score && before.score.mate < 0;
   if (isMated || moveEquals(best.rest[0]!, move.lastMove!)) return {};
-  const lost = named(where, lostBy(move, best, after) ?? lostToMotif(move, after));
+  const lost = named(
+    where,
+    lostBy(move, best, after) ?? lostToMate(move, after) ?? lostToMotif(move, after),
+  );
   const missed = named(where, reasonFor(move, best));
   const isPiece = lost?.about !== undefined;
   return {

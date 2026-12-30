@@ -18,6 +18,8 @@ export interface ExampleGame {
   says: string;
   /** What the engine finds before and after it: at a million positions, and then at two. */
   looks: { before: WrittenFinding; after: WrittenFinding }[];
+  /** What it finds at a million positions if the opponent moves instead of the player. */
+  unmoved?: WrittenFinding;
 }
 
 /** They were drawn from the open game database of Lichess (CC0). Nothing in here says who has played. */
@@ -64,5 +66,28 @@ export const exampleGames: ExampleGame[] = [
         after: { cp: -28, moves: 'c2c4 d5d7 c4b5 d7b5 c1e3 a8d8 e3b6 b5b6 a1c1 b6a5 a2a3 d8d4' },
       },
     ],
+  },
+  {
+    // A bishop goes back to the only square that the king could have fled to.
+    id: 'fIykiZBb',
+    player: 'black',
+    strength: 1514,
+    moves:
+      'd2d4 d7d5 f2f4 e7e6 g1f3 f8d6 e2e3 b8d7 f1d3 f7f5 b1d2 g8f6 e1g1 f6g4 d1e2 g4f6 h2h3 c7c6 ' +
+      'f3e5 e8g8 g2g4 f5g4 e5g4 f6g4 e2g4 f8f6 d3h7 g8h7 g4h4 h7g8 d2f3 f6g6 f3g5 d6e7 h4h7 g8f8 ' +
+      'h7h8',
+    ply: 34,
+    says: 'Dein Läufer nimmt deinem König das Fluchtfeld, so wird er matt.',
+    looks: [
+      {
+        before: { cp: 528, moves: 'd7f8 c1d2 c8d7 f1f2 d7e8 f2g2 c6c5 a1f1 d6e7 d4c5 e7c5 f1f3' },
+        after: { mate: 2, moves: 'h4h7 g8f8 h7h8' },
+      },
+      {
+        before: { cp: 576, moves: 'd7f6 f1f2 g6h6 h4g3 d8e7 f2g2 c8d7 c1d2 f6h5 g3h4 a8f8 a2a3' },
+        after: { mate: 2, moves: 'h4h7 g8f8 h7h8' },
+      },
+    ],
+    unmoved: { cp: 598, moves: 'h4h7 g8f8 h7g6 d8e8 g6h7 d7f6 h7h8 f6g8 e3e4 d5e4 f1f2 e8g6' },
   },
 ];

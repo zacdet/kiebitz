@@ -233,6 +233,7 @@ function allReasons(t: typeof enWhy): string[] {
     ...['opponentMates', 'mateThreatened', 'threatened', 'newSquare', 'notTakenBack', 'trapped'],
     ...['theirsGetsThrough', 'theirsClearsTheWay', 'theirsGainsTime', 'yoursHasToMove'],
     ...['yoursCannotTakeBack', 'yoursCannotLeave', 'theirsAttacksBoth', 'theirsAttacksTwo'],
+    ...['heldOffMate', 'walksIntoMate', 'takesEscape', 'standsInTheWay'],
   ];
   const texts = Object.entries(t).flatMap(([key, text]) => {
     // Only the sentences end with a full stop.

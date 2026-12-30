@@ -1,4 +1,5 @@
 // For tests: blunders in games at Lichess, and what the engine finds before and after them.
+import { makeBoardFen } from 'chessops/fen';
 import type { Line } from '../board/line';
 import { NODES, type Engine } from '../engine/engine';
 import de from '../i18n/de/why';
@@ -15,6 +16,8 @@ export interface Example {
   move: string;
   /** What the engine finds before and after it, first at a million positions, then at two. */
   looks: { before: WrittenFinding; after?: WrittenFinding }[];
+  /** What it finds at a million positions if the opponent moves instead of the player. */
+  unmoved?: WrittenFinding;
 }
 
 /**
@@ -40,12 +43,16 @@ export const twoReplies: Example = {
 export const lineOf = ({ fen, last, move }: Example) => play(fen, `${last} ${move}`);
 
 /** An engine that finds just this, and that remembers at how many positions it had to look. */
-export function engineFor({ looks }: Pick<Example, 'looks'>, move: Line) {
+export function engineFor({ looks, unmoved }: Pick<Example, 'looks' | 'unmoved'>, move: Line) {
   const searches: number[] = [];
-  const search: Engine['search'] = ({ turn }, nodes) => {
+  const search: Engine['search'] = ({ board, turn }, nodes) => {
     searches.push(nodes);
     const look = looks[nodes === NODES ? 0 : 1];
-    const found = turn === move.position.turn ? look?.after : look?.before;
+    const isUnmoved =
+      turn === move.position.turn &&
+      makeBoardFen(board) === makeBoardFen(move.back().position.board);
+    const after = isUnmoved ? unmoved : look?.after;
+    const found = turn === move.position.turn ? after : look?.before;
     return Promise.resolve(found && readFinding(found));
   };
   return { searches, engine: { search } satisfies Engine };

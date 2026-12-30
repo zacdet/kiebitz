@@ -1,3 +1,4 @@
+import { makeFen } from 'chessops/fen';
 import { makeUci } from 'chessops/util';
 import type { Blunder } from '../blunder/blunder';
 import { examine, GLANCE, longestOf, type Known, type Question } from '../blunder/examine';
@@ -174,10 +175,17 @@ export class Reviewing {
   ): Promise<boolean> {
     const examined = examine(line, this.game.beginning.strength, this.known);
     if ('ask' in examined) return false;
+    const played = [line, line.back()].map((at) => makeFen(at.position.toSetup()));
     const asking: Engine = {
       // In the background others go first, so a search there may take as long as a first one.
       hasToLoad: engine !== this.engine || engine.hasToLoad,
-      search: (position, nodes) => this.look({ ask: Line.from(position), nodes }, engine, signal),
+      search: (position, nodes) => {
+        const question = { ask: Line.from(position), nodes };
+        // Whatever never was on the board does not belong to the game.
+        return played.includes(makeFen(position.toSetup()))
+          ? this.look(question, engine, signal)
+          : this.find(question, engine, signal);
+      },
     };
     const why = await askInGame(line, asking, { first: examined.look, hasStopped, signal });
     if (!why || signal.aborted) return false;
@@ -196,6 +204,21 @@ export class Reviewing {
     const { ask, nodes } = question;
     const known = this.known(ask, nodes);
     if (known) return known;
+    const finding = await this.find(question, engine, signal);
+    if (!finding) return undefined;
+    // An entry is about one number of positions. So what came before is complete now.
+    const [other] = this.loose.values();
+    if (other && other.nodes !== nodes) this.keep();
+    this.loose.set(keyOf(ask, nodes), { ...question, finding });
+    return finding;
+  }
+
+  /** What the engine finds there. Nobody keeps it. */
+  private async find(
+    { ask, nodes }: Question,
+    engine: ComparingEngine,
+    signal: AbortSignal,
+  ): Promise<Finding | undefined> {
     // There is only time to start it anew while nobody waits for what it finds.
     if (engine !== this.engine && (!this.hasBegun || hasToStartAnew(this.engine, nodes))) {
       this.hasBegun = true;
@@ -203,12 +226,7 @@ export class Reviewing {
     }
     await this.starting;
     const [finding] = await engine.bestMoves(ask, 1, nodes, signal);
-    if (signal.aborted || !finding) return undefined;
-    // An entry is about one number of positions. So what came before is complete now.
-    const [other] = this.loose.values();
-    if (other && other.nodes !== nodes) this.keep();
-    this.loose.set(keyOf(ask, nodes), { ...question, finding });
-    return finding;
+    return signal.aborted ? undefined : finding;
   }
 
   private readonly known: Known = (line, nodes) =>
