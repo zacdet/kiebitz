@@ -56,10 +56,14 @@ export function choices(position: Chess, which: 'all' | 'captures' = 'all'): Ste
   });
 }
 
-/** A move, whether it is legal or not. */
-export function play(position: Chess, from: Square, to: Square): Step {
-  const promotes = position.board.pawn.has(from) && [0, 7].includes(squareRank(to));
-  const move: NormalMove = { from, to, promotion: promotes ? 'queen' : undefined };
+/** Whether this is a pawn that gets to the last rank. */
+export const promotes = ({ board }: Chess, from: Square, to: Square): boolean =>
+  board.pawn.has(from) && [0, 7].includes(squareRank(to));
+
+/** A move, whether it is legal or not. A pawn on the last rank becomes a queen, or what is given. */
+export function play(position: Chess, from: Square, to: Square, becomes: Role = 'queen'): Step {
+  const promotion = promotes(position, from, to) ? becomes : undefined;
+  const move: NormalMove = { from, to, promotion };
   const after = position.clone();
   after.play(move);
   return step(position, move, after);

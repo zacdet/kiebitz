@@ -27,7 +27,8 @@ export function lostToMate(blunder: Line, { score, moves }: Finding): Lost | und
   const end = line.last().position;
   const isForced = steps(line).every(({ side, after }) => side === end.turn || after.isCheck());
   if (!end.isCheckmate() || !isForced) return undefined;
-  const role = blunder.back().position.board.getRole(blunder.lastMove!.from)!;
+  const { from, to } = blunder.lastMove!;
+  const role = blunder.back().position.board.getRole(from)!;
   const isKing = role === 'king';
   // The board shows that at once.
   if (isKing && mate === 1) return undefined;
@@ -38,7 +39,9 @@ export function lostToMate(blunder: Line, { score, moves }: Finding): Lost | und
   const says = isKing ? 'walksIntoMate' : causeOf(line, search, unmoved);
   // A search that has given up has not proved anything.
   if (!says || search.hasGivenUp) return undefined;
-  return { kind: 'allowedMate', says, pieces: isKing ? [] : [role] };
+  // A pawn that has become something else stands there as that.
+  const piece = says === 'heldOffMate' ? role : blunder.position.board.getRole(to)!;
+  return { kind: 'allowedMate', says, pieces: isKing ? [] : [piece] };
 }
 
 /** Whether there is a mate already, whatever it begins with. A short one takes less time to find. */
@@ -96,6 +99,6 @@ function withoutPiece(
   const own = free.clone();
   own.turn = opposite(free.turn);
   if (own.isCheck() || !free.isLegal({ from, to, promotion })) return undefined;
-  const { after } = play(free, from, to);
+  const { after } = play(free, from, to, promotion);
   return after.isCheck() ? after : undefined;
 }

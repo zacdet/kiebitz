@@ -176,6 +176,16 @@ describe('it says nothing in games', () => {
     expect(about(fen, moves, { mate }, line)).toBe(undefined);
   });
 
+  test('if a pawn could have given mate as a knight before that', () => {
+    const fen = '4k3/8/8/8/4N2p/3q3P/5pPK/6NR b - - 0 1';
+    expect(about(fen, 'e8e7 e4c5', { mate: 1 }, 'd3g3')).toBe(undefined);
+    // On another square, that pawn is no danger.
+    const other = '4k3/8/8/5p2/4N2p/3q3P/6PK/6NR b - - 0 1';
+    expect(about(other, 'e8e7 e4c5', { mate: 1 }, 'd3g3')).toBe(
+      'Dein Springer hielt vorher das Matt auf.',
+    );
+  });
+
   test('if the second look finds something else', async () => {
     const [first, second] = leaves.looks;
     const quiet = { cp: 20, moves: 'd1d7 a2a8 d7b7 h7h6 b7b6 a8c8' };
@@ -216,6 +226,15 @@ describe('what the piece has to do with the mate', () => {
       1,
       'd8h4',
       'Dein Bauer hielt vorher das Matt auf.',
+    ],
+    [
+      // There is no pawn any more.
+      'a pawn that has become a queen',
+      '1n1b1k2/K1P5/Pp6/8/3nb3/8/8/8 b - - 0 1',
+      'f8g8 c7b8q',
+      1,
+      'd4b5',
+      'Deine Dame nimmt deinem König das Fluchtfeld, so wird er matt.',
     ],
   ])('%s', (_, fen, moves, mate, line, says) => {
     expect(about(fen, moves, { mate }, line)).toBe(says);

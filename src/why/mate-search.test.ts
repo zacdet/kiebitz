@@ -9,6 +9,7 @@ test.each<[how: string, fen: string, moves: number]>([
   ['on the back rank', '6k1/5ppp/8/8/8/8/8/K2R4 w - - 0 1', 1],
   ['on the back rank, with a rook in between', '6k1/4rppp/8/8/8/8/3R4/K2R4 w - - 0 1', 2],
   ['with a pawn that becomes a queen', '7k/P7/6K1/8/8/8/8/8 w - - 0 1', 1],
+  ['with a pawn that becomes a knight', '4k3/8/8/8/7p/7P/5pPK/6NR b - - 0 1', 1],
   ['with a bishop that gets out of the way of the rook', '6rk/6p1/8/8/7B/8/8/K6R w - - 0 1', 1],
   // The rook alone would leave g2 to the king.
   ['by castling', '4R3/8/8/8/8/5k1P/7P/4K2R w K - 0 1', 1],
