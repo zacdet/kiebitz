@@ -1,3 +1,4 @@
+import type { Chess } from 'chessops/chess';
 import type { Line } from '../board/line';
 import { NODES, type Engine, type Finding } from '../engine/engine';
 import { aftermath, type Aftermath, type Cost } from './aftermath';
@@ -6,19 +7,38 @@ import { lostBy, type Lost } from './lost';
 import { agreed, holds, isProven, type Missed } from './reason';
 
 /**
- * How long somebody waits for the reply at most, in milliseconds. By then most players will have
- * given up on it.
+ * How long somebody waits for the reply or for the reason at most, in milliseconds. By then most
+ * players will have given up on it.
  */
 export const PATIENCE = 5000;
 
 /** How many positions the engine looks at to find out whether a reason is certain. */
 export const TWICE = 2 * NODES;
 
-/** Whether the engine needed longer than that, the last time that anybody could tell. */
+/** Whether the engine needed longer than that for `NODES`, the last time that anybody could tell. */
 let tooSlow = false;
 
-/** Whether to wait for the reply at all. On slow devices, players would wait in vain every time. */
+/**
+ * Whether to wait for the reply or the reason at all. On slow devices, players would wait in vain
+ * every time.
+ */
 export const isWorthTheWait = () => !tooSlow;
+
+/** Has the engine look at a position while somebody waits for it, and takes the time. */
+export async function timedSearch(
+  engine: Engine,
+  position: Chess,
+  nodes: number,
+  signal?: AbortSignal,
+): Promise<Finding | undefined> {
+  // A search that has to wait until the engine is loaded does not tell how long others take.
+  const { hasToLoad } = engine;
+  const asked = performance.now();
+  const finding = await engine.search(position, nodes, signal);
+  const time = ((performance.now() - asked) * NODES) / nodes;
+  if (!hasToLoad && (time > PATIENCE || !signal?.aborted)) tooSlow = time > PATIENCE;
+  return finding;
+}
 
 /** What the app wants to know about a wrong move, or about one that may be wrong. */
 export interface Question {
@@ -67,12 +87,7 @@ export async function askAbout(
   signal: AbortSignal,
   tell: (known?: Answer & Aftermath) => void,
 ): Promise<void> {
-  // A search that has to wait until the engine is loaded does not tell how long others take.
-  const { hasToLoad } = engine;
-  const asked = performance.now();
-  const after = await engine.search(wrong.position, NODES, signal);
-  const time = performance.now() - asked;
-  if (!hasToLoad && (time > PATIENCE || !signal.aborted)) tooSlow = time > PATIENCE;
+  const after = await timedSearch(engine, wrong.position, NODES, signal);
   if (signal.aborted) return;
   if (!after) return tell();
   const stands = reason && holds(reason, wrong, after);

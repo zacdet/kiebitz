@@ -130,6 +130,12 @@ export class ScreenBoard {
       .sort();
   }
 
+  /** The same while the clock stands still. There is no next picture unless it runs for a moment. */
+  async drawingsAtStop(colour?: (typeof colours)[number]): Promise<string[]> {
+    const [drawn] = await Promise.all([this.drawings(colour), this.page.clock.runFor(100)]);
+    return drawn;
+  }
+
   /** The squares highlighted as selected, as possible, as the last move or as the king in check. */
   async highlights(kind: 'selected' | 'move-dest' | 'last-move' | 'check'): Promise<string[]> {
     await this.nextFrame();

@@ -269,6 +269,8 @@ export class Playing {
     this.halt!.halting = this.halt!.halting.decide(why ?? {});
     this.current = this.settled;
     this.show();
+    // Next to the reply there is something to read now. Any other pause goes on.
+    if (this.halt!.halting.hasJustReplied) this.wait();
   }
 
   /** The game with what it says about the blunder, once nothing of that changes any more. */
