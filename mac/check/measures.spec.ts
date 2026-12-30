@@ -277,6 +277,8 @@ for (const { name, frame, withoutEngine: limits } of windows) {
     await app.click('Choose a file');
     await app.shows('Games in this file: 1000');
     const seconds = (performance.now() - begin) / 1000;
+    // The list follows a moment later. Without it, the way to its end would be over at once.
+    await app.shows('InventedRook – Made up № 1');
     // Whoever looks for the oldest one flies past all others, and none of these has to be there. On
     // the way back they are slower, and every one of them appears.
     const there = await app.evaluate(goThrough, 8);
