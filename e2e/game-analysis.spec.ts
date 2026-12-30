@@ -270,6 +270,23 @@ test.describe('in German', () => {
     });
   }
 
+  test('in a window of another size, the move on the board stays in sight', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const board = await openAt(page, longGame(), 150);
+    const current = page.locator('.moves [aria-current]');
+    await expect(current).toBeInViewport({ ratio: 1 });
+    // The first of these has room for fewer lines, and the second one for fewer moves in each.
+    for (const [width, height] of [
+      [800, 790],
+      [360, 640],
+    ] as const) {
+      const before = await board.box();
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => board.box()).not.toEqual(before);
+      await expect(current).toBeInViewport({ ratio: 1 });
+    }
+  });
+
   test('nobody has to scroll to get back to the game, and with large letters nothing lies on anything else', async ({
     page,
   }) => {

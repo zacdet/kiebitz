@@ -137,13 +137,16 @@
     return () => clearInterval(timer);
   });
 
+  /** Where the moves are. In a window of another size, they stand in other lines. */
+  let room = $state.raw<DOMRectReadOnly>();
+
   /**
    * Keeps the last of these moves that is on the board in sight. Only the list scrolls for that, not
    * the page, and it stays where somebody has scrolled it while the board plays by itself.
    */
   function follow(list: HTMLElement) {
     // When a game comes back, there may be other moves around the same position.
-    void line;
+    void [line, room];
     const move = list.querySelector<HTMLElement>('[aria-current]');
     list.scrollTop = move ? move.offsetTop - (list.clientHeight - move.offsetHeight) / 2 : 0;
   }
@@ -282,7 +285,7 @@
         </ol>
       </div>
       <div class="line">
-        <div class="moves" bind:this={moves} {@attach follow}>
+        <div class="moves" bind:this={moves} bind:contentRect={room} {@attach follow}>
           {#if line.last().ply > 0}
             <MoveList
               {line}
