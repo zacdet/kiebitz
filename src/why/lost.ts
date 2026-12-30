@@ -2,14 +2,14 @@ import type { Role, Square } from 'chessops/types';
 import type { Line } from '../board/line';
 import type { Mark } from '../board/marks';
 import type { Finding } from '../engine/engine';
-import { LATE_MATE, LONGEST_MATE, lossesUntilQuiet } from './aftermath';
-import { ENOUGH, exchange, exchangeFrom, value, worth } from './material';
+import { LATE_MATE, LONGEST_MATE, lossesUntilQuiet, QUIET } from './aftermath';
+import { balance, ENOUGH, exchange, exchangeFrom, value, won, worth } from './material';
 import { MateSearch } from './mate-search';
 import { choices, play, steps, withoutMove, type Step } from './steps';
 
 /** Why a move was wrong: what it loses. */
 export interface Lost {
-  kind: 'mateThreatened' | 'threatened' | 'newSquare' | 'theirMotif' | 'trapped' | 'allowedMate';
+  kind: 'mateThreatened' | 'threatened' | 'newSquare' | 'theirMotif' | 'trapped' | 'allowedMate' | 'cover' | 'pawnThreatened';
   says:
     | 'mateThreatened'
     | 'heldOffMate'
@@ -26,7 +26,11 @@ export interface Lost {
     | 'yoursCannotLeave'
     | 'theirsAttacksBoth'
     | 'theirsAttacksTwo'
-    | 'trapped';
+    | 'trapped'
+    | 'covered'
+    | 'coveredBySame'
+    | 'stoodInFront'
+    | 'sameInFront';
   /** The pieces for the gaps in the sentence, in this order. Others that take part may follow. */
   pieces: Role[];
   /**
@@ -84,31 +88,67 @@ function asThreat({ from, to, promotion }: Step, wrong: Line): Step | undefined 
  * Where the piece stood that the reply takes, if it is most of what the wrong move loses: the player
  * does not get it back, no pawn becomes a queen there, and nothing bigger falls after it.
  */
-function fallen(line: Line, { taken, promotion }: Step): Square | undefined {
+export function fallen(
+  line: Line,
+  { taken, promotion }: Step,
+  pawns = ENOUGH,
+): Square | undefined {
   const losses = lossesUntilQuiet(line);
   if (taken === undefined || promotion || !losses) return undefined;
   const inTheEnd = losses.at(-1)!;
   // Every other half-move is the player's, and may win something back.
-  const isForGood = [...losses.filter((_, i) => i % 2), inTheEnd].every((loss) => loss >= ENOUGH);
+  const isForGood = [...losses.filter((_, i) => i % 2), inTheEnd].every((loss) => loss >= pawns);
   return isForGood && inTheEnd <= 2 * losses[0]! ? taken : undefined;
 }
 
 /** How much a move wins on the square where it goes, in pawns. */
 const gain = ({ from, to, before }: Step): number => exchangeFrom(before, from, to);
 
+/**
+ * The same for a single pawn that was a threat before, only in games. Where a bigger piece falls and
+ * only a pawn is missing in the end, nothing is said: the player has got something for it.
+ */
+export function lostPawn(blunder: Line, best: Line, { score, moves }: Finding): Lost | undefined {
+  const line = blunder.followedBy(moves);
+  const [reply] = steps(line);
+  if (!reply || 'mate' in score) return undefined;
+  const about = fallen(line, reply, worth.pawn);
+  if (about === undefined || value(reply.before, about) > worth.pawn) return undefined;
+  const threat = asThreat(reply, blunder);
+  if (about === blunder.lastMove!.to || !threat || !pays(threat, worth.pawn)) return undefined;
+  if (fallsAnyway(best.at(blunder.ply - 1), about, worth.pawn)) return undefined;
+  if (!isAboutPawn(line, best)) return undefined;
+  return { kind: 'pawnThreatened', says: 'threatened', pieces: ['pawn'], about };
+}
+
+/**
+ * Whether a blunder that loses a pawn is about that pawn: nothing bigger falls later on, and the best
+ * move does not win more than that, or lose as much.
+ */
+export function isAboutPawn(line: Line, best: Line): boolean {
+  const { position: before } = line.back();
+  const losses = steps(line).map(
+    ({ after }) => balance(before, before.turn) - balance(after, before.turn),
+  );
+  const isMore = losses.map((loss) => loss > ENOUGH);
+  const staysMore = isMore.some((_, i) => i + QUIET <= isMore.length && isMore.slice(i, i + QUIET).every(Boolean));
+  const wins = best.last().position.isCheckmate() ? Infinity : won(best);
+  return !staysMore && !isMore.at(-1) && wins <= worth.pawn && wins > -worth.pawn;
+}
+
 /** Whether a threat to take a piece wins it, and the player has nothing just as good in return. */
-function pays(threat: Step): boolean {
+function pays(threat: Step, pawns = ENOUGH): boolean {
   const wins = gain(threat);
   const isAnswer = (answer: Step) =>
     answer.after.isCheckmate() || (answer.to !== threat.to && gain(answer) >= wins);
-  return wins >= ENOUGH && !choices(threat.after).some(isAnswer);
+  return wins >= pawns && !choices(threat.after).some(isAnswer);
 }
 
 /** Whether a piece falls on a square after the better move as well, or still hangs at the end. */
-function fallsAnyway(better: Line, square: Square): boolean {
+export function fallsAnyway(better: Line, square: Square, pawns = ENOUGH): boolean {
   const next = steps(better);
   const end = next.at(-1);
   return (
-    next.some(({ taken }) => taken === square) || (!!end && exchange(end.after, square) >= ENOUGH)
+    next.some(({ taken }) => taken === square) || (!!end && exchange(end.after, square) >= pawns)
   );
 }

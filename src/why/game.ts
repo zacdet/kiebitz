@@ -4,8 +4,9 @@ import { NODES, type Engine, type Finding } from '../engine/engine';
 import { endsInMate, lengthUntilQuiet, lossesUntilQuiet } from './aftermath';
 import { lostToMate, wasMateThreat } from './allowed-mate';
 import { timedSearch, TWICE } from './ask';
+import { lostCover } from './cover';
 import { named } from './kinds';
-import { lostBy, type Lost } from './lost';
+import { lostBy, lostPawn, type Lost } from './lost';
 import { ENOUGH, won } from './material';
 import { agreed, holds, reasonFor, type Missed } from './reason';
 import { lostToMotif } from './their-motifs';
@@ -89,10 +90,12 @@ function whyAfter(
   // Whoever plays the best move or would be mated anyway loses and misses nothing.
   const isMated = 'mate' in before.score && before.score.mate < 0;
   if (isMated || moveEquals(best.rest[0]!, move.lastMove!)) return {};
-  const lost = named(
-    where,
-    lostBy(move, best, after) ?? lostToMate(move, after) ?? lostToMotif(move, after),
-  );
+  const lost =
+    named(where, lostBy(move, best, after)) ??
+    named(where, lostToMate(move, after)) ??
+    named(where, lostToMotif(move, after)) ??
+    named(where, lostCover(move, best, after)) ??
+    named(where, lostPawn(move, best, after));
   const missed = named(where, reasonFor(move, best));
   const isPiece = lost?.about !== undefined;
   return {

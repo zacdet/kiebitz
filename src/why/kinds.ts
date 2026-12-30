@@ -22,6 +22,8 @@ const kinds: Record<'puzzles' | 'games' | 'haltsWithoutReason', Reason['kind'][]
     'newSquare',
     'theirMotif',
     'allowedMate',
+    'cover',
+    'pawnThreatened',
     'mate',
     'takingBack',
     'winning',

@@ -33,7 +33,7 @@ const CERTAIN = 6;
 const LONGEST = 10;
 
 /** Material counts once so many half-moves follow in which nothing is taken or promoted. */
-const QUIET = 4;
+export const QUIET = 4;
 
 /** From so many points of a hundred on, a lower chance to win makes a position worse. */
 const WORSE = 5;
