@@ -38,7 +38,7 @@
   {/snippet}
   {#snippet nothing()}
     <RoundEnd elsewhere={{ address: '#practice', name: t.all }}>
-      {#snippet title()}<PageName name={t.mistakes} back="practise" />{/snippet}
+      <PageName name={t.mistakes} back="practise" />
       <p>{waiting ? t.newer : t.comesAgain}</p>
     </RoundEnd>
   {/snippet}

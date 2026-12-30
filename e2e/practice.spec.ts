@@ -282,6 +282,11 @@ test('works without a place to keep results, and says so', async ({ page }) => {
   await play(page, [false]);
   await expect(title).toHaveText('0 of 1 solved');
   await expect(notSaved).toBeVisible();
+  // Without its results, the outcome would be wrong.
+  await page.reload();
+  await expect(page.getByText('come again after three days.')).toBeVisible();
+  await expect(title).toBeHidden();
+  await expect(notSaved).toBeHidden();
 });
 
 for (const [rating, hint] of [

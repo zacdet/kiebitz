@@ -226,7 +226,7 @@ A mixed round has ten puzzles and does not name their themes beforehand. Eight c
 
 Your rating is the strength that makes your last 200 results the most likely. It comes with a range that holds in 19 of 20 cases. The easiest puzzles have a rating of 400, so if yours is lower than that, the app says no more than “below 400”. Only the first attempt at a puzzle counts, and only in the test and in mixed rounds. Strategy has a scale of its own and does not change the rating.
 
-When a round is over, `src/session/RoundEnd.svelte` says how many puzzles you have solved and where you can go from there, and shows what else the kind of round has to tell: your rating after the test and a mixed round, or how things stand with an exercise or your mistakes. In the test, the way to skip it has a place of its own at the bottom of the page, which the board leaves free, so nothing ever covers or moves it.
+`src/session/RoundEnd.svelte` is the outcome of a round. It says how many puzzles you have solved and where you can go from there, and shows what else the kind of round has to tell: your rating after the test and a mixed round, or how things stand with an exercise or your mistakes. In the test, the way to skip it has a place of its own at the bottom of the page, which the board leaves free, so nothing ever covers or moves it.
 
 Nothing of this is stored. `src/rating/rating.ts` calculates it from [the list of results](docs/adr/0003-progress-is-a-list-of-results.md), and the same list always leads to the same numbers. `src/session/round.ts` says which puzzle comes next. That depends only on the results so far, the puzzles there are, the id of the round and, in the test, your self-assessment. `src/session/Flow.svelte` plays any round that is described this way.
 

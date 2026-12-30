@@ -7,7 +7,13 @@ import { skipDemo } from './support/demo';
 import { replaceEngine } from './support/engine';
 import { goodStart, suggests } from './support/home';
 import { packs } from './support/packs';
-import { blockStorage, countResults, keepStorageBusy, readIn } from './support/progress';
+import {
+  blockStorage,
+  countResults,
+  fillStorage,
+  keepStorageBusy,
+  readIn,
+} from './support/progress';
 import { stopAfterWrongMove } from './support/puzzle';
 import {
   afterRook,
@@ -324,6 +330,27 @@ test('without a place to keep results, the test goes on until the app starts aga
   await expect(question(page)).toBeVisible();
 });
 
+test('where no room is left, the outcome of the test says so until the page is loaded again', async ({
+  page,
+}) => {
+  await servePuzzles(page, forTheTest);
+  await page.goto('./#progress');
+  await readIn(page, begun(19));
+  await expect(page.getByRole('status')).toHaveText('New results: 19');
+  await page.goto('./');
+  const header = page.getByRole('banner');
+  await expect(header).toContainText('20 of 20');
+  await page.evaluateHandle(fillStorage);
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Outcome' }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('20 of 20 solved');
+  await expect(page.getByRole('alert')).toHaveText('Not saved');
+  // The last puzzle is missing then, so it comes again.
+  await page.reload();
+  await expect(header).toContainText('20 of 20');
+  await expect(page.getByRole('alert')).toBeHidden();
+});
+
 test('nobody sees the wrong page while the results are still being read', async ({
   page,
   context,
@@ -403,7 +430,8 @@ test.describe('in German', () => {
     await largeLettersFit(page);
   });
 
-  // The windows in which the board is measured, see `e2e/board-width.spec.ts`, and some low ones
+  // The windows in which the board is measured in `e2e/board-width.spec.ts`, but the first one is high
+  // enough for the whole page, and two more
   for (const [width, height] of [
     [360, 640],
     [480, 640],

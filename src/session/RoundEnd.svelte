@@ -1,5 +1,5 @@
-<!-- What comes after every round, and instead of one if there is nothing to play: how it went, and
-     where to go from here. The start page knows what is next. -->
+<!-- The outcome of every round, and what comes instead of one if there is nothing to play: how it went,
+     and where to go from here. The start page knows what is next. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import de from '../i18n/de/session';
@@ -9,9 +9,8 @@
   import MainButton from '../parts/MainButton.svelte';
 
   interface Props {
-    /** How many of its puzzles are solved. Without a round, there is another title. */
+    /** How many of its puzzles are solved. Without a round, the title is up to what is in here. */
     done?: { solved: number; count: number };
-    title?: Snippet;
     /** Whether there are results that could not be kept. */
     notKept?: boolean;
     /** What the round has led to */
@@ -22,14 +21,13 @@
     elsewhere: { address: string; name: string };
   }
 
-  let { done, title, notKept = false, children, onagain, elsewhere }: Props = $props();
+  let { done, notKept = false, children, onagain, elsewhere }: Props = $props();
 
   const t = $derived(texts({ de, en }));
 </script>
 
 <div class="look">
   {#if done}<h2>{done.solved} {t.of} {done.count} {t.solved}</h2>{/if}
-  {@render title?.()}
   {#if notKept}<p role="alert">{t.notKept}</p>{/if}
   {@render children()}
   <div class="onward">
@@ -40,7 +38,7 @@
 </div>
 
 <style>
-  /* As wide as the list of exercises */
+  /* As wide as the list of exercises. What is in here can go by this width. */
   .look {
     max-width: 38.5rem;
     padding-bottom: 1.75rem;
@@ -62,7 +60,7 @@
     color: var(--wrong);
   }
 
-  /* The main button is at the end, and where there is too little room, it is the last to move down. */
+  /* The main button is at the end, and where there is too little room, it goes to a line of its own. */
   .onward {
     --side: min(0.75rem, 4vw);
     display: flex;

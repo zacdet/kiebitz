@@ -117,7 +117,7 @@
     line-height: 1.2;
   }
 
-  /* In a wide window, every area has a single line. The numbers are as wide as they get, so the changes
+  /* `RoundEnd.svelte` is what these widths are about. In a wide window, every area has a single line. The numbers are as wide as they get, so the changes
      stand below each other. */
   @container (width >= 32rem) {
     .row:not(.overall) {

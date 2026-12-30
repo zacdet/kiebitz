@@ -74,7 +74,6 @@
   }
 
   .in-list .quiet {
-    font-size: var(--small);
     white-space: nowrap;
   }
 
@@ -103,7 +102,7 @@
   }
 
   .quiet {
-    font-size: 0.875rem;
+    font-size: var(--small);
     font-variant-numeric: tabular-nums;
     color: var(--quiet);
   }
