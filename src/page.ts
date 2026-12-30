@@ -25,11 +25,16 @@ export const visited: string[] = [];
 /** Whether a click has begun on what is there now. */
 let isBegun = false;
 
+/** How many pages have begun since the player opened the app. */
+let begun = 0;
+export const pagesBegun = (): number => begun;
+
 /**
  * Every page begins like this: at its top, wherever the last one was, and with clicks of its own.
  * Whoever puts another page in place of the last one calls it, also when the address stays.
  */
 export function beginPage() {
+  begun++;
   beginClicks();
   scrollTo(0, 0);
 }

@@ -137,6 +137,31 @@ for (const { how, goOn } of [
   });
 }
 
+test('Enter twice in a row leads to the outcome, and not past it', async ({ page }) => {
+  await servePuzzles(page, { measured: 1, strategy: 0 });
+  await page.goto('./#mixed');
+  await answer(page, () => true);
+  await expect(page.getByRole('button', { name: 'Outcome' })).toBeVisible();
+  // The second one comes as soon as the outcome is there. No test could press a key that fast.
+  await page.evaluate(async () => {
+    const press = () =>
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+    press();
+    while (!document.querySelector('main h2')) await new Promise(requestAnimationFrame);
+    press();
+  });
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  await expect(page).toHaveURL(/#mixed$/);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 of 1 solved');
+  // A new one does something.
+  await expect(async () => {
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#start$/, { timeout: 100 });
+  }).toPass({ intervals: [600] });
+});
+
 test('shows a change in strategy, even if nothing else was known before', async ({ page }) => {
   await page.goto('./#progress');
   // The first round was given up after one puzzle, the second had just one.

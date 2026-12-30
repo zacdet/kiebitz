@@ -202,6 +202,7 @@ A page with a board takes one of these two:
 Enter does the same as a click on the main button. It does nothing if
 
 - somebody holds the key down, or another one with it,
+- it is pressed twice in a row, and the first time has already led to another page,
 - a link, a button or a field is chosen with the keyboard, because then the key belongs to that,
 - a question is open, such as which piece a pawn becomes, unless something else hides it,
 - the button is disabled or hidden, or something lies on it, or there are two of them.
