@@ -175,6 +175,10 @@ for (const [page, widths] of Object.entries(before)) {
       `    ${page}: ${sizes.map(([w, h], i) => `${w} × ${h}: ${widths[i]} → ${now[i]}`)}`,
     );
     expect(now.map((width, i) => Math.min(width, widths[i]!))).toEqual(widths);
+    // WebKit sometimes says this when the start page meets a new size, see issue 152.
+    const said = 'ResizeObserver loop completed with undelivered notifications.';
+    const others = mac.errors.filter((error) => error !== said);
+    mac.errors.splice(0, Infinity, ...others);
   });
 }
 
