@@ -29,7 +29,7 @@ export default {
   mateThreatened: 'That mate was already a threat.',
   heldOffMate: 'Before, your {1} held off the mate.',
   walksIntoMate: 'Your king walks into the mate.',
-  takesEscape: 'Your {1} takes the escape square from your king, so it is mate.',
+  takesEscape: 'Your {1} takes your king’s escape square, so it is mate.',
   standsInTheWay: 'Your {1} is in the way now, so your king is mated.',
   threatened: 'That was already a threat: Your {1} falls.',
   newSquare: 'Your {1} gets taken on its new square.',
