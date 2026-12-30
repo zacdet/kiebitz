@@ -134,7 +134,7 @@ test('a worker gets WebAssembly from the app, but nothing from outside', async (
 
 test('the app says nothing that is only true in a browser', async ({ mac }) => {
   const app = await mac.openStartPage();
-  await app.click('Solve a puzzle');
+  await app.toPuzzles();
   await app.solvePuzzle();
   await app.goTo('start');
   // By now, the page has had a look at the progress. In a browser, these would come soon after.

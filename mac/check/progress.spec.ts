@@ -14,6 +14,7 @@ import { toFile } from '../../src/progress/file';
 import type { Request } from '../../src/progress/mac-shell';
 import { byId, checks } from '../../src/progress/storage.checks';
 import { longGames } from '../../e2e/support/game';
+import { solvePuzzles } from '../../e2e/support/home';
 import { solveOwnPuzzle } from '../../e2e/support/own-puzzles';
 import { readIn, save } from '../../e2e/support/progress';
 import { tab } from '../../e2e/support/tabs';
@@ -23,8 +24,7 @@ test('what was solved is still there after a restart', async ({ mac }) => {
   const before = await mac.start();
   await before.toProfile();
   await before.shows('Solved today: 0');
-  await before.goTo('start');
-  await before.click('Solve a puzzle');
+  await before.toPuzzles();
   await before.solvePuzzle();
   await before.quit();
 
@@ -37,7 +37,7 @@ test('what was solved is still there after a restart', async ({ mac }) => {
 test('if the app is open twice, both count together', async ({ mac }) => {
   const [first, second] = [await mac.openStartPage(), await mac.openStartPage()];
   for (const app of [first, second]) {
-    await app.click('Solve a puzzle');
+    await app.toPuzzles();
     await app.solvePuzzle();
     await app.toProfile();
   }
@@ -111,7 +111,7 @@ test('a file moves progress from the browser to the Mac app and back', async ({
   website,
 }) => {
   await page.goto(`${website}#start`);
-  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await solvePuzzles(page);
   await solveOwnPuzzle(page);
   await page.getByRole('button', { name: 'Next puzzle' }).click();
   await solveOwnPuzzle(page);
@@ -133,8 +133,7 @@ test('a file moves progress from the browser to the Mac app and back', async ({
   await app.shows('Nothing new in this file');
   await app.shows('In total: 2');
 
-  await app.goTo('start');
-  await app.click('Solve a puzzle');
+  await app.toPuzzles();
   await app.solvePuzzle();
   await app.toProfile();
   await app.click('In total: 3');
@@ -310,7 +309,7 @@ test('WebKit clears away again and again while the app goes through a large file
 for (const end of ['quit', 'close'] as const) {
   test(`what is not written yet is there after the player says “${end}”`, async ({ mac }) => {
     const before = await mac.openStartPage();
-    await before.click('Solve a puzzle');
+    await before.toPuzzles();
     await before.evaluate(slowDown, 'progress.jsonl', 0);
     await before.solvePuzzle();
     await before.quit(end);

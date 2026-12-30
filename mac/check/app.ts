@@ -250,6 +250,12 @@ export class App {
     await this.click('In total: ');
   }
 
+  /** Goes to the single puzzles, as the player does. */
+  async toPuzzles(): Promise<void> {
+    await this.goTo('practise');
+    await this.click(practice.solve);
+  }
+
   /** Solves the puzzle on the board, whichever it is. */
   async solvePuzzle(): Promise<void> {
     const { puzzle, player } = await this.puzzleOnBoard();
@@ -293,7 +299,9 @@ export class App {
   async beginGame({ lot, opponent, player }: Case): Promise<Player> {
     // What the start page does with all games so far takes memory as well.
     await this.goTo('start');
-    await this.shows(practice.solve);
+    await expect
+      .poll(() => this.evaluate(() => !!document.querySelector('#why')), often)
+      .toBe(true);
     await this.goTo('play');
     await this.click(`${game.opponent} ${opponent}`);
     await this.click(game[player]);

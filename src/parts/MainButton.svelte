@@ -47,7 +47,10 @@
     display: inline-block;
     box-sizing: border-box;
     min-height: 1.875rem;
-    padding: 0.25rem min(1rem, 5vw);
+    padding: calc(0.25rem - 2px) calc(min(1rem, 5vw) - 2px);
+    /* Where a system replaces the colours, this can be seen. Nothing else shows there that it is a
+       button, and the main one. */
+    border: 2px solid transparent;
     border-radius: 99rem;
     font-weight: 500;
     line-height: 1.375rem;
@@ -85,17 +88,7 @@
     button,
     button:hover:enabled {
       min-height: 2.75rem;
-      padding-block: 0.6875rem;
-    }
-  }
-
-  /* Where a system replaces the colours, nothing else shows that it is a button, and the main one. */
-  @media (forced-colors: active) {
-    a,
-    button,
-    button:hover:enabled {
-      border: 2px solid;
-      padding-block: calc(0.25rem - 2px);
+      padding-block: calc(0.6875rem - 2px);
     }
   }
 </style>

@@ -27,7 +27,7 @@ const DAY = 24 * 60 * 60_000;
 const status = (page: Page) => page.getByRole('status');
 const button = (page: Page, name: string) => page.getByRole('button', { name });
 const title = (page: Page) => page.getByRole('heading', { level: 2 });
-const repeat = (page: Page) => page.getByRole('link', { name: 'Repeat' });
+const repeat = (page: Page) => page.getByRole('link', { name: 'Your mistakes' });
 
 /** The pieces after these moves. */
 const after = (moves: string) => makeBoardFen(playLine(INITIAL_FEN, moves).last().position.board);

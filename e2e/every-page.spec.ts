@@ -8,6 +8,8 @@ import { toFile } from '../src/progress/file';
 import { bestMoves, hand, isRead } from './support/analysis';
 import { replaceEngine } from './support/engine';
 import { bishopLost, gamesOfEveryKind, stoppedGame } from './support/game';
+import { looksRight, tooSmallForFingers, wrongLook } from './support/look';
+import { oldLook } from './support/old-look';
 import { manyGames } from './support/openings';
 import { playerAfter } from './support/profile';
 import { fillStorage, keep, lastingStorage, readIn, readUnfinishedGame } from './support/progress';
@@ -94,7 +96,7 @@ interface Visitor {
 }
 
 const visitors: Visitor[] = [
-  { name: 'a new player', visits: everywhere, sees: 'Begin the test' },
+  { name: 'a new player', visits: everywhere, sees: '20 puzzles show you where you stand.' },
   {
     name: 'a new player who has opened the app from the Dock',
     prepare: putIntoDock,
@@ -246,6 +248,7 @@ for (const { name, prepare, visits, sees } of visitors) {
       await goOn?.(page);
       await isThere(page);
       await isInOrder(page, address);
+      if (!oldLook.has(place)) await looksRight(page);
       await everythingInReach(page, place, () => tabsStay(page, onStart));
       // By now, it is in the other language.
       await isInOrder(page, address);
@@ -253,6 +256,68 @@ for (const { name, prepare, visits, sees } of visitors) {
     });
   }
 }
+
+// In all these ways, a page would look wrong. The test above has to notice each of them.
+for (const { what, spoil, says } of [
+  {
+    what: 'a second button in colour',
+    spoil: () => {
+      const main = document.querySelector('[data-main]')!;
+      main.after(main.cloneNode(true));
+    },
+    says: [
+      /^several buttons in colour: Begin, Begin$/,
+      /^Enter clicks on “” instead of “Begin, Begin”$/,
+    ],
+  },
+  {
+    what: 'a button that is only in colour',
+    spoil: () => document.querySelector('[data-main]')!.removeAttribute('data-main'),
+    says: [/^Enter clicks on “” instead of “Begin”$/],
+  },
+  {
+    what: 'text that is too pale',
+    spoil: () => void (document.querySelector<HTMLElement>('#why')!.style.color = '#808080'),
+    says: [/^20 puzzles show you where you stand\.: a contrast of 3\.\d\d$/],
+  },
+  {
+    what: 'text that is pale because of what is around it',
+    spoil: () => void (document.querySelector<HTMLElement>('.next')!.style.opacity = '0.6'),
+    says: [/^20 puzzles .*: a contrast of/, /^Begin: a contrast of/],
+  },
+  {
+    what: 'text that is too small',
+    spoil: () => void (document.querySelector<HTMLElement>('#why')!.style.fontSize = '10px'),
+    says: [/^20 puzzles .*: 10 pixels$/],
+  },
+]) {
+  test(`${what} does not go unnoticed`, async ({ page }) => {
+    await page.goto('./#start');
+    await expect(page.locator('#why')).toBeVisible();
+    expect(await page.evaluate(wrongLook)).toEqual([]);
+    await page.evaluate(spoil);
+    expect(await page.evaluate(wrongLook)).toEqual(says.map((one) => expect.stringMatching(one)));
+  });
+}
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 640 } });
+
+  for (const { address, place } of everywhere) {
+    if (oldLook.has(place)) continue;
+    test(`everything is large enough: ${place}`, async ({ page }) => {
+      await servePuzzles(page, forTheTest);
+      await lastingStorage(page, false);
+      await keep(page, playerAfter(12));
+      await page.goto(`./${address}`);
+      await isThere(page);
+      if (place === '#start') {
+        await expect(page.getByText('Your browser may delete your progress.')).toBeVisible();
+      }
+      expect(await page.evaluate(tooSmallForFingers)).toEqual([]);
+    });
+  }
+});
 
 /** Every page shows a board or what it is about, but not before it is there. */
 const isThere = (page: Page) =>

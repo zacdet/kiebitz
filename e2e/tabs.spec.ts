@@ -256,15 +256,15 @@ test('from everywhere, one click leads to every tab, and no more than two to wha
   const link = (name: string) => main.getByRole('link', { name });
   /** What the tab leads to, and what comes after one more click there. */
   const ways: [Tab, string, [Locator, string][]][] = [
+    ['Start', 'Start', [[link('Sources'), 'Sources']]],
     [
-      'Start',
-      'Start',
+      'Practise',
+      'Practise',
       [
         [link('Solve a puzzle'), 'Solve a puzzle'],
-        [link('Sources'), 'Sources'],
+        [link('Long lines'), 'Calculation: Long lines'],
       ],
     ],
-    ['Practise', 'Practise', [[link('Long lines'), 'Calculation: Long lines']]],
     // The game goes on there. Without one, there is a link to all games.
     ['Play', game, [[arrow(page), 'Your games']]],
     ['Analyse', 'Analyse', []],

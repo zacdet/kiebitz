@@ -1,3 +1,4 @@
+<!-- For tests only: a board on which both sides can move, and nothing else around it. -->
 <script lang="ts">
   import type { Color } from 'chessops/types';
   import de from '../../src/i18n/de/board';
@@ -19,18 +20,27 @@
   });
 </script>
 
-<Board
-  position={line.position}
-  lastMove={line.lastMove}
-  {orientation}
-  onmove={(move) => (line = line.play(move))}
-/>
-<div class="below">
-  <p role="status">{status}</p>
-  <Controls bind:line bind:orientation />
-</div>
+<main>
+  <Board
+    position={line.position}
+    lastMove={line.lastMove}
+    {orientation}
+    onmove={(move) => (line = line.play(move))}
+  />
+  <div class="below">
+    <p role="status">{status}</p>
+    <Controls bind:line bind:orientation />
+  </div>
+</main>
 
 <style>
+  main {
+    --beside: 0px;
+    --board: min(100vw - 1rem, 100dvh - 8rem);
+    width: var(--board);
+    margin: 0.5rem auto;
+  }
+
   /* The text stands next to the buttons, or above them where a word would not fit there. */
   .below {
     display: flex;

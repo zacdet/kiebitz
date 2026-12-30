@@ -15,17 +15,34 @@ export async function openHome(page: Page, results: Result[], games?: KeptEntry[
   await tab(page, 'Start').click();
 }
 
-/** Checks what the start page suggests, and why. Returns the button that starts it. */
-export async function suggests(page: Page, name: string, why: string): Promise<Locator> {
-  const button = page.getByRole('link', { name, exact: true });
-  await expect(button).toBeVisible();
+/**
+ * Checks what the start page suggests, and why. Returns the button that begins it, or goes on with
+ * it. On its own it only says that, but a screen reader also says with what.
+ */
+export async function suggests(
+  page: Page,
+  name: string,
+  why: string,
+  does: 'Begin' | 'Continue' = 'Begin',
+): Promise<Locator> {
+  const inGerman = { Begin: 'Beginnen', Continue: 'Fortsetzen' }[does];
+  await expect(page.getByRole('heading', { name, exact: true, level: 2 })).toBeVisible();
+  const button = page.getByRole('main').getByRole('link').first();
+  await expect(button).toHaveText(new RegExp(`^(${does}|${inGerman})$`));
+  await expect(button).toHaveAccessibleName(`${await button.innerText()} ${name}`);
   await expect(button).toHaveAccessibleDescription(why);
   await expect(page.getByText(why, { exact: true })).toBeVisible();
   return button;
 }
 
 /** Its other links, in English and in this order. */
-export const otherLinks = ['Solve a puzzle', 'Sources'];
+export const otherLinks = ['Sources'];
+
+/** Goes to the single puzzles from any page, as the player does. */
+export async function solvePuzzles(page: Page): Promise<void> {
+  await tab(page, 'Practise').click();
+  await page.getByRole('link', { name: /^(Solve a puzzle|Aufgabe lösen)/ }).click();
+}
 
 /** Waits until the start page says what is next. By then, it has had a look at the results. */
 export const suggestsSomething = (page: Page): Promise<void> =>

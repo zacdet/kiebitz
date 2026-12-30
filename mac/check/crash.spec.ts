@@ -88,7 +88,7 @@ test('the app does not quit without a question while something is not written', 
 
 test('if the page crashes, it comes back and nothing is missing', async ({ mac }) => {
   const app = await mac.openStartPage();
-  await app.click('Solve a puzzle');
+  await app.toPuzzles();
   await app.solvePuzzle();
   await app.toProfile();
   await app.shows('Solved today: 1');

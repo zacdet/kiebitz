@@ -28,7 +28,9 @@
     display: inline-block;
     box-sizing: border-box;
     min-height: 1.875rem;
-    padding: 0.25rem min(0.875rem, 5vw);
+    padding: calc(0.25rem - 1px) calc(min(0.875rem, 5vw) - 1px);
+    /* Where a system replaces the colours, this can be seen. */
+    border: 1px solid transparent;
     border-radius: 99rem;
     line-height: 1.375rem;
     text-align: center;
@@ -58,15 +60,7 @@
     a,
     button {
       min-height: 2.75rem;
-      padding-block: 0.6875rem;
-    }
-  }
-
-  @media (forced-colors: active) {
-    a,
-    button {
-      border: 1px solid;
-      padding-block: calc(0.25rem - 1px);
+      padding-block: calc(0.6875rem - 1px);
     }
   }
 </style>

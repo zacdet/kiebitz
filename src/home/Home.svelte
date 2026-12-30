@@ -205,6 +205,9 @@
 
   @media (pointer: coarse) {
     .end a {
+      /* In front of the reminder, whose link reaches down here */
+      position: relative;
+      z-index: 1;
       min-width: 2.75rem;
       line-height: 2.75rem;
       text-align: end;

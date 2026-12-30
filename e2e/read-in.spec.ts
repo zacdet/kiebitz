@@ -248,7 +248,7 @@ test('a game from a file gets its review, and its blunder comes again after thre
   await page.clock.fastForward(3 * DAY);
   await page.goto('./#practice');
   await expect(due).toBeVisible();
-  await page.getByRole('link', { name: 'Repeat' }).click();
+  await page.getByRole('link', { name: 'Your mistakes' }).click();
   await expect(page.getByText('From your game against MadeUpPawn')).toBeVisible();
   const { position } = playLine(INITIAL_FEN, 'e2e4 e7e5').last();
   await new ScreenBoard(page).shows(makeBoardFen(position.board));

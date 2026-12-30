@@ -40,7 +40,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.goto('./');
       await hasEdge(page, page.getByRole('button', { name: 'I play in a club' }));
       await page.goto('./#start');
-      await hasEdge(page, page.getByRole('link', { name: 'Begin the test' }));
+      await hasEdge(page, page.getByRole('link', { name: 'Begin Placement test' }));
       await page.goto('./#progress');
       await hasEdge(page, page.getByRole('button', { name: 'Save as a file' }));
     });

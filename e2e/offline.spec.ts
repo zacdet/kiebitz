@@ -9,7 +9,7 @@ import { reasonOf } from '../src/why/cases.test-support';
 import { cases, showsWhatFollows } from './support/cases';
 import { skipDemo } from './support/demo';
 import { engineFiles } from './support/engine';
-import { missedAgain, missedAt, openHome, suggests } from './support/home';
+import { missedAgain, missedAt, openHome, solvePuzzles, suggests } from './support/home';
 import { solveOwnPuzzle } from './support/own-puzzles';
 import { threeGames } from './support/openings';
 import { inOrder, packs, replacePacks } from './support/packs';
@@ -103,7 +103,7 @@ test('once it says so, the app works without the internet', async ({ page, websi
 
   await page.reload();
   await expect(ready(page)).toBeVisible();
-  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await solvePuzzles(page);
   await solveOwnPuzzle(page);
   await tab(page, 'Profile').click();
   const solved = page.getByText('Solved today: 1');
@@ -164,7 +164,7 @@ test('without the internet, every exercise and every other way to get puzzles st
     await page.goto(`./${address}`);
     await expect(status).toHaveText(begun);
     await tab(page, 'Start').click();
-    await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Sources' })).toBeVisible();
   }
   for (const { area, key } of exercises) {
     await page.goto(`./#practice/${key}`);
@@ -195,7 +195,7 @@ for (const internet of ['with', 'without']) {
     website.asked.clear();
     await page.clock.install();
     await page.reload();
-    await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+    await solvePuzzles(page);
     await showsWhatFollows(page, costly);
     await page.clock.resume();
     await page.getByRole('button', { name: 'Next puzzle' }).click();
@@ -247,7 +247,7 @@ test('whoever starts at once gets a puzzle, however long it takes to save the ap
   website.cacheControl = 'no-store';
   await page.goto('./#start');
   await expect.poll(() => [...website.asked].some(isPuzzles)).toBe(true);
-  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await solvePuzzles(page);
   await solveOwnPuzzle(page);
 });
 
@@ -463,12 +463,12 @@ test('if the browser cannot get at what it has saved, the website still comes fr
     Object.assign(caches, { open: broken, keys: broken, match: broken });
   });
   await page.reload();
-  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await solvePuzzles(page);
   await solveOwnPuzzle(page);
   await tab(page, 'Profile').click();
   await expect(page.getByText('Solved today: 1')).toBeVisible();
   await tab(page, 'Start').click();
-  await expect(page.getByRole('link', { name: 'Solve a puzzle' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sources' })).toBeVisible();
   await expect(ready(page)).toBeHidden();
 });
 
@@ -511,7 +511,7 @@ test('a new version comes with the next visit and leaves a puzzle alone that has
 }) => {
   await page.goto('./#start');
   await expect(ready(page)).toBeVisible();
-  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await solvePuzzles(page);
   await expect(page.getByRole('status')).toHaveText(/^Find the best move/);
 
   await page.evaluate(showNewVersion);
@@ -653,7 +653,7 @@ test.describe('in a browser that saves nothing', () => {
   test('trying again gets the new version as soon as there is one', async ({ page, website }) => {
     await page.goto('./#start');
     holdPuzzles(website, notFound());
-    await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+    await solvePuzzles(page);
     await expect(missing(page)).toBeVisible();
     // From now on, the browser might remember which version was online.
     await retry(page);
@@ -676,7 +676,7 @@ test.describe('in a browser that saves nothing', () => {
   }) => {
     await page.goto('./#start');
     const storage = await page.evaluateHandle(fillStorage);
-    await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+    await solvePuzzles(page);
     await solveOwnPuzzle(page);
     await expect(page.getByText('Not saved')).toBeVisible();
 
@@ -699,7 +699,7 @@ test.describe('in a browser that saves nothing', () => {
     await page.goto('./#start');
     await page.evaluate(() => (document.documentElement.id = 'same-page'));
     holdPuzzles(website, notFound());
-    await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+    await solvePuzzles(page);
     await expect(missing(page)).toBeVisible();
 
     const staysThere = async () => {

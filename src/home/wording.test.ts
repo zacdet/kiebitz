@@ -41,26 +41,32 @@ const all: Suggestion[] = [
     .map(({ key, area }) => ({ kind: 'exercise', exercise: key, area, why: 'strategy' }) as const),
 ];
 
-test('the button names what is next and leads to it', () => {
+test('what is next has a name, and the button begins it or goes on with it', () => {
   const round = (suggestion: Suggestion) => {
-    const { name, address } = german(suggestion);
-    return [name, address];
+    const { name, action, address } = german(suggestion);
+    return [name, action, address];
   };
-  expect(round({ kind: 'test' })).toEqual(['Test beginnen', '#test']);
-  expect(round({ kind: 'test', left: 13 })).toEqual(['Test fortsetzen', '#test']);
-  expect(round({ kind: 'mixed' })).toEqual(['Gemischte Runde', '#mixed']);
-  expect(round({ kind: 'mistakes', due: 5 })).toEqual(['Deine Fehler', '#practice/mistakes']);
+  expect(round({ kind: 'test' })).toEqual(['Test', 'Beginnen', '#test']);
+  expect(round({ kind: 'test', left: 13 })).toEqual(['Test', 'Fortsetzen', '#test']);
+  expect(round({ kind: 'mixed' })).toEqual(['Gemischte Runde', 'Beginnen', '#mixed']);
+  expect(round({ kind: 'mistakes', due: 5 })).toEqual([
+    'Deine Fehler',
+    'Beginnen',
+    '#practice/mistakes',
+  ]);
   expect(round({ kind: 'game', opponent: 3, goesOn: false })).toEqual([
     'Partie gegen Gegner 3',
+    'Beginnen',
     '#play',
   ]);
   expect(round({ kind: 'game', opponent: 3, goesOn: true })).toEqual([
-    'Partie fortsetzen',
+    'Partie gegen Gegner 3',
+    'Fortsetzen',
     '#play',
   ]);
   expect(
     round({ kind: 'exercise', exercise: 'rookEndgames', area: 'endgame', why: 'weakness' }),
-  ).toEqual(['Endspiel: Turm', '#practice/rookEndgames']);
+  ).toEqual(['Endspiel: Turm', 'Beginnen', '#practice/rookEndgames']);
 });
 
 test.each<[Suggestion, string, string]>([

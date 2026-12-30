@@ -1,7 +1,19 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openBoard, START } from './support/board';
+import { openBoard, ScreenBoard, START } from './support/board';
 import { brightness, contrast } from './support/colours';
+import { replaceEngine } from './support/engine';
+import { suggestsSomething } from './support/home';
 import { blockStorage } from './support/progress';
+import { openFirstPuzzle, servePuzzles } from './support/round';
+
+/** Opens a page that has a board and says whose turn it is. */
+async function openAnalysis(page: Page): Promise<ScreenBoard> {
+  await replaceEngine(page);
+  await page.goto('./#analysis');
+  const board = new ScreenBoard(page);
+  await board.shows(START);
+  return board;
+}
 
 const languages = [
   {
@@ -28,7 +40,7 @@ for (const { locale, lang, turn, flip } of languages) {
       test.use({ locale, colorScheme });
 
       test('follows the language and the colours of the system', async ({ page }, testInfo) => {
-        await openBoard(page);
+        await openAnalysis(page);
         await expect(page.getByText(turn)).toBeVisible();
         await expect(page.getByRole('button', { name: flip })).toBeVisible();
         await expect(page.locator('html')).toHaveAttribute('lang', lang);
@@ -47,7 +59,7 @@ for (const { locale, lang, turn, flip } of languages) {
 }
 
 test('changes the language without touching the board', async ({ page }) => {
-  const board = await openBoard(page);
+  const board = await openAnalysis(page);
   await board.drag('e2', 'e4');
   await board.click('e5', 'right');
   await expect(page.getByText('Black to move')).toBeVisible();
@@ -71,7 +83,7 @@ for (const asked of languages) {
       page,
       context,
     }) => {
-      await openBoard(page);
+      await openAnalysis(page);
       await page.getByRole('button', { name: chosen.name }).click();
       await expect(page.getByText(chosen.turn)).toBeVisible();
 
@@ -94,7 +106,7 @@ for (const asked of languages) {
     test('without a choice that it knows, the app goes by the browser and keeps nothing', async ({
       page,
     }) => {
-      await openBoard(page);
+      await openAnalysis(page);
       // A later version may speak more languages. And no version keeps anything like "de-AT".
       const unknown = ['fr', chosen.locale].map((value) => ({ 'freibauer.language': value }));
       for (const kept of [{}, ...unknown]) {
@@ -127,7 +139,7 @@ for (const [where, prepare] of [
     const errors: Error[] = [];
     page.on('pageerror', (error) => errors.push(error));
     await prepare(page);
-    await openBoard(page);
+    await openAnalysis(page);
     await page.getByRole('button', { name: 'Deutsch' }).click();
     await expect(page.getByText('Weiß am Zug')).toBeVisible();
     // All it cannot do is remember that.
@@ -145,7 +157,8 @@ for (const [screen, deviceScaleFactor] of [
     test.use({ deviceScaleFactor });
 
     test('board and buttons end on the same line in every window', async ({ page }) => {
-      await openBoard(page);
+      await servePuzzles(page);
+      await openFirstPuzzle(page, '#puzzle');
       const sides = async (element: Locator) => {
         const { x, width } = (await element.boundingBox())!;
         return { left: x, right: x + width };
@@ -166,21 +179,45 @@ for (const [screen, deviceScaleFactor] of [
         }, `${width} pixels wide`).toPass({ timeout: 2_000 });
       }
     });
+
+    test('on the start page, all squares have whole pixels as well', async ({ page }) => {
+      await page.goto('./#start');
+      await suggestsSomething(page);
+      for (const [width, height] of [
+        [375, 667],
+        [390, 844],
+        [1000, 703],
+        [1440, 791],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await expect(async () => {
+          const board = (await page.locator('cg-board').boundingBox())!;
+          expect(board.width % 8).toBe(0);
+          expect(board.width).toBeGreaterThanOrEqual(320);
+        }, `${width} pixels wide`).toPass({ timeout: 2_000 });
+      }
+    });
   });
 }
 
-test('the board also fits in browsers that cannot round lengths', async ({ page }) => {
-  // Chrome has done so since version 125.
-  let rounds = 0;
-  await page.route('**/*.css', async (route) => {
-    const response = await route.fetch();
-    const body = (await response.text()).replaceAll('round(', () => (rounds++, 'unknown('));
-    await route.fulfill({ response, body });
+for (const address of ['#start', '#puzzle'] as const) {
+  test(`the board also fits in browsers that cannot round lengths: ${address}`, async ({
+    page,
+  }) => {
+    // Chrome has done so since version 125.
+    let rounds = 0;
+    await page.route('**/*.css', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replaceAll('round(', () => (rounds++, 'unknown('));
+      await route.fulfill({ response, body });
+    });
+    await servePuzzles(page);
+    await page.goto(`./${address}`);
+    await expect(page.locator('cg-board')).toBeInViewport({ ratio: 1 });
+    expect(rounds).toBeGreaterThan(0);
+    expect((await page.locator('cg-board').boundingBox())!.width).toBeGreaterThanOrEqual(320);
   });
-  await openBoard(page);
-  expect(rounds).toBeGreaterThan(0);
-  await expect(page.locator('cg-board')).toBeInViewport({ ratio: 1 });
-});
+}
 
 test.describe('on a screen 360 pixels wide', () => {
   test.use({ viewport: { width: 360, height: 640 }, hasTouch: true });

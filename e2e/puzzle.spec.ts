@@ -4,9 +4,10 @@ import { Chess } from 'chessops/chess';
 import { makeBoardFen, parseFen } from 'chessops/fen';
 import { parseUci } from 'chessops/util';
 import type { Pack } from '../src/exercise/puzzle';
-import { openBoard } from './support/board';
+import { ScreenBoard } from './support/board';
 import { contrast } from './support/colours';
 import { engineFiles } from './support/engine';
+import { solvePuzzles, suggestsSomething } from './support/home';
 import { packs } from './support/packs';
 import { blockStorage } from './support/progress';
 import { openPuzzle, reveal } from './support/puzzle';
@@ -185,12 +186,11 @@ test('the start page can be used before any puzzle or the engine is there, and a
   let requests = 0;
   // None of them ever arrives.
   for (const files of [packs, engineFiles]) await page.route(files, () => void requests++);
-  const board = await openBoard(page);
-  await board.play('e2e4');
-  await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
+  await page.goto('./#start');
+  await suggestsSomething(page);
   await page.waitForLoadState('networkidle');
   expect(requests).toBe(0);
-  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  await solvePuzzles(page);
   await isCalled(page, 'Solve a puzzle');
   await expect.poll(() => requests).toBeGreaterThan(0);
 });
@@ -200,8 +200,9 @@ test('the start page leads to the puzzles that come with the app', async ({ page
   await page.addInitScript(() => (Math.random = () => 0));
   let requests = 0;
   page.on('request', (request) => packs.test(request.url()) && requests++);
-  const board = await openBoard(page);
-  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
+  const board = new ScreenBoard(page);
+  await page.goto('./#start');
+  await solvePuzzles(page);
 
   const near = ['calculation-0000', 'endgame-0700', 'tactics-0700'].flatMap((name) => {
     const pack: Pack = JSON.parse(readFileSync(`content/puzzles/${name}.json`, 'utf8'));
@@ -231,7 +232,7 @@ for (const viewport of [
 
     test('everything fits, and nothing moves when the puzzle is over', async ({ page }) => {
       await page.goto('./#start');
-      await fits(page, ['Test beginnen', 'Aufgabe lösen', 'Quellen', 'Brett drehen']);
+      await fits(page, ['Beginnen Test', 'Quellen']);
 
       const board = await openPuzzle(page, 'fork');
       await board.shows(fork[0]);

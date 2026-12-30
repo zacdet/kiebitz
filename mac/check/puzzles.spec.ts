@@ -43,7 +43,7 @@ test('every pack of puzzles arrives in the window', async ({ mac }) => {
     Object.assign(window, { arrived });
   });
   await app.goTo('practise');
-  await app.click('Repeat');
+  await app.click('Your mistakes');
   await app.shows('Only a newer version of Freibauer knows these puzzles.');
 
   const arrived = await app.evaluate(() => (window as unknown as { arrived: object }).arrived);

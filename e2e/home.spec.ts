@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { playedAt } from '../src/home/played.test-support';
 import type { Occasion } from '../src/progress/result';
+import { piecesOnBoard, ScreenBoard, START } from './support/board';
 import { openHome, otherLinks, suggests, suggestsSomething } from './support/home';
-import { keepStorageBusy, lastingStorage } from './support/progress';
+import { blockStorage, keep, keepStorageBusy, lastingStorage } from './support/progress';
 import { tab } from './support/tabs';
 import { everythingFits, everythingInReach, putIntoDock } from './support/window';
 
@@ -61,78 +62,91 @@ for (const viewport of [
   { width: 360, height: 640 },
   { width: 1280, height: 720 },
 ]) {
-  test(`nothing moves when the suggestion comes: ${viewport.width} x ${viewport.height} pixels`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    await openLongest(page, false);
-    await page.getByRole('button', { name: 'Deutsch' }).click();
-    await page.getByRole('link', { name: 'Quellen' }).click();
-    const storage = await page.evaluateHandle(keepStorageBusy);
-    await tab(page, 'Start').click();
-    const places = async () => [
-      await page.locator('cg-board').boundingBox(),
-      await page.getByRole('link', { name: 'Quellen' }).boundingBox(),
-    ];
-    // As soon as the page is there, a large board becomes smaller in the first frame.
-    await expect(links(page)).toHaveCount(otherLinks.length);
-    await page.evaluate(() => new Promise(requestAnimationFrame));
-    const before = await places();
-    await expect(links(page)).toHaveCount(otherLinks.length);
-    await storage.evaluate(({ release }) => release());
-    await suggests(
+  test.describe(`on a screen of ${viewport.width} x ${viewport.height} pixels`, () => {
+    test.use({ viewport });
+
+    test('the board is empty until the suggestion comes, and nothing moves then', async ({
       page,
-      'Rechnen: Schwere Stellungen ohne Hinweis',
-      'Endspiel lief zuletzt gut, jetzt ist etwas anderes dran.',
-    );
-    expect(await places()).toEqual(before);
+    }) => {
+      await openLongest(page, false);
+      await page.getByRole('button', { name: 'Deutsch' }).click();
+      await page.getByRole('link', { name: 'Quellen' }).click();
+      const storage = await page.evaluateHandle(keepStorageBusy);
+      await tab(page, 'Start').click();
+      const places = async () => [
+        await page.locator('cg-board').boundingBox(),
+        await page.getByRole('link', { name: 'Quellen' }).boundingBox(),
+      ];
+      const pieces = page.locator('cg-board piece');
+      await expect(links(page)).toHaveCount(otherLinks.length);
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      const before = await places();
+      await expect(pieces).toHaveCount(0);
+      const glided = await page.evaluateHandle(watchPieces);
+      await storage.evaluate(({ release }) => release());
+      await suggests(
+        page,
+        'Rechnen: Schwere Stellungen ohne Hinweis',
+        'Endspiel lief zuletzt gut, jetzt ist etwas anderes dran.',
+      );
+      await expect(pieces).not.toHaveCount(0);
+      expect(await places()).toEqual(before);
+
+      // Another suggestion brings another picture, and that does not glide there either.
+      const exercise = await page.evaluate(piecesOnBoard, false);
+      const other = await page.context().newPage();
+      await keep(other, [...playedAt(Date.now(), practised('noHint'), { calculation: [6, 10] })]);
+      await page.evaluate(() => dispatchEvent(new Event('focus')));
+      await expect(page.locator('#next')).toHaveText('Gemischte Runde');
+      expect(exercise).not.toBe(START);
+      await new ScreenBoard(page).shows(START);
+      // So long would a piece be on its way.
+      await page.waitForTimeout(300);
+      expect(await places()).toEqual(before);
+      expect(await glided.evaluate(({ stop }) => stop())).toEqual([]);
+    });
+
+    test('the board is as large with a message below it as without', async ({ page, browser }) => {
+      const size = async (page: Page) => (await page.locator('cg-board').boundingBox())!.width;
+      await openLongest(page, false);
+      const without = await size(page);
+      const { baseURL } = test.info().project.use;
+      for (const [prepare, message] of [
+        [(page: Page) => lastingStorage(page, false), 'Your browser may delete your progress.'],
+        [(page: Page) => page.addInitScript(blockStorage), 'Not saved'],
+      ] as const) {
+        const other = await browser.newPage({ baseURL, viewport, deviceScaleFactor: 1 });
+        await prepare(other);
+        if (message === 'Not saved') {
+          await other.goto('./#mixed');
+          await other.getByRole('button', { name: 'Show solution' }).click();
+          await tab(other, 'Start').click();
+        } else {
+          await openHome(other, longest());
+        }
+        await expect(other.getByText(message)).toBeVisible();
+        expect(await size(other), message).toBe(without);
+        // It stands below the suggestion.
+        const [button, below] = [links(other).first(), other.getByText(message)];
+        const end = ({ y, height }: { y: number; height: number }) => y + height;
+        expect((await below.boundingBox())!.y).toBeGreaterThanOrEqual(
+          end((await button.boundingBox())!),
+        );
+        await other.close();
+      }
+    });
   });
 }
 
-test('the board is as large as with a puzzle where the window is high enough', async ({ page }) => {
-  const board = async () => (await page.locator('cg-board').boundingBox())!;
-  await openLongest(page, false);
-  await page.setViewportSize({ width: 1280, height: 1080 });
-  await expect.poll(async () => (await board()).width).toBe(768);
-  const before = await board();
-  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
-  await expect(page.getByRole('status')).toContainText('Find the best move');
-  expect(await board()).toEqual(before);
-});
-
-test('the board does not stay small when the window becomes larger again', async ({ page }) => {
-  await openLongest(page, false);
-  // Two boxes that stand side by side only where the board is wide enough
-  await page.evaluate(() => {
-    const box = document.createElement('span');
-    box.className = 'box';
-    box.style.cssText = 'display: inline-block; width: 22rem; height: 2rem';
-    const { parentElement: links } = document.querySelector('a[href="#sources"]')!;
-    links!.after(box, box.cloneNode());
-  });
-  /** How large the board is in each of these windows, one after the other, and where the boxes are */
-  const boardIn = async (heights: number[]) => {
-    const sizes: Record<number, { board: number; sideBySide: boolean }> = {};
-    for (const height of heights) {
-      await page.setViewportSize({ width: 1280, height });
-      sizes[height] = await page.evaluate(async () => {
-        // By the second frame, everything has found its place.
-        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
-        const [one, other] = document.querySelectorAll<HTMLElement>('.box');
-        return {
-          board: document.querySelector('cg-board')!.clientWidth,
-          sideBySide: one!.offsetTop === other!.offsetTop,
-        };
-      });
-    }
-    return sizes;
-  };
-  const heights = Array.from({ length: 16 }, (_, i) => 800 + 20 * i);
-  const before = await boardIn(heights.toReversed());
-  // Somewhere in between, they begin to need a second line.
-  const boxes = Object.values(before).map(({ sideBySide }) => sideBySide);
-  expect(new Set(boxes)).toEqual(new Set([true, false]));
-  expect(await boardIn(heights)).toEqual(before);
+test('the board is only a picture', async ({ page }) => {
+  await page.goto('./#start');
+  await suggestsSomething(page);
+  const board = new ScreenBoard(page);
+  await board.shows(START);
+  await board.drag('e2', 'e4');
+  await board.click('e5', 'right');
+  await board.shows(START);
+  expect(await board.drawings()).toEqual([]);
 });
 
 test('the browser finds nothing wrong with a board that changes its size', async ({ page }) => {
@@ -147,12 +161,23 @@ test('the browser finds nothing wrong with a board that changes its size', async
   expect(errors).toEqual([]);
 });
 
-test('a puzzle has the whole window, however much the start page needs', async ({ page }) => {
-  const width = async () => (await page.locator('cg-board').boundingBox())!.width;
-  await openLongest(page, true);
-  await page.setViewportSize({ width: 1280, height: 600 });
-  await expect.poll(width).toBeLessThan(400);
-  await page.getByRole('link', { name: 'Solve a puzzle' }).click();
-  await expect(page.getByRole('status')).toContainText('Find the best move');
-  expect(await width()).toBe(400);
-});
+/** Runs in the page: remembers every piece that is between two squares in any frame. */
+function watchPieces() {
+  const found = new Set<string>();
+  let goesOn = true;
+  const look = () => {
+    const board = document.querySelector('cg-board');
+    if (board) {
+      const { x, y, width } = board.getBoundingClientRect();
+      for (const piece of board.querySelectorAll('piece')) {
+        const box = piece.getBoundingClientRect();
+        const [file, rank] = [((box.x - x) / width) * 8, ((box.y - y) / width) * 8];
+        const isOff = [file, rank].some((one) => Math.abs(one - Math.round(one)) > 0.05);
+        if (isOff) found.add(`${piece.className} at ${file.toFixed(2)}, ${rank.toFixed(2)}`);
+      }
+    }
+    if (goesOn) requestAnimationFrame(look);
+  };
+  look();
+  return { stop: () => ((goesOn = false), [...found]) };
+}
