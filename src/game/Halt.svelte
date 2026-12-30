@@ -19,11 +19,17 @@
      button of its own once they have seen it, and never where they have just clicked. -->
 <div>
   {#if halt.choices.solution}
-    <button aria-disabled={!halt.choices.hint} onclick={() => onchoose('hint')}>{t.hint}</button>
+    <button data-command="hint" aria-disabled={!halt.choices.hint} onclick={() => onchoose('hint')}>
+      {t.hint}
+    </button>
   {:else}
     <button onclick={() => onchoose('playBest')}>{t.playBest}</button>
   {/if}
-  <button aria-disabled={!halt.choices.solution} onclick={() => onchoose('reveal')}>
+  <button
+    data-command="solution"
+    aria-disabled={!halt.choices.solution}
+    onclick={() => onchoose('reveal')}
+  >
     {t.reveal}
   </button>
   <button onclick={() => onchoose('stay')}>{t.stay}</button>

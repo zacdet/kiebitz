@@ -308,7 +308,9 @@
             />
           {:else}
             {t.noMoves}
-            <button onclick={() => input.click()}>{pictureTexts.open}</button>
+            <button data-command="screenshot" onclick={() => input.click()}>
+              {pictureTexts.open}
+            </button>
           {/if}
         </div>
         {#if study.parting !== undefined}
@@ -322,9 +324,12 @@
         />
         <!-- The last one is as far from the others as there is room, because it cannot be undone. -->
         <div class="end">
-          <button onclick={() => showSetUp('by hand')}>{setUpTexts.setUp}</button>
+          <button data-command="setUp" onclick={() => showSetUp('by hand')}>
+            {setUpTexts.setUp}
+          </button>
           <IconButton
             label={t.startOver}
+            command="startOver"
             icon="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-.6 5"
             onclick={startOver}
           />

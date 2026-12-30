@@ -8,8 +8,12 @@ import WebKit
 class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate {
   let window: Window
   let page: WKWebView
+  private let titleBar = TitleBar()
   private let dataFolder = DataFolder(.applicationSupportDirectory.appending(path: "Freibauer"))
   private var isShown = false
+  private var isFullScreen = false
+  /// What the page has said last about itself. As long as it is not there, there is nothing.
+  private var described: Description?
   /// When it was last clear that the page does not hang
   private var lastSign = ContinuousClock.now
 
@@ -27,18 +31,26 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     messages.addScriptMessageHandler(self, contentWorld: .page, name: "freibauer")
     messages.addUserScript(
       WKUserScript(source: Self.links, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    // By this, the styles of the page know from the start that it is in this window.
+    messages.addUserScript(
+      WKUserScript(
+        source: "document.documentElement.dataset.window = ''", injectionTime: .atDocumentStart,
+        forMainFrameOnly: true))
     page.navigationDelegate = self
     page.uiDelegate = self
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
-    NSApp.mainMenu = mainMenu()
+    // There is only this window, so nobody needs tabs of the system for others.
+    NSWindow.allowsAutomaticWindowTabbing = false
+    NSApp.mainMenu = mainMenu(for: self)
     window.title = "Freibauer"
-    window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+    window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
     window.collectionBehavior = .fullScreenPrimary
     window.contentView = page
-    window.setContentSize(NSSize(width: 800, height: 960))
-    window.contentMinSize = NSSize(width: 360, height: 480)
+    layOutTitleBar()
+    window.setContentSize(NSSize(width: 800, height: 992))
+    window.contentMinSize = NSSize(width: 360, height: 512)
     window.delegate = self
     // It always starts with the same page, so there is nothing for the system to restore.
     window.isRestorable = false
@@ -51,16 +63,79 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     page.load(URLRequest(url: WebFiles.address("index.html")))
   }
 
+  /// The page draws the bar with the tabs, and the system only its three buttons in front of it. As
+  /// if there was a toolbar, it puts them in the middle of the height that this one has.
+  private func layOutTitleBar() {
+    window.titlebarAppearsTransparent = true
+    window.titleVisibility = .hidden
+    window.titlebarSeparatorStyle = .none
+    window.toolbar = NSToolbar()
+    window.toolbarStyle = .unified
+    titleBar.frame = NSRect(x: 0, y: 0, width: page.bounds.width, height: TitleBar.height)
+    titleBar.autoresizingMask = .width
+    page.addSubview(titleBar)
+  }
+
+  /// A new page has not said anything yet.
+  func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+    follow(nil)
+  }
+
   /// The window waits until there is something to see in it. Later the page may load again, but by
   /// then the player may have put the window away.
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     if !isShown { show() }
     isShown = true
+    tellPage()
   }
 
   func show() {
     window.makeKeyAndOrderFront(nil)
     NSApp.activate()
+  }
+
+  // MARK: The window and its page
+
+  /// The styles of the page depend on what it finds here, such as how pale the tabs are.
+  private func tellPage() {
+    let words = (window.isMainWindow ? [] : ["behind"]) + (isFullScreen ? ["full"] : [])
+    page.callAsyncJavaScript(
+      "document.documentElement.dataset.window = words",
+      arguments: ["words": words.joined(separator: " ")], in: nil, in: .defaultClient)
+  }
+
+  func windowDidBecomeMain(_ notification: Notification) { tellPage() }
+  func windowDidResignMain(_ notification: Notification) { tellPage() }
+
+  /// In full screen, the system would put the empty toolbar in front of the bar.
+  private func change(toFullScreen isFullScreen: Bool) {
+    self.isFullScreen = isFullScreen
+    window.toolbar = isFullScreen ? nil : NSToolbar()
+    titleBar.isHidden = isFullScreen
+    tellPage()
+  }
+
+  func windowWillEnterFullScreen(_ notification: Notification) { change(toFullScreen: true) }
+  func windowDidFailToEnterFullScreen(_ window: NSWindow) { change(toFullScreen: false) }
+  func windowWillExitFullScreen(_ notification: Notification) { change(toFullScreen: false) }
+  func windowDidFailToExitFullScreen(_ window: NSWindow) { change(toFullScreen: true) }
+
+  /// The page says what there is of it now, or it is gone.
+  private func follow(_ description: Description?) {
+    described = description
+    titleBar.bar = description?.bar
+    guard let description else { return }
+    window.title = description.name
+    let style =
+      description.bar.height < TitleBar.height ? NSWindow.ToolbarStyle.unifiedCompact : .unified
+    if window.toolbarStyle != style { window.toolbarStyle = style }
+  }
+
+  /// What the page does for this entry of the menu, it does as if somebody had clicked its button.
+  @objc func choose(_ entry: NSMenuItem) {
+    page.callAsyncJavaScript(
+      "window.obey(command)", arguments: ["command": entry.representedObject as! String], in: nil,
+      in: .page)
   }
 
   // MARK: The end
@@ -122,6 +197,7 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     // The page that has asked for a file, or for a place for one, is gone. If the player went on,
     // nothing would happen, and nobody would tell them.
     (window.attachedSheet as? NSSavePanel)?.cancel(nil)
+    follow(nil)
     // Before the first page is there, WebKit has nothing to load again.
     if webView.reload() == nil { openStart() }
   }
@@ -180,6 +256,18 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
   private func nextPieceOfFile() async throws -> String? {
     try await page.callAsyncJavaScript(
       "return await window.nextPieceOfFile()", contentWorld: .page) as? String
+  }
+}
+
+/// The entries of the menu that the page does something for
+extension App: NSMenuItemValidation {
+  func validateMenuItem(_ entry: NSMenuItem) -> Bool {
+    guard let command = entry.representedObject as? String else { return true }
+    entry.state = command == described?.tab ? .on : .off
+    // Nobody would see what it does while there is a dialog in front, or while the window is in the
+    // Dock.
+    let isInSight = window.attachedSheet == nil && !window.isMiniaturized
+    return isInSight && described?.commands.contains(command) == true
   }
 }
 
@@ -242,6 +330,9 @@ extension App: WKScriptMessageHandlerWithReply {
     case "rest":
       try await Task.sleep(for: .milliseconds(try value("milliseconds", of: request) as Int))
       return nil
+    case "describe":
+      follow(try description(in: request))
+      return nil
     case "open":
       if let url = URL(string: try value("address", of: request)) { openInBrowser(url) }
       return nil
@@ -256,8 +347,27 @@ extension App: WKScriptMessageHandlerWithReply {
     }
   }
 
+  private func description(in request: [String: Any]) throws -> Description {
+    let bar: [String: Any] = try value("bar", of: request)
+    let buttons: [[Double]] = try value("buttons", of: bar)
+    return Description(
+      name: try value("name", of: request), tab: request["tab"] as? String,
+      commands: Set(try value("commands", of: request) as [String]),
+      bar: Bar(
+        width: try value("width", of: bar), height: try value("height", of: bar),
+        buttons: buttons.map { CGRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3]) }))
+  }
+
   private func value<T>(_ name: String, of request: [String: Any]) throws -> T {
     guard let value = request[name] as? T else { throw CocoaError(.coderValueNotFound) }
     return value
   }
+}
+
+/// What the page says about itself, see src/progress/mac-shell.ts
+private struct Description {
+  let name: String
+  let tab: String?
+  let commands: Set<String>
+  let bar: Bar
 }

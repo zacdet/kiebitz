@@ -60,12 +60,26 @@ for (const [language, { question }, entries] of [
   [
     'en-GB',
     english,
-    ['About Freibauer', 'Quit Freibauer ⌘q', 'Close ⌘w', 'Copy ⌘c', 'Enter Full Screen'],
+    [
+      ...['About Freibauer', 'Quit Freibauer ⌘q', 'Close ⌘w', 'Copy ⌘c', 'Enter Full Screen'],
+      ...['Read In Games …', 'Save Progress …', 'Read In Progress …'],
+      ...['Start ⌘1', 'Practise ⌘2', 'Play ⌘3', 'Analyse ⌘4', 'Profile ⌘5', 'Back ⌘['],
+      ...['Your Move', 'Hint', 'Show Solution', 'Take Back', 'Resign'],
+      ...['To the Start', 'One Move Back', 'One Move Forward', 'To the End', 'Flip Board'],
+      ...['Set Up Position …', 'Open Screenshot …', 'Start Over'],
+    ],
   ],
   [
     'de-DE',
     german,
-    ['Über Freibauer', 'Freibauer beenden ⌘q', 'Schließen ⌘w', 'Kopieren ⌘c', 'Vollbildmodus'],
+    [
+      ...['Über Freibauer', 'Freibauer beenden ⌘q', 'Schließen ⌘w', 'Kopieren ⌘c', 'Vollbildmodus'],
+      ...['Partien einlesen …', 'Fortschritt sichern …', 'Fortschritt einlesen …'],
+      ...['Start ⌘1', 'Üben ⌘2', 'Spielen ⌘3', 'Analysieren ⌘4', 'Profil ⌘5', 'Zurück ⌘['],
+      ...['Dein Zug', 'Tipp', 'Lösung zeigen', 'Zurücknehmen', 'Aufgeben'],
+      ...['Zum Anfang', 'Einen Zug zurück', 'Einen Zug vor', 'Zum Ende', 'Brett drehen'],
+      ...['Stellung aufbauen …', 'Screenshot öffnen …', 'Neu anfangen'],
+    ],
   ],
 ] as const) {
   test(`on a Mac that speaks ${language}, so do the page and the menu`, async ({ mac }) => {

@@ -20,9 +20,13 @@
 <!-- The place is there from the start, and every button keeps its own. So nothing ever moves, and the
      second click of a double click never hits another one. -->
 <div class={{ none: !choices }}>
-  <button aria-disabled={!choices?.ownMove} onclick={onownmove}>{t.ownMove}</button>
-  <button aria-disabled={!choices?.hint} onclick={onhint}>{t.hint}</button>
-  <button aria-disabled={!choices?.solution} onclick={onreveal}>{t.reveal}</button>
+  <button data-command="ownMove" aria-disabled={!choices?.ownMove} onclick={onownmove}>
+    {t.ownMove}
+  </button>
+  <button data-command="hint" aria-disabled={!choices?.hint} onclick={onhint}>{t.hint}</button>
+  <button data-command="solution" aria-disabled={!choices?.solution} onclick={onreveal}>
+    {t.reveal}
+  </button>
 </div>
 
 <style>

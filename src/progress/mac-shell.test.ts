@@ -21,6 +21,16 @@ test('if the Mac app never answers, reading and writing fail after ten seconds',
   expect(outcomes).toEqual(['not read', 'not written']);
 });
 
+test('the app gets to know at once what there is of the page', () => {
+  const asked: Request[] = [];
+  const shell = shellBehind(async (request) => void asked.push(request));
+  const bar = { width: 800, height: 52, buttons: [] };
+  shell.describe({ name: 'Profile', tab: 'profile', commands: ['start'], bar });
+  expect(asked).toEqual([
+    { do: 'describe', name: 'Profile', tab: 'profile', commands: ['start'], bar },
+  ]);
+});
+
 test('the player may leave the dialog open for as long as they like', async () => {
   const shell = shellBehind(() => new Promise((resolve) => setTimeout(resolve, 3_600_000)));
   let isSaved = false;
