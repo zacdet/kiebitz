@@ -661,6 +661,7 @@ describe('on boards set up by hand', () => {
     return found ? sentence(found, de) : 'nothing';
   };
 
+  /** The app does not say this, because it has not passed its test, but there is still a rule for it. */
   const falls = 'Dein Springer ist gefangen und fällt.';
 
   /** A rook attacks a knight on the edge. Pawns cover two of its squares, and two are its own. */
@@ -675,6 +676,13 @@ describe('on boards set up by hand', () => {
     expect(drawn(lost(edge)!.marks)).toEqual(['red a8a4', 'circle a4']);
     // Without the pawn on d6 it can go to c5.
     expect(inWords({ ...edge, fen: edge.fen.replace('3p4', '8') })).toBe('nothing');
+    // Here a pawn attacks it, and another one covers it. That wins just enough.
+    const byPawn = {
+      fen: '6k1/1pp2ppp/3p4/8/N7/1PP5/1B3PPP/6K1 w - - 0 1',
+      wrong: 'h2h3',
+      found: 'b7b5 g1f1 b5a4 b3a4 g8f8 f1e2 f8e7 e2d3',
+    };
+    expect(inWords(byPawn)).toBe(falls);
   });
 
   test('it is not if it gets as much for itself', () => {
