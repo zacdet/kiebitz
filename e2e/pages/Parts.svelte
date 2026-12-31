@@ -28,6 +28,9 @@
 
 <main class="look">
   <p role="status">Main {clicks}, others {others}</p>
+  <!-- Like the board, where nobody chooses a piece with the keyboard. Further down, a click on it
+       would scroll the main button out of sight. -->
+  <div class="piece">A piece</div>
   <div class="around" hidden={now.hidden}>
     <MainButton disabled={now.disabled} onclick={() => clicks++}>Go on</MainButton>
     {#if now.covered}<div class="cover"></div>{/if}
@@ -64,8 +67,6 @@
   <a href="#link">A link</a>
   <input aria-label="A field" />
   <input type="range" aria-label="A slider" />
-  <!-- Like the board, where nobody chooses a piece with the keyboard -->
-  <div class="piece">A piece</div>
   {#if now.dialog}<div role="dialog" aria-label="Choose a piece"></div>{/if}
 </main>
 
