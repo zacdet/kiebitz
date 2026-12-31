@@ -167,6 +167,56 @@ test.each<{ reason: Parameters<typeof sentence>[0]; de: string; en: string }>([
     en: 'That was already a threat: Your queen falls.',
   },
   {
+    reason: { says: 'covered', pieces: ['knight', 'pawn'] },
+    de: 'Dein Springer fällt, weil dein Bauer ihn nicht mehr deckt.',
+    en: 'Your knight falls because your pawn no longer covers it.',
+  },
+  {
+    reason: { says: 'covered', pieces: ['queen', 'rook'] },
+    de: 'Deine Dame fällt, weil dein Turm sie nicht mehr deckt.',
+    en: 'Your queen falls because your rook no longer covers it.',
+  },
+  {
+    reason: { says: 'covered', pieces: ['bishop', 'queen'] },
+    de: 'Dein Läufer fällt, weil deine Dame ihn nicht mehr deckt.',
+    en: 'Your bishop falls because your queen no longer covers it.',
+  },
+  {
+    reason: { says: 'stoodInFront', pieces: ['queen', 'pawn'] },
+    de: 'Deine Dame fällt, weil dein Bauer nicht mehr davor steht.',
+    en: 'Your queen falls because your pawn no longer shields it.',
+  },
+  {
+    reason: { says: 'stoodInFront', pieces: ['rook', 'queen'] },
+    de: 'Dein Turm fällt, weil deine Dame nicht mehr davor steht.',
+    en: 'Your rook falls because your queen no longer shields it.',
+  },
+  {
+    reason: { says: 'coveredBySame', pieces: ['pawn'] },
+    de: 'Dein Bauer fällt, weil ein anderer ihn nicht mehr deckt.',
+    en: 'Your pawn falls because another one no longer covers it.',
+  },
+  {
+    reason: { says: 'coveredBySame', pieces: ['queen'] },
+    de: 'Deine Dame fällt, weil eine andere sie nicht mehr deckt.',
+    en: 'Your queen falls because another one no longer covers it.',
+  },
+  {
+    reason: { says: 'sameInFront', pieces: ['rook'] },
+    de: 'Dein Turm fällt, weil ein anderer nicht mehr davor steht.',
+    en: 'Your rook falls because another one no longer shields it.',
+  },
+  {
+    reason: { says: 'sameInFront', pieces: ['queen'] },
+    de: 'Deine Dame fällt, weil eine andere nicht mehr davor steht.',
+    en: 'Your queen falls because another one no longer shields it.',
+  },
+  {
+    reason: { says: 'threatened', pieces: ['pawn'] },
+    de: 'Das drohte schon vorher: Dein Bauer fällt.',
+    en: 'That was already a threat: Your pawn falls.',
+  },
+  {
     reason: { says: 'newSquare', pieces: ['knight'] },
     de: 'Dein Springer wird auf dem neuen Feld geschlagen.',
     en: 'Your knight gets taken on its new square.',

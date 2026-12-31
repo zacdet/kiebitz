@@ -123,6 +123,12 @@ export function lossesUntilQuiet(wrong: Line): number[] | undefined {
     .map(({ loss }) => loss);
 }
 
+/** Whether more than so many pawns are missing at the end, or for a while before that. */
+export function losesMoreThan(pawns: number, wrong: Line): boolean {
+  const isMore = course(wrong).map(({ loss }) => loss > pawns);
+  return isMore.some((_, i) => isMore.slice(i, i + QUIET).every(Boolean));
+}
+
 /** How many half-moves follow until that point, at least one. */
 export function lengthUntilQuiet(line: Line): number | undefined {
   const loud = steps(line).map(isLoud);

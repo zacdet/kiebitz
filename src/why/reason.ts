@@ -91,8 +91,8 @@ export function agreed<T extends Reason>(reasons: (T | undefined)[]): T | undefi
 }
 
 /** What a reason comes down to: everything but the marks and how much there is to win. */
-const gist = ({ says, pieces, about, ...more }: Reason): string =>
-  [says, ...pieces, about, 'moves' in more && more.moves].join();
+const gist = ({ kind, says, pieces, about, ...more }: Reason): string =>
+  [kind, says, ...pieces, about, 'moves' in more && more.moves].join();
 
 /** What the app says if no reason is certain. */
 export type NoReason = 'opponentMates' | 'unsure';

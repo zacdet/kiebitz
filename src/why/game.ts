@@ -4,8 +4,9 @@ import { NODES, type Engine, type Finding } from '../engine/engine';
 import { endsInMate, lengthUntilQuiet, lossesUntilQuiet } from './aftermath';
 import { lostToMate, wasMateThreat } from './allowed-mate';
 import { timedSearch, TWICE } from './ask';
+import { lostCover } from './cover';
 import { named } from './kinds';
-import { lostBy, type Lost } from './lost';
+import { lostBy, lostPawn, type Lost } from './lost';
 import { ENOUGH, won } from './material';
 import { agreed, holds, reasonFor, type Missed } from './reason';
 import { lostToMotif } from './their-motifs';
@@ -89,10 +90,14 @@ function whyAfter(
   // Whoever plays the best move or would be mated anyway loses and misses nothing.
   const isMated = 'mate' in before.score && before.score.mate < 0;
   if (isMated || moveEquals(best.rest[0]!, move.lastMove!)) return {};
-  const lost = named(
-    where,
-    lostBy(move, best, after) ?? lostToMate(move, after) ?? lostToMotif(move, after),
-  );
+  const lost =
+    named(where, lostBy(move, best, after)) ??
+    named(where, lostToMate(move, after)) ??
+    named(where, lostToMotif(move, after)) ??
+    unlessMoreThanAPawn(
+      { before, after },
+      named(where, lostCover(move, best, after)) ?? named(where, lostPawn(move, best, after)),
+    );
   const missed = named(where, reasonFor(move, best));
   const isPiece = lost?.about !== undefined;
   return {
@@ -100,6 +105,21 @@ function whyAfter(
     missed: missed && holds(missed, move, after) ? missed : undefined,
   };
 }
+
+/** From so many hundredths of a pawn on, a blunder has to cost more than one single pawn. */
+const MORE_THAN_A_PAWN = 500;
+
+/** A reason, unless it is about a pawn and the engine says that much more is lost. */
+function unlessMoreThanAPawn({ before, after }: Required<Look>, lost?: Lost): Lost | undefined {
+  if (lost?.pieces[0] !== 'pawn') return lost;
+  // Each score is for whoever moves then.
+  const costs = inPawns(before) + inPawns(after);
+  return costs < MORE_THAN_A_PAWN ? lost : undefined;
+}
+
+/** A score in hundredths of a pawn. A mate is worth more than any of them. */
+const inPawns = ({ score }: Finding): number =>
+  'cp' in score ? score.cp : Math.sign(score.mate) * Infinity;
 
 /**
  * Whether the best line loses about as much as what follows the blunder. At a puzzle nobody has to
