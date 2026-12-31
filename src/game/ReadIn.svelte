@@ -45,13 +45,17 @@
 
 <script lang="ts">
   import type { Color } from 'chessops/types';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { engine } from '../engine';
   import { dateWriter } from '../i18n/date';
   import de from '../i18n/de/read-in';
   import en from '../i18n/en/read-in';
   import { language, texts } from '../i18n/language.svelte';
   import { scrollerOf } from '../page';
+  import Box from '../parts/Box.svelte';
+  import BoxRow from '../parts/BoxRow.svelte';
+  import GreyButton from '../parts/GreyButton.svelte';
+  import MainButton from '../parts/MainButton.svelte';
   import GameInFile from './GameInFile.svelte';
   import LongList from './LongList.svelte';
   import type { ReadableGame } from './pgn';
@@ -62,6 +66,17 @@
   const writeDate = $derived(dateWriter(language.current));
 
   const file = $derived(typeof found === 'object' ? found : undefined);
+  /** Whether there is a file, as far as the app knows. Then the games in it count, and no button more. */
+  const isChosen = $derived(!!file || found === 'reading');
+  let choosing = $state<HTMLElement>();
+
+  // It is another button then, and the keyboard has to stay there.
+  $effect.pre(() => {
+    void isChosen;
+    if (!choosing?.contains(document.activeElement)) return;
+    void tick().then(() => choosing?.querySelector('button')?.focus({ preventScroll: true }));
+  });
+
   /** What the player calls themselves elsewhere, as far as the app has found out. */
   let names = $state.raw<ReadonlySet<string>>(new Set());
   const looking = lookAtPlayer();
@@ -112,30 +127,37 @@
   }
 </script>
 
-{#if !file && found !== 'reading'}
-  <p>{t.choose}</p>
-  <ul>
-    <li>{t.lichess}</li>
-    <li>{t.chessCom}</li>
-  </ul>
-{/if}
-<p>{t.onlyOpened}</p>
-<button class={{ primary: !file }} onclick={chooseFile}>
-  {file ? t.otherFile : t.chooseFile}
-</button>
-<p role="status">
-  {#if typeof found === 'string'}
-    {t[found]}
-  {:else if found}
-    {t.games}: {found.count}
+<div class="look">
+  {#if !isChosen}
+    <p>{t.choose}</p>
+    <Box>
+      <BoxRow>{t.lichess}</BoxRow>
+      <BoxRow>{t.chessCom}</BoxRow>
+    </Box>
   {/if}
-</p>
+  <p>{t.onlyOpened}</p>
+  <div class="choosing" bind:this={choosing}>
+    <p role="status">
+      {#if typeof found === 'string'}
+        {t[found]}
+      {:else if found}
+        {t.games}: {found.count}
+      {/if}
+    </p>
+    {#if isChosen}
+      <GreyButton onclick={chooseFile}>{file ? t.otherFile : t.chooseFile}</GreyButton>
+    {:else}
+      <MainButton onclick={chooseFile}>{t.chooseFile}</MainButton>
+    {/if}
+  </div>
+</div>
 {#if file}
   <LongList
     items={[...Array(file.count).keys()]}
     key={(i) => i}
     prepare={(games, signal) => lookAt(file, games, signal)}
     bind:heights
+    isBox
   >
     {#snippet row(i)}
       {const game = $derived(file.seen(i))}
@@ -144,6 +166,8 @@
           {game}
           {names}
           {writeDate}
+          isFirst={i === 0}
+          isLast={i === file.count - 1}
           read={() => readOr(file, file.read(i))}
           onopen={(whole, side) => open(i, whole, side)}
         />
@@ -153,13 +177,31 @@
 {/if}
 
 <style>
-  ul {
-    padding-left: 1.25rem;
+  /* As wide as the list */
+  .look {
+    max-width: 38.5rem;
+    margin: auto;
   }
 
-  button:not(.primary) {
-    height: 2.75rem;
-    padding: 0 0.5rem;
-    margin-left: -0.5rem;
+  p {
+    margin: 0.5rem 0.875rem 0;
+  }
+
+  .choosing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-top: 0.875rem;
+  }
+
+  .choosing > :global(:last-child) {
+    margin-left: auto;
+  }
+
+  [role='status'] {
+    margin-top: 0;
+    font-weight: 600;
   }
 </style>

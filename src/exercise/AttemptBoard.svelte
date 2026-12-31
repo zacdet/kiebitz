@@ -8,6 +8,7 @@
   import en from '../i18n/en/exercise';
   import { texts } from '../i18n/language.svelte';
   import GreyButton from '../parts/GreyButton.svelte';
+  import { InSight } from '../parts/in-sight';
   import MainButton from '../parts/MainButton.svelte';
   import { beginPage } from '../page';
   import type { Ask } from '../why/ask';
@@ -77,25 +78,10 @@
   }
 
   let reasonBox = $state<HTMLElement>();
-  /** The reason that the page has shown last, where the page was then, and whether it went there. */
-  let shown: { reason: string; at: number; went: boolean } | undefined;
+  const inSight = new InSight();
 
-  // With very large letters, not everything has room. Then the page goes to the reason as soon as it
-  // is there, and back when the player goes on. Whoever scrolls away meanwhile, such as to see the
-  // board again, stays there, even if the reason becomes more exact.
   $effect(() => {
-    if (!reasonBox) return;
-    const stayed = shown?.at === scrollY;
-    if (attempt.why) {
-      const reason = reasonBox.textContent.trim();
-      if (!reason || reason === shown?.reason || (shown && !stayed)) return;
-      const before = scrollY;
-      reasonBox.scrollIntoView({ block: 'nearest' });
-      shown = { reason, at: scrollY, went: shown?.went || scrollY !== before };
-    } else {
-      if (shown?.went && stayed) scrollTo(0, 0);
-      shown = undefined;
-    }
+    if (reasonBox) inSight.follow(reasonBox, !!attempt.why);
   });
 
   /** Whether the player looks at the demo. The puzzle waits until that is over. */

@@ -14,7 +14,7 @@ export default {
   rating: 'Rating from puzzles',
 
   // Before a game. {n} is the number of the opponent.
-  suits: 'Opponent: 1 is very easy, {n} suits you',
+  suits: '1 is very easy, {n} suits you',
 
   // Beside a game: whether it counts, and if not, why. {n} is a number.
   counts: 'Counts for the Elo',

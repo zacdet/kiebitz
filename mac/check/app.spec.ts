@@ -168,7 +168,7 @@ test('a click with a key opens no second window, so the tab of the analysis boar
   await app.shows('Sources');
   const address = '#analysis/4k3/4p3/8/8/8/8/4P3/4K3_w_-_-_0_1';
   await app.evaluate((address) => void (location.hash = address), address);
-  await app.shows('Set up position');
+  await app.shows('Best moves for White');
   for (const key of ['metaKey', 'shiftKey'] as const) {
     await app.evaluate((key) => {
       const tab = document.querySelector('nav [aria-current]')!;

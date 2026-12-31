@@ -37,7 +37,7 @@
   }
 
   /* In a wide window, all of it stands beside the board. That is as large then as the one to analyse
-     with, and in the same place. */
+     with. */
   @media (width >= calc(320px + 25rem)) and (min-aspect-ratio: 6/5) {
     :global(:root:has(.game) .page),
     :global(:root:has(.game.long) .page) {

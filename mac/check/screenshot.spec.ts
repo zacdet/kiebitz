@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { named, pathOf } from '../../src/image/screenshots.test-support';
+import analysis from '../../src/i18n/en/analysis';
 import texts from '../../src/i18n/en/picture';
 import setUp from '../../src/i18n/en/setup';
 import { expect, test, type App } from './app';
@@ -21,7 +22,7 @@ for (const [how, bring] of Object.entries(ways)) {
     const shot = named('first/light-6');
     const app = await mac.openStartPage();
     await app.goTo('analyse');
-    await app.shows(texts.open);
+    await app.shows(analysis.bestForWhite);
     await bring(app, resolve(pathOf(shot)));
     await app.shows(setUp.noTurn);
     await app.click('Black to move');
@@ -36,5 +37,5 @@ test('whoever closes the dialog again stays on the analysis board', async ({ mac
   await app.goTo('analyse');
   await app.click(texts.open);
   await expect.poll(() => app.dialogs).toEqual(['open']);
-  await app.shows(texts.open);
+  await app.shows(analysis.bestForWhite);
 });

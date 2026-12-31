@@ -13,6 +13,23 @@ export async function usePhoneLetters(page: Page): Promise<void> {
   expect(width).toBeCloseTo(833, 0);
 }
 
+/**
+ * In these windows, a page with a board and a list has to fit. They are those of
+ * `e2e/board-width.spec.ts`, but the smallest one is as high as the page has to be.
+ */
+export const tenWindows = [
+  { width: 360, height: 640 },
+  { width: 480, height: 640 },
+  { width: 496, height: 720 },
+  { width: 500, height: 758 },
+  { width: 590, height: 758 },
+  { width: 800, height: 758 },
+  { width: 800, height: 960 },
+  { width: 1000, height: 668 },
+  { width: 1280, height: 688 },
+  { width: 1470, height: 891 },
+];
+
 /** What gets the keyboard to the next link or button. Only on a Mac, WebKit wants another key as well. */
 export const tabKey = (browser: string) =>
   browser === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
@@ -271,11 +288,14 @@ export async function everythingInReach(
 export const lineOf = (page: Page, number: number): Locator =>
   page.locator(`[role=listitem][aria-posinset="${number}"]`);
 
-/** Goes to the end of a long list, again and again until this line is there. */
+/**
+ * Goes to the end of a long list, again and again until one sees this line. Where the last ones are
+ * higher than most of the others, the end is further down once they are there.
+ */
 export async function goOnTo(page: Page, number: number): Promise<void> {
   await expect(async () => {
     await page.keyboard.press('End');
-    await expect(lineOf(page, number)).toBeVisible({ timeout: 100 });
+    await expect(lineOf(page, number)).toBeInViewport({ timeout: 100 });
     // Otherwise it waits longer after every try, and most of the time would go into that.
   }).toPass({ intervals: [50], timeout: 15_000 });
 }

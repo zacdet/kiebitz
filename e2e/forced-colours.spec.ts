@@ -106,8 +106,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test('before a game, one can tell what is chosen', async ({ page }) => {
       await page.goto('./#play');
       const opponents = page.getByRole('group', { name: 'Opponent' }).getByRole('button');
-      await hasEdge(page, opponents.last());
-      const [chosen, other] = await Promise.all([opponents.first(), opponents.last()].map(leftOf));
+      await hasEdge(page, page.getByRole('group', { name: 'Opponent' }));
+      // Further in than `leftOf`, because their corners are round
+      const inside = async (button: Locator) => {
+        const { x, y } = await leftOf(button);
+        return { x: x + 6, y };
+      };
+      const [chosen, other] = await Promise.all([opponents.first(), opponents.last()].map(inside));
       expect(await contrastBetween(page, chosen!, other!)).toBeGreaterThan(3);
       const { x, y, width, height } = (await opponents.first().boundingBox())!;
       const middle = { x: x + width / 2 - 8, y: y + height / 2 - 8, width: 16, height: 16 };
@@ -187,8 +192,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await replaceEngine(page);
       await page.goto('./#analysis');
       const button = (name: string) => page.getByRole('button', { name, exact: true });
-      await hasEdge(page, button('Set up position'));
-      await button('Set up position').click();
+      await button('Set up position …').click();
       await hasEdge(page, button('Starting position'));
       const pieces = page.getByRole('group', { name: 'Black' }).getByRole('button');
       for (const [one, other] of [

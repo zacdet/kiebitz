@@ -7,9 +7,9 @@ export interface Place {
 
 /**
  * From where the player has come to look at this game: the last page with a link to it. From any
- * other one, they have only come back. "#play" has a link to the game that has just ended there, but
- * whoever has gone there from this very game has come back as well. If the app does not know it, it is
- * where all games are.
+ * other one, they have only come back. "#play" has links to the latest games and to the one that has
+ * just ended there, but whoever has gone there from this very game has come back as well. If the app
+ * does not know it, it is where all games are.
  */
 export const originOf = (visited: readonly string[], id: string): string =>
   visited.findLast(

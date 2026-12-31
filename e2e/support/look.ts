@@ -1,12 +1,21 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Checks what goes for every page with the new look, by day and by night. */
-export async function looksRight(page: Page): Promise<void> {
+/**
+ * Checks what goes for every page with the new look, by day and by night. Only before a game, there
+ * are two buttons in colour, and Enter clicks on none of them. Whoever expects that gives their names.
+ */
+export async function looksRight(page: Page, mainButtons: string[] = []): Promise<void> {
+  const allowed = mainButtons.length
+    ? [
+        `several buttons in colour: ${mainButtons.join(', ')}`,
+        `Enter clicks on “” instead of “${mainButtons.join(', ')}”`,
+      ]
+    : [];
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     // Some colours take a moment to change.
     await expect(async () => {
-      expect(await page.evaluate(wrongLook), colorScheme).toEqual([]);
+      expect(await page.evaluate(wrongLook), colorScheme).toEqual(allowed);
     }).toPass({ timeout: 2_000 });
   }
   await page.emulateMedia({ colorScheme: null });
@@ -59,7 +68,7 @@ export function wrongLook(): string[] {
     const text = node.textContent!.trim();
     const element = node.parentElement!;
     if (!text || !isThere(element)) continue;
-    if (element.closest('.frame, :disabled, [aria-disabled=true]')) continue;
+    if (element.closest('.frame, .rank, :disabled, [aria-disabled=true]')) continue;
     const size = parseFloat(getComputedStyle(element).fontSize);
     if (size < 11) found.push(`${text}: ${size} pixels`);
     const its = contrast(element);
@@ -105,17 +114,24 @@ export function tooSmallForFingers(): string[] {
   const found: string[] = [];
   for (const one of document.querySelectorAll('main :is(a, button, input, select, summary)')) {
     if (!one.checkVisibility({ visibilityProperty: true }) || one.closest('.frame')) continue;
-    one.scrollIntoView({ block: 'center' });
-    const { x, y, width, height } = one.getBoundingClientRect();
-    const [middle, centre] = [x + width / 2, y + height / 2];
+    // A tap on its text does the same.
+    const target = one.closest('label') ?? one;
     // 44 pixels in both directions. The browser only knows whole ones, so there may be one too few.
-    const misses = [
-      [0, -21],
-      [0, 21],
-      [-21, 0],
-      [21, 0],
-    ].filter(([dx, dy]) => !one.contains(document.elementFromPoint(middle + dx!, centre + dy!)));
-    if (misses.length > 0) found.push(`${one.textContent!.trim()}: ${width} x ${height}`);
+    const isLargeEnough = (block: 'center' | 'end') => {
+      target.scrollIntoView({ block });
+      const { x, y, width, height } = target.getBoundingClientRect();
+      const [middle, centre] = [x + width / 2, y + height / 2];
+      return [
+        [0, -21],
+        [0, 21],
+        [-21, 0],
+        [21, 0],
+      ].every(([dx, dy]) => target.contains(document.elementFromPoint(middle + dx!, centre + dy!)));
+    };
+    // Where a board stays in sight, it lies on the middle of the window.
+    if (isLargeEnough('center') || isLargeEnough('end')) continue;
+    const { width, height } = target.getBoundingClientRect();
+    found.push(`${target.textContent!.trim()}: ${width} x ${height}`);
   }
   return found;
 }

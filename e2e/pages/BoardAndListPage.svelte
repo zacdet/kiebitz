@@ -1,6 +1,5 @@
 <script lang="ts">
-  // For tests only: a board with a very long list, as the review and the analysis board have it. Until
-  // one of them uses this, no page of the app does.
+  // For tests only: a board with a very long list, as the analysis board may have it
   import { Chess } from 'chessops/chess';
   import Board from '../../src/board/Board.svelte';
   import BoardAndList from '../../src/parts/BoardAndList.svelte';

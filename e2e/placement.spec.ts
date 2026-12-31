@@ -7,7 +7,13 @@ import { skipDemo } from './support/demo';
 import { replaceEngine } from './support/engine';
 import { goodStart, suggests } from './support/home';
 import { packs } from './support/packs';
-import { blockStorage, countResults, keepStorageBusy, readIn } from './support/progress';
+import {
+  blockStorage,
+  countResults,
+  fillStorage,
+  keepStorageBusy,
+  readIn,
+} from './support/progress';
 import { stopAfterWrongMove } from './support/puzzle';
 import {
   afterRook,
@@ -23,6 +29,7 @@ import { hasTab, tab, type Tab } from './support/tabs';
 import {
   enlargeLetters,
   everythingFits,
+  isInSight,
   largeLettersFit,
   nothingOutside,
   putIntoDock,
@@ -41,6 +48,9 @@ test('a new player says how well they play, takes the whole test and gets a rati
   test.setTimeout(60_000);
   await servePuzzles(page, forTheTest);
   await page.goto('./');
+  await expect(question(page)).toBeVisible();
+  // No answer is better than another one, so this key gives none.
+  await page.keyboard.press('Enter');
   await expect(question(page)).toBeVisible();
   await page.getByRole('button', { name: 'I play now and then' }).click();
   const header = page.getByRole('banner');
@@ -320,6 +330,27 @@ test('without a place to keep results, the test goes on until the app starts aga
   await expect(question(page)).toBeVisible();
 });
 
+test('where no room is left, the outcome of the test says so until the page is loaded again', async ({
+  page,
+}) => {
+  await servePuzzles(page, forTheTest);
+  await page.goto('./#progress');
+  await readIn(page, begun(19));
+  await expect(page.getByRole('status')).toHaveText('New results: 19');
+  await page.goto('./');
+  const header = page.getByRole('banner');
+  await expect(header).toContainText('20 of 20');
+  await page.evaluateHandle(fillStorage);
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Outcome' }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('20 of 20 solved');
+  await expect(page.getByRole('alert')).toHaveText('Not saved');
+  // The last puzzle is missing then, so it comes again.
+  await page.reload();
+  await expect(header).toContainText('20 of 20');
+  await expect(page.getByRole('alert')).toBeHidden();
+});
+
 test('nobody sees the wrong page while the results are still being read', async ({
   page,
   context,
@@ -399,17 +430,26 @@ test.describe('in German', () => {
     await largeLettersFit(page);
   });
 
-  for (const viewport of [
-    { width: 360, height: 640 },
-    { width: 1280, height: 752 },
-    { width: 1280, height: 720 },
-    { width: 1280, height: 680 },
-    { width: 1280, height: 600 },
-  ]) {
-    test(`everything fits, and the way out stays where it is: ${viewport.width} x ${viewport.height} pixels`, async ({
+  // The windows in which the board is measured in `e2e/board-width.spec.ts`, but the first one is high
+  // enough for the whole page, and two more
+  for (const [width, height] of [
+    [360, 640],
+    [480, 640],
+    [496, 720],
+    [500, 758],
+    [590, 758],
+    [800, 758],
+    [800, 960],
+    [1000, 668],
+    [1280, 688],
+    [1470, 891],
+    [1280, 752],
+    [1280, 600],
+  ] as const) {
+    test(`everything fits, and the way out stays where it is: ${width} x ${height} pixels`, async ({
       page,
     }) => {
-      await page.setViewportSize(viewport);
+      await page.setViewportSize({ width, height });
       let load = () => {};
       const loading = new Promise<void>((done) => (load = done));
       await servePuzzles(page, forTheTest);
@@ -429,6 +469,7 @@ test.describe('in German', () => {
       const isUnchanged = async () => {
         await nothingOutside(page);
         expect(await skip.boundingBox()).toEqual(place);
+        await isInSight(skip);
       };
       await isUnchanged();
       load();

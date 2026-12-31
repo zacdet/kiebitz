@@ -9,19 +9,29 @@
     onclick?: () => void;
     /** Nothing happens at the moment. The keyboard can still choose it, and stays there. */
     disabled?: boolean;
+    /** For a button that stays pressed until the next click: whether it is */
+    pressed?: boolean | undefined;
     /** Where the menu of the Mac app has it as well, what it is called there */
     command?: Command;
     children: Snippet;
   }
 
-  let { href, onclick, disabled = false, command, children }: Props = $props();
+  let { href, onclick, disabled = false, pressed, command, children }: Props = $props();
 </script>
 
 {#if href}
-  <a {href}>{@render children()}</a>
+  <a
+    href={disabled ? undefined : href}
+    role={disabled ? 'link' : undefined}
+    tabindex={disabled ? 0 : undefined}
+    aria-disabled={disabled || undefined}
+  >
+    {@render children()}
+  </a>
 {:else}
   <button
     data-command={command}
+    aria-pressed={pressed}
     aria-disabled={disabled || undefined}
     onclick={() => disabled || onclick?.()}
   >
@@ -47,13 +57,19 @@
     background: var(--fill);
   }
 
-  a:hover,
+  a[href]:hover,
   button:hover:enabled {
     background: var(--fill-under-mouse);
   }
 
-  a:active,
+  a[href]:active,
   button:active:enabled {
+    background: var(--down);
+  }
+
+  [aria-pressed='true'],
+  [aria-pressed='true']:is(:hover, :active):enabled {
+    font-weight: 600;
     background: var(--down);
   }
 
@@ -69,6 +85,16 @@
     [aria-disabled='true'],
     [aria-disabled='true']:is(:hover, :active):enabled {
       color: GrayText;
+    }
+
+    /* As with the tabs */
+    [aria-pressed='true'],
+    [aria-pressed='true']:is(:hover, :active):enabled {
+      color: Canvas;
+      background: CanvasText;
+      outline-color: Canvas;
+      outline-offset: -4px;
+      forced-color-adjust: none;
     }
   }
 

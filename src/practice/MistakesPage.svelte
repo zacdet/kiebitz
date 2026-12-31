@@ -6,7 +6,7 @@
   import en from '../i18n/en/practice';
   import { texts } from '../i18n/language.svelte';
   import { progress } from '../progress';
-  import Onward from '../session/Onward.svelte';
+  import RoundEnd from '../session/RoundEnd.svelte';
   import RoundPage from '../session/RoundPage.svelte';
   import { dueNow, mistakes } from './mistakes';
   import PracticeOutcome from './PracticeOutcome.svelte';
@@ -37,8 +37,16 @@
     </PracticeOutcome>
   {/snippet}
   {#snippet nothing()}
-    <PageName name={t.mistakes} back="practise" />
-    <p>{waiting ? t.newer : t.comesAgain}</p>
-    <Onward elsewhere={{ address: '#practice', name: t.all }} />
+    <RoundEnd elsewhere={{ address: '#practice', name: t.all }}>
+      <PageName name={t.mistakes} back="practise" />
+      <p>{waiting ? t.newer : t.comesAgain}</p>
+    </RoundEnd>
   {/snippet}
 </RoundPage>
+
+<style>
+  p {
+    margin: 0.5rem 0 0;
+    color: var(--quiet);
+  }
+</style>

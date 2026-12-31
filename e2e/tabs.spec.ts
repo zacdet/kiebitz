@@ -206,7 +206,7 @@ test('while somebody sets up a position, the arrow goes one step back, and the t
     await expect(moves(page)).toHaveCount(2);
     await board.shows(opened);
   };
-  const setUp = button(page, 'Set up position');
+  const setUp = button(page, 'Set up position …');
   const done = button(page, 'Done');
   const canCastle = page.getByRole('checkbox');
 

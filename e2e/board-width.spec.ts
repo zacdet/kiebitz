@@ -56,9 +56,15 @@ type Place = keyof typeof before;
  * prints them.
  */
 const since: Partial<Record<Place, number[]>> = {
+  '#analysis': [328, 360, 440, 464, 472, 472, 680, 592, 616, 768],
+  '#analysis, a picture': [328, 360, 440, 464, 472, 472, 680, 592, 616, 768],
+  '#analysis, setting up': [328, 360, 440, 464, 472, 472, 680, 592, 616, 768],
+  '#games/…, a game': [344, 456, 480, 480, 568, 648, 768, 592, 616, 768],
+  '#play, a game': [328, 360, 440, 472, 568, 584, 768, 592, 616, 768],
   '#practice/…, a demo': [344, 440, 480, 480, 568, 584, 768, 592, 616, 768],
   '#puzzle': [344, 440, 480, 480, 568, 584, 768, 592, 616, 768],
   '#start': [320, 352, 432, 472, 568, 584, 768, 592, 616, 768],
+  '#test, a puzzle': [344, 400, 480, 480, 544, 544, 752, 560, 576, 768],
 };
 
 /** How a player gets to each of these places. */
@@ -80,7 +86,7 @@ const ways: Record<Place, (page: Page) => Promise<unknown>> = {
   '#games/…, a review': (page) => openGame(page, reviewedGame('white')),
   '#play, a game': async (page) => {
     await replaceEngine(page, bestMoves);
-    await beginGame(page, sensible, 'white');
+    await beginGame(page, sensible, 'white', { halts: true });
   },
   '#practice/…, a demo': async (page) => {
     await servePuzzles(page);
