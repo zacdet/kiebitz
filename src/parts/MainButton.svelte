@@ -7,7 +7,7 @@
   interface Props {
     /** Where it leads, or what it does */
     href?: string;
-    onclick?: () => void;
+    onclick?: (event: MouseEvent) => void;
     /** Nothing happens at the moment. The keyboard can still choose it, and stays there. */
     disabled?: boolean;
     /** The elements that say what it is for: its name and more about it */
@@ -36,7 +36,11 @@
 {#if href}
   <a {href} {...about}>{@render children()}</a>
 {:else}
-  <button aria-disabled={disabled || undefined} onclick={() => disabled || onclick?.()} {...about}>
+  <button
+    aria-disabled={disabled || undefined}
+    onclick={(event) => disabled || onclick?.(event)}
+    {...about}
+  >
     {@render children()}
   </button>
 {/if}

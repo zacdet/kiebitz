@@ -5,7 +5,6 @@
   import { untrack } from 'svelte';
   import FlipButton from '../board/FlipButton.svelte';
   import FreeBoard from '../board/FreeBoard.svelte';
-  import IconButton from '../board/IconButton.svelte';
   import type { Mark } from '../board/marks';
   import PieceDrawing from '../board/Piece.svelte';
   import PageName from '../frame/PageName.svelte';
@@ -22,10 +21,16 @@
   import { texts } from '../i18n/language.svelte';
   import type { Area, Excerpt } from '../image';
   import { beginPage } from '../page';
+  import Box from '../parts/Box.svelte';
+  import BoxRow from '../parts/BoxRow.svelte';
+  import Choice from '../parts/Choice.svelte';
+  import GreyButton from '../parts/GreyButton.svelte';
+  import MainButton from '../parts/MainButton.svelte';
   import { Draft, type Open } from './draft';
   import type { Setting } from './flaw';
   import Layout from './Layout.svelte';
   import Picture from './Picture.svelte';
+  import { room } from './room';
   import { addStep, currentStep, goToFirst, replaceStep } from './steps';
   import { canStillCastle, whatIsWrong, whatStandsThere } from './wording';
 
@@ -240,7 +245,12 @@
   toFirst={onleave}
   isHidden
 />
-<Layout isLong={!!picture}>
+<Layout
+  isLong={!!picture}
+  isWide
+  tools={room.isLarge ? undefined : question}
+  list={room.isLarge ? everything : picture ? toCompare : controls}
+>
   {#snippet board()}
     <FreeBoard
       bind:this={freeBoard}
@@ -254,173 +264,190 @@
       ontap={tool && !isAsking ? use : undefined}
     />
   {/snippet}
-  {#snippet rest()}
-    {#if picture}
-      <div class="beside">
-        <div class="controls">{@render controls()}</div>
-        <div class="picture">
-          <Picture excerpt={picture.excerpt} boards={reading ? [reading.board] : []} {look} />
-        </div>
-      </div>
-    {:else}
-      {@render controls()}
-    {/if}
-  {/snippet}
 </Layout>
 
-{#snippet controls()}
+<!-- With all the room beside the board, everything stands below each other. -->
+{#snippet everything()}
+  <div class="side">
+    <p role="status">{words}</p>
+    {@render controls()}
+    <div class="next">{@render next()}</div>
+    {#if picture}{@render toCompare()}{/if}
+  </div>
+{/snippet}
+
+<!-- Otherwise, the question and its answer stay side by side. -->
+{#snippet question()}
   <div class="head">
     <p role="status">{words}</p>
-    <button class="primary" aria-disabled={doubt === undefined && !!flaw} onclick={agree}>
-      {doubt === undefined ? t.done : pictureTexts.right}
-    </button>
+    {@render next()}
   </div>
-  {#if isAsking}
-    <div class="castling">
-      {#each draft.castlingRooks as rook (rook)}
-        <label>
-          <input
-            type="checkbox"
-            checked={draft.castling.has(rook)}
-            onchange={() => (draft = draft.toggleCastling(rook))}
-          />
-          {canStillCastle(rook, t, sides)}
-        </label>
-      {/each}
-    </div>
-    <div class="tools">
-      <button onclick={reopen}>{boardTexts.back}</button>
-    </div>
-  {:else}
-    <div class="box">
-      {#each box as { color, pieces } (color)}
-        <div class="side">
-          <div class="pieces" role="group" aria-label={sides[color]}>
-            {#each pieces as piece (piece)}
-              <button
-                aria-label={names[piece.role]}
-                aria-pressed={tool === piece}
-                onpointerdown={(event) => press(piece, event)}
-                onclick={() => choose(piece)}
-              >
-                <PieceDrawing {...piece} />
-              </button>
-            {/each}
-          </div>
+  {#if picture}{@render controls()}{/if}
+{/snippet}
+
+{#snippet next()}
+  <MainButton disabled={doubt === undefined && !!flaw} onclick={agree}>
+    {doubt === undefined ? t.done : pictureTexts.right}
+  </MainButton>
+{/snippet}
+
+{#snippet toCompare()}
+  <div class="picture">
+    <Picture excerpt={picture!.excerpt} boards={reading ? [reading.board] : []} {look} />
+  </div>
+{/snippet}
+
+{#snippet controls()}
+  <div class={{ controls: true, large: room.isLarge }}>
+    {#if isAsking}
+      <div class="castling">
+        {#each draft.castlingRooks as rook (rook)}
           <label>
             <input
-              type="radio"
-              name="turn"
-              checked={draft.turn === color}
-              onchange={() => (draft = draft.withTurn(color))}
+              type="checkbox"
+              checked={draft.castling.has(rook)}
+              onchange={() => (draft = draft.toggleCastling(rook))}
             />
-            <span>{color === 'white' ? boardTexts.whiteToMove : boardTexts.blackToMove}</span>
+            {canStillCastle(rook, t, sides)}
           </label>
-        </div>
-      {/each}
-    </div>
-    <div class="tools">
-      <button aria-pressed={tool === 'remove'} onclick={() => choose('remove')}>
-        {t.remove}
-      </button>
-      {#if !reading}<button onclick={() => (draft = Draft.start())}>{t.start}</button>{/if}
-      <button onclick={() => (draft = draft.clear())}>{t.clear}</button>
-      <!-- What comes from a picture has to stay as it is there. -->
-      {#if reading}<button onclick={turnAround}>{pictureTexts.turnAround}</button>{/if}
-      <div class="end">
-        {#if !reading}<FlipButton bind:orientation />{/if}
-        <IconButton label={boardTexts.cancel} icon="M6 6l12 12M18 6L6 18" onclick={cancel} />
+        {/each}
       </div>
-    </div>
-  {/if}
+    {:else}
+      <div class="box">
+        <div class="pieces">
+          {#each box as { color, pieces } (color)}
+            <div role="group" aria-label={sides[color]}>
+              {#each pieces as piece (piece)}
+                <button
+                  aria-label={names[piece.role]}
+                  aria-pressed={tool === piece}
+                  onpointerdown={(event) => press(piece, event)}
+                  onclick={() => choose(piece)}
+                >
+                  <PieceDrawing {...piece} />
+                </button>
+              {/each}
+            </div>
+          {/each}
+        </div>
+        <div class="turn">
+          <Choice
+            name={t.toMove}
+            options={[
+              { value: 'white', label: boardTexts.whiteToMove },
+              { value: 'black', label: boardTexts.blackToMove },
+            ]}
+            value={draft.turn}
+            onchoose={(turn: Color) => (draft = draft.withTurn(turn))}
+          />
+        </div>
+      </div>
+      {#if room.isLarge && !picture}
+        <Box>
+          <BoxRow pressed={tool === 'remove'} onclick={() => choose('remove')}>{t.remove}</BoxRow>
+          <BoxRow onclick={() => (draft = Draft.start())}>{t.start}</BoxRow>
+          <BoxRow onclick={() => (draft = draft.clear())}>{t.clear}</BoxRow>
+          <BoxRow command="flip" onclick={() => (orientation = opposite(orientation))}>
+            {boardTexts.flip}
+          </BoxRow>
+        </Box>
+      {:else}
+        <div class="commands">
+          <GreyButton pressed={tool === 'remove'} onclick={() => choose('remove')}>
+            {t.remove}
+          </GreyButton>
+          {#if !reading}
+            <GreyButton onclick={() => (draft = Draft.start())}>{t.start}</GreyButton>
+          {/if}
+          <GreyButton onclick={() => (draft = draft.clear())}>{t.clear}</GreyButton>
+          <!-- What comes from a picture has to stay as it is there. -->
+          {#if reading}
+            <GreyButton onclick={turnAround}>{pictureTexts.turnAround}</GreyButton>
+          {:else}
+            <div class="flip"><FlipButton bind:orientation /></div>
+          {/if}
+        </div>
+      {/if}
+    {/if}
+  </div>
 {/snippet}
 
 <style>
-  .head {
+  .side {
     display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  /* In a narrow window, it stays below the board while the picture scrolls. BoardAndList.svelte knows
+     when, and how large the board is. */
+  .head {
+    position: var(--stays, static);
+    z-index: 1;
+    top: calc(var(--header) + var(--size));
+    display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
-    gap: 0.5rem;
+    justify-content: flex-end;
+    gap: 0.25rem 0.5rem;
+    padding: var(--edge, 0) 0;
+    background: var(--ground);
   }
 
   /* Always as high as the longest of the sentences, so that nothing below it ever moves. */
   p {
-    flex: 1;
-    min-height: 2lh;
+    flex: none;
+    min-height: 3lh;
     margin: 0;
+    font-weight: 600;
+    line-height: 1.3;
   }
 
-  .primary[aria-disabled='true'],
-  .primary[aria-disabled='true']:hover {
-    opacity: 0.35;
-    cursor: default;
+  .head p {
+    flex: 1 1 11rem;
   }
 
-  .box,
-  .castling {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    column-gap: 0.5rem;
-  }
-
-  .castling {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-  }
-
-  .side {
-    display: grid;
-    grid-template-columns: minmax(0, 16.5rem) minmax(min-content, 1fr);
-  }
-
-  .pieces {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    align-items: center;
-    /* Otherwise the pieces in it would lie above a board that covers them. */
-    isolation: isolate;
-  }
-
-  /* The pieces are drawn for light and dark squares, and one has to see those of both sides. So the
-     ground is the same in the light and in the dark, and the ring around the focus as well. */
-  .pieces button {
-    --focus: #2d6a33;
-    aspect-ratio: 1;
-    min-width: 0;
-    padding: 0.125rem;
-    border-radius: 0;
-    background: #c9c9c8;
-    /* Otherwise a finger that drags a piece would scroll the page. */
-    touch-action: none;
-    forced-color-adjust: none;
-  }
-
-  .pieces button:hover {
-    background: #dcdcdb;
-  }
-
-  .pieces [aria-pressed='true'],
-  .pieces [aria-pressed='true']:hover {
-    background: linear-gradient(var(--range), var(--range)), #c9c9c8;
-  }
-
-  /* Whoever needs strong contrasts could hardly tell these two grounds apart. */
-  @media (forced-colors: active) {
-    .pieces [aria-pressed='true'] {
-      box-shadow: inset 0 0 0 3px #000;
+  /* Here, none of them needs a third line. */
+  @media (width >= 30rem) and (width < 35rem) {
+    p {
+      min-height: 2lh;
     }
+  }
+
+  .next {
+    align-self: flex-end;
+    margin-top: 0.75rem;
+  }
+
+  .controls {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.25rem;
+    container-type: inline-size;
+  }
+
+  .head + .controls {
+    margin-top: 0.25rem;
+  }
+
+  .large {
+    gap: 0.625rem;
+  }
+
+  .castling {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9.5rem, 40%)), 1fr));
+    column-gap: 0.5rem;
   }
 
   label {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
-    min-height: 2.75rem;
-    font-size: 0.875rem;
+    gap: 0.5rem;
+    min-height: 2.25rem;
     line-height: 1.2;
     text-wrap: balance;
-  }
-
-  .side label {
-    padding-left: 0.25rem;
   }
 
   input {
@@ -429,99 +456,121 @@
     accent-color: var(--ink);
   }
 
-  .tools {
-    display: flex;
-    gap: 0.25rem;
-    margin-right: -0.5rem;
+  .box {
+    display: grid;
+    grid-template-columns: minmax(0, 16.5rem) minmax(min-content, 1fr);
+    gap: 0.375rem 0.25rem;
+    align-items: center;
   }
 
-  .tools > button {
-    min-height: 2.75rem;
-    padding: 0 0.5rem;
-    font-size: 0.875rem;
+  /* The pieces are drawn for light and dark squares, and one has to see those of both sides. So the
+     ground is the same in the light and in the dark, and the ring around the focus as well. */
+  .pieces {
+    overflow: hidden;
+    border-radius: 0.625rem;
+    background: #c9c9c8;
+    /* Otherwise the pieces in it would lie above a board that covers them. */
+    isolation: isolate;
+    forced-color-adjust: none;
+  }
+
+  .pieces [role='group'] {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .pieces button {
+    --focus: #2d6a33;
+    aspect-ratio: 1;
+    min-width: 0;
+    padding: 0.125rem;
+    border-radius: 0;
+    /* Otherwise a finger that drags a piece would scroll the page. */
+    touch-action: none;
+  }
+
+  .pieces button:hover:enabled {
+    background: #dcdcdb;
+  }
+
+  .pieces [aria-pressed='true'],
+  .pieces [aria-pressed='true']:hover:enabled {
+    background: #f7f7f7;
+    box-shadow: inset 0 0 0 2px #1d1d1f;
+  }
+
+  /* Beside the pieces, each of the two has two lines. */
+  .turn {
+    --side: 0.25rem;
+    font-size: var(--small);
     line-height: 1.2;
-    color: var(--ink);
-    background: var(--press);
+    text-wrap: balance;
   }
 
-  .tools > [aria-pressed='true'] {
-    background: var(--range);
+  .large .box {
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.625rem;
   }
 
-  /* As on the analysis board, where it says why */
-  @media (forced-colors: active) {
-    .tools > button {
-      border: 1px solid;
+  .large .pieces {
+    width: min(100%, 18rem);
+  }
+
+  .large .turn {
+    --side: 0.75rem;
+    width: fit-content;
+    font-size: inherit;
+  }
+
+  @container (width < 20rem) {
+    .box {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 14.5rem;
     }
-
-    .tools > [aria-pressed='true'] {
-      color: Canvas;
-      background: CanvasText;
-      outline-color: Canvas;
-      outline-offset: -4px;
-      forced-color-adjust: none;
-    }
   }
 
-  .end {
+  .commands {
+    --side: 0.5rem;
     display: flex;
-    margin-left: auto;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    font-size: 0.8125rem;
   }
 
-  /* AnalysisPage.svelte knows where there is most room for the picture. */
-  .beside {
-    flex: 1;
-    display: var(--scrolls, grid);
-    flex-direction: column;
-    grid-template: var(--with-picture);
-    gap: 0.5rem;
+  .flip {
+    border-radius: 99rem;
+    background: var(--fill);
   }
 
-  .controls {
-    display: var(--parts, flex);
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  /* Where the board stays in sight, so does the question, right below it. */
-  .controls .head {
-    position: var(--stays, static);
-    top: calc(var(--header) + min(100cqw, var(--board) + var(--bar)) - var(--bar));
-    z-index: 1;
-    background: var(--ground);
-  }
-
+  /* As large as there is room, and in a narrow window as wide as that */
   .picture {
-    aspect-ratio: var(--picture);
+    flex: var(--grows, 1 0 9rem);
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: var(--picture, auto);
   }
 
-  /* With large letters, all of that takes more rows. */
-  @container (width < 21.5rem) {
-    p {
-      min-height: 3lh;
-    }
+  .side .picture {
+    margin-top: 0.75rem;
+  }
 
-    /* There, it would leave no room for the picture. */
-    .controls .head {
-      position: static;
-    }
-
-    .tools {
-      flex-wrap: wrap;
+  @media (pointer: coarse) {
+    label {
+      min-height: 2.75rem;
     }
   }
 
-  @container (width < 18rem) {
-    .head {
-      flex-wrap: wrap;
+  @media (forced-colors: active) {
+    /* Whoever needs strong contrasts could hardly tell these two grounds apart. */
+    .pieces [aria-pressed='true'] {
+      box-shadow: inset 0 0 0 3px #000;
     }
 
-    p {
-      flex-basis: 100%;
-    }
-
-    .side {
-      grid-template-columns: 1fr;
+    .flip {
+      outline: 1px solid;
     }
   }
 </style>

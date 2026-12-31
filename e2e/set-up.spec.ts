@@ -1,7 +1,15 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { best, moves, openWith, status } from './support/analysis';
 import { ScreenBoard, START, type Point } from './support/board';
-import { enlargeLetters, largeLettersFit, nothingOutside, pressBack } from './support/window';
+import { tooSmallForFingers } from './support/look';
+import { arrow } from './support/tabs';
+import {
+  enlargeLetters,
+  largeLettersFit,
+  nothingOutside,
+  pressBack,
+  tenWindows,
+} from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -12,10 +20,12 @@ const empty = '8/8/8/8/8/8/8/8';
 const few = '4k3/4p3/8/8/8/8/4P3/4K3 w - - 0 1';
 
 const setUp = (page: Page) =>
-  page.getByRole('button', { name: /^(Set up position|Stellung aufbauen)$/ });
+  page.getByRole('button', { name: /^(Set up position|Stellung aufbauen) …$/ });
 const done = (page: Page) => page.getByRole('button', { name: /^(Done|Fertig)$/ });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const toMove = (page: Page, side: string) => page.getByRole('radio', { name: `${side} to move` });
+const toMove = (page: Page, side: string) => button(page, `${side} to move`);
+const isToMove = (page: Page, side: string) =>
+  expect(toMove(page, side)).toHaveAttribute('aria-pressed', 'true');
 const canCastle = (page: Page) => page.getByRole('checkbox');
 
 /** One of the pieces next to the board, like "White queen". */
@@ -102,7 +112,7 @@ test.describe('from an empty board to the best moves', () => {
   /** It is Black's turn, and then everything is as if a game had led there. */
   async function finish(page: Page, board: ScreenBoard, told: () => Promise<string[]>) {
     await board.shows(wanted);
-    await expect(toMove(page, 'White')).toBeChecked();
+    await isToMove(page, 'White');
     await page.getByText('Black to move').click();
     await done(page).click();
     await expect(status(page)).toHaveText('Black is winning (−5.0)');
@@ -219,7 +229,7 @@ test('says at once why a position cannot come up in a game, and never asks the e
   await isImpossible('Black is in check, but not to move', ['e8']);
 
   // With Black to move, it is possible after all.
-  await toMove(page, 'Black').check();
+  await toMove(page, 'Black').click();
   await isPossible();
   await done(page).click();
   await expect(setUp(page)).toBeVisible();
@@ -275,7 +285,8 @@ test('whoever takes hold of a piece on the board gets that one, whatever they ha
 test('a tap does what one has chosen last, and nothing else', async ({ page }) => {
   const { board } = await openSetUp(page, few);
   const isChosen = async (...names: string[]) => {
-    const pressed = page.locator('[aria-pressed=true]');
+    // One of the two sides is always the one to move.
+    const pressed = page.locator('[aria-pressed=true]:not([aria-label="To move"] *)');
     await expect
       .poll(() =>
         pressed.evaluateAll((all) => all.map((one) => one.ariaLabel ?? one.textContent!.trim())),
@@ -326,7 +337,7 @@ test('begins with the position that is there, and whoever cancels gets everythin
   await board.shows(shown);
   await expect.poll(async () => (await told()).at(-1)).toMatch(/^go /);
   await setUp(page).click();
-  await expect(toMove(page, 'Black')).toBeChecked();
+  await isToMove(page, 'Black');
   await board.shows(shown);
   await expect.poll(async () => (await told()).at(-1)).toBe('stop');
 
@@ -337,13 +348,13 @@ test('begins with the position that is there, and whoever cancels gets everythin
   await board.shows('rnbqkbnr/pppppppp/8/4P3/8/8/PPPP1PPP/RNBQKBNR');
   await button(page, 'Clear board').click();
   await board.shows(empty);
-  await expect(toMove(page, 'Black')).toBeChecked();
+  await isToMove(page, 'Black');
   await button(page, 'Starting position').click();
   await board.shows(START);
-  await expect(toMove(page, 'White')).toBeChecked();
+  await isToMove(page, 'White');
 
   const before = (await told()).length;
-  await button(page, 'Cancel').click();
+  await arrow(page).click();
   await board.shows(shown);
   await expect(moves(page)).toHaveCount(2);
   await expect(moves(page).first()).toHaveAttribute('aria-current', 'true');
@@ -406,8 +417,8 @@ test('whoever is done with it does not come by there on the way back', async ({ 
   };
   await setUp(page).click();
   await done(page).click();
-  await button(page, 'Back').click();
-  await button(page, 'Cancel').click();
+  await arrow(page).click();
+  await arrow(page).click();
   await goBack();
   await expect(page).toHaveURL(/#sources$/);
   await page.goForward();
@@ -448,9 +459,9 @@ test('what the board plays by itself waits until somebody is back', async ({ pag
   await board.shows(shown);
   await setUp(page).click();
   await board.shows(shown);
-  await expect(toMove(page, 'White')).toBeChecked();
+  await isToMove(page, 'White');
   await page.clock.runFor(10_000);
-  await button(page, 'Cancel').click();
+  await arrow(page).click();
   await board.shows(shown);
 });
 
@@ -474,18 +485,18 @@ test('asks who can still castle, but only where king and rook stand as at first'
   await page.getByText('Black can still castle long').click();
 
   // Whoever starts over has not said anything about it.
-  await button(page, 'Back').click();
+  await arrow(page).click();
   await button(page, 'Starting position').click();
   await done(page).click();
   await isNoSoFar();
   await page.getByText('Black can still castle long').click();
 
   // Back at the pieces, the same rook stands somewhere else for a while.
-  await button(page, 'Back').click();
+  await arrow(page).click();
   await board.drag('a8', 'a6');
   await done(page).click();
   await expect(canCastle(page)).toHaveCount(3);
-  await button(page, 'Back').click();
+  await arrow(page).click();
   await board.drag('a6', 'a8');
   await done(page).click();
   await page.getByRole('checkbox', { name: 'White can still castle short' }).check();
@@ -538,8 +549,8 @@ test('a double click goes only one step', async ({ page }) => {
   const { board } = await openSetUp(page);
   await done(page).dblclick();
   await expect(status(page)).toHaveText('White to move. Which of these is true?');
-  // In the same place, there is another button then.
-  await button(page, 'Back').dblclick();
+  // The arrow stays in the same place.
+  await arrow(page).dblclick();
   await expect(button(page, 'Delete')).toHaveAttribute('aria-pressed', 'false');
   // However fast the clicks come, one step back from the position is the one before.
   const isOneStep = async () => {
@@ -558,28 +569,70 @@ test('a double click goes only one step', async ({ page }) => {
   await clickTwice(done(page));
   await isOneStep();
   await setUp(page).click();
-  await button(page, 'Cancel').dblclick();
+  await arrow(page).dblclick();
   await expect(setUp(page)).toBeVisible();
   await expect(page).toHaveURL(/_w_KQkq_-_0_1$/);
+});
+
+test('Enter goes on, but only one step, however long somebody holds it down', async ({ page }) => {
+  await openSetUp(page);
+  const hold = async () => {
+    for (let i = 0; i < 4; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+  };
+  const isAsked = async () => {
+    await expect(status(page)).toHaveText('White to move. Which of these is true?');
+    await expect(canCastle(page)).toHaveCount(4);
+  };
+  // Nothing is chosen, and then the button itself.
+  await hold();
+  await isAsked();
+  await arrow(page).click();
+  await done(page).focus();
+  await hold();
+  await isAsked();
+  await expect(done(page)).toBeFocused();
+  await hold();
+  await expect(setUp(page)).toBeVisible();
+  await expect(page).toHaveURL(/_w_-_-_0_1$/);
+});
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true, locale: 'de-DE' });
+
+  test('everything is large enough and in sight in every window', async ({ page }) => {
+    test.slow();
+    await openAnalysis(page);
+    const isLargeEnough = async (...controls: Locator[]) => {
+      for (const size of tenWindows) {
+        await test.step(`${size.width} x ${size.height}`, async () => {
+          await page.setViewportSize(size);
+          await expect(() => nothingOutside(page)).toPass({ timeout: 2_000 });
+          for (const one of controls) await expect(one).toBeInViewport({ ratio: 1 });
+          expect(await page.evaluate(tooSmallForFingers)).toEqual([]);
+        });
+      }
+    };
+    await isLargeEnough(setUp(page), button(page, 'Zum Ende'));
+    await setUp(page).click();
+    await isLargeEnough(done(page), button(page, 'Löschen'), button(page, 'Brett drehen'));
+    await done(page).click();
+    await isLargeEnough(done(page), canCastle(page).last());
+  });
 });
 
 test.describe('with the longer German words', () => {
   test.use({ locale: 'de-DE' });
 
-  const windows = [
-    { width: 1280, height: 720 },
-    { width: 1280, height: 600 },
-    // The window of the Mac app when it is opened for the first time
-    { width: 800, height: 960 },
-    { width: 480, height: 640 },
-    { width: 360, height: 640 },
-  ];
-
   /** Where these are in every window. Until everything is in its place there, it looks again. */
   async function places(page: Page, ...elements: ReturnType<Page['locator']>[]) {
     const found = [];
-    for (const size of windows) {
+    for (const size of tenWindows) {
       await page.setViewportSize(size);
+      // Some of them stand somewhere else then, and the page gets to know that with the next frame.
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
       await expect(() => nothingOutside(page), `${size.width} pixels`).toPass({ timeout: 2_000 });
       found.push(await Promise.all(elements.map((one) => one.boundingBox())));
     }
@@ -601,13 +654,15 @@ test.describe('with the longer German words', () => {
   test('the board never moves, nor does anything below it, and nobody has to scroll', async ({
     page,
   }) => {
+    // All ten windows, nine times
+    test.slow();
     await openAnalysis(page);
     const board = page.locator('cg-board');
     const before = await places(page, board);
 
     await setUp(page).click();
     expect(await places(page, board)).toEqual(before);
-    const controls = [done(page), button(page, 'Löschen'), button(page, 'Abbrechen')];
+    const controls = [done(page), button(page, 'Löschen'), button(page, 'Brett drehen')];
     const settled = await places(page, ...controls);
     for (const say of [sayTheShortest, sayTheLongest]) {
       await say(page);
@@ -632,7 +687,10 @@ test.describe('with the longer German words', () => {
       const found = [];
       for (const times of [1.5, 2]) {
         const shrinkAgain = await enlargeLetters(page, times);
-        for (const size of [windows.at(0)!, windows.at(-1)!]) {
+        for (const size of [
+          { width: 1280, height: 720 },
+          { width: 360, height: 640 },
+        ]) {
           await page.setViewportSize(size);
           found.push(await page.locator('cg-board').boundingBox());
         }

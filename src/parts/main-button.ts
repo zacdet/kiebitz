@@ -13,6 +13,10 @@ function isInSight(element: Element): boolean {
  * lead through one page after the other.
  */
 export function pressMain(event: KeyboardEvent): void {
+  // On the main button itself, the browser would click again and again as long as the key is down.
+  if (event.key === 'Enter' && event.repeat && document.activeElement?.matches('[data-main]')) {
+    event.preventDefault();
+  }
   if (event.key !== 'Enter' || event.repeat || event.defaultPrevented || event.isComposing) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   if (document.activeElement?.matches(TAKES_KEYS)) return;
@@ -27,13 +31,13 @@ export function pressMain(event: KeyboardEvent): void {
 }
 
 /**
- * Some browsers go on to take a link in the bar or a button for chosen after a click with the mouse,
- * and others do not. The page is what counts then, so Enter belongs to its main button. Only pages
+ * Some browsers go on to take a link in the bar, a button or a checkbox for chosen after a click with
+ * the mouse, and others do not. The page is what counts then, so Enter belongs to its main button. Only pages
  * with the new look have one, so on any other, a button may stay chosen.
  */
 export function letGo({ detail, target }: MouseEvent): void {
   const { activeElement: chosen } = document;
   // A key that clicks counts as 0. Whoever uses the keyboard goes on from there.
-  if (detail === 0 || !chosen?.matches('header a, .look button')) return;
+  if (detail === 0 || !chosen?.matches('header a, .look :is(button, [type=checkbox])')) return;
   if (chosen.contains(target as Node)) (chosen as HTMLElement).blur();
 }

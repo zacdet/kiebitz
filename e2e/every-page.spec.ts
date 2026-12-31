@@ -11,6 +11,7 @@ import { bishopLost, gamesOfEveryKind, stoppedGame } from './support/game';
 import { looksRight, tooSmallForFingers, wrongLook } from './support/look';
 import { oldLook } from './support/old-look';
 import { manyGames } from './support/openings';
+import { unclear } from './support/picture';
 import { playerAfter } from './support/profile';
 import { fillStorage, keep, lastingStorage, readIn, readUnfinishedGame } from './support/progress';
 import { chooseGames } from './support/read-in';
@@ -100,6 +101,34 @@ async function makeMistake(page: Page): Promise<void> {
   await answer(page, () => false);
   await expect(page.getByRole('status')).toHaveText('Find a better move');
 }
+
+/** From the analysis board to the pieces that one can put there */
+const setUp = (page: Page) => page.getByRole('button', { name: 'Set up position' }).click();
+
+/** And from there to the question who can still castle */
+async function askWhoCastles(page: Page): Promise<void> {
+  await setUp(page);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('checkbox')).toHaveCount(4);
+}
+
+const paste = async (page: Page, picture: Buffer) => {
+  await hand(page, 'paste', picture);
+  await isRead(page);
+};
+const readPicture = (page: Page) => paste(page, readFileSync(pathOf(named('first/light-1'))));
+
+/** What the app may say or ask about a picture instead */
+const aboutPictures: Record<string, (page: Page) => Promise<unknown>> = {
+  'a picture without a board': (page) => paste(page, readFileSync(pathOf(named('first/none-1')))),
+  'a picture with two boards': (page) => paste(page, readFileSync(pathOf(named('first/two-1')))),
+  'a picture that is not clear': (page) => paste(page, unclear()),
+  'a picture that nothing can read': async (page) => {
+    await page.route(/\/recogniser-[^/]*\.bin$/, (route) => route.abort());
+    await readPicture(page);
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  },
+};
 
 interface Visitor {
   name: string;
@@ -208,19 +237,21 @@ const visitors: Visitor[] = [
       {
         address: '#analysis',
         place: '#analysis, setting up',
-        goOn: (page) => page.getByRole('button', { name: 'Set up position' }).click(),
+        goOn: setUp,
       },
       {
         address: '#analysis',
         place: '#analysis, a picture',
-        goOn: async (page) => {
-          await hand(page, 'paste', readFileSync(pathOf(named('first/light-1'))));
-          await isRead(page);
-        },
+        goOn: readPicture,
       },
     ],
     // One of the best moves
     sees: 'xf3',
+  },
+  {
+    name: 'a player whom the app asks who can still castle',
+    visits: [{ address: '#analysis', place: '#analysis, setting up', goOn: askWhoCastles }],
+    sees: 'Best moves for White',
   },
   {
     name: 'a player with an Elo',
@@ -264,6 +295,14 @@ const visitors: Visitor[] = [
     sees: 'Not saved',
   },
 ];
+
+for (const [what, goOn] of Object.entries(aboutPictures)) {
+  visitors.push({
+    name: `a player with ${what}`,
+    visits: [{ address: '#analysis', place: '#analysis, a picture', goOn }],
+    sees: 'Best moves for White',
+  });
+}
 
 for (const { name, prepare, visits, sees } of visitors) {
   for (const { address, place, goOn } of visits) {
@@ -340,13 +379,22 @@ for (const { what, spoil, says } of [
 test.describe('with a finger', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 640 } });
 
-  const mistake = { address: '#puzzle', place: '#puzzle', goOn: makeMistake };
-  for (const { address, place, goOn } of [...everywhere, mistake]) {
+  const analysis = { address: '#analysis', place: '#analysis' };
+  const more = [
+    { address: '#puzzle', place: '#puzzle', goOn: makeMistake, then: 'after a mistake' },
+    { ...analysis, goOn: setUp, then: 'setting up' },
+    { ...analysis, goOn: askWhoCastles, then: 'who can still castle' },
+    { ...analysis, goOn: readPicture, then: 'a picture' },
+    ...Object.entries(aboutPictures).map(([then, goOn]) => ({ ...analysis, goOn, then })),
+  ];
+  for (const visit of [...everywhere, ...more]) {
+    const { address, place, goOn } = visit;
     if (oldLook.has(place)) continue;
-    test(`everything is large enough: ${place}${goOn ? ', after a mistake' : ''}`, async ({
+    test(`everything is large enough: ${place}${'then' in visit ? `, ${visit.then}` : ''}`, async ({
       page,
     }) => {
       await servePuzzles(page, forTheTest);
+      await replaceEngine(page, bestMoves);
       await lastingStorage(page, false);
       await keep(page, playerAfter(12));
       await page.goto(`./${address}`);
@@ -360,13 +408,13 @@ test.describe('with a finger', () => {
   }
 });
 
-/** Every page shows a board or what it is about, but not before it is there. */
+/** Every page shows a board, a picture or what it is about, but not before it is there. */
 const isThere = (page: Page) =>
   expect
     .poll(() =>
       page
         .getByRole('main')
-        .locator('cg-board, h1, h2')
+        .locator('cg-board, img, h1, h2')
         // The name of a page may only be there for screen readers.
         .evaluateAll((all) => all.some(({ clientWidth }) => clientWidth > 1)),
     )

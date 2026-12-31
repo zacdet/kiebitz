@@ -18,6 +18,7 @@
   let clicks = $state(0);
   let others = $state(0);
   let side = $state('White');
+  let isDeleting = $state(false);
 
   // This is what the tests call.
   Object.assign(window, {
@@ -33,6 +34,7 @@
   </div>
   {#if now.second}<MainButton onclick={() => clicks++}>Go on differently</MainButton>{/if}
   <GreyButton onclick={() => others++}>Look back</GreyButton>
+  <GreyButton pressed={isDeleting} onclick={() => (isDeleting = !isDeleting)}>Delete</GreyButton>
   <GreyButton disabled onclick={() => others++}>Not now</GreyButton>
   <Choice
     name="Side"
@@ -50,6 +52,7 @@
   <Box label="Rows" note="A sentence about them">
     <BoxRow href="#row" small="More about it" count={{ number: 15, of: 'Due' }}>A link</BoxRow>
     <BoxRow>Only a text</BoxRow>
+    <BoxRow pressed={isDeleting} onclick={() => others++}>A button</BoxRow>
   </Box>
   <a href="#link">A link</a>
   <input aria-label="A field" />

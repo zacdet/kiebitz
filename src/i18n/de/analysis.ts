@@ -25,6 +25,8 @@ export default {
   noMoves: 'Zieh für beide Seiten. Deine Züge stehen dann hier.',
   // One that somebody has tried out instead of the one of the game
   ownMove: 'eigener Zug',
+  /** What leads to another one: setting it up, a screenshot, or the start of a game */
+  otherPosition: 'Andere Stellung',
   backToGame: 'Zurück zur Partie',
   startOver: 'Neu anfangen',
 

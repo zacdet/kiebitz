@@ -187,8 +187,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await replaceEngine(page);
       await page.goto('./#analysis');
       const button = (name: string) => page.getByRole('button', { name, exact: true });
-      await hasEdge(page, button('Set up position'));
-      await button('Set up position').click();
+      await button('Set up position …').click();
       await hasEdge(page, button('Starting position'));
       const pieces = page.getByRole('group', { name: 'Black' }).getByRole('button');
       for (const [one, other] of [

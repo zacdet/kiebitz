@@ -105,17 +105,24 @@ export function tooSmallForFingers(): string[] {
   const found: string[] = [];
   for (const one of document.querySelectorAll('main :is(a, button, input, select, summary)')) {
     if (!one.checkVisibility({ visibilityProperty: true }) || one.closest('.frame')) continue;
-    one.scrollIntoView({ block: 'center' });
-    const { x, y, width, height } = one.getBoundingClientRect();
-    const [middle, centre] = [x + width / 2, y + height / 2];
+    // A tap on its text does the same.
+    const target = one.closest('label') ?? one;
     // 44 pixels in both directions. The browser only knows whole ones, so there may be one too few.
-    const misses = [
-      [0, -21],
-      [0, 21],
-      [-21, 0],
-      [21, 0],
-    ].filter(([dx, dy]) => !one.contains(document.elementFromPoint(middle + dx!, centre + dy!)));
-    if (misses.length > 0) found.push(`${one.textContent!.trim()}: ${width} x ${height}`);
+    const isLargeEnough = (block: 'center' | 'end') => {
+      target.scrollIntoView({ block });
+      const { x, y, width, height } = target.getBoundingClientRect();
+      const [middle, centre] = [x + width / 2, y + height / 2];
+      return [
+        [0, -21],
+        [0, 21],
+        [-21, 0],
+        [21, 0],
+      ].every(([dx, dy]) => target.contains(document.elementFromPoint(middle + dx!, centre + dy!)));
+    };
+    // Where a board stays in sight, it lies on the middle of the window.
+    if (isLargeEnough('center') || isLargeEnough('end')) continue;
+    const { width, height } = target.getBoundingClientRect();
+    found.push(`${target.textContent!.trim()}: ${width} x ${height}`);
   }
   return found;
 }

@@ -2,22 +2,22 @@
   import type { Chess } from 'chessops/chess';
   import { parseBoardFen } from 'chessops/fen';
   import type { Color } from 'chessops/types';
-  import IconButton from '../board/IconButton.svelte';
   import PageName from '../frame/PageName.svelte';
-  import deBoard from '../i18n/de/board';
   import deExercise from '../i18n/de/exercise';
   import de from '../i18n/de/picture';
   import deSetUp from '../i18n/de/setup';
-  import enBoard from '../i18n/en/board';
   import enExercise from '../i18n/en/exercise';
   import en from '../i18n/en/picture';
   import enSetUp from '../i18n/en/setup';
   import { texts } from '../i18n/language.svelte';
   import { readFile, type Answer, type Area } from '../image';
   import { beginPage } from '../page';
+  import GreyButton from '../parts/GreyButton.svelte';
+  import MainButton from '../parts/MainButton.svelte';
   import type { Setting } from './flaw';
   import Layout from './Layout.svelte';
   import Picture from './Picture.svelte';
+  import { room } from './room';
   import SetUp from './SetUp.svelte';
   import { addStep, currentStep, goToFirst, replaceStep } from './steps';
 
@@ -46,7 +46,6 @@
   }: Props = $props();
 
   const t = $derived(texts({ de, en }));
-  const boardTexts = $derived(texts({ de: deBoard, en: enBoard }));
   const setUpTexts = $derived(texts({ de: deSetUp, en: enSetUp }));
   const exerciseTexts = $derived(texts({ de: deExercise, en: enExercise }));
 
@@ -178,7 +177,7 @@
   />
 {:else}
   <PageName name={t.fromPicture} back={{ name: from, go: cancel }} toFirst={onleave} isHidden />
-  <Layout>
+  <Layout tools={room.isLarge ? undefined : answers} list={room.isLarge ? answers : undefined}>
     {#snippet board()}
       <!-- It stands where the board is going to be, and is as large. -->
       <div class="place">
@@ -191,22 +190,18 @@
         {/if}
       </div>
     {/snippet}
-    {#snippet rest()}
-      <p role="status" aria-busy={!result}>{words}</p>
-      <div class="buttons">
-        {#if result?.kind === 'notLoaded'}
-          <button class="primary" onclick={() => (result = undefined)}>
-            {exerciseTexts.retry}
-          </button>
-        {/if}
-        <button data-command="setUp" onclick={setUpByHand}>{setUpTexts.setUp}</button>
-        <div class="end">
-          <IconButton label={boardTexts.cancel} icon="M6 6l12 12M18 6L6 18" onclick={cancel} />
-        </div>
-      </div>
-    {/snippet}
   </Layout>
 {/if}
+
+{#snippet answers()}
+  <p role="status" aria-busy={!result}>{words}</p>
+  <div class="buttons">
+    {#if result?.kind === 'notLoaded'}
+      <MainButton onclick={() => (result = undefined)}>{exerciseTexts.retry}</MainButton>
+    {/if}
+    <GreyButton command="setUp" onclick={setUpByHand}>{setUpTexts.open}</GreyButton>
+  </div>
+{/snippet}
 
 <style>
   .place {
@@ -216,7 +211,9 @@
   /* As high as the longest of the sentences, so that nothing below it ever moves */
   p {
     min-height: 2lh;
-    margin: 0;
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+    line-height: 1.3;
   }
 
   [aria-busy='true'] {
@@ -226,27 +223,6 @@
   .buttons {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
-    margin-right: -0.5rem;
-  }
-
-  .buttons > button:not(.primary) {
-    min-height: 2.75rem;
-    padding: 0 0.5rem;
-    font-size: 0.875rem;
-    line-height: 1.2;
-    color: var(--ink);
-    background: var(--press);
-  }
-
-  /* As on the analysis board, where it says why */
-  @media (forced-colors: active) {
-    .buttons > button:not(.primary) {
-      border: 1px solid;
-    }
-  }
-
-  .end {
-    margin-left: auto;
+    gap: 0.5rem;
   }
 </style>

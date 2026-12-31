@@ -1,9 +1,13 @@
 /** What setting up a position says. {side} is White or Black. */
 export default {
   setUp: 'Stellung aufbauen',
+  /** The button that leads there */
+  open: 'Stellung aufbauen …',
   /** Where the way back from the last question leads, after “Zurück zu” */
   pieces: 'den Figuren',
   howTo: 'Wähl eine Figur und dann ein Feld, oder zieh sie.',
+  /** Whose turn it is. There are two to choose from. */
+  toMove: 'Am Zug',
   remove: 'Löschen',
   start: 'Grundstellung',
   clear: 'Brett leeren',

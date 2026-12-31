@@ -8,9 +8,6 @@
  */
 export const oldLook: ReadonlySet<string> = new Set([
   // In alphabetical order, so that two branches rarely change neighbouring lines.
-  '#analysis',
-  '#analysis, a picture',
-  '#analysis, setting up',
   '#games',
   '#games/…, a game',
   '#games/…, a review',
