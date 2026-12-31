@@ -1,5 +1,23 @@
+import { pagesBegun } from '../page';
+
 /** What the keyboard may have chosen, so that Enter belongs to it. */
 const TAKES_KEYS = 'a, button, input, select, summary, textarea, [contenteditable], [tabindex]';
+
+/** So long after a key, the same one may still be meant for the page before, in milliseconds. */
+const IN_A_ROW = 500;
+
+/** The last Enter, and how many pages had begun by then. */
+let last = { time: -Infinity, pages: 0 };
+
+/**
+ * Whether it is the second one in a row, and the first one has already brought another page. As with
+ * the second click of a double click, that page needs a key of its own.
+ */
+function isRest({ timeStamp }: KeyboardEvent): boolean {
+  const before = last;
+  last = { time: timeStamp, pages: pagesBegun() };
+  return last.pages > before.pages && timeStamp - before.time < IN_A_ROW;
+}
 
 /** Whether somebody can see it: nothing hides it or lies on it, and it is inside of the window. */
 function isInSight(element: Element): boolean {
@@ -19,7 +37,10 @@ export function pressMain(event: KeyboardEvent): void {
   }
   if (event.key !== 'Enter' || event.repeat || event.defaultPrevented || event.isComposing) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const isMeantForLast = isRest(event);
   if (document.activeElement?.matches(TAKES_KEYS)) return;
+  // Every main button asks, also one that is hidden. After this, the others leave the key alone.
+  if (isMeantForLast) return event.preventDefault();
   // On a hidden part of the page, such as the puzzle behind its example, a question can wait.
   const questions = [...document.querySelectorAll('dialog[open], [role=dialog]')];
   if (questions.some((question) => question.getClientRects().length > 0)) return;

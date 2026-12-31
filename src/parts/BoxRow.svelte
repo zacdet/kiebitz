@@ -1,5 +1,5 @@
 <!-- A row in a box. Where it leads somewhere, all of it is the link, and an arrow says so. Where it does
-     something, all of it is the button. -->
+     something, all of it is the button, with an arrow only if that leads somewhere as well. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { Command } from '../progress/mac-shell';
@@ -8,6 +8,8 @@
     href?: string | undefined;
     /** What it does, if it leads nowhere */
     onclick?: (() => void) | undefined;
+    /** For a button that leads on, such as the answer to a question */
+    leadsOn?: boolean;
     /** For a button that stays pressed until the next click: whether it is */
     pressed?: boolean | undefined;
     /** Where the menu of the Mac app has it as well, what it is called there */
@@ -23,7 +25,16 @@
     children: Snippet;
   }
 
-  let { href, onclick, pressed, command, small, count, children }: Props = $props();
+  let {
+    href,
+    onclick,
+    leadsOn = !!href,
+    pressed,
+    command,
+    small,
+    count,
+    children,
+  }: Props = $props();
 </script>
 
 {#snippet all()}
@@ -38,8 +49,8 @@
       {count.number}
     </span>
   {/if}
-  {#if href || count}
-    <svg class={{ waits: !href }} viewBox="0 0 24 24" aria-hidden="true">
+  {#if leadsOn || count}
+    <svg class={{ waits: !leadsOn }} viewBox="0 0 24 24" aria-hidden="true">
       <path d="M8 4l8 8-8 8" />
     </svg>
   {/if}

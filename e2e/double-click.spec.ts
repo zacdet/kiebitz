@@ -188,7 +188,7 @@ for (const { width, height, keeps } of [
       const title = page.getByRole('heading', { level: 2 });
       await expect(title).toHaveText('10 von 10 gelöst');
       await clickAgain(page);
-      const number = page.getByRole('definition').filter({ hasText: '±' }).last();
+      const number = page.getByRole('definition').getByText('±').last();
       await number.hover({ position: onFirstDigit });
       await clickAgain(page);
       const link = page.getByRole('main').getByRole('link', { name: 'Profil' });

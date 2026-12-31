@@ -201,7 +201,7 @@ test('out of a few that stand side by side, one is chosen', async ({ page }) => 
 test('a row leads somewhere, does something, or is only a text', async ({ page }) => {
   const box = page.getByRole('list');
   await expect(box.getByRole('link')).toHaveAccessibleName('A link More about it Due: 15');
-  await expect(box.getByRole('listitem')).toHaveCount(3);
+  await expect(box.getByRole('listitem')).toHaveCount(4);
   await expect(page.getByRole('heading', { name: 'Rows' })).toBeVisible();
   await expect(page.getByText('A sentence about them')).toBeVisible();
   await box.getByRole('button', { name: 'A button' }).click();
@@ -247,3 +247,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     );
   });
 }
+
+test('a row of a box can be a button as well, and a box can hold terms', async ({ page }) => {
+  await page.getByRole('button', { name: 'An answer' }).click();
+  await clicked(page, 0, 1);
+  await expect(page.getByRole('term')).toHaveText('A term');
+  await expect(page.getByRole('definition')).toHaveText('What it is');
+});

@@ -104,9 +104,16 @@ export async function servePuzzlesFor(page: Page, { area, themes }: Exercise) {
   await page.clock.install();
 }
 
-/** Goes to the outcome of a round that had so many puzzles. Its results have to be there already. */
-export async function openOutcome(page: Page, over: { round: string; count: number }) {
-  await page.goto('./#mixed');
+/**
+ * Goes to the outcome of a round that had so many puzzles, on the page for such rounds. Its results
+ * have to be there already.
+ */
+export async function openOutcome(
+  page: Page,
+  over: { round: string; count: number },
+  address = '#mixed',
+) {
+  await page.goto(`./${address}`);
   // This is how the page remembers which round is over.
   await page.evaluate((over) => history.replaceState(over, ''), over);
   await page.reload();

@@ -7,16 +7,18 @@
   interface Props extends HTMLAttributes<HTMLElement> {
     label?: string | undefined;
     note?: string | undefined;
+    /** Its rows are terms with what belongs to them, each a `div` with a `dt` and a `dd`. */
+    ofTerms?: boolean;
     /** Its rows, see `BoxRow.svelte` */
     children: Snippet;
   }
 
-  let { label, note, children, ...rest }: Props = $props();
+  let { label, note, ofTerms = false, children, ...rest }: Props = $props();
 </script>
 
 <section {...rest}>
   {#if label}<h2>{label}</h2>{/if}
-  <ul>{@render children()}</ul>
+  <svelte:element this={ofTerms ? 'dl' : 'ul'} class="box">{@render children()}</svelte:element>
   {#if note}<p>{note}</p>{/if}
 </section>
 
@@ -35,7 +37,7 @@
     font-weight: 600;
   }
 
-  ul {
+  .box {
     padding: 0;
     margin: 0;
     border-radius: 0.75rem;
@@ -51,7 +53,7 @@
   }
 
   @media (forced-colors: active) {
-    ul {
+    .box {
       outline: 1px solid;
     }
   }
