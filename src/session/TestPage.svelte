@@ -90,7 +90,7 @@
       <div class="answers">
         <Box>
           {#each selfAssessments as { key, rating } (key)}
-            <BoxRow onclick={() => begin(rating)}>{t[key]}</BoxRow>
+            <BoxRow leadsOn onclick={() => begin(rating)}>{t[key]}</BoxRow>
           {/each}
         </Box>
       </div>

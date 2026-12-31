@@ -4,12 +4,12 @@ import { makeUci } from 'chessops/util';
 import type { Game } from '../src/game/game';
 import { allMoves, begin, move, play } from '../src/game/game.test-support';
 import { analysisOf, reviewOf } from '../src/game/place';
-import { moves, status } from './support/analysis';
+import { best, bestMoves, moves, status } from './support/analysis';
 import { ScreenBoard, START } from './support/board';
 import { replaceEngine } from './support/engine';
 import { bringGame, openGame, reviewedGame } from './support/review';
 import { arrow } from './support/tabs';
-import { everythingFits, largeLettersFit, nothingOutside } from './support/window';
+import { everythingFits, largeLettersFit, nothingOutside, tenWindows } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -23,8 +23,13 @@ const analyse = (page: Page) => page.getByRole('main').getByRole('link', { name:
 const after = ({ line }: Game, ply: number) => makeBoardFen(line.at(ply).position.board);
 
 /** Opens the analysis board with this game after so many half-moves, from the side of the player. */
-async function openAt(page: Page, game: Game, ply: number): Promise<ScreenBoard> {
-  await replaceEngine(page);
+async function openAt(
+  page: Page,
+  game: Game,
+  ply: number,
+  ...findings: string[][]
+): Promise<ScreenBoard> {
+  await replaceEngine(page, ...findings);
   await bringGame(page, game);
   await page.goto(`./${analysisOf({ id: 'one', ply })}`);
   const board = new ScreenBoard(page);
@@ -90,12 +95,12 @@ test('so does whoever sets up a position, unless they cancel that', async ({ pag
   const game = reviewedGame('black');
   const board = await openAt(page, game, 21);
   await board.play('b7b6');
-  await button(page, 'Set up position').click();
-  await button(page, 'Cancel').click();
+  await button(page, 'Set up position …').click();
+  await arrow(page).click();
   await expect(moves(page)).toHaveCount(22);
   await expect(button(page, 'Back to the game')).toBeVisible();
 
-  await button(page, 'Set up position').click();
+  await button(page, 'Set up position …').click();
   await button(page, 'Done').click();
   await expect(arrow(page)).toBeHidden();
   await board.shows(makeBoardFen(game.line.at(21).play(move('b7b6')).position.board));
@@ -265,6 +270,47 @@ test.describe('in German', () => {
         await expect(back).toBeHidden();
         await expect(moves(page).nth(149)).toHaveAttribute('aria-current');
         await nothingMoves();
+      });
+    });
+  }
+
+  for (const hasTouch of [false, true]) {
+    test.describe(hasTouch ? 'with a finger' : 'with a mouse', () => {
+      test.use({ hasTouch });
+
+      test('of 100 moves for each side, only the list scrolls in every window', async ({
+        page,
+      }) => {
+        const board = await openAt(page, longGame(), 100, bestMoves);
+        await expect(best(page)).toHaveCount(3);
+        const others = ['Stellung aufbauen …', 'Screenshot öffnen …', 'Neu anfangen'];
+        const inSight = [
+          status(page),
+          ...(await best(page).all()),
+          ...others.map((name) => button(page, name)),
+          button(page, 'Zum Ende'),
+        ];
+        for (const size of tenWindows) {
+          await test.step(`${size.width} x ${size.height}`, async () => {
+            await page.setViewportSize(size);
+            await expect(() => nothingOutside(page)).toPass({ timeout: 2_000 });
+            // WebKit may cut off a fraction of a pixel.
+            for (const one of inSight) await expect(one).toBeInViewport({ ratio: 0.99 });
+            const scrolling = await page.evaluate(() =>
+              [...document.querySelectorAll('main *')]
+                .filter((one) => /auto|scroll/.test(getComputedStyle(one).overflowY))
+                .filter((one) => one.scrollHeight > one.clientHeight)
+                .map((one) => one.className.split(' ')[0]),
+            );
+            expect(scrolling).toEqual(['moves']);
+            // So many moves of the game one can see at once.
+            const list = page.locator('.moves');
+            const { height } = (await list.boundingBox())!;
+            expect(height).toBeGreaterThanOrEqual(80);
+            await expect(list.locator('[aria-current]')).toBeInViewport({ ratio: 1 });
+          });
+        }
+        await board.shows(after(longGame(), 100));
       });
     });
   }

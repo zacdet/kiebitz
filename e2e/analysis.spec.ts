@@ -24,7 +24,7 @@ const areCalled = (buttons: Locator, names: string[]) =>
 const isWhite = (page: Page, part: number) =>
   expect
     .poll(() =>
-      page.locator('.bar div').evaluate((white) => {
+      page.locator('.chances div').evaluate((white) => {
         const { height } = white.parentElement!.getBoundingClientRect();
         return Math.round((100 * white.getBoundingClientRect().height) / height);
       }),
@@ -319,7 +319,7 @@ test('the bar turns with the board', async ({ page }) => {
   await isWhite(page, 53);
   /** How far the white part is from the upper end of the bar, and how far from the lower one. */
   const gaps = () =>
-    page.locator('.bar div').evaluate((white) => {
+    page.locator('.chances div').evaluate((white) => {
       const [part, bar] = [white, white.parentElement!].map((one) => one.getBoundingClientRect());
       return [part!.top - bar!.top, bar!.bottom - part!.bottom].map(Math.round);
     });
@@ -417,7 +417,10 @@ test.describe('in German', () => {
     const size = `${width} x ${height}${letters === 1 ? '' : ` with letters times ${letters}`}`;
     test(`all of it stands ${beside ? 'next to' : 'below'} the board, which never moves: ${size}`, async ({
       page,
+      browserName,
     }) => {
+      // Only Chromium tells the page how large the letters are, and then there is no room beside it.
+      const isBeside = beside && (letters === 1 || browserName !== 'chromium');
       await page.setViewportSize({ width, height });
       const { board } = await openWith(page, crowded, [
         undefined,
@@ -426,13 +429,20 @@ test.describe('in German', () => {
         forWhite,
         forWhite,
       ]);
-      if (letters !== 1) await enlargeLetters(page, letters);
-      // On a phone with large letters, the page scrolls, and some of the moves need two lines.
-      const fits = beside || letters === 1;
+      if (letters !== 1) {
+        await enlargeLetters(page, letters);
+        // Only with the next change of its size, Chromium tells the page how much room there is now.
+        await page.setViewportSize({ width: width + 1, height });
+        await page.evaluate(() => new Promise(requestAnimationFrame));
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => new Promise(requestAnimationFrame));
+      }
+      // With large letters, the page scrolls, and some of the moves need two lines.
+      const fits = letters === 1;
       const flip = page.getByRole('button', { name: 'Brett drehen' });
       const places = async () => ({
         board: await board.box(),
-        bar: (await page.locator('.bar').boundingBox())!,
+        bar: (await page.locator('.chances').boundingBox())!,
         best: (await page.locator('.best').boundingBox())!.y,
         // What comes after them
         ...(fits && {
@@ -448,7 +458,7 @@ test.describe('in German', () => {
       };
 
       const [square, words] = [before.board, (await status(page).boundingBox())!];
-      if (beside) expect(words.x).toBeGreaterThan(square.x + square.width);
+      if (isBeside) expect(words.x).toBeGreaterThan(square.x + square.width);
       else expect(words.y).toBeGreaterThan(square.y + square.height);
       expect(before.bar.height).toBe(square.height);
       // There is enough room beside it, so it is almost as high as the window.
