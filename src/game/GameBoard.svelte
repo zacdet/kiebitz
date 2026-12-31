@@ -416,6 +416,8 @@
     align-self: start;
     min-height: 2lh;
     margin-top: -0.125rem;
+    /* When the page goes to it, a little room is left to the tabs below. */
+    scroll-margin-bottom: 0.5rem;
     color: var(--quiet);
   }
 

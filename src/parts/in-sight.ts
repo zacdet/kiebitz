@@ -9,7 +9,8 @@ export class InSight {
 
   /** Has to know about every change of the reason, once that is in its box, and of what is above it. */
   follow(box: HTMLElement, isThere: boolean): void {
-    const stayed = this.#shown?.at === scrollY;
+    // Browsers may round where the page is a moment later.
+    const stayed = !!this.#shown && Math.abs(this.#shown.at - scrollY) < 2;
     if (isThere) {
       const reason = box.textContent.trim();
       if (!reason || (this.#shown && !stayed)) return;
