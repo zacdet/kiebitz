@@ -12,12 +12,23 @@
     tools: Snippet;
     /** It scrolls on its own. For whatever is in it, the `offsetParent` is what scrolls. */
     list: Snippet;
+    /**
+     * There is more than fits into a narrow window. There, the whole page scrolls, and the board stays
+     * in sight below the bar at the top. So does whatever takes `--stays` for its `position`, and a
+     * `top` that is as high as the board.
+     */
+    isLong?: boolean;
+    /**
+     * With a finger, the list has too much in it for a narrow column. So it stands below the tools
+     * there as well, as on a phone.
+     */
+    isWide?: boolean;
   }
 
-  let { board, bar, tools, list }: Props = $props();
+  let { board, bar, tools, list, isLong = false, isWide = false }: Props = $props();
 </script>
 
-<div class={{ stage: true, barred: bar }}>
+<div class={{ stage: true, barred: bar, long: isLong, wide: isWide }}>
   <div class="picture">
     <div class="board">{@render board()}</div>
     {#if bar}<div class="bar">{@render bar()}</div>{/if}
@@ -55,6 +66,8 @@
 
   .picture {
     display: flex;
+    /* Otherwise the bar beside the board would get as high as the row. */
+    align-self: start;
     justify-self: center;
     width: calc(var(--size) + var(--bar));
   }
@@ -90,7 +103,7 @@
   /* However long it is, it never makes the page any higher. */
   .list {
     position: relative;
-    min-height: 5rem;
+    min-height: 4rem;
     overflow-y: auto;
     contain: size;
   }
@@ -101,13 +114,80 @@
     }
 
     .rest {
-      grid-template: auto minmax(5rem, 1fr) / minmax(0, 1fr);
+      grid-template: auto minmax(4rem, 1fr) / minmax(0, 1fr);
       justify-self: stretch;
       width: auto;
     }
   }
 
+  /* Two columns as wide as the board would be too narrow for so much. The tools get as much as on a
+     phone. */
+  @media (width >= 35rem) and (width < 44rem) {
+    .long .rest {
+      grid-template-columns: minmax(0, 21.5rem) minmax(0, 1fr);
+      width: 100%;
+    }
+  }
+
+  @media (width >= 35rem) and (width < 44rem) and (pointer: coarse) {
+    .wide:not(.long) .rest {
+      grid-template: auto minmax(5rem, 1fr) / minmax(0, 1fr);
+    }
+  }
+
+  /* In a narrow window, six pieces side by side are only wide enough for a finger with this. */
+  @media (pointer: coarse) {
+    .stage {
+      --gap: 1rem;
+    }
+  }
+
+  /* Whatever a finger has to hit is higher, and the board is not to become smaller for it. */
+  @media (width < 44rem) and (pointer: coarse) {
+    .rest {
+      row-gap: 0.25rem;
+      padding-block: 0.25rem;
+    }
+  }
+
+  /* No part of a grid could stay while its own row leaves. */
+  @media (width < 35rem) {
+    .long {
+      /* What is in the list has no height to fill any more. */
+      --picture: 1;
+      --grows: none;
+      --edge: 0.5rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .long .picture {
+      align-self: stretch;
+      justify-content: center;
+      width: auto;
+      background: var(--ground);
+    }
+
+    .long :is(.rest, .tools, .list) {
+      display: contents;
+    }
+  }
+
+  /* In a lower window, nothing else would be left. */
+  @media (width < 35rem) and (max-aspect-ratio: 4/5) {
+    .long {
+      --stays: sticky;
+    }
+
+    .long .picture {
+      position: sticky;
+      z-index: 2;
+      top: var(--header);
+    }
+  }
+
   /* As high as wide: the board gets no larger with the list below it, and the list much higher here. */
+  /* `src/analysis/room.ts` goes by where this begins. */
   @media (width >= 41rem) and (min-aspect-ratio: 101/100) and (not (min-aspect-ratio: 53/50)) {
     .stage {
       --least: 16rem;
@@ -116,7 +196,10 @@
         48rem,
         max(320px, var(--height) - var(--below))
       );
-      grid-template: auto minmax(min-content, 1fr) / auto minmax(var(--least), 30rem);
+      grid-template: auto minmax(min-content, 1fr) / calc(var(--size) + var(--bar)) minmax(
+          var(--least),
+          30rem
+        );
       column-gap: var(--gap);
       justify-content: center;
     }
@@ -144,7 +227,10 @@
         48rem,
         max(320px, var(--height) - 1rem)
       );
-      grid-template: minmax(min-content, 1fr) / auto minmax(var(--least), 30rem);
+      grid-template: minmax(min-content, 1fr) / calc(var(--size) + var(--bar)) minmax(
+          var(--least),
+          30rem
+        );
       column-gap: var(--gap);
       justify-content: center;
       min-height: calc(var(--size) + 1rem);

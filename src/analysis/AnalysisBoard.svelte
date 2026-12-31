@@ -26,6 +26,9 @@
   import enSetUp from '../i18n/en/setup';
   import enNames from '../i18n/en/why';
   import { texts } from '../i18n/language.svelte';
+  import Box from '../parts/Box.svelte';
+  import BoxRow from '../parts/BoxRow.svelte';
+  import GreyButton from '../parts/GreyButton.svelte';
   import { beginClicks, beginPage } from '../page';
   import { addressOf, positionAt } from './address';
   import { Analyst, MOVES, type Analysis } from './analyst';
@@ -35,6 +38,7 @@
   import MoveList from './MoveList.svelte';
   import Notation from './Notation.svelte';
   import { spoken } from './notation';
+  import { room } from './room';
   import SetUp from './SetUp.svelte';
   import { leaveSteps } from './steps';
   import { Study } from './study';
@@ -142,7 +146,7 @@
   });
 
   /** Where the moves are. In a window of another size, they stand in other lines. */
-  let room = $state.raw<DOMRectReadOnly>();
+  let place = $state.raw<DOMRectReadOnly>();
 
   /**
    * Keeps the last of these moves that is on the board in sight. Only the list scrolls for that, not
@@ -150,7 +154,7 @@
    */
   function follow(list: HTMLElement) {
     // When a game comes back, there may be other moves around the same position.
-    void [line, room];
+    void [line, place];
     const move = list.querySelector<HTMLElement>('[aria-current]');
     list.scrollTop = move ? move.offsetTop - (list.clientHeight - move.offsetHeight) / 2 : 0;
   }
@@ -182,6 +186,28 @@
     showSetUp(undefined);
     leaveSteps();
   }
+
+  /** Where they begin. As pictures, they stand for a pencil, a photo and a circle. */
+  const others = $derived([
+    {
+      command: 'setUp' as const,
+      label: setUpTexts.open,
+      icon: 'M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5',
+      onclick: () => showSetUp('by hand'),
+    },
+    {
+      command: 'screenshot' as const,
+      label: pictureTexts.open,
+      icon: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 8.7v.1',
+      onclick: () => input.click(),
+    },
+    {
+      command: 'startOver' as const,
+      label: t.startOver,
+      icon: 'M5 5v5h5M5.5 10a7.5 7.5 0 1 1-.6 5',
+      onclick: startOver,
+    },
+  ]);
 
   let moves = $state<HTMLElement>();
   let input: HTMLInputElement;
@@ -264,88 +290,100 @@
         onmove={(move) => (study = study.play(move))}
         ontouch={() => (study = study.pause())}
       />
+    {/snippet}
+    {#snippet bar()}
       <!-- The words say the same. -->
-      <div class={{ bar: true, turned: orientation === 'black' }} aria-hidden="true">
+      <div class={{ chances: true, turned: orientation === 'black' }} aria-hidden="true">
         <div style:height="{white}%"></div>
       </div>
     {/snippet}
-    {#snippet rest()}
-      <p role="status" aria-busy={!over && !analysis?.isFinal}>{words}</p>
-      <!-- When the game is over, there are none, and nothing takes their place. -->
-      <div class={{ none: over || hasFailed }}>
-        <h2 id="best">{position.turn === 'white' ? t.bestForWhite : t.bestForBlack}</h2>
-        <!-- There is always room for all of them. -->
-        <ol class="best" aria-labelledby="best">
-          {#each { length: MOVES }, i}
-            {const finding = $derived(analysis?.moves[i])}
-            <li>
-              {#if finding}
-                {const san = $derived(makeSan(position, finding.moves[0]!))}
-                <button
-                  aria-label="{spoken(san, t, names)}: {whoIsBetter(
-                    finding.score,
-                    position.turn,
-                    t,
-                  )}"
-                  aria-pressed={finding === study.finding}
-                  onclick={(event) => toggle(finding, event)}
-                >
-                  <Notation {san} />
-                  <span>{asNumber(finding.score, position.turn, t)}</span>
-                </button>
-              {/if}
-            </li>
-          {/each}
-        </ol>
-      </div>
-      <div class="line">
-        <div class="moves" bind:this={moves} bind:contentRect={room} {@attach follow}>
-          {#if line.last().ply > 0}
-            <MoveList
-              {line}
-              parting={study.parting}
-              onchoose={(ply) => (study = study.goTo(ply))}
+    {#snippet tools()}
+      <div class={{ tools: true, rows: room.isMedium }}>
+        <div class={{ top: true, crowded: !room.isLarge }}>
+          <p role="status" aria-busy={!over && !analysis?.isFinal}>{words}</p>
+          <div class="buttons">
+            <Controls
+              bind:line={() => study.shown, (shown) => (study = study.browse(shown))}
+              bind:orientation
             />
-          {:else}
-            {t.noMoves}
-            <button data-command="screenshot" onclick={() => input.click()}>
-              {pictureTexts.open}
-            </button>
+            {#if !room.isLarge}
+              <div class="others" role="group" aria-label={t.otherPosition}>
+                {#each others as other (other.command)}<IconButton {...other} />{/each}
+              </div>
+            {/if}
+          </div>
+        </div>
+        <!-- When the game is over, there are none, and nothing takes their place. -->
+        <div class={{ none: over || hasFailed }}>
+          <h2 id="best">{position.turn === 'white' ? t.bestForWhite : t.bestForBlack}</h2>
+          <!-- There is always room for all of them. -->
+          <ol class="best" aria-labelledby="best">
+            {#each { length: MOVES }, i}
+              {const finding = $derived(analysis?.moves[i])}
+              <li>
+                {#if finding}
+                  {const san = $derived(makeSan(position, finding.moves[0]!))}
+                  <button
+                    aria-label="{spoken(san, t, names)}: {whoIsBetter(
+                      finding.score,
+                      position.turn,
+                      t,
+                    )}"
+                    aria-pressed={finding === study.finding}
+                    onclick={(event) => toggle(finding, event)}
+                  >
+                    <Notation {san} />
+                    <span>{asNumber(finding.score, position.turn, t)}</span>
+                  </button>
+                {/if}
+              </li>
+            {/each}
+          </ol>
+        </div>
+      </div>
+    {/snippet}
+    {#snippet list()}
+      <div class="side">
+        <div class={{ line: true, large: room.isLarge }}>
+          {#if room.isLarge}<h2>{t.moves}</h2>{/if}
+          <div class="moves" bind:this={moves} bind:contentRect={place} {@attach follow}>
+            {#if line.last().ply > 0}
+              <MoveList
+                {line}
+                parting={study.parting}
+                onchoose={(ply) => (study = study.goTo(ply))}
+              />
+            {:else}
+              {t.noMoves}
+            {/if}
+          </div>
+          {#if study.parting !== undefined}
+            <div class="return">
+              <GreyButton onclick={backToGame}>{t.backToGame}</GreyButton>
+            </div>
           {/if}
         </div>
-        {#if study.parting !== undefined}
-          <button class="return" onclick={backToGame}>{t.backToGame}</button>
+        {#if room.isLarge}
+          <Box label={t.otherPosition}>
+            {#each others as { command, label, onclick } (command)}
+              <BoxRow {command} {onclick}>{label}</BoxRow>
+            {/each}
+          </Box>
         {/if}
-      </div>
-      <div class="buttons">
-        <Controls
-          bind:line={() => study.shown, (shown) => (study = study.browse(shown))}
-          bind:orientation
-        />
-        <!-- The last one is as far from the others as there is room, because it cannot be undone. -->
-        <div class="end">
-          <button data-command="setUp" onclick={() => showSetUp('by hand')}>
-            {setUpTexts.setUp}
-          </button>
-          <IconButton
-            label={t.startOver}
-            command="startOver"
-            icon="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-.6 5"
-            onclick={startOver}
-          />
-        </div>
       </div>
     {/snippet}
   </Layout>
 {/if}
 
 <style>
-  .bar {
+  .chances {
     position: absolute;
     inset: 0 0 0 auto;
     display: flex;
     flex-direction: column-reverse;
-    width: calc(var(--bar) - 0.25rem);
+    width: 0.625rem;
+    overflow: hidden;
+    border-radius: 0.3125rem;
     background: #3b3b3c;
     /* On a light ground, the white part would have no edge. */
     outline: 1px solid var(--pale);
@@ -353,7 +391,7 @@
     forced-color-adjust: none;
   }
 
-  .bar div {
+  .chances div {
     background: #fafafa;
   }
 
@@ -361,12 +399,58 @@
     flex-direction: column;
   }
 
-  p {
-    margin: 0;
+  .tools {
+    container-type: inline-size;
   }
 
-  /* With large letters, some of the sentences take two lines, and with even larger ones, so does one
-     of the headings. What stands below them never moves. */
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+  }
+
+  /* The words get a line of their own unless there is room for the longest of them beside the steps. So
+     nothing ever moves. */
+  p {
+    flex: 1 0 100%;
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .buttons {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 0;
+    min-width: 0;
+  }
+
+  @container (width >= 28rem) {
+    p {
+      flex: 1 0 0;
+    }
+
+    .buttons {
+      flex: none;
+      gap: 0.75rem;
+    }
+
+    /* With the other buttons there as well, some sentences take two lines, no higher than a button. */
+    .crowded p {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      hyphens: auto;
+      font-size: 0.8125rem;
+      line-height: 1.15;
+    }
+  }
+
+  /* With large letters, some of the sentences take two lines, and with even larger ones three, and one
+     of the headings two. What stands below them never moves. */
   @container (width < 18rem) {
     p {
       min-height: 2lh;
@@ -374,6 +458,10 @@
   }
 
   @container (width < 12rem) {
+    p {
+      min-height: 3lh;
+    }
+
     h2 {
       min-height: 2lh;
     }
@@ -384,10 +472,15 @@
     color: var(--quiet);
   }
 
-  /* Nearer to the moves than to the words, without taking any more room */
+  /* On the narrowest phones, a finger needs all of the row, and the edge of the page as well. */
+  .others {
+    display: flex;
+    margin-right: -0.5rem;
+  }
+
   h2 {
-    margin: -0.25rem 0 0.25rem;
-    font-size: 0.875rem;
+    margin: 0.25rem 0 0.125rem;
+    font-size: var(--small);
     font-weight: 400;
     line-height: 1.25;
     color: var(--quiet);
@@ -403,14 +496,15 @@
     list-style: none;
   }
 
+  /* Side by side */
   .best {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--move)), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.25rem), 1fr));
     gap: 0.25rem;
   }
 
   .best li {
-    min-height: 2.75rem;
+    min-height: 2.5rem;
     container-type: inline-size;
   }
 
@@ -419,73 +513,171 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    min-height: 2.75rem;
+    min-height: 2.5rem;
     padding: 0 0.5rem;
+    border-radius: 0.625rem;
+    line-height: 1.2;
     color: var(--ink);
-    background: var(--press);
+    background: var(--fill);
+  }
+
+  .best button:hover:enabled {
+    background: var(--fill-under-mouse);
   }
 
   @container (width < 9rem) {
     .best button {
       flex-direction: column;
       justify-content: center;
-      line-height: 1.2;
     }
+  }
+
+  /* Below each other, they look like a box. */
+  .rows h2,
+  .large h2 {
+    margin: 0.625rem 0.875rem 0.375rem;
+    font-size: inherit;
+    font-weight: 600;
+    color: inherit;
+  }
+
+  .rows .best {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border-radius: 0.75rem;
+    background: var(--box);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .rows .best li,
+  .rows .best button {
+    min-height: 2rem;
+  }
+
+  .rows .best li:not(:first-child) {
+    background: linear-gradient(var(--line), var(--line)) no-repeat 0.875rem 0 /
+      calc(100% - 1.75rem) 1px;
+  }
+
+  .rows .best button {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 0 0.875rem;
+    border-radius: 0.75rem;
+    background: none;
+  }
+
+  .rows .best button:hover:enabled {
+    background: var(--press);
+  }
+
+  .best button:active:enabled,
+  .best [aria-pressed='true'],
+  .best [aria-pressed='true']:hover:enabled {
+    background: var(--down);
+  }
+
+  .best [aria-pressed='true'] {
+    font-weight: 600;
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    container-type: inline-size;
   }
 
   .line {
     display: flex;
     flex: 1;
     gap: 0.5rem;
-  }
-
-  /* With large letters, there is no room for a button beside the moves. */
-  @container (width < 20rem) {
-    .line {
-      flex-direction: column;
-    }
+    min-height: 4rem;
   }
 
   /* It scrolls on its own and never makes the page higher. */
   .moves {
     position: relative;
+    box-sizing: border-box;
     flex: 1;
     min-height: 3.5rem;
+    padding: 0.25rem 0.5rem;
     overflow-y: auto;
     contain: size;
+    border-radius: 0.75rem;
     color: var(--quiet);
-  }
-
-  .moves button {
-    min-height: 1.75rem;
-    padding: 0 0.25rem;
-    color: var(--ink);
+    background: var(--box);
+    box-shadow: inset 0 0 0 1px var(--line);
   }
 
   .return {
-    align-self: flex-start;
-    min-height: 2.75rem;
-    padding: 0 0.625rem;
-    font-size: 0.875rem;
-    color: var(--ink);
-    background: var(--press);
+    flex: none;
+    max-width: 100%;
   }
 
-  /* In the colour in which the board shows the last move */
-  .best [aria-pressed='true'] {
-    background: var(--range);
+  /* There, the way back to the game stands at the right of the name, which is as high as that. */
+  .large {
+    position: relative;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .large h2 {
+    box-sizing: border-box;
+    min-height: 1.875rem;
+    padding-top: 0.375rem;
+    margin-block: 0 0.25rem;
+  }
+
+  .large .return {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
+  /* With large letters, there is no room for a button beside the moves. */
+  @container (width < 18rem) {
+    .line:not(.large) {
+      flex-direction: column;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .best li,
+    .best button,
+    .rows .best li,
+    .rows .best button,
+    .large h2 {
+      min-height: 2.75rem;
+    }
+
+    .large h2 {
+      padding-top: 0.75rem;
+    }
+
+    .top {
+      row-gap: 0.125rem;
+    }
+  }
+
+  /* On a phone, the moves need the room more. */
+  @media (pointer: coarse) {
+    .tools:not(.rows) h2 {
+      margin-block: 0.125rem 0;
+      line-height: 1.15;
+    }
   }
 
   /* Where a system replaces the colours, there are no such grounds. Its own colour for whatever is
      chosen may be hard to tell from the ground, but the two colours of its texts never are. */
   @media (forced-colors: active) {
     .best button,
-    .return,
-    .end button {
+    .moves {
       border: 1px solid;
     }
 
-    .best [aria-pressed='true'] {
+    .best [aria-pressed='true'],
+    .best [aria-pressed='true']:hover:enabled {
       color: Canvas;
       background: CanvasText;
       outline-color: Canvas;
@@ -494,32 +686,5 @@
       /* Otherwise the browser puts a ground of its own behind the letters. */
       forced-color-adjust: none;
     }
-  }
-
-  /* With large letters, the last two have a row of their own. The first ones reach half a rem further
-     than their row says, so that much of the gap is taken. */
-  .buttons {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: 0.75rem;
-  }
-
-  .end {
-    display: flex;
-    flex: 1;
-    justify-content: space-between;
-    margin-right: -0.5rem;
-  }
-
-  /* No wider than its longest word, and no word goes on in the next line. */
-  .end button {
-    width: min-content;
-    hyphens: manual;
-    min-height: 2.75rem;
-    padding: 0 0.5rem;
-    font-size: 0.875rem;
-    line-height: 1.2;
-    color: var(--ink);
-    background: var(--press);
   }
 </style>

@@ -344,8 +344,9 @@ test('the menu does what the buttons of the analysis board do', async ({ mac }) 
   // The click that leads there comes later than what the test does right after it.
   await app.isReadyFor(...everywhere);
   await app.choose('Analyse');
-  const always = [...everywhere, 'Flip Board', 'Set Up Position …', 'Start Over'];
-  await app.isReadyFor(...always, 'Open Screenshot …');
+  const others = ['Set Up Position …', 'Open Screenshot …', 'Start Over'];
+  const always = [...everywhere, 'Flip Board', ...others];
+  await app.isReadyFor(...always);
   await app.choose('Open Screenshot …');
   await expect.poll(() => app.dialogs).toEqual(['open']);
 
@@ -386,7 +387,7 @@ test('while the app asks something, everything of its own in the menu is grey', 
   const app = await mac.openStartPage();
   await app.isReadyFor(...everywhere);
   await app.evaluate(() => void (location.hash = '#analysis/4k3/P7/8/8/8/8/8/4K3_w_-_-_0_1'));
-  await app.shows('Set up position');
+  await app.shows(analysis.bestForWhite);
   await app.playerOf('white').move('a7', 'a8');
   await app.isReadyFor();
   await app.click('Queen');

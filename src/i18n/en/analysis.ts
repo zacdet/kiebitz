@@ -25,6 +25,8 @@ export default {
   noMoves: 'Move for both sides. Your moves will be listed here.',
   // One that somebody has tried out instead of the one of the game
   ownMove: 'own move',
+  /** What leads to another one: setting it up, a screenshot, or the start of a game */
+  otherPosition: 'Other position',
   backToGame: 'Back to the game',
   startOver: 'Start over',
 

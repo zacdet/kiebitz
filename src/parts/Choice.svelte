@@ -41,7 +41,8 @@
     /* Whoever wants only so many of them in a line sets `--share`. */
     flex: 1 1 var(--share, auto);
     min-height: 1.625rem;
-    padding: 0 0.75rem;
+    /* As in GreyButton.svelte */
+    padding: 0 var(--side, 0.75rem);
     border-radius: 0.8125rem;
     color: var(--ink);
   }

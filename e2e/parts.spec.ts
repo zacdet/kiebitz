@@ -42,6 +42,27 @@ test('a key that stays down counts once', async ({ page }) => {
   await clicked(page, 2);
 });
 
+test('a key that stays down on the main button counts once as well', async ({ page }) => {
+  await main(page).focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await clicked(page, 1);
+});
+
+test('a grey button and a row can stay chosen, and one can see that', async ({ page }) => {
+  const parts = ['Delete', 'A button'].map((name) => page.getByRole('button', { name }));
+  const looks = () =>
+    Promise.all(parts.map((one) => one.evaluate((part) => getComputedStyle(part).backgroundColor)));
+  const before = await looks();
+  await parts[0]!.click();
+  await page.mouse.move(0, 0);
+  for (const [i, part] of parts.entries()) {
+    await expect(part).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => (await looks())[i]).not.toBe(before[i]);
+  }
+  expect(await page.evaluate(wrongLook)).toEqual([]);
+});
+
 test('with another key held down as well, Enter means something else', async ({ page }) => {
   for (const key of ['Shift', 'Alt', 'Control', 'Meta']) await page.keyboard.press(`${key}+Enter`);
   await clicked(page, 0);
@@ -179,12 +200,14 @@ test('out of a few that stand side by side, one is chosen', async ({ page }) => 
   await expect(fixed.locator('[aria-pressed=true]')).toHaveText('One');
 });
 
-test('a row leads somewhere, or it is only a text', async ({ page }) => {
+test('a row leads somewhere, does something, or is only a text', async ({ page }) => {
   const box = page.getByRole('list');
   await expect(box.getByRole('link')).toHaveAccessibleName('A link More about it Due: 15');
-  await expect(box.getByRole('listitem')).toHaveCount(2);
+  await expect(box.getByRole('listitem')).toHaveCount(4);
   await expect(page.getByRole('heading', { name: 'Rows' })).toBeVisible();
   await expect(page.getByText('A sentence about them')).toBeVisible();
+  await box.getByRole('button', { name: 'A button' }).click();
+  await clicked(page, 0, 1);
 });
 
 test.describe('with a finger', () => {
@@ -226,3 +249,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     );
   });
 }
+
+test('a row of a box can be a button as well, and a box can hold terms', async ({ page }) => {
+  await page.getByRole('button', { name: 'An answer' }).click();
+  await clicked(page, 0, 1);
+  await expect(page.getByRole('term')).toHaveText('A term');
+  await expect(page.getByRole('definition')).toHaveText('What it is');
+});

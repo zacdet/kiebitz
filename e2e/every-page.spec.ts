@@ -5,6 +5,7 @@ import { inFile } from '../src/game/pgn.test-support';
 import { idOf } from '../src/game/read-in';
 import { named, pathOf } from '../src/image/screenshots.test-support';
 import { toFile } from '../src/progress/file';
+import type { Result } from '../src/progress/result';
 import { bestMoves, hand, isRead } from './support/analysis';
 import { blockEngine, replaceEngine } from './support/engine';
 import {
@@ -19,11 +20,12 @@ import {
 import { looksRight, tooSmallForFingers, wrongLook } from './support/look';
 import { oldLook } from './support/old-look';
 import { manyGames } from './support/openings';
+import { unclear } from './support/picture';
 import { playerAfter } from './support/profile';
 import { fillStorage, keep, lastingStorage, readIn, readUnfinishedGame } from './support/progress';
 import { chooseGames } from './support/read-in';
 import { openGame, reviewedGame } from './support/review';
-import { answer, forTheTest, servePuzzles } from './support/round';
+import { answer, forTheTest, openFirstPuzzle, openOutcome, servePuzzles } from './support/round';
 import {
   arrow,
   hasTab,
@@ -162,6 +164,78 @@ const inGames: [who: string, goOn: (page: Page) => Promise<unknown>][] = [
   ],
 ];
 
+/** What is kept of somebody who has just played this exercise. All of it was long ago, so it is due. */
+const practised = (exercise: string): Result[] =>
+  playerAfter(12).map((result) =>
+    result.kind === 'mixed' && result.round === '12'
+      ? { ...result, kind: 'exercise', exercise }
+      : result,
+  );
+
+/** The outcomes of all kinds of rounds, and how a player gets there. */
+const outcomes: (Visit & { sees: string; prepare: (page: Page) => Promise<void> })[] = [
+  ...[
+    { address: '#mixed', place: '#mixed, the outcome', results: playerAfter(12) },
+    {
+      address: '#practice/noHint',
+      place: '#practice/…, the outcome',
+      results: practised('noHint'),
+    },
+    {
+      address: '#practice/mistakes',
+      place: '#practice/mistakes, the outcome',
+      results: practised('mistakes'),
+    },
+  ].map(({ results, ...visit }) => ({
+    ...visit,
+    sees: 'of 10 solved',
+    prepare: async (page: Page) => {
+      await keep(page, results);
+      await openOutcome(page, { round: '12', count: 10 }, visit.address);
+    },
+  })),
+  {
+    address: '#test',
+    place: '#test, the outcome',
+    sees: 'of 20 solved',
+    prepare: (page) => keep(page, playerAfter(0)),
+  },
+];
+
+const testPuzzle: Visit = {
+  address: '#test',
+  place: '#test, a puzzle',
+  goOn: (page) => openFirstPuzzle(page, '#test'),
+};
+
+/** From the analysis board to the pieces that one can put there */
+const setUp = (page: Page) => page.getByRole('button', { name: 'Set up position' }).click();
+
+/** And from there to the question who can still castle */
+async function askWhoCastles(page: Page): Promise<void> {
+  await setUp(page);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('checkbox')).toHaveCount(4);
+}
+
+const paste = async (page: Page, picture: Buffer) => {
+  await hand(page, 'paste', picture);
+  await isRead(page);
+};
+const readPicture = (page: Page) => paste(page, readFileSync(pathOf(named('first/light-1'))));
+
+/** What the app may say or ask about a picture instead */
+const aboutPictures: Record<string, (page: Page) => Promise<unknown>> = {
+  'a picture without a board': (page) => paste(page, readFileSync(pathOf(named('first/none-1')))),
+  'a picture with two boards': (page) => paste(page, readFileSync(pathOf(named('first/two-1')))),
+  'a picture that is not clear': (page) => paste(page, unclear()),
+  'a picture that nothing can read': async (page) => {
+    await page.route(/\/recogniser-[^/]*\.bin$/, (route) => route.abort());
+    await readPicture(page);
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  },
+};
+
 interface Visitor {
   name: string;
   prepare?: (page: Page) => Promise<void>;
@@ -208,6 +282,17 @@ const visitors: Visitor[] = [
     visits: [{ address: '#practice/mistakes', place: '#practice/mistakes, a blunder' }],
     sees: 'From your game against opponent 3',
   },
+  {
+    name: 'a player who takes the test',
+    visits: [testPuzzle],
+    sees: 'How well do you play, roughly?',
+  },
+  ...outcomes.map(({ sees, prepare, ...visit }): Visitor => ({
+    name: 'a player whose round is over',
+    prepare,
+    visits: [visit],
+    sees,
+  })),
   {
     name: 'a player who has made a mistake',
     visits: [{ address: '#puzzle', place: '#puzzle', goOn: makeMistake }],
@@ -278,19 +363,21 @@ const visitors: Visitor[] = [
       {
         address: '#analysis',
         place: '#analysis, setting up',
-        goOn: (page) => page.getByRole('button', { name: 'Set up position' }).click(),
+        goOn: setUp,
       },
       {
         address: '#analysis',
         place: '#analysis, a picture',
-        goOn: async (page) => {
-          await hand(page, 'paste', readFileSync(pathOf(named('first/light-1'))));
-          await isRead(page);
-        },
+        goOn: readPicture,
       },
     ],
     // One of the best moves
     sees: 'xf3',
+  },
+  {
+    name: 'a player whom the app asks who can still castle',
+    visits: [{ address: '#analysis', place: '#analysis, setting up', goOn: askWhoCastles }],
+    sees: 'Best moves for White',
   },
   {
     name: 'a player with an Elo',
@@ -334,6 +421,14 @@ const visitors: Visitor[] = [
     sees: 'Not saved',
   },
 ];
+
+for (const [what, goOn] of Object.entries(aboutPictures)) {
+  visitors.push({
+    name: `a player with ${what}`,
+    visits: [{ address: '#analysis', place: '#analysis, a picture', goOn }],
+    sees: 'Best moves for White',
+  });
+}
 
 for (const { name, prepare, visits, sees } of visitors) {
   for (const { address, place, goOn } of visits) {
@@ -411,20 +506,46 @@ for (const { what, spoil, says } of [
 test.describe('with a finger', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 640 } });
 
-  const more: (Visit & { who?: string })[] = [
-    ...everywhere,
-    { who: 'who has made a mistake', address: '#puzzle', place: '#puzzle', goOn: makeMistake },
-    ...inGames.map(([who, goOn]) => ({ who, address: '#play', place: '#play, a game', goOn })),
+  const isReminded = (page: Page) => keep(page, playerAfter(12));
+  const analysis = { address: '#analysis', place: '#analysis', prepare: isReminded };
+  const more = [
+    {
+      address: '#puzzle',
+      place: '#puzzle',
+      prepare: isReminded,
+      goOn: makeMistake,
+      then: 'after a mistake',
+    },
+    { ...analysis, goOn: setUp, then: 'setting up' },
+    { ...analysis, goOn: askWhoCastles, then: 'who can still castle' },
+    { ...analysis, goOn: readPicture, then: 'a picture' },
+    ...Object.entries(aboutPictures).map(([then, goOn]) => ({ ...analysis, goOn, then })),
+    ...inGames.map(([who, goOn]) => ({
+      address: '#play',
+      place: '#play, a game',
+      prepare: isReminded,
+      goOn,
+      then: `for a player ${who}`,
+    })),
+    { ...testPuzzle, prepare: undefined },
+    ...outcomes,
   ];
-  for (const { who, address, place, goOn } of more) {
+  // Whoever has taken the test is not asked before it any more.
+  const first = everywhere.map((visit) => ({
+    ...visit,
+    prepare: visit.address === '#test' ? undefined : isReminded,
+  }));
+  for (const visit of [...first, ...more]) {
+    const { address, place, goOn, prepare } = visit;
     if (oldLook.has(place)) continue;
-    test(`everything is large enough: ${place}${who ? `, for a player ${who}` : ''}`, async ({
+    test(`everything is large enough: ${place}${'then' in visit ? `, ${visit.then}` : ''}`, async ({
       page,
     }) => {
       await servePuzzles(page, forTheTest);
+      await replaceEngine(page, bestMoves);
       await lastingStorage(page, false);
-      await keep(page, playerAfter(12));
-      await page.goto(`./${address}`);
+      await prepare?.(page);
+      if (!page.url().endsWith(address)) await page.goto(`./${address}`);
       await isThere(page);
       await goOn?.(page);
       if (place === '#start') {
@@ -435,13 +556,13 @@ test.describe('with a finger', () => {
   }
 });
 
-/** Every page shows a board or what it is about, but not before it is there. */
+/** Every page shows a board, a picture or what it is about, but not before it is there. */
 const isThere = (page: Page) =>
   expect
     .poll(() =>
       page
         .getByRole('main')
-        .locator('cg-board, h1, h2')
+        .locator('cg-board, img, h1, h2')
         // The name of a page may only be there for screen readers.
         .evaluateAll((all) => all.some(({ clientWidth }) => clientWidth > 1)),
     )

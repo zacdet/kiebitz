@@ -8,20 +8,9 @@
  */
 export const oldLook: ReadonlySet<string> = new Set([
   // In alphabetical order, so that two branches rarely change neighbouring lines.
-  '#analysis',
-  '#analysis, a picture',
-  '#analysis, setting up',
   '#games/…, a review',
-  '#mixed, the outcome',
-  '#practice/…, the outcome',
-  '#practice/mistakes, nothing due',
-  '#practice/mistakes, the outcome',
   '#profile',
   '#profile/…, an opening',
   '#progress',
   '#sources',
-  // The puzzle itself has the new look, but not yet what stands around it.
-  '#test, a puzzle',
-  '#test, the outcome',
-  '#test, the question',
 ]);

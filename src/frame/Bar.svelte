@@ -35,6 +35,12 @@
     if (!isWebsite) return describePage(header, page?.name, tab);
   });
 
+  /** A double click is one step back. The second one would already be on the arrow of the next page. */
+  function goBack(event: MouseEvent) {
+    if (event.detail === 2) event.preventDefault();
+    else if (back && 'go' in back) back.go();
+  }
+
   const arrow = 'M15 5l-7 7 7 7';
   /** A house, a target, a pawn, a magnifying glass and bars. Only a narrow window has room for them. */
   const drawings: Record<Tab, string> = {
@@ -66,11 +72,11 @@
 
 <header bind:this={header}>
   {#if back && 'address' in back}
-    <a class="back" data-command="back" href={back.address} aria-label={backTo}>
+    <a class="back" data-command="back" href={back.address} onclick={goBack} aria-label={backTo}>
       {@render drawing(arrow)}
     </a>
   {:else if back}
-    <button class="back" data-command="back" onclick={back.go} aria-label={backTo}>
+    <button class="back" data-command="back" onclick={goBack} aria-label={backTo}>
       {@render drawing(arrow)}
     </button>
   {/if}
