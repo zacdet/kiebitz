@@ -294,7 +294,8 @@ test.describe('in German', () => {
           await test.step(`${size.width} x ${size.height}`, async () => {
             await page.setViewportSize(size);
             await expect(() => nothingOutside(page)).toPass({ timeout: 2_000 });
-            for (const one of inSight) await expect(one).toBeInViewport({ ratio: 1 });
+            // WebKit may cut off a fraction of a pixel.
+            for (const one of inSight) await expect(one).toBeInViewport({ ratio: 0.99 });
             const scrolling = await page.evaluate(() =>
               [...document.querySelectorAll('main *')]
                 .filter((one) => /auto|scroll/.test(getComputedStyle(one).overflowY))

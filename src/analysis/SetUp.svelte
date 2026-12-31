@@ -459,7 +459,7 @@
   .box {
     display: grid;
     grid-template-columns: minmax(0, 16.5rem) minmax(min-content, 1fr);
-    gap: 0.375rem;
+    gap: 0.375rem 0.25rem;
     align-items: center;
   }
 
