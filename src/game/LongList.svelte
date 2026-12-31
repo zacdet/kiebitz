@@ -190,5 +190,11 @@
     :global(:root:has(main > .long-list) .page) {
       will-change: transform;
     }
+
+    /* What is drawn is as wide as the page. With the new look, that would be all of the window, and in
+       a large one, that alone takes 40 MB. So it is only as wide as the list, at the same place. */
+    :global(:root:has(main > .long-list.look) .page) {
+      margin-inline: max(clamp(0.5rem, 50vw - 17.75rem, 1rem), 50% - 19.25rem);
+    }
   }
 </style>

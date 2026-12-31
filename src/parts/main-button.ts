@@ -19,8 +19,8 @@ function isFurtherOn(element: Element): boolean {
 
 /**
  * Enter does what a click on the main button does. That is only clear where the page has exactly one,
- * and only if it is in sight. Whatever else is chosen or open comes first, and a key that somebody holds down must not
- * lead through one page after the other.
+ * and only if it is in sight. Whatever else is chosen or open comes first, and a key that somebody
+ * holds down must not lead through one page after the other.
  */
 export function pressMain(event: KeyboardEvent): void {
   if (event.key !== 'Enter' || event.repeat || event.defaultPrevented || event.isComposing) return;
