@@ -20,7 +20,14 @@
 </script>
 
 {#if href}
-  <a {href}>{@render children()}</a>
+  <a
+    href={disabled ? undefined : href}
+    role={disabled ? 'link' : undefined}
+    tabindex={disabled ? 0 : undefined}
+    aria-disabled={disabled || undefined}
+  >
+    {@render children()}
+  </a>
 {:else}
   <button
     data-command={command}
@@ -50,12 +57,12 @@
     background: var(--fill);
   }
 
-  a:hover,
+  a[href]:hover,
   button:hover:enabled {
     background: var(--fill-under-mouse);
   }
 
-  a:active,
+  a[href]:active,
   button:active:enabled {
     background: var(--down);
   }

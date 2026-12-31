@@ -47,7 +47,10 @@
   />
   <Choice
     name="Fixed"
-    options={['One', 'Two'].map((value) => ({ value, label: value }))}
+    options={[
+      { value: 'One', label: 'One' },
+      { value: 'Two', label: 'Two', name: 'Two, in other words' },
+    ]}
     value="One"
     disabled
     onchoose={() => others++}

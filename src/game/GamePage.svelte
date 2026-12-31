@@ -4,7 +4,7 @@
   import de from '../i18n/de/game';
   import en from '../i18n/en/game';
   import { texts } from '../i18n/language.svelte';
-  import Room from './Room.svelte';
+  import Failure from './Failure.svelte';
 
   const t = $derived(texts({ de, en }));
 
@@ -17,10 +17,11 @@
 </script>
 
 <PageName name={t.play} isHidden />
-<Room>
-  <Loaded {load} failed={t.notLoaded} isCode>
-    {#snippet children({ default: GameBoard })}
-      <GameBoard />
-    {/snippet}
-  </Loaded>
-</Room>
+<!-- Until it is clear whether there is a game, nobody knows whether a board comes. -->
+<Loaded {load} failed={t.notLoaded} isCode>
+  {#snippet waiting()}{/snippet}
+  {#snippet failing(text, retry)}<Failure {text} {retry} />{/snippet}
+  {#snippet children({ default: GameBoard })}
+    <GameBoard />
+  {/snippet}
+</Loaded>

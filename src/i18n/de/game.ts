@@ -1,7 +1,7 @@
 export default {
   // Before a game
   opponent: 'Gegner',
-  opponents: 'Gegner: 1 ist ganz leicht, 8 sehr stark',
+  opponents: '1 ist ganz leicht, 8 sehr stark',
   colour: 'Deine Farbe',
   white: 'Weiß',
   black: 'Schwarz',
@@ -49,6 +49,7 @@ export default {
   review: 'Rückblick',
 
   // All games
+  allGames: 'Alle Partien',
   yourGames: 'Deine Partien',
   readIn: 'Partien einlesen',
   noGames: 'Du hast noch keine Partie gespielt',

@@ -1,7 +1,7 @@
 export default {
   // Before a game
   opponent: 'Opponent',
-  opponents: 'Opponent: 1 is very easy, 8 is very strong',
+  opponents: '1 is very easy, 8 is very strong',
   colour: 'Your colour',
   white: 'White',
   black: 'Black',
@@ -49,6 +49,7 @@ export default {
   review: 'Review',
 
   // All games
+  allGames: 'All games',
   yourGames: 'Your games',
   readIn: 'Read in games',
   noGames: 'You have not played a game yet',

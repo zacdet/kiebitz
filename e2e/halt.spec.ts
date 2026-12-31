@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { INITIAL_FEN, makeBoardFen } from 'chessops/fen';
 import { NODES } from '../src/engine/engine';
 import type { WrittenFinding } from '../src/why/cases.test-support';
@@ -9,11 +9,12 @@ import {
   beginGame,
   findingsFor,
   goodMoves,
+  inGame,
   longestReason,
   sensible,
   sitDown,
 } from './support/game';
-import { placesOf } from './support/window';
+import { enlargeLetters, isInSight, placesOf } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -255,8 +256,8 @@ test('the same game goes through without a halt, and without a word about it', a
   await expect.poll(async () => (await told()).join(', ')).toContain(blunders[0]);
   await expect.poll(async () => (await told()).join(', ')).toContain(blunders[1]);
   expect((await said()).sort()).toEqual([
-    'It is your turn, Take back, Resign, Your games',
-    `Opponent ${sensible} is thinking, Take back, Resign, Your games`,
+    'It is your turn, Take back, Resign',
+    `Opponent ${sensible} is thinking, Take back, Resign`,
   ]);
 });
 
@@ -313,22 +314,50 @@ test('a draw on the board that throws away a win stops the game as well', async 
 test.describe('in German', () => {
   test.use({ locale: 'de-DE' });
 
+  for (const viewport of [
+    { width: 360, height: 640 },
+    { width: 1280, height: 600 },
+  ]) {
+    const screen = `${viewport.width} x ${viewport.height} pixels`;
+    test(`with large letters, all of the reason is in sight at once: ${screen}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      const { before } = ways[0]!;
+      await replaceEngine(page, goodMoves([before], found), ...findingsFor(before, 'black'));
+      await page.goto('./#play');
+      await enlargeLetters(page);
+      await button(page, `Gegner ${sensible}`).click();
+      await button(page, 'Mit Halt beim Blunder').click();
+      await expect(status(page)).toHaveText('Du bist am Zug');
+      const { board, play } = sitDown(page, 'white');
+      await play(before);
+      await board.play('f3g5');
+      await expect(reason(page)).toHaveText('Dein Springer wird auf dem neuen Feld geschlagen.');
+      await isInSight(reason(page));
+      // Whoever goes on needs the board again.
+      await button(page, 'Lösung zeigen').click();
+      await button(page, 'Damit weiterspielen').click();
+      await expect(reason(page)).toHaveText('');
+      await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    });
+  }
+
   test('everything fits at a halt, and nothing moves', async ({ page }) => {
     // It looks at every step in many windows.
     test.slow();
     const { before } = ways[0]!;
     await replaceEngine(page, goodMoves([before], found), ...findingsFor(before, 'black'));
     await page.goto('./#play');
-    const all = page.locator('cg-board, .choices button');
-    const inGame = (things: Locator) => placesOf(page, '#play, a game', things);
-    const start = await inGame(page.locator('cg-board'));
+    const places = () => placesOf(page, '#play, a game', inGame(page));
     await button(page, `Gegner ${sensible}`).click();
     await button(page, 'Mit Halt beim Blunder').click();
     await expect(status(page)).toHaveText('Du bist am Zug');
     const { board, play } = sitDown(page, 'white');
     await play(before);
-    const places = await inGame(all);
-    expect(places[0]).toEqual(start[0]);
+    // The board, and the two buttons that are always there
+    const always = await places();
+    expect(always).toHaveLength(3);
 
     await board.play('f3g5');
     await button(page, 'Tipp').click();
@@ -336,10 +365,23 @@ test.describe('in German', () => {
     // None of the sentences there is longer.
     await expect(reason(page)).toHaveText('Dein Springer wird auf dem neuen Feld geschlagen.');
     await reason(page).evaluate((one, text) => (one.textContent = text), longestReason);
-    expect(await inGame(all)).toEqual(places);
+    const atHalt = await places();
+    expect(atHalt.slice(0, 3)).toEqual(always);
+    // What comes with the solution has its place already.
+    expect(atHalt).toHaveLength(7);
+    await expect(button(page, 'Damit weiterspielen')).toBeHidden();
     await button(page, 'Lösung zeigen').click();
     await expect(button(page, 'Damit weiterspielen')).toBeVisible();
-    expect(await inGame(all)).toEqual(places);
+    expect(await places()).toEqual(atHalt);
+
+    // While the app asks, Enter does not answer with a move.
+    await button(page, 'Aufgeben').click();
+    await expect(button(page, 'Ja, aufgeben')).toBeVisible();
+    expect(await places()).toEqual(atHalt);
+    await page.keyboard.press('Enter');
+    await button(page, 'Ja, aufgeben').click();
+    await expect(status(page)).toHaveText('Du hast aufgegeben');
+    expect((await places()).slice(0, 3)).toEqual(always);
   });
 });
 
@@ -348,7 +390,7 @@ async function listen(page: Page): Promise<() => Promise<string[]>> {
   const said = await page.evaluateHandle(() => {
     const said = new Set<string>();
     const look = () => {
-      const texts = [...document.querySelectorAll<HTMLElement>('.rest :is(p, button, a)')];
+      const texts = [...document.querySelectorAll<HTMLElement>('main :is(p, button, a)')];
       const drawing = '.cg-shapes :is(circle, line), .cg-custom-svgs text';
       const words = texts.map((one) => one.innerText);
       if (document.querySelector(drawing)) words.push('a drawing');

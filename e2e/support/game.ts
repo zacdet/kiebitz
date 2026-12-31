@@ -84,6 +84,16 @@ export async function beginGame(
   return sitDown(page, colour);
 }
 
+/**
+ * The board, the two buttons that are always there with it, and whatever else there is to do. All of
+ * them come in this order.
+ */
+export const inGame = (page: Page) => page.getByRole('main').locator('cg-board, button, a');
+
+/** Where a player gets to all of their games from: before a game, or from one by the arrow. */
+export const allGames = (page: Page) =>
+  page.getByRole('link', { name: /^(All games|Back to Your games)/ });
+
 /** The board for whoever has these pieces, and how they play a whole game on it. */
 export function sitDown(page: Page, colour: Color) {
   const board = new ScreenBoard(page);

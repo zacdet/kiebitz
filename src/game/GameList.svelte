@@ -7,6 +7,7 @@
   import enElo from '../i18n/en/elo';
   import en from '../i18n/en/game';
   import { texts } from '../i18n/language.svelte';
+  import GreyButton from '../parts/GreyButton.svelte';
   import { progress } from '../progress';
   import { describeCounting } from '../rating/elo-wording';
   import Games from './Games.svelte';
@@ -35,37 +36,39 @@
 
 <svelte:window onfocus={refresh} />
 
-<div>
-  <PageName name={t.yourGames} back="play" />
-  <a href="#read-in">{t.readIn}</a>
-</div>
-{#if games}
+<!-- The list has to be a child of the page itself, see `LongList.svelte`. -->
+<div class="look">
+  <div class="head">
+    <PageName name={t.yourGames} back="play" />
+    <GreyButton href="#read-in" disabled={notKept}>{t.readIn} …</GreyButton>
+  </div>
   {#if notKept}<p role="alert">{t.notKept}</p>{/if}
   {#if notRead}<p role="alert">{t.notRead}</p>{/if}
-  {#if games.length}
-    <Games {games} notes={describeCounting(games, eloTexts)} />
-  {:else if !notRead}
-    <p>{t.noGames}</p>
-  {/if}
+  {#if games?.length === 0 && !notRead}<p>{t.noGames}</p>{/if}
+</div>
+{#if games?.length}
+  <Games {games} notes={describeCounting(games, eloTexts)} isBox />
 {/if}
 
 <style>
-  /* With large letters, they stand below each other. */
-  div {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0 1rem;
+  /* As wide as the list */
+  .look {
+    max-width: 38.5rem;
+    margin: auto;
   }
 
-  a {
-    padding-block: 0.75rem;
-    color: inherit;
+  /* With large letters, they stand below each other. */
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding-top: 0.25rem;
   }
 
   p {
-    margin: 0.25rem 0 0;
+    margin: 0.5rem 0.875rem 0;
     color: var(--quiet);
   }
 

@@ -288,11 +288,14 @@ export async function everythingInReach(
 export const lineOf = (page: Page, number: number): Locator =>
   page.locator(`[role=listitem][aria-posinset="${number}"]`);
 
-/** Goes to the end of a long list, again and again until this line is there. */
+/**
+ * Goes to the end of a long list, again and again until one sees this line. Where the last ones are
+ * higher than most of the others, the end is further down once they are there.
+ */
 export async function goOnTo(page: Page, number: number): Promise<void> {
   await expect(async () => {
     await page.keyboard.press('End');
-    await expect(lineOf(page, number)).toBeVisible({ timeout: 100 });
+    await expect(lineOf(page, number)).toBeInViewport({ timeout: 100 });
     // Otherwise it waits longer after every try, and most of the time would go into that.
   }).toPass({ intervals: [50], timeout: 15_000 });
 }

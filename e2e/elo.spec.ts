@@ -5,6 +5,7 @@ import { playedAt } from '../src/home/played.test-support';
 import { toFile } from '../src/progress/file';
 import { knows, later, replaceEngine, tellLater, watchEngine } from './support/engine';
 import {
+  allGames,
   beginGame,
   blunderAgain,
   countedGames,
@@ -54,9 +55,11 @@ for (const viewport of [
       await expect(status(page)).toHaveText(`Checkmate, opponent ${sensible} has won`);
       await button(page, 'Another game').click();
       await isChosen(page, 'Opponent 3');
-      await expect(page.getByText('Opponent: 1 is very easy, 3 suits you')).toBeVisible();
+      await expect(page.getByText('1 is very easy, 3 suits you')).toBeVisible();
 
-      await page.getByRole('link', { name: 'Your games' }).click();
+      await allGames(page).click();
+      // Before a game, the last few of them have the same name.
+      await expect(page.getByRole('heading', { name: 'Your games', level: 1 })).toBeVisible();
       await expect(page.getByRole('listitem')).toContainText('Counts for the Elo');
 
       // Another program has found these numbers, by a search for the most likely strength.
@@ -79,7 +82,7 @@ for (const viewport of [
       );
       await page.goto('./#play');
       await isChosen(page, 'Gegner 3');
-      await expect(page.getByText('Gegner: 1 ist ganz leicht, 3 passt zu dir')).toBeVisible();
+      await expect(page.getByText('1 ist ganz leicht, 3 passt zu dir')).toBeVisible();
     });
   });
 }
@@ -209,11 +212,11 @@ test('whoever has chosen an opponent keeps it when the app finds out who suits t
   const storage = await page.evaluateHandle(keepStorageBusy);
   await tab(page, 'Play').click();
   // The page waits for the storage, but only for a second.
-  await expect(page.getByText('Opponent: 1 is very easy, 8 is very strong')).toBeVisible();
+  await expect(page.getByText('1 is very easy, 8 is very strong')).toBeVisible();
   await isChosen(page, 'Opponent 1');
   await button(page, 'Opponent 2').click();
   await storage.evaluate(({ release }) => release());
-  await expect(page.getByText('Opponent: 1 is very easy, 4 suits you')).toBeVisible();
+  await expect(page.getByText('1 is very easy, 4 suits you')).toBeVisible();
   await isChosen(page, 'Opponent 2');
 });
 
@@ -244,6 +247,7 @@ test('how strong the player is does not change when the games cannot be read', a
   await page.evaluate(failToRead, { which: 'beginning', times: 1 });
   await page.goto('./#play');
   await isChosen(page, 'Opponent 1');
+  await expect(page.getByRole('alert')).toHaveText('Your games could not be loaded');
   // It could not read them, so it looks once more before a game begins.
   await button(page, 'Stop at blunders').click();
   await button(page, 'Resign').click();
@@ -340,7 +344,7 @@ test('the app does not look through all games more often than it has to', async 
   await tellLater(page);
   await expect.poll(isSearching).toBe(false);
   const lookAtList = async () => {
-    await page.getByRole('link', { name: 'Your games', exact: true }).click();
+    await allGames(page).click();
     await expect(page.getByRole('listitem')).toHaveCount(1);
   };
   await lookAtList();

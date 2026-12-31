@@ -16,6 +16,7 @@ import {
   describeOpponents,
   describeTime,
   nameGame,
+  rowOf,
 } from './wording';
 
 afterEach(() => vi.unstubAllEnvs());
@@ -67,9 +68,9 @@ test('the page of a game is called after the opponent', () => {
 });
 
 test('above the opponents, it says which one is easy and who suits the player', () => {
-  expect(describeOpponents(1, de, deElo)).toBe('Gegner: 1 ist ganz leicht, 8 sehr stark');
-  expect(describeOpponents(2, de, deElo)).toBe('Gegner: 1 ist ganz leicht, 2 passt zu dir');
-  expect(describeOpponents(8, en, enElo)).toBe('Opponent: 1 is very easy, 8 suits you');
+  expect(describeOpponents(1, de, deElo)).toBe('1 ist ganz leicht, 8 sehr stark');
+  expect(describeOpponents(2, de, deElo)).toBe('1 ist ganz leicht, 2 passt zu dir');
+  expect(describeOpponents(8, en, enElo)).toBe('1 is very easy, 8 suits you');
 });
 
 test.each([
@@ -94,6 +95,18 @@ test('in a list, it says when a game was played, which is not when it came out o
   const from = (tags: Record<string, string>) => inList(readIn(inFile(tags, '1. e4 1-0'), 'white'));
   expect(from({ Date: '2026.11.12' })).toBe('12.11.2026');
   expect(from({ Date: '????.??.??' })).toBe('');
+});
+
+test('a row says whom a game was against, when it was and with what, and how it has ended', () => {
+  const entries = kept('any', begin('white', { opponent }).resign().entries);
+  const [summary] = summarize(entries);
+  const row = rowOf(summary!, de, () => '4. Mai', 'Zählt nicht');
+  expect(row).toEqual({
+    name: 'Gegner 3',
+    small: '4. Mai · Weiß · Zählt nicht',
+    aside: 'Verloren',
+  });
+  expect(rowOf(summary!, de, () => '4. Mai').small).toBe('4. Mai · Weiß');
 });
 
 describe('a game from a file', () => {

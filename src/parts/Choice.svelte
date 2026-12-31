@@ -3,7 +3,8 @@
   interface Props {
     /** What the choice is about, for screen readers */
     name: string;
-    options: readonly { value: T; label: string }[];
+    /** What a label does not say by itself, screen readers get as its name. */
+    options: readonly { value: T; label: string; name?: string }[];
     value: T | undefined;
     onchoose: (value: T) => void;
     /** Nothing can be chosen at the moment. The keyboard stays where it is. */
@@ -16,6 +17,7 @@
 <div role="group" aria-label={name}>
   {#each options as option (option.value)}
     <button
+      aria-label={option.name}
       aria-pressed={option.value === value}
       aria-disabled={disabled || undefined}
       onclick={() => disabled || onchoose(option.value)}
@@ -36,12 +38,18 @@
   }
 
   button {
-    flex: 1 1 auto;
+    /* Whoever wants only so many of them in a line sets `--share`. */
+    flex: 1 1 var(--share, auto);
     min-height: 1.625rem;
     /* As in GreyButton.svelte */
     padding: 0 var(--side, 0.75rem);
     border-radius: 0.8125rem;
     color: var(--ink);
+  }
+
+  /* Nobody knows how long the name of a player is. */
+  span {
+    overflow-wrap: anywhere;
   }
 
   /* The chosen one is bold. All of them have the room for that from the start, so nothing moves. */

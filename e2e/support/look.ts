@@ -1,12 +1,21 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Checks what goes for every page with the new look, by day and by night. */
-export async function looksRight(page: Page): Promise<void> {
+/**
+ * Checks what goes for every page with the new look, by day and by night. Only before a game, there
+ * are two buttons in colour, and Enter clicks on none of them. Whoever expects that gives their names.
+ */
+export async function looksRight(page: Page, mainButtons: string[] = []): Promise<void> {
+  const allowed = mainButtons.length
+    ? [
+        `several buttons in colour: ${mainButtons.join(', ')}`,
+        `Enter clicks on “” instead of “${mainButtons.join(', ')}”`,
+      ]
+    : [];
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     // Some colours take a moment to change.
     await expect(async () => {
-      expect(await page.evaluate(wrongLook), colorScheme).toEqual([]);
+      expect(await page.evaluate(wrongLook), colorScheme).toEqual(allowed);
     }).toPass({ timeout: 2_000 });
   }
   await page.emulateMedia({ colorScheme: null });

@@ -40,14 +40,14 @@ test('the app crashes in the middle of a game, and the player goes on with it', 
   await player.move(secondHalf[0]!.slice(0, 2), secondHalf[0]!.slice(2));
   await player.sees(mated);
   await after.shows(`Checkmate, opponent ${opponent} has won`);
-  await after.click('Your games');
+  await after.goBackTo('Your games');
   await expect.poll(() => after.evaluate(list)).toHaveLength(1);
   await after.quit();
 
   const later = await mac.openStartPage();
   await later.goTo('play');
   await later.shows('Play normally');
-  await later.click('Your games');
+  await later.click('All games');
   await expect.poll(() => later.evaluate(list)).toEqual([expect.stringContaining('Lost')]);
   console.log(`    ${(await later.evaluate(list))[0]}`);
 });
@@ -178,14 +178,16 @@ test('a file with 1,000 games shows them, and one of them gets its review', asyn
   await app.goBackTo('Read in games');
   await app.shows('Games in this file: 1000');
   await app.goTo('play');
-  await app.click('Your games');
-  await expect.poll(() => app.evaluate(list)).toEqual([expect.stringMatching(/^Made up № 2 Won/)]);
+  await app.click('All games');
+  await expect
+    .poll(() => app.evaluate(list))
+    .toEqual([expect.stringMatching(/^Made up № 2 .*Won$/)]);
   await app.quit();
 
   // Only that one has stayed.
   const later = await mac.openStartPage();
   await later.goTo('play');
-  await later.click('Your games');
+  await later.click('All games');
   await expect.poll(() => later.evaluate(list)).toHaveLength(1);
   console.log(`    The list of the file is there after ${seconds} s`);
   console.log(`    In the app: ${(await later.evaluate(list))[0]}`);
@@ -217,7 +219,8 @@ const click = (page: Page, name: string) => page.getByRole('button', { name }).c
 /** Checks that so many games are in the list of both of them, and that it is the same list. */
 async function sameList(app: App, page: Page, website: string, count: number): Promise<void> {
   await app.goTo('play');
-  await app.click('Your games');
+  // There is a game that is not over.
+  await app.goBackTo('Your games');
   await page.goto(`${website}#games`);
   await expect.poll(() => page.evaluate(list)).toHaveLength(count);
   const inBrowser = await page.evaluate(list);
