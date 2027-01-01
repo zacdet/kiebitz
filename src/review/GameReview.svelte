@@ -123,6 +123,7 @@
     goTo(blunder.at);
     if (!isNew) return;
     chosen = blunder.id;
+    blunderWasInSight = true;
     step = Halting.at(blunder);
     reviewing.explain(blunder);
   }
@@ -203,25 +204,42 @@
 
   /**
    * In a window of another size, the blunder that somebody has chosen is somewhere else. And with large
-   * letters, the reason may take more lines than there is room for before it comes.
+   * letters, the reason may take more lines than there is room for before it comes. Whoever has scrolled
+   * away meanwhile stays there.
    */
   function keepBlunderInSight(item: HTMLElement) {
     void [room, reason];
-    keepInSight(item);
+    blunder = item;
+    if (blunderWasInSight) keepInSight(item);
   }
 
-  const moveOnBoard = () => moveBox?.querySelector<HTMLElement>('[aria-current]');
+  let blunder: HTMLElement | undefined;
+  let blunderWasInSight = false;
+
+  const moveOnBoard = (moves = moveBox) => moves?.querySelector<HTMLElement>('[aria-current]');
 
   /** What the list has last shown and how, and whether the player has had it in sight since. */
   let followed: { line: Line; chosen: string | undefined; areAlone: boolean } | undefined;
   let wasInSight = false;
 
+  /** How much room there was when the list has last followed */
+  let size = '';
+
+  const sizeOf = (box: HTMLElement) =>
+    [box, box.offsetParent!].map((one) => `${one.clientWidth} x ${one.clientHeight}`).join();
+
   function look() {
-    const move = moveOnBoard();
-    if (!move) return void (wasInSight = false);
-    const { top, bottom } = edgesOf(move);
-    const { scrollTop } = move.offsetParent!;
-    wasInSight = scrollTop >= bottom - 1 && scrollTop <= top + 1;
+    // In a window of another size, the browser scrolls before this hears of it. Nobody has done that.
+    if (!moveBox || sizeOf(moveBox) !== size) return;
+    wasInSight = isInSight(moveOnBoard());
+    blunderWasInSight = isInSight(blunder);
+  }
+
+  function isInSight(item: HTMLElement | null | undefined) {
+    if (!item?.offsetParent) return false;
+    const { top, bottom } = edgesOf(item);
+    const { scrollTop } = item.offsetParent;
+    return scrollTop >= bottom - 1 && scrollTop <= top + 1;
   }
 
   /**
@@ -236,12 +254,14 @@
     const isNew =
       line !== followed?.line || chosen !== followed.chosen || (areAlone && !followed.areAlone);
     followed = { line, chosen, areAlone };
-    const move = moveOnBoard();
+    size = sizeOf(moves.parentElement!);
+    // When all of this appears, `moveBox` is not there yet.
+    const move = moveOnBoard(moves);
     if (!move && areAlone) around.scrollTop = 0;
     const areInSight = moves.offsetTop <= around.scrollTop + around.clientHeight;
     const isWanted = isNew ? areInSight : wasInSight;
     if (move && isWanted && (areAlone || !chosen)) keepInSight(move);
-    look();
+    wasInSight = isInSight(move);
   }
 </script>
 
@@ -304,7 +324,7 @@
     {/snippet}
     {#snippet tools()}
       <div class="tools">
-        <div class="top">
+        <div class={{ top: true, beside: !narrow.current }}>
           <div class={{ message: true, tight: notKept || scene.hasFailed }}>
             <p role="status">
               <b>{headline}</b>{#if more.length}<small>{`\n${more.join('\n')}`}</small>{/if}
@@ -327,7 +347,7 @@
       <div class="side">
         <div class="parts" bind:contentRect={room} onscroll={look}>
           {#if narrow.current}{@render chances()}{/if}
-          <div class="about">
+          <div class="about" onscroll={look}>
             <div class="box numbers">
               <Numbers beginning={game.beginning} {scene} percent={words.percent} />
             </div>
@@ -402,7 +422,7 @@
     align-content: center;
     min-width: 0;
     min-height: 2.75rem;
-    line-height: 1.3;
+    line-height: 1.2;
   }
 
   [role='status'] {
@@ -431,7 +451,7 @@
 
   .tight :is(p, small) {
     font-size: 0.75rem;
-    line-height: 0.875rem;
+    line-height: 0.8125rem;
   }
 
   .buttons {
@@ -458,11 +478,15 @@
     }
   }
 
-  /* Here, the steps have room beside the longest message. */
+  /* Here, the steps have room beside the message, but with a finger the longest one takes three lines. */
   @container (width >= 25rem) {
-    .top {
+    .beside {
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
+    }
+
+    .beside .message {
+      min-height: 3.5rem;
     }
 
     .head {

@@ -427,6 +427,16 @@ test('the list always shows the move on the board, also in a window of another s
   }
 });
 
+test('whoever opens a game in the middle sees that move in the list', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 688 });
+  await blockEngine(page);
+  await openGame(page, unseenGame());
+  await page.goto('./#games/one/70');
+  const move = page.getByRole('list', { name: 'Moves' }).getByRole('button').nth(69);
+  await expect(move).toHaveAttribute('aria-current');
+  await isInSight(move);
+});
+
 test('on a phone, the curve stays in front of the list, and nothing moves before one sees the moves', async ({
   page,
 }) => {
@@ -500,6 +510,54 @@ for (const hasTouch of [false, true]) {
       }
     });
   });
+}
+
+for (const hasTouch of [false, true]) {
+  for (const hasFailed of [false, true]) {
+    const what = `${hasTouch ? 'with a finger' : 'with a mouse'}${hasFailed ? ', with both warnings' : ''}`;
+    test.describe(what, () => {
+      test.use({ hasTouch, locale: 'de-DE' });
+
+      test('not even the longest message about a blunder moves anything', async ({ page }) => {
+        if (hasFailed) await blockEngine(page);
+        else await replaceEngine(page, goodMoves([twoBlunders], found));
+        // Everything in the very long game is calculated, so nobody misses the engine there.
+        await openGame(page, hasFailed ? unseenGame() : veryLongGame());
+        if (hasFailed) await expect(page.getByRole('alert')).toBeVisible();
+        const all = page.locator('cg-board, .buttons button, .buttons a, .tools .curve, .side');
+        for (const { width, height } of tenWindows) {
+          await test.step(`${width} x ${height}`, async () => {
+            await page.setViewportSize({ width, height });
+            await page.evaluate(() => new Promise(requestAnimationFrame));
+            const places = () =>
+              all.evaluateAll((some) =>
+                some.map((one) => {
+                  const { x, y, width, height } = one.getBoundingClientRect();
+                  return [one.className, x, y, width, height].join(' ');
+                }),
+              );
+            const before = await places();
+            const wasThere = await page.locator('.message').evaluate((message, hasFailed) => {
+              const html = message.innerHTML;
+              message.querySelector('[role=status]')!.innerHTML =
+                '<b>Deine Stellung wird schlechter</b><small>\nSo kann es weitergehen</small>';
+              const warning = message.querySelector('[role=alert]');
+              if (hasFailed) {
+                const other = warning!.cloneNode() as Element;
+                other.textContent = 'Nicht gespeichert';
+                warning!.after(other);
+              }
+              return html;
+            }, hasFailed);
+            expect(await places()).toEqual(before);
+            await page
+              .locator('.message')
+              .evaluate((message, html) => (message.innerHTML = html), wasThere);
+          });
+        }
+      });
+    });
+  }
 }
 
 test('on the chosen line, “Taken back” is easy to read', async ({ page }) => {
