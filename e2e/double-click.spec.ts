@@ -31,7 +31,7 @@ test('on the way to an exercise and back, a double click goes only one step', as
   await expect(exercise).toBeVisible();
   await clickAgain(page);
   await tab(page, 'Start').click();
-  await expect(page.getByRole('link', { name: 'Quellen' })).toBeVisible();
+  await suggestsSomething(page);
 });
 
 test('where the page before has an arrow as well, a double click goes only one step back', async ({
@@ -113,7 +113,7 @@ test('whoever uses the keyboard gets from page to page as well', async ({ page }
   await page.getByRole('link', { name: 'Doppelangriff und Abzug' }).press('Enter');
   await arrow(page).press('Enter');
   await tab(page, 'Start').press('Enter');
-  await expect(page.getByRole('link', { name: 'Quellen' })).toBeVisible();
+  await suggestsSomething(page);
 });
 
 // On a wide screen, the buttons stand beside the board, and on a narrow one below it.

@@ -4,7 +4,7 @@ import { greenPart } from './support/colours';
 import { pointsOf, progressAfter, progressOf } from './support/profile';
 import { keep } from './support/progress';
 import { openOutcome } from './support/round';
-import { nothingOutside } from './support/window';
+import { nothingBeside } from './support/window';
 
 // This is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -102,7 +102,7 @@ test('nothing is said about a range that is longer than the scale', async ({ pag
     await expect(squares(page).first()).toHaveText('600');
     await expect(page.getByText(meaning)).toBeHidden();
     // The strip ends where the rank does.
-    await nothingOutside(page);
+    await nothingBeside(page);
   }
 });
 

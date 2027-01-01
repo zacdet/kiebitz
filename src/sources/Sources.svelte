@@ -115,6 +115,11 @@
       min-width: 2.75rem;
       min-height: 2.75rem;
     }
+
+    /* Beside a link of that height, a long list of names would have gaps between its lines. */
+    span {
+      display: block;
+    }
   }
 
   @media (forced-colors: active) {

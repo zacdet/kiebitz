@@ -1,15 +1,15 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import type { Box } from './support/board';
 import { brightness, contrast, contrastBetween } from './support/colours';
-import { choose, speak } from './support/language';
+import { choose } from './support/language';
 import { countedGames } from './support/game';
 import { playerAfter, pointsOf, progressAfter } from './support/profile';
 import { blockStorage, keepStorageBusy, readIn } from './support/progress';
 import { answer, servePuzzles } from './support/round';
 import { arrow, hasTab, isCalled, tab } from './support/tabs';
-import { allInSight, enlargeLetters } from './support/window';
+import { enlargeLetters, everythingInReach } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
@@ -119,9 +119,7 @@ test('shows how to begin as long as there is nothing to see', async ({ page }, t
 
   // Whoever has not solved anything yet has left out the test, and that helps the most here.
   await page.getByRole('link', { name: 'To the test' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    'How well do you play, roughly?',
-  );
+  await expect(page.getByRole('heading', { name: 'How well do you play, roughly?' })).toBeVisible();
   await tab(page, 'Profile').click();
   await isCalled(page, 'Profile');
 });
@@ -142,7 +140,7 @@ for (const [colorScheme, forcedColors] of [
     const seen: number[] = [];
     for (const { results } of players) {
       await openWith(page, results);
-      const { x, y, width, height } = (await bars(page).nth(1).boundingBox())!;
+      const { x, y, width, height } = await placeInSight(bars(page).nth(1));
       const [filled, empty] = [0.1, 0.9].map((part) => ({
         x: x + part * width,
         y: y + height / 2,
@@ -169,7 +167,7 @@ test('as many boxes look filled as the page says, and three are the average', as
   await expect(bars(page)).toHaveCount(4);
   const filled: number[] = [];
   for (const bar of await bars(page).all()) {
-    const { x, y, width, height } = (await bar.boundingBox())!;
+    const { x, y, width, height } = await placeInSight(bar);
     const places = [0.5, 1.5, 2.5, 3.5, 4.5].map((box) => x + (box * width) / 5);
     const boxes: number[] = [];
     for (const x of places) boxes.push(await brightness(page, { x, y: y + height / 2 }));
@@ -271,22 +269,13 @@ test('a weaker area leads straight to its exercises, and any other leads nowhere
   await isBelowTheBar();
 });
 
-for (const viewport of [
-  { width: 360, height: 640 },
-  { width: 1280, height: 720 },
-]) {
-  test.describe(`on a screen of ${viewport.width} x ${viewport.height} pixels`, () => {
-    test.use({ viewport });
-
-    test('everything fits', async ({ page }) => {
-      await openWith(page, playerAfter(12));
-      // German has the longer words.
-      await speak(page, 'Deutsch');
-      await expect(page.getByText('wahrscheinlich schwächer')).toBeVisible();
-      await allInSight(page, '#profile');
-    });
-  });
-}
+test('everything fits, in every window', async ({ page }) => {
+  await openWith(page, playerAfter(12));
+  await expect(page.getByText('probably weaker')).toBeVisible();
+  // It goes on in German, which has the longer words.
+  await everythingInReach(page, '#profile');
+  await expect(page.getByText('wahrscheinlich schwächer')).toBeVisible();
+});
 
 test('with large letters, the average still runs through all the boxes', async ({ page }) => {
   await openWith(page, playerAfter(12));
@@ -412,6 +401,18 @@ async function openWith(page: Page, results: Result[]): Promise<void> {
 
 /** The five boxes of every area that has some */
 const bars = (page: Page) => page.getByRole('img', { name: /of 5|still empty/ });
+
+/** Scrolls to something further down, once the page has settled, and says where it is then. */
+async function placeInSight(one: Locator): Promise<Box> {
+  await one.evaluate(async (one) => {
+    const nextPicture = () => new Promise(requestAnimationFrame);
+    await nextPicture();
+    await nextPicture();
+    one.scrollIntoView({ block: 'center' });
+    await nextPicture();
+  });
+  return (await one.boundingBox())!;
+}
 
 /**
  * Checks the rating, and for each area how many boxes are filled and what is said about it. This

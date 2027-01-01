@@ -56,6 +56,11 @@ export async function nothingOutside(page: Page): Promise<void> {
   expect(await outside(page)).toEqual([0, 0]);
 }
 
+/** Checks the same for a page that may be longer than the window, but never wider. */
+export async function nothingBeside(page: Page): Promise<void> {
+  expect((await outside(page))[0]).toBe(0);
+}
+
 /** The boards that somebody sees on the page. While a demo is there, the one behind it is hidden. */
 const boardsOn = (page: Page) => page.locator('cg-board').filter({ visible: true });
 

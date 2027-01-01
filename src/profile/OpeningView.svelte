@@ -94,6 +94,8 @@
 <style>
   .about :global(h1) {
     margin: 0;
+    /* The longest names take two lines, and the list below is not to lose its room. */
+    font-size: 1.25rem;
     line-height: 1.2;
   }
 

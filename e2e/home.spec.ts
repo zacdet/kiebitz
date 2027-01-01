@@ -129,10 +129,8 @@ for (const viewport of [
     });
 
     test('everything is in the same place with a message as without', async ({ page, browser }) => {
-      const places = async (page: Page) => [
-        await page.locator('cg-board').boundingBox(),
-        await page.locator('#why').boundingBox(),
-      ];
+      // What the app suggests may be another thing, so only the board can be compared.
+      const places = (page: Page) => page.locator('cg-board').boundingBox();
       await openLongest(page, false);
       const without = await places(page);
       const { baseURL } = test.info().project.use;

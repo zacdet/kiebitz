@@ -6,7 +6,7 @@ import { scrollerOf } from '../page';
  * a click in the element itself, the player wants to see what comes there, and the page stays.
  */
 export function steady(element: HTMLElement): () => void {
-  const scroller = scrollerOf(element);
+  const scroller = scrollerOf(element) as HTMLElement;
   let height = element.offsetHeight;
   let isWanted = false;
 
@@ -27,9 +27,10 @@ export function steady(element: HTMLElement): () => void {
   watch.observe(element);
   element.addEventListener('click', want);
   // Some browsers do the same on their own, and then it would be twice as far.
-  element.style.overflowAnchor = 'none';
+  scroller.style.overflowAnchor = 'none';
   return () => {
     watch.disconnect();
     element.removeEventListener('click', want);
+    scroller.style.overflowAnchor = '';
   };
 }

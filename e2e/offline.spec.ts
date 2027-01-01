@@ -114,7 +114,7 @@ test('once it says so, the app works without the internet', async ({ page, websi
   const withIt = await places();
   await ready(page).evaluate((text) => (text.style.display = 'none'));
   expect(await places()).toEqual(withIt);
-  expect(withIt).toHaveLength(3);
+  expect(withIt).toHaveLength(2);
   await website.stop();
 
   await page.reload();

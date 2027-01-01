@@ -123,7 +123,7 @@ for (const viewport of [
       await board.shows('rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR');
 
       const games = page.getByRole('listitem');
-      await expect(games).toHaveText([/^Opponent 1\s*Won/, /^Opponent 1\s*Lost/]);
+      await expect(games).toHaveText([/^Opponent 1\s.*Won\s*$/, /^Opponent 1\s.*Lost\s*$/]);
       await games.first().getByRole('link').click();
       await expect(opening(page)).toHaveText("Bishop's Opening");
       await inGerman();
@@ -157,14 +157,14 @@ test('the most frequent openings come first, and the others on request', async (
   await page.goto('./#profile');
   const white = own(page, 'With White');
   const [bishops, blumenfeld, ...others] = [
-    /^Bishop's Opening\s.*3 games$/,
-    /^Blumenfeld Countergambit Accepted\s.*3 games$/,
-    /^Grob Opening\s.*1 game$/,
-    /^Bird Opening\s.*1 game$/,
-    /^Polish Opening\s.*1 game$/,
-    /^English Opening\s.*1 game$/,
+    /^Bishop's Opening\s.*3 games\s*$/,
+    /^Blumenfeld Countergambit Accepted\s.*3 games\s*$/,
+    /^Grob Opening\s.*1 game\s*$/,
+    /^Bird Opening\s.*1 game\s*$/,
+    /^Polish Opening\s.*1 game\s*$/,
+    /^English Opening\s.*1 game\s*$/,
   ];
-  const showAll = /^Show all \d$/;
+  const showAll = /^Show all \d\s*$/;
   await expect(white).toHaveText([bishops!, blumenfeld!, ...others.slice(0, 3), showAll]);
   // These numbers are too small, and the page says so before anybody reads them.
   const looking = /Openings\s*Still looking through some of your games\s*With White/;
@@ -237,8 +237,8 @@ test('an opening has a row for each of its games, however many there are', async
   await page.goto('./#profile/white/Bishop%27s%20Opening');
   const games = page.getByRole('listitem');
   await expect(games).toHaveCount(20);
-  // The other one is there before anybody gets to the end.
-  await games.nth(16).evaluate((row) => row.scrollIntoView({ block: 'end' }));
+  // The other one is there before anybody gets to the end. Only the list scrolls, and it is not high.
+  await games.nth(18).evaluate((row) => row.scrollIntoView({ block: 'end' }));
   await expect(games).toHaveCount(21);
 });
 
@@ -263,8 +263,9 @@ test('if some games cannot be read, no page claims that the others are all', asy
   const alert = page.getByRole('alert');
   await expect(alert).toHaveText('Your games could not be loaded');
   const nimzo = own(page, 'With White');
-  await expect(nimzo).toHaveText(/^Nimzo-Indian Defense\s.*4 games$/);
+  await expect(nimzo).toHaveText(/^Nimzo-Indian Defense\s.*4 games\s*$/);
   await nimzo.getByRole('link').click();
+  await isCalled(page, 'Nimzo-Indian Defense');
   const games = page.getByRole('listitem');
   await expect(games).toHaveCount(4);
   await expect(alert).toHaveText('Your games could not be loaded');
@@ -330,4 +331,19 @@ test('whoever gives up before the first move has not had any opening', async ({ 
   // Such an address may come from another device.
   await page.goto('./#profile/white/Sicilian%20Defense');
   await expect(page.getByText('There is no such opening here')).toBeVisible();
+});
+
+test('beside the board, the arrow of a game stays with its result, however long that is', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 790 });
+  await keep(page, [], manyGames);
+  await page.goto('./#profile/white/Nimzo-Indian%20Defense');
+  const game = page.getByRole('link', { name: 'Abandoned' });
+  const result = (await game.getByText('Abandoned').boundingBox())!;
+  const arrowBeside = (await game.locator('svg').boundingBox())!;
+  const middle = arrowBeside.y + arrowBeside.height / 2;
+  expect(arrowBeside.x).toBeGreaterThan(result.x + result.width);
+  expect(middle).toBeGreaterThan(result.y);
+  expect(middle).toBeLessThan(result.y + result.height);
 });

@@ -306,7 +306,7 @@ for (const viewport of [
 
     test('everything fits, and nothing moves when the puzzle is over', async ({ page }) => {
       await page.goto('./#start');
-      await fits(page, ['Beginnen Test', 'Quellen']);
+      await fits(page, ['Beginnen Test']);
 
       const board = await openPuzzle(page, 'fork');
       await board.shows(fork[0]);

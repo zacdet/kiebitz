@@ -132,7 +132,7 @@
       {#if elo?.count || isLate}
         <div>
           {#if isLate}<div class="reserved" aria-hidden="true">{@render eloBox(longest)}</div>{/if}
-          {#if elo?.count}{@render eloBox(elo)}{/if}
+          {#if elo?.count}<div class="elo">{@render eloBox(elo)}</div>{/if}
         </div>
       {/if}
     </div>
@@ -260,8 +260,12 @@
     grid-area: 1 / 1;
   }
 
-  .reserved {
+  .reserved,
+  .elo {
     display: grid;
+  }
+
+  .reserved {
     visibility: hidden;
   }
 

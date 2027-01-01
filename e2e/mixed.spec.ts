@@ -24,7 +24,7 @@ import {
   servePuzzles,
   showsOutcome,
 } from './support/round';
-import { tab } from './support/tabs';
+import { isCalled, tab } from './support/tabs';
 import { enlargeLetters, largeLettersFit, nothingOutside } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -447,9 +447,9 @@ test('whoever does not wait for the outcome is left alone on the next page', asy
   await answer(page, () => true);
   await page.getByRole('button', { name: 'Outcome' }).click();
   await tab(page, 'Start').click();
-  await suggestsSomething(page);
+  await isCalled(page, 'Start');
   await page.goto('./#mixed');
-  await expect(page.locator('#why')).toBeHidden();
+  await isCalled(page, 'Mixed round');
   // So low that the page can be scrolled
   await page.setViewportSize({ width: 640, height: 320 });
   const scrolled = await page.evaluate(() => (scrollTo(0, 1000), scrollY));

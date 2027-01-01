@@ -96,8 +96,9 @@
     margin-top: 0.875rem;
   }
 
+  /* As in the profile, where the same sentence stands until this is there */
   p {
-    margin: 0 0.875rem;
+    margin: 0.125rem 0.875rem 0;
     font-size: var(--small);
     color: var(--quiet);
   }

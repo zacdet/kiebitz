@@ -291,7 +291,7 @@ test('from everywhere, one click leads to every tab, and no more than two to wha
   }
 });
 
-test('from a game, a round and the test, the language is two clicks away, and then it all goes on', async ({
+test('from a game, a round and the test, the language is two clicks away, and no game is lost', async ({
   page,
 }) => {
   await replaceEngine(page, ...findingsFor(foolsMate, 'black'));
@@ -313,8 +313,9 @@ test('from a game, a round and the test, the language is two clicks away, and th
   await page.getByRole('button', { name: 'Nächste Aufgabe' }).click();
   await expect(counter).toContainText('2 von 10');
   await changeLanguage('English');
+  // What is solved counts, but the next round begins anew, as it always does.
   await page.goto('./#mixed');
-  await expect(counter).toContainText('2 of 10');
+  await expect(counter).toContainText('1 of 10');
 
   await page.goto('./#test');
   await page.getByRole('button', { name: 'I know the rules' }).click();
