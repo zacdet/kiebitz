@@ -9,7 +9,7 @@ const colours = ['red', 'green', 'blue'] as const;
 
 /** Opens the board to try things out on. */
 export async function openBoard(page: Page): Promise<ScreenBoard> {
-  await page.goto('./e2e/pages/try-out.html');
+  await page.goto('./e2e/pages/board-for-both.html');
   const board = new ScreenBoard(page);
   await board.shows(START);
   return board;

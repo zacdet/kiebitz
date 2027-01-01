@@ -28,6 +28,9 @@
   /* What stands out from the page, and the line at its edge */
   --box: light-dark(#ffffff, #29292a);
   --line: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 9%));
+  /* The same between two rows of a box. It ends where their text does. */
+  --between: linear-gradient(var(--line), var(--line)) no-repeat 0.875rem 0 / calc(100% - 1.75rem)
+    1px;
 
   /* So high is the bar at the top. The tabs are in it, but in a narrow window, they have a bar of
      their own at the bottom. Both of them together take this from the height of the window. */

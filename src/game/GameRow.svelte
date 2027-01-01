@@ -75,8 +75,7 @@
     color: inherit;
     text-align: start;
     text-decoration: none;
-    background: linear-gradient(var(--line), var(--line)) no-repeat 0.875rem 0 /
-      calc(100% - 1.75rem) 1px;
+    background: var(--between);
   }
 
   .two {
