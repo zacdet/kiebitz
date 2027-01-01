@@ -11,6 +11,8 @@ export async function looksRight(page: Page, mainButtons: string[] = []): Promis
         `Enter clicks on “” instead of “${mainButtons.join(', ')}”`,
       ]
     : [];
+  // Under the mouse, a button has another colour, and it may still be where the last click was.
+  await page.mouse.move(0, 0);
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     // Some colours take a moment to change.
