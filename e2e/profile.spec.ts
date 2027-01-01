@@ -404,6 +404,30 @@ for (const { change, height, left } of [
   });
 }
 
+// Texts of another length make the page longer or shorter above the buttons for the language.
+test('whoever changes the language at the end of the page stays there', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('./#progress');
+  const games = countedGames(Date.now() - 9 * 3_600_000, [4, true], [4, false]);
+  await readIn(page, toFile(playerAfter(4), games));
+  await expect(page.getByRole('status')).toContainText('New or continued games: 2');
+  await page.goto('./#profile');
+  await expect(page.getByRole('region', { name: 'With White' })).toHaveCount(1);
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const box = aboutTheApp(page);
+  const place = async () => Math.round((await box.boundingBox())!.y);
+  const before = await place();
+  for (const language of ['Deutsch', 'English', 'Deutsch'] as const) {
+    await choose(page, language);
+    await expect(page.locator('html')).toHaveAttribute(
+      'lang',
+      language === 'Deutsch' ? 'de' : 'en',
+    );
+    await nextPictures(page);
+    expect(await place(), language).toBe(before);
+  }
+});
+
 /** Reads a file with these results in and goes on to the profile. */
 async function openWith(page: Page, results: Result[]): Promise<void> {
   await page.goto('./#progress');
@@ -415,6 +439,12 @@ async function openWith(page: Page, results: Result[]): Promise<void> {
 
 /** The five boxes of every area that has some */
 const bars = (page: Page) => page.getByRole('img', { name: /of 5|still empty/ });
+
+/** Waits until the page has settled. */
+const nextPictures = (page: Page) =>
+  page.evaluate(async () => {
+    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+  });
 
 /** Scrolls to something further down, once the page has settled, and says where it is then. */
 async function placeInSight(one: Locator): Promise<Box> {
