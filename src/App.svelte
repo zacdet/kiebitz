@@ -1,7 +1,7 @@
 <script lang="ts">
   import Bar from './frame/Bar.svelte';
   import { language } from './i18n/language.svelte';
-  import { letGo } from './parts/main-button';
+  import { letGo, pressMain } from './parts/main-button';
   import { beginPage, ignoreRest, visited, type Pages } from './page';
   import { progress } from './progress';
   import { isTestDue } from './session/placement';
@@ -56,6 +56,7 @@
   onmousedowncapture={ignoreRest}
   onclickcapture={ignoreRest}
   onclick={letGo}
+  onkeydown={pressMain}
 />
 
 <!-- It is there from the first moment on. As long as it is not clear which page comes, none of the tabs
@@ -69,56 +70,15 @@
 </div>
 
 <style>
-  /* As wide as the board, which leaves room for what stands around it. In a low window
-     the page scrolls before the board becomes too small to use. The texts need more width than that
-     when the letters are large. Then the board stands in the middle of the page. */
+  /* Every page has the whole window but for its edges, and divides it itself. Where the tabs have only
+     just gone up, the board needs a little of them. */
   .page {
-    /* Pages with a board of their own say how much stands around it. The others are only as wide as if
-       they had one, and that is all this is for. */
-    --others: 7.5rem;
-    --around: calc(var(--taken) + var(--others));
-    --board: max(320px, 100dvh - var(--around));
-    /* Only the boards for games have something there. */
-    --beside: 0px;
-    width: min(100% - 1rem, max(20rem, var(--board) + var(--beside)), 48rem + var(--beside));
-    margin: auto;
+    margin: 0 clamp(0.5rem, 50vw - 17.75rem, 1rem);
     container-type: inline-size;
   }
 
-  /* This leaves eight squares of whole pixels. Browsers that cannot round must not even see it: for
-     them, a width with a variable in it would be none at all, and not the one from above. */
-  @supports (width: round(down, 1px, 1px)) {
-    .page {
-      --board: round(down, max(320px, 100dvh - var(--around)), 8px);
-      width: round(
-        down,
-        min(100% - 1rem, max(20rem, var(--board) + var(--beside)), 48rem + var(--beside)),
-        8px
-      );
-    }
-  }
-
-  @media (height < 44rem) {
-    .page {
-      --others: 9rem;
-    }
-  }
-
-  @media (height < 37.5rem), (width < 26rem) {
-    .page {
-      --others: 11.75rem;
-    }
-  }
-
-  /* Pages with the new look have the whole window but for its edges, and divide it themselves. */
-  .page:has(:global(.look)) {
-    width: auto;
-    /* Where the tabs have only just gone up, the board needs a little of that. */
-    margin: 0 clamp(0.5rem, 50vw - 17.75rem, 1rem);
-  }
-
   @media (width < 35rem) {
-    .page:has(:global(.look)) {
+    .page {
       margin: 0 0.5rem;
     }
   }

@@ -9,9 +9,9 @@
     /** A narrow strip at the right edge of the board, as high as that */
     bar?: Snippet;
     /** What always stays in sight, such as the steps */
-    tools: Snippet;
+    tools?: Snippet;
     /** It scrolls on its own. For whatever is in it, the `offsetParent` is what scrolls. */
-    list: Snippet;
+    list?: Snippet;
     /**
      * There is more than fits into a narrow window. There, the whole page scrolls, and the board stays
      * in sight below the bar at the top. So does whatever takes `--stays` for its `position`, and a
@@ -34,8 +34,8 @@
     {#if bar}<div class="bar">{@render bar()}</div>{/if}
   </div>
   <div class="rest">
-    <div class="tools">{@render tools()}</div>
-    <div class="list">{@render list()}</div>
+    <div class="tools">{@render tools?.()}</div>
+    <div class="list">{@render list?.()}</div>
   </div>
 </div>
 
@@ -57,7 +57,8 @@
     --bar: 1rem;
   }
 
-  /* This leaves eight squares of whole pixels, see App.svelte. */
+  /* This leaves eight squares of whole pixels. Browsers that cannot round must not even see it: for
+     them, a width with a variable in it would be none at all, and not the one from above. */
   @supports (width: round(down, 1px, 1px)) {
     .stage {
       --size: round(down, var(--most), 8px);
@@ -75,7 +76,6 @@
   .board {
     /* The board fills this. */
     --board: 100%;
-    --beside: 0px;
     flex: 0 0 var(--size);
     width: var(--size);
   }

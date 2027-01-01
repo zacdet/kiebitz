@@ -20,7 +20,7 @@
   const writeDate = $derived(dateWriter(language.current));
 </script>
 
-<LongList items={games} key={({ id }) => id} isBox>
+<LongList items={games} key={({ id }) => id}>
   {#snippet row(game, i)}
     <GameRow
       href="#games/{game.id}"

@@ -1,11 +1,12 @@
 <script lang="ts">
-  // For tests only: the parts of `src/parts/` in all their states, but for the board with its text, also those that no page of the app
-  // needs yet.
+  // For tests only: the parts of `src/parts/` in all their states, also those that no page of the app
+  // needs yet. The board with its text is not among them.
   import Box from '../../src/parts/Box.svelte';
   import BoxRow from '../../src/parts/BoxRow.svelte';
   import Choice from '../../src/parts/Choice.svelte';
   import GreyButton from '../../src/parts/GreyButton.svelte';
   import MainButton from '../../src/parts/MainButton.svelte';
+  import { pressMain } from '../../src/parts/main-button';
   import type { Parts } from './parts-state';
 
   let now = $state.raw<Parts>({
@@ -26,7 +27,10 @@
   });
 </script>
 
-<main class="look">
+<!-- As in App.svelte -->
+<svelte:window onkeydown={pressMain} />
+
+<main>
   <p role="status">Main {clicks}, others {others}</p>
   <!-- Like the board, where nobody chooses a piece with the keyboard. Further down, a click on it
        would scroll the main button out of sight. -->

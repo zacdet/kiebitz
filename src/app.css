@@ -28,6 +28,9 @@
   /* What stands out from the page, and the line at its edge */
   --box: light-dark(#ffffff, #29292a);
   --line: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 9%));
+  /* The same between two rows of a box. It ends where their text does. */
+  --between: linear-gradient(var(--line), var(--line)) no-repeat 0.875rem 0 / calc(100% - 1.75rem)
+    1px;
 
   /* So high is the bar at the top. The tabs are in it, but in a narrow window, they have a bar of
      their own at the bottom. Both of them together take this from the height of the window. */
@@ -82,17 +85,30 @@ body {
   margin: 0 0 var(--tabs);
 }
 
-/* Pages with the new look. The root keeps its size, because everything else is measured by that. */
-.look {
+/* What is on the pages has small letters. The root keeps its size, because everything else is measured by
+   that. */
+main {
   --small: 0.75rem;
   font-size: 0.8125rem;
 }
 
 /* Where somebody holds the window in their hand, it is easier to read like this. */
 @media (width < 35rem), (pointer: coarse) {
-  .look {
+  main {
     font-size: 0.9375rem;
   }
+}
+
+/* What a page without a board consists of. In anything wider, a name and its numbers would be too far
+   apart. */
+.column {
+  max-width: 38.5rem;
+  margin: auto;
+}
+
+/* Where a long list follows, that ends the page. */
+.column:last-child {
+  padding-bottom: 1.75rem;
 }
 
 /* What a page is called, and what a round has come to */
@@ -127,36 +143,4 @@ button:disabled {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
-}
-
-/* The one thing to do next, on pages that do not have their new look yet. The others have
-   parts/MainButton.svelte. */
-.primary,
-.primary:hover:enabled {
-  /* On a narrow screen with large letters, the text needs the room more than its sides do. */
-  padding: 0 min(1rem, 5vw);
-  border-radius: 0.375rem;
-  line-height: 2.75rem;
-  text-decoration: none;
-  white-space: nowrap;
-  color: var(--ground);
-  background: var(--ink);
-}
-
-.primary:hover {
-  opacity: 0.85;
-}
-
-/* Some systems replace the colours of all pages by a few of their own, for more contrast. Without
-   its ground, it needs an edge. */
-@media (forced-colors: active) {
-  .primary,
-  .primary:hover:enabled {
-    border: 1px solid;
-  }
-}
-
-/* On the button itself, the ring could hardly be seen. */
-.primary:focus-visible {
-  outline-offset: 2px;
 }

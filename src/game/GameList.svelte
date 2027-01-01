@@ -37,7 +37,7 @@
 <svelte:window onfocus={refresh} />
 
 <!-- The list has to be a child of the page itself, see `LongList.svelte`. -->
-<div class="look">
+<div class="column">
   <div class="head">
     <PageName name={t.yourGames} back="play" />
     <GreyButton href="#read-in" disabled={notKept}>{t.readIn} …</GreyButton>
@@ -51,12 +51,6 @@
 {/if}
 
 <style>
-  /* As wide as the list */
-  .look {
-    max-width: 38.5rem;
-    margin: auto;
-  }
-
   /* With large letters, they stand below each other. */
   .head {
     display: flex;

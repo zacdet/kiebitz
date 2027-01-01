@@ -101,12 +101,12 @@ export async function openGame(page: Page, game: Game): Promise<void> {
 }
 
 /**
- * Before the review of a game asks the engine for anything, it rests for a second. The clock of the
- * page jumps over that, so the test has to install it first.
+ * Before the review of a game asks the engine for anything, it rests for a second and a half. The clock of
+ * the page jumps over that, so the test has to install it first.
  */
 export async function skipRest(page: Page): Promise<void> {
   await page.getByRole('slider').waitFor();
-  await page.clock.fastForward(1000);
+  await page.clock.fastForward(1500);
 }
 
 /** Reads a file with nothing but this game in. After that, the page for progress is open. */

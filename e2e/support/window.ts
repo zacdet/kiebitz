@@ -1,6 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { otherLanguage, speak } from './language';
-import { oldLook } from './old-look';
 
 /** Sets letters that are about as wide as on most phones. Those that every test has are wider. */
 export async function usePhoneLetters(page: Page): Promise<void> {
@@ -65,20 +64,14 @@ export async function nothingBeside(page: Page): Promise<void> {
 const boardsOn = (page: Page) => page.locator('cg-board').filter({ visible: true });
 
 /**
- * Checks the same for a page that is called as in `old-look.ts`. In a window so narrow that the tabs
- * are at its bottom, there are two exceptions. Whoever compares a position with its picture has to
- * scroll there. And as long as a page has its old look, the tabs may leave it too little room, but
- * only where the smallest board of all would not be enough either.
+ * Checks the same for a page that is called as in `every-page.spec.ts`. There is one exception: in a
+ * window so narrow that the tabs are at its bottom, whoever compares a position with its picture has to
+ * scroll.
  */
 export async function allInSight(page: Page, place: string): Promise<void> {
-  const [right, bottom] = await outside(page);
-  if (page.viewportSize()!.width < 560 && right === 0) {
-    if (place === '#analysis, a picture') return;
-    const boards = boardsOn(page);
-    const width = (await boards.count()) > 0 ? (await boards.first().boundingBox())!.width : 320;
-    if (oldLook.has(place) && bottom > width - 320) return;
-  }
-  expect([right, bottom]).toEqual([0, 0]);
+  const isNarrow = page.viewportSize()!.width < 560;
+  if (isNarrow && place === '#analysis, a picture') await nothingBeside(page);
+  else await nothingOutside(page);
 }
 
 /** Checks that nothing sticks out or lies on anything else, and that no button is out of reach. */

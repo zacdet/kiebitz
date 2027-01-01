@@ -67,7 +67,7 @@
 
 {#snippet warning()}<span role="alert">{t.notKept}</span>{/snippet}
 
-<div class="look">
+<div class="column">
   <Box label={t.newGame}>
     <li>
       <div>
@@ -136,13 +136,6 @@
 </div>
 
 <style>
-  /* As wide as the list of exercises */
-  .look {
-    max-width: 38.5rem;
-    padding-bottom: 1.75rem;
-    margin: auto;
-  }
-
   li:not(.game, .place) {
     display: flex;
     flex-wrap: wrap;
@@ -153,8 +146,7 @@
   }
 
   li:not(.game, .place) + li {
-    background: linear-gradient(var(--line), var(--line)) no-repeat 0.875rem 0 /
-      calc(100% - 1.75rem) 1px;
+    background: var(--between);
   }
 
   /* Both of them are equally wide, and with too little room, they stand below their names. */

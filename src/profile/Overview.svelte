@@ -117,7 +117,7 @@
 {/snippet}
 
 <PageName name={t.profile} isHidden />
-<div class="look">
+<div class="column">
   <div class="above" {@attach steady}>
     {#if notKept}<p role="alert">{t.notKept}</p>{/if}
     {#if !list.isAll}<p role="alert">{gameTexts.notRead}</p>{/if}
@@ -224,13 +224,6 @@
 </div>
 
 <style>
-  /* As wide as the list of exercises */
-  .look {
-    max-width: 38.5rem;
-    padding-bottom: 1.75rem;
-    margin: auto;
-  }
-
   /* As long as more is to come, the last box waits below the window, so nothing pushes it away. */
   .above:has(:global([data-waits])) {
     min-height: 100dvh;
@@ -382,8 +375,7 @@
   }
 
   .area:not(:first-child) {
-    background: linear-gradient(var(--line), var(--line)) no-repeat 0.875rem 0 /
-      calc(100% - 1.75rem) 1px;
+    background: var(--between);
   }
 
   dt a {
@@ -485,7 +477,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.25rem 1rem;
-    padding: 0.1875rem 0.1875rem 0.1875rem 0.875rem;
+    padding: 0.1875rem 0.875rem;
   }
 
   @media (pointer: coarse) {

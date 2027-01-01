@@ -53,7 +53,7 @@
     column-gap: var(--gap);
   }
 
-  /* This leaves eight squares of whole pixels, see App.svelte. */
+  /* This leaves eight squares of whole pixels, see BoardAndList.svelte. */
   @supports (width: round(down, 1px, 1px)) {
     .stage {
       --size: round(down, var(--most), 8px);
@@ -89,7 +89,6 @@
   .picture {
     /* The board fills this. */
     --board: 100%;
-    --beside: 0px;
     flex: 0 0 var(--size);
     width: var(--size);
   }

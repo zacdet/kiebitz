@@ -14,9 +14,13 @@ export const START = 250_000;
 
 /**
  * So long, in milliseconds, WebKit takes to clear up what the engine or the page before this one has
- * left behind, and as long to translate most of the engine once that is loaded.
+ * left behind. It also keeps whatever it has just drawn twice, and gives one of them back only after
+ * a good second. In a large window, that is 20 MB in the page and more in the process that draws it.
  */
-const REST = 1000;
+const REST_BEFORE = 1500;
+
+/** So long it takes to translate most of the engine once that is loaded. */
+const REST_AFTER = 1000;
 
 /** Whether the engine has worked so much that it has to start anew before a search like that. */
 export const hasToStartAnew = ({ worked }: SharedEngine, nodes: number): boolean =>
@@ -24,7 +28,7 @@ export const hasToStartAnew = ({ worked }: SharedEngine, nodes: number): boolean
 
 /**
  * Loads the engine once more, unless nobody needs it any more by then. Whatever takes much memory
- * for a moment has to happen one after the other.
+ * for a moment has to happen one after the other, so it rests in between.
  */
 export async function startAnew(
   engine: SharedEngine,
@@ -32,9 +36,9 @@ export async function startAnew(
   rest: Rest,
 ): Promise<void> {
   engine.unload();
-  await rest(REST);
+  await rest(REST_BEFORE);
   if (!isNeeded()) return;
   // At a single position there is nothing to find. This only loads the engine.
   const [anything] = await engine.inBackground.bestMoves(Chess.default(), 1, 1);
-  if (anything) await rest(REST);
+  if (anything) await rest(REST_AFTER);
 }

@@ -50,28 +50,21 @@
   }
 </script>
 
-<div class="look">
+<div class="column">
   <PageName name={t.progress} back="profile" />
   <Box note="{isWebsite ? t.inBrowser : t.onMac} {t.readingIn}">
     <li><Solved bind:this={numbers} /></li>
   </Box>
   <div class="buttons">
-    <MainButton onclick={() => show(save())}>{t.save}</MainButton>
     <GreyButton onclick={() => show(progress.readIn(() => (feedback = 'reading')))}>
       {t.readIn}
     </GreyButton>
+    <MainButton onclick={() => show(save())}>{t.save}</MainButton>
   </div>
   <p role="status">{message}</p>
 </div>
 
 <style>
-  /* As wide as the profile */
-  .look {
-    max-width: 38.5rem;
-    padding-bottom: 1.75rem;
-    margin: auto;
-  }
-
   li {
     padding: 0.5rem 0.875rem;
   }
@@ -79,8 +72,9 @@
   .buttons {
     display: flex;
     flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 0.5rem;
-    margin: 1.25rem 0.875rem 0;
+    margin-top: 1.25rem;
   }
 
   [role='status'] {

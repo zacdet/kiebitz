@@ -74,10 +74,8 @@
     padding: 0.4375rem 0.875rem;
   }
 
-  /* The line between two rows ends where their text does, as in every other box. */
   .row:not(:first-child) {
-    background: linear-gradient(var(--line), var(--line)) no-repeat 0.875rem 0 /
-      calc(100% - 1.75rem) 1px;
+    background: var(--between);
   }
 
   dt {

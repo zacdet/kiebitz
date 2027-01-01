@@ -73,7 +73,7 @@ export interface RowTexts {
 }
 
 /**
- * What a row of the new look says about a game: whom it was against, when it was and with what, what
+ * What a row says about a game: whom it was against, when it was and with what, what
  * else there is to say, and how it has ended.
  */
 export function rowOf(

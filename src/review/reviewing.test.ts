@@ -537,7 +537,7 @@ describe('the engine is unloaded', () => {
 
   test('and loaded again before anybody needs it, with a rest before and after that', async () => {
     // So WebKit clears up in between. Each of these takes the most memory for a moment.
-    const anew = ['unload', 'rest 1000', 'load', 'rest 1000'];
+    const anew = ['unload', 'rest 1500', 'load', 'rest 1000'];
     const { asked, reviewing, steps } = open(wild, finds);
     reviewing.start();
     await settle();

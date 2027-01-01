@@ -35,7 +35,6 @@
 
 <style>
   main {
-    --beside: 0px;
     --board: min(100vw - 1rem, 100dvh - 8rem);
     width: var(--board);
     margin: 0.5rem auto;

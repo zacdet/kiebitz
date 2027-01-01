@@ -80,7 +80,7 @@
 {:else if missing === 'unreadable'}
   {@render alert()}
 {:else if found.named && !missing}
-  <p>{t.notHere}</p>
+  <div class="column"><p>{t.notHere}</p></div>
 {:else}
   <BoardAndList>
     {#snippet board()}<EmptyBoard />{/snippet}

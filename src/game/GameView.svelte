@@ -21,25 +21,23 @@
   let orientation = $state(untrack(() => game.beginning.player));
 </script>
 
-<div class="look">
-  <BoardAndText below={{ wide: 3.25, narrow: 3.25, phone: 3.25 }}>
-    {#snippet board()}
-      <Board
-        position={line.position}
-        lastMove={line.lastMove}
-        {orientation}
-        canMove={false}
-        onmove={() => {}}
-      />
-    {/snippet}
-    {#snippet text()}
-      <div class="row">
-        <p role="status">{t.goesOn}</p>
-        <Controls bind:line bind:orientation />
-      </div>
-    {/snippet}
-  </BoardAndText>
-</div>
+<BoardAndText below={{ wide: 3.25, narrow: 3.25, phone: 3.25 }}>
+  {#snippet board()}
+    <Board
+      position={line.position}
+      lastMove={line.lastMove}
+      {orientation}
+      canMove={false}
+      onmove={() => {}}
+    />
+  {/snippet}
+  {#snippet text()}
+    <div class="row">
+      <p role="status">{t.goesOn}</p>
+      <Controls bind:line bind:orientation />
+    </div>
+  {/snippet}
+</BoardAndText>
 
 <style>
   .row {

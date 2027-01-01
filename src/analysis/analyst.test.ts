@@ -133,6 +133,48 @@ test('if the engine does not work, there are no moves in the end', async () => {
   expect(told.at(-1)).toEqual({ moves: [], isFinal: true });
 });
 
+describe('while somebody thinks', () => {
+  /** Nothing happens until the test says that the time is over. */
+  function open() {
+    const engine = new Searches();
+    let goOn = () => {};
+    const analyst = new Analyst(engine, (milliseconds) => {
+      engine.steps.push(`rest ${milliseconds}`);
+      return new Promise((done) => (goOn = done));
+    });
+    const look = async () => {
+      const goesOn = new AbortController();
+      void analyst.analyse(start, goesOn.signal, () => {});
+      for (const search of engine.asked) search.find(soon);
+      await settled();
+      for (const search of engine.asked) search.find(later);
+      await settled();
+      return () => goesOn.abort();
+    };
+    return { engine, look, goOn: () => (goOn(), settled()) };
+  }
+
+  test('the engine is unloaded, also at a position that is known', async () => {
+    const { engine, look, goOn } = open();
+    const leave = await look();
+    expect(engine.steps).toEqual(['100000', '3000000', 'rest 5000']);
+    await goOn();
+    expect(engine.steps.slice(3)).toEqual(['unload']);
+    leave();
+    await look();
+    await goOn();
+    expect(engine.steps.slice(4)).toEqual(['rest 5000', 'unload']);
+  });
+
+  test('it stays for whoever has gone on by then', async () => {
+    const { engine, look, goOn } = open();
+    const leave = await look();
+    leave();
+    await goOn();
+    expect(engine.steps).toEqual(['100000', '3000000', 'rest 5000']);
+  });
+});
+
 describe('an engine that has worked for long', () => {
   /** Somebody looks at positions, and the engine is not far from what is too much for WebKit. */
   function open(rest: Rest = async () => {}) {
@@ -161,7 +203,7 @@ describe('an engine that has worked for long', () => {
     engine.asked[0]!.find(soon);
     await settled();
     expect(told).toEqual([{ moves: soon, isFinal: false }]);
-    const anew = ['unload', 'rest 1000', 'load', 'rest 1000'];
+    const anew = ['unload', 'rest 1500', 'load', 'rest 1000'];
     expect(engine.steps.slice(1)).toEqual([...anew, '3000000']);
   });
 
@@ -175,7 +217,7 @@ describe('an engine that has worked for long', () => {
     leave();
     look(other);
     await settled();
-    expect(engine.steps).toEqual(['100000', 'unload', 'rest 1000']);
+    expect(engine.steps).toEqual(['100000', 'unload', 'rest 1500']);
     goOn();
     await settled();
     expect(engine.steps.slice(3), 'it has to be loaded first').toEqual(['load', 'rest 1000']);
@@ -194,7 +236,7 @@ describe('an engine that has worked for long', () => {
     leave();
     goOn();
     await settled();
-    expect(engine.steps).toEqual(['100000', 'unload', 'rest 1000']);
+    expect(engine.steps).toEqual(['100000', 'unload', 'rest 1500']);
     look(other);
     await settled();
     expect(engine.steps.at(-1), 'until somebody does').toBe('100000');

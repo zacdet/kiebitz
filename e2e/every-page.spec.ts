@@ -18,7 +18,6 @@ import {
   stoppedGame,
 } from './support/game';
 import { looksRight, tooSmallForFingers, wrongLook } from './support/look';
-import { oldLook } from './support/old-look';
 import { manyGames } from './support/openings';
 import { unclear } from './support/picture';
 import { playerAfter } from './support/profile';
@@ -63,7 +62,7 @@ const tabs: Record<string, Tab> = {
   '#test': 'Practise',
 };
 
-/** What a new player finds there. It is called as in `support/old-look.ts`, unless it is all of it. */
+/** What a new player finds there. It has a name, unless it is all of it. */
 const atFirst: Record<string, string> = {
   '#mixed': '#mixed, a puzzle',
   '#play': '#play, before a game',
@@ -100,7 +99,10 @@ const gamesFromElsewhere = [
 
 interface Visit {
   address: string;
-  /** What there is to see, as in `support/old-look.ts`. */
+  /**
+   * What there is to see. Where an address has more than one thing, each of them has a name, and "…" is
+   * whatever follows the slash.
+   */
   place: string;
   /** How a player gets there from the page with this address. */
   goOn?: (page: Page) => Promise<unknown>;
@@ -453,7 +455,7 @@ for (const { name, prepare, visits, sees } of visitors) {
       await isThere(page);
       await isInOrder(page, address);
       const both = ['Play normally', 'Stop at blunders'];
-      if (!oldLook.has(place)) await looksRight(page, place === '#play, before a game' ? both : []);
+      await looksRight(page, place === '#play, before a game' ? both : []);
       await everythingInReach(page, place, () => tabsStay(page, onStart));
       // By now, it is in the other language.
       await isInOrder(page, address);
@@ -550,7 +552,6 @@ test.describe('with a finger', () => {
   }));
   for (const visit of [...first, ...more]) {
     const { address, place, goOn, prepare } = visit;
-    if (oldLook.has(place)) continue;
     test(`everything is large enough: ${place}${'then' in visit ? `, ${visit.then}` : ''}`, async ({
       page,
     }) => {

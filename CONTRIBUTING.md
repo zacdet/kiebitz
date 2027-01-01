@@ -24,7 +24,7 @@ GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pu
 
 The browser tests have [a font of their own](scripts/test-font.ts), so every text is as wide on your computer as on GitHub. It is one of the widest: what fits there fits with other fonts as well. `e2e/every-page.spec.ts` visits all pages in both languages, in small windows and with large letters. [A new page](#a-new-page) is in it by itself. Only its tab has to be added there, and whatever follows after a slash, as in `#practice/mistakes`.
 
-`e2e/board-width.spec.ts` knows how wide the board was in ten windows before the app got its tabs, on every kind of page that has one. It must not get any smaller. One page after the other gets its new look now, and [`e2e/support/old-look.ts`](e2e/support/old-look.ts) says which of them still have the old one. There, the tabs at the bottom of a narrow window may take some of the width until then. Whoever gives a page its new look takes it off that list and writes down in the test how wide its board is now.
+`e2e/board-width.spec.ts` knows how wide the board was in ten windows before the app got its tabs, on every kind of page that has one. It must not get any smaller than that, nor than it has been since then. Whoever makes it larger writes down in the test how wide it is now.
 
 A new rule needs a check that fails without it. Break the rule once on purpose and see for yourself.
 
@@ -177,9 +177,11 @@ Everything stands on a page that belongs to one of the five [tabs](GLOSSARY.md#g
 
    The name is the heading of the page and the title of its document. Where nobody needs to see it, `isHidden` leaves it to screen readers. The arrow leads to the first page of a tab, to any other address, or one step back on the same page. A page without `back` has no arrow. If a part of the page has another name, such as a game that has begun, it brings a `PageName` of its own, and as long as that is there, it counts. `src/frame/PageName.svelte` has the details.
 
-3. It has the class `look`, which gives it its letters and all of the window, and it is put together from [the parts](#what-a-page-is-made-of) that all pages have in common. Pages without that class still have [their old look](e2e/support/old-look.ts).
+3. It is put together from [the parts](#what-a-page-is-made-of) that all pages have in common. If it has no board, a `div` with the class `column` goes around all of it, so that it is as wide as the others. If it has to load something first, `src/exercise/Loaded.svelte` says so if that fails, with a button to try it again.
 
 4. `e2e/every-page.spec.ts` lists the tab that every page belongs to, and `e2e/tabs.spec.ts` its name and where the arrow leads.
+
+The rest goes for it by itself: the size of its letters, the edges of the window and the colours come from `src/app.css` and `src/App.svelte`. Enter clicks on its main button, a double click never reaches the page after it, and every page begins at its top. `e2e/every-page.spec.ts` finds it in `pages.ts` and checks all that is said [below](#what-a-page-is-made-of) about text, fingers and buttons, in both languages, by day and by night, in small windows and with large letters. Only what there is to see after something has happened has to be added there.
 
 At the top and, in a narrow window, at the bottom, the bar and the tabs take some of the height. `src/app.css` says how much: `--taken` is both together. Whatever stays in its place while the page scrolls, or is as high as the window, has to leave them that. Where the body scrolls instead of the window, as in `src/game/LongList.svelte`, it needs a `scroll-padding` of its own, or the keyboard leads to lines behind the bar.
 
@@ -194,7 +196,7 @@ The parts are in `src/parts/`, and each of them says at its top what it is for. 
 - `GreyButton`: any other button. Like a row, it can stay chosen.
 - `MainButton`: the one thing to do next. It is the only button in colour, and a page has at most one of them in sight. Only before a game there are two, and Enter does nothing.
 
-A list that may have thousands of rows is no `Box`: [`src/game/LongList.svelte`](src/game/LongList.svelte) looks like one, but it has to be a child of `main` itself, with nothing around it. Otherwise the Mac app needs up to 70 MB more. Whatever stands above it has the class `look` of its own.
+A list that may have thousands of rows is no `Box`: [`src/game/LongList.svelte`](src/game/LongList.svelte) looks like one, but it has to be a child of `main` itself, with nothing around it. Otherwise the Mac app needs up to 70 MB more. Whatever stands above it has a `column` of its own.
 
 A page with a board takes one of these two:
 
@@ -204,14 +206,14 @@ A page with a board takes one of these two:
 Enter does the same as a click on the main button. It does nothing if
 
 - somebody holds the key down, also on the button itself, or another one with it,
-- it is pressed twice in a row, and the first time has already led to another page,
+- it is pressed several times in a row, and the first time has already led to another page, whatever it did there,
 - a link, a button or a field is chosen with the keyboard, because then the key belongs to that,
 - a question is open, such as which piece a pawn becomes, unless something else hides it,
 - the button is disabled or hidden, or something lies on it, or there are two of them.
 
-A click with the mouse on a tab, or on a button or a checkbox of a page with the new look, does not choose it. Only in a long list it does, because keys such as End reach that from something inside it. `src/parts/main-button.ts` has all of this, so a page has nothing to do for it.
+A click with the mouse on a tab, or on a button or a checkbox of a page, does not choose it. Only in a long list it does, because keys such as End reach that from something inside it. `src/parts/main-button.ts` has all of this, so a page has nothing to do for it.
 
-Text has a contrast of at least 4.5 to 1, by day and by night, and at least 11 pixels. Whatever a finger can touch has at least 44 pixels in both directions. `e2e/every-page.spec.ts` checks that, and the button in colour, on every page with the new look.
+Text has a contrast of at least 4.5 to 1, by day and by night, and at least 11 pixels. Whatever a finger can touch has at least 44 pixels in both directions. `e2e/every-page.spec.ts` checks that, and the button in colour, on every page.
 
 ## How it works
 
@@ -366,7 +368,7 @@ Whoever comes from the [review of a game](#looking-back-at-a-game) has all of it
 
 Who is better goes by the winning chances, which the bar next to the board shows as well. They come from the score of the engine by [the formula of Lichess](https://lichess.org/page/accuracy). A pawn more counts for a lot in an even position and for little when one side is a queen up. From 55 of 100 on a side is slightly better, from 65 on it is better, and from 75 on it is winning. `src/analysis/wording.ts` has these limits, and `src/engine/chance.ts` the formula. The app sees for itself when the game is over: by checkmate, by stalemate or because there are too few pieces.
 
-The engine looks at every position twice: at 100,000 positions for an answer at once, and then at three million for one that lasts, for all three moves together. What it was in the middle of when it stopped does not count, because one of the moves may not have had its turn yet. After that it rests until the next move. In a whole game, that makes 250 million, and WebKit would need too much memory for so many. So after every 20 million the engine [starts anew](docs/adr/0008-the-engine-counts-positions-not-seconds.md), nearly always while the first answer is already there. The second one then takes about two seconds longer. `src/engine/anew.ts` has this rule, for the review as well. `src/analysis/cases.json` holds five positions with what it finds there, and what it finds after ten times as long. Its best move may be worse than the best one of the long search by 2 of 100 winning chances at most. In these five it is 0.2.
+The engine looks at every position twice: at 100,000 positions for an answer at once, and then at three million for one that lasts, for all three moves together. What it was in the middle of when it stopped does not count, because one of the moves may not have had its turn yet. After that it rests until the next move. In a whole game, that makes 250 million, and WebKit would need too much memory for so many. So after every 20 million the engine [starts anew](docs/adr/0008-the-engine-counts-positions-not-seconds.md), nearly always while the first answer is already there. The second one then takes about two and a half seconds longer. `src/engine/anew.ts` has this rule, for the review as well. And when nobody has asked for anything else five seconds after an answer, the engine is unloaded until the next move, because it would take 70 MB meanwhile. `src/analysis/cases.json` holds five positions with what it finds there, and what it finds after ten times as long. Its best move may be worse than the best one of the long search by 2 of 100 winning chances at most. In these five it is 0.2.
 
 It is the same engine as for [wrong moves](#what-a-wrong-move-costs), and there is only one. What somebody waits for comes first: a search in the background makes way for it and begins anew after that, so it still finds [the same](docs/adr/0008-the-engine-counts-positions-not-seconds.md). `src/engine/index.ts` has both kinds.
 
@@ -445,7 +447,7 @@ There are two yardsticks, and the page says so. The table goes by the rules of L
 
 `src/review/cases.json` holds 30 games from the [open database of Lichess](https://database.lichess.org/#standard_games), which is in the public domain (CC0). They were drawn by lot from games that somebody had analysed there, and nothing in the file says who has played them. With what the engine of Lichess has found in them, `pnpm test review` wants the same counters and phases as Lichess names, and an accuracy that only differs because Lichess rounds it. `pnpm review:cases` asks Lichess again. Do not compare anything with the signs `?!`, `?` and `??` in the files that one can download there: they follow an older rule than its website.
 
-What the engine has found during the game is there already. It finds the rest while you look at the review: 100,000 positions wherever it has not looked yet, so that the curve is complete soon, then a million before and after every move that seems to cost 8 of 100 or more. After that, no number changes any more. At last, it finds out why your blunders were wrong. As soon as you leave the review, it stops, so no game ever has to wait for it. Whatever it has found by then goes into the entries of the game, all of it together in as few entries as possible, and the next time it is there at once, all but [whether a mate was a threat already](#why-a-move-was-wrong). `src/review/reviewing.ts` does all of this. So that it never takes too much memory, it has the engine [start anew](docs/adr/0008-the-engine-counts-positions-not-seconds.md) now and then, with a second of rest before and after that, and unloads it at the end. The list of games unloads it as well.
+What the engine has found during the game is there already. It finds the rest while you look at the review: 100,000 positions wherever it has not looked yet, so that the curve is complete soon, then a million before and after every move that seems to cost 8 of 100 or more. After that, no number changes any more. At last, it finds out why your blunders were wrong. As soon as you leave the review, it stops, so no game ever has to wait for it. Whatever it has found by then goes into the entries of the game, all of it together in as few entries as possible, and the next time it is there at once, all but [whether a mate was a threat already](#why-a-move-was-wrong). `src/review/reviewing.ts` does all of this. So that it never takes too much memory, it has the engine [start anew](docs/adr/0008-the-engine-counts-positions-not-seconds.md) now and then, with a rest of a second and a half before that and of a second after it, and unloads it at the end. The list of games unloads it as well.
 
 `pnpm mac:check` measures it with a game of 40 moves for each side that nobody has looked at so far. On a fast Mac, the curve is complete after 14 seconds, the numbers are final after 50, and all reasons are there after 57. How long that takes depends on how many moves look wrong: here, there are 30 positions that need a longer look. All of it makes the file with your progress 20 kB larger.
 
