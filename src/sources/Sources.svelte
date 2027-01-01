@@ -15,7 +15,7 @@
   const day = $derived(new Date(date).toLocaleDateString(language.current, { dateStyle: 'long' }));
 </script>
 
-<div class="look">
+<div class="column">
   <PageName name={t.sources} back="profile" />
   {#each sources as { title, isOutside, groups } (title)}
     <Box ofTerms label={t[title]} note={isOutside ? t.outside : undefined}>
@@ -67,13 +67,6 @@
 </div>
 
 <style>
-  /* As wide as the profile */
-  .look {
-    max-width: 38.5rem;
-    padding-bottom: 1.75rem;
-    margin: auto;
-  }
-
   .row {
     padding: 0.5rem 0.875rem;
   }

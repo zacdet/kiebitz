@@ -1,9 +1,9 @@
 <script lang="ts" generics="T">
   import { untrack, type Snippet } from 'svelte';
-  import EmptyBoard from '../board/EmptyBoard.svelte';
   import de from '../i18n/de/exercise';
   import en from '../i18n/en/exercise';
   import { texts } from '../i18n/language.svelte';
+  import MainButton from '../parts/MainButton.svelte';
   import { progress } from '../progress';
   import { isOutdated } from '../version';
 
@@ -14,7 +14,7 @@
     failed?: string;
     /** It gets code. Many browsers do not ask for that again on the same page once it has failed. */
     isCode?: boolean;
-    /** What to show until then. Otherwise, an empty board keeps the place of the one that comes. */
+    /** What to show until then, such as an empty board in the place of the one that comes. */
     waiting?: Snippet;
     /** What to show if it fails, with what there is to say and the way to try it again. */
     failing?: Snippet<[text: string, retry: () => void]>;
@@ -44,7 +44,7 @@
 </script>
 
 {#await loading}
-  {#if waiting}{@render waiting()}{:else}<EmptyBoard />{/if}
+  {@render waiting?.()}
 {:then loaded}
   {@render children(loaded)}
 {:catch}
@@ -52,17 +52,15 @@
   {#if failing}
     {@render failing(failed ?? t.notLoaded, again)}
   {:else}
-    <p role="alert">{failed ?? t.notLoaded}</p>
-    <button class="primary" onclick={again}>{t.retry}</button>
+    <div class="column">
+      <p role="alert">{failed ?? t.notLoaded}</p>
+      <MainButton onclick={again}>{t.retry}</MainButton>
+    </div>
   {/if}
 {/await}
 
 <style>
-  /* With large letters, the text needs a second line on a phone. */
-  button,
-  button:hover:enabled {
-    padding-block: 0.75rem;
-    line-height: 1.25;
-    white-space: normal;
+  p {
+    margin: 1rem 0 0.75rem;
   }
 </style>

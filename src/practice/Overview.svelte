@@ -53,7 +53,7 @@
 <svelte:window onfocus={refresh} />
 
 <PageName name={t.practise} isHidden />
-<div class="look">
+<div class="column">
   {#if results}
     {const due = $derived(fromGames && dueNow(mistakes(results, fromGames), now.getTime()).length)}
     {const misfit = $derived(strategyMisfit(assess(results).overall.rating))}
@@ -103,13 +103,6 @@
 </div>
 
 <style>
-  /* In a wider list, a name and its numbers would be too far apart. */
-  .look {
-    max-width: 38.5rem;
-    padding-bottom: 1.75rem;
-    margin: auto;
-  }
-
   [role='alert'] {
     margin: 0.5rem 0.875rem;
     color: var(--wrong);

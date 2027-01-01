@@ -13,7 +13,7 @@
 
 <!-- Where the app has its tabs. They cover what is behind them, so everything has to end above. -->
 <nav><button>A tab</button></nav>
-<div class="page look">
+<main class="page">
   <BoardAndList {...hasBar && { bar }}>
     {#snippet board()}
       <Board position={Chess.default()} onmove={() => {}} />
@@ -30,7 +30,7 @@
       </ol>
     {/snippet}
   </BoardAndList>
-</div>
+</main>
 
 <style>
   /* As in App.svelte */

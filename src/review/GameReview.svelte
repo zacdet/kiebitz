@@ -317,7 +317,7 @@
   <GreyButton href={analysisOf(place)} onclick={leave}>{gameTexts.analyse}</GreyButton>
 {/snippet}
 
-<div class="look review">
+<div class="review">
   <BoardAndList>
     {#snippet board()}
       <Board

@@ -72,56 +72,54 @@
 <svelte:window onfocus={refresh} />
 
 <PageName name={tabNames.start} isHidden />
-<div class="look">
-  <BoardAndText below={{ wide: 7.375, narrow: 12.4, phone: 12.5 }}>
-    {#snippet board()}
-      {#if suggestion}
-        <!-- It is only a picture. Another one is another board, so no piece glides to its place. -->
-        {#key exercise}
-          <div inert>
-            <Board
-              position={picture?.line.position ?? Chess.default()}
-              lastMove={picture?.line.lastMove}
-              marks={picture?.marks}
-              canMove={false}
-              onmove={() => {}}
-            />
-          </div>
-        {/key}
-      {:else}
-        <EmptyBoard />
-      {/if}
-    {/snippet}
-    {#snippet text()}
-      {#if suggestion}
-        {const { name, action, address, why } = $derived(wordingFor(suggestion, t, names))}
-        <div class="around">
-          <div class="next">
-            <div>
-              <h2 id="next">{name}</h2>
-              <p id="why">{why}</p>
-            </div>
-            <MainButton href={address} labelledby="action next" describedby="why">
-              <span id="action">{action}</span>
-            </MainButton>
-          </div>
+<BoardAndText below={{ wide: 7.375, narrow: 12.4, phone: 12.5 }}>
+  {#snippet board()}
+    {#if suggestion}
+      <!-- It is only a picture. Another one is another board, so no piece glides to its place. -->
+      {#key exercise}
+        <div inert>
+          <Board
+            position={picture?.line.position ?? Chess.default()}
+            lastMove={picture?.line.lastMove}
+            marks={picture?.marks}
+            canMove={false}
+            onmove={() => {}}
+          />
         </div>
-      {/if}
-      <div class="end">
-        <div class="news">
-          {#if notKept}
-            <p role="alert">{t.notKept}</p>
-          {:else if isWebsite && results}
-            <Reminder hasResults={results.length > 0} />
-          {/if}
-        </div>
-        <div class="last">
-          <OfflineReady />
+      {/key}
+    {:else}
+      <EmptyBoard />
+    {/if}
+  {/snippet}
+  {#snippet text()}
+    {#if suggestion}
+      {const { name, action, address, why } = $derived(wordingFor(suggestion, t, names))}
+      <div class="around">
+        <div class="next">
+          <div>
+            <h2 id="next">{name}</h2>
+            <p id="why">{why}</p>
+          </div>
+          <MainButton href={address} labelledby="action next" describedby="why">
+            <span id="action">{action}</span>
+          </MainButton>
         </div>
       </div>
-    {/snippet}
-  </BoardAndText>
-</div>
+    {/if}
+    <div class="end">
+      <div class="news">
+        {#if notKept}
+          <p role="alert">{t.notKept}</p>
+        {:else if isWebsite && results}
+          <Reminder hasResults={results.length > 0} />
+        {/if}
+      </div>
+      <div class="last">
+        <OfflineReady />
+      </div>
+    </div>
+  {/snippet}
+</BoardAndText>
 
 <style>
   .next {

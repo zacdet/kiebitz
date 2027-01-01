@@ -24,7 +24,7 @@ GitHub does without a Mac, so the output of `pnpm mac:check` belongs in every pu
 
 The browser tests have [a font of their own](scripts/test-font.ts), so every text is as wide on your computer as on GitHub. It is one of the widest: what fits there fits with other fonts as well. `e2e/every-page.spec.ts` visits all pages in both languages, in small windows and with large letters. [A new page](#a-new-page) is in it by itself. Only its tab has to be added there, and whatever follows after a slash, as in `#practice/mistakes`.
 
-`e2e/board-width.spec.ts` knows how wide the board was in ten windows before the app got its tabs, on every kind of page that has one. It must not get any smaller. One page after the other gets its new look now, and [`e2e/support/old-look.ts`](e2e/support/old-look.ts) says which of them still have the old one. There, the tabs at the bottom of a narrow window may take some of the width until then. Whoever gives a page its new look takes it off that list and writes down in the test how wide its board is now.
+`e2e/board-width.spec.ts` knows how wide the board was in ten windows before the app got its tabs, on every kind of page that has one. It must not get any smaller than that, nor than it has been since then. Whoever makes it larger writes down in the test how wide it is now.
 
 A new rule needs a check that fails without it. Break the rule once on purpose and see for yourself.
 
@@ -177,9 +177,11 @@ Everything stands on a page that belongs to one of the five [tabs](GLOSSARY.md#g
 
    The name is the heading of the page and the title of its document. Where nobody needs to see it, `isHidden` leaves it to screen readers. The arrow leads to the first page of a tab, to any other address, or one step back on the same page. A page without `back` has no arrow. If a part of the page has another name, such as a game that has begun, it brings a `PageName` of its own, and as long as that is there, it counts. `src/frame/PageName.svelte` has the details.
 
-3. It has the class `look`, which gives it its letters and all of the window, and it is put together from [the parts](#what-a-page-is-made-of) that all pages have in common. Pages without that class still have [their old look](e2e/support/old-look.ts).
+3. It is put together from [the parts](#what-a-page-is-made-of) that all pages have in common. If it has no board, a `div` with the class `column` goes around all of it, so that it is as wide as the others. If it has to load something first, `src/exercise/Loaded.svelte` says so if that fails, with a button to try it again.
 
 4. `e2e/every-page.spec.ts` lists the tab that every page belongs to, and `e2e/tabs.spec.ts` its name and where the arrow leads.
+
+The rest goes for it by itself: the size of its letters, the edges of the window and the colours come from `src/app.css` and `src/App.svelte`. Enter clicks on its main button, a double click never reaches the page after it, and every page begins at its top. `e2e/every-page.spec.ts` finds it in `pages.ts` and checks all that is said [below](#what-a-page-is-made-of) about text, fingers and buttons, in both languages, by day and by night, in small windows and with large letters. Only what there is to see after something has happened has to be added there.
 
 At the top and, in a narrow window, at the bottom, the bar and the tabs take some of the height. `src/app.css` says how much: `--taken` is both together. Whatever stays in its place while the page scrolls, or is as high as the window, has to leave them that. Where the body scrolls instead of the window, as in `src/game/LongList.svelte`, it needs a `scroll-padding` of its own, or the keyboard leads to lines behind the bar.
 
@@ -194,7 +196,7 @@ The parts are in `src/parts/`, and each of them says at its top what it is for. 
 - `GreyButton`: any other button. Like a row, it can stay chosen.
 - `MainButton`: the one thing to do next. It is the only button in colour, and a page has at most one of them in sight. Only before a game there are two, and Enter does nothing.
 
-A list that may have thousands of rows is no `Box`: [`src/game/LongList.svelte`](src/game/LongList.svelte) looks like one, but it has to be a child of `main` itself, with nothing around it. Otherwise the Mac app needs up to 70 MB more. Whatever stands above it has the class `look` of its own.
+A list that may have thousands of rows is no `Box`: [`src/game/LongList.svelte`](src/game/LongList.svelte) looks like one, but it has to be a child of `main` itself, with nothing around it. Otherwise the Mac app needs up to 70 MB more. Whatever stands above it has a `column` of its own.
 
 A page with a board takes one of these two:
 
@@ -204,14 +206,14 @@ A page with a board takes one of these two:
 Enter does the same as a click on the main button. It does nothing if
 
 - somebody holds the key down, also on the button itself, or another one with it,
-- it is pressed twice in a row, and the first time has already led to another page,
+- it is pressed twice in a row, and the first time has already led to another page, whatever it did there,
 - a link, a button or a field is chosen with the keyboard, because then the key belongs to that,
 - a question is open, such as which piece a pawn becomes, unless something else hides it,
 - the button is disabled or hidden, or something lies on it, or there are two of them.
 
-A click with the mouse on a tab, or on a button or a checkbox of a page with the new look, does not choose it. Only in a long list it does, because keys such as End reach that from something inside it. `src/parts/main-button.ts` has all of this, so a page has nothing to do for it.
+A click with the mouse on a tab, or on a button or a checkbox of a page, does not choose it. Only in a long list it does, because keys such as End reach that from something inside it. `src/parts/main-button.ts` has all of this, so a page has nothing to do for it.
 
-Text has a contrast of at least 4.5 to 1, by day and by night, and at least 11 pixels. Whatever a finger can touch has at least 44 pixels in both directions. `e2e/every-page.spec.ts` checks that, and the button in colour, on every page with the new look.
+Text has a contrast of at least 4.5 to 1, by day and by night, and at least 11 pixels. Whatever a finger can touch has at least 44 pixels in both directions. `e2e/every-page.spec.ts` checks that, and the button in colour, on every page.
 
 ## How it works
 

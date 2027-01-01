@@ -135,3 +135,16 @@ test('on the first puzzle of a round, nothing but a move counts', async ({ page 
   await holdEnter(page);
   expect(await currentPuzzle(page)).toBe(id);
 });
+
+// The page before has no button in colour, and the next one saves a file with it.
+test('Enter twice in a row leads to the next page, and does nothing there', async ({ page }) => {
+  await page.goto('./#profile');
+  await page.getByRole('link', { name: 'Back up or read in your progress' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(button(page, 'Save as a file')).toBeVisible();
+  let saved = 0;
+  page.on('download', () => saved++);
+  await page.keyboard.press('Enter');
+  await expect(status(page)).toBeEmpty();
+  expect(saved).toBe(0);
+});

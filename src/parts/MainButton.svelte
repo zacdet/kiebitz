@@ -1,8 +1,7 @@
-<!-- The one thing to do next. It is the only button in colour, and Enter does the same as a click on it.
-     Where there are two of them, as before a game, Enter does nothing. -->
+<!-- The one thing to do next. It is the only button in colour, and Enter does the same as a click on it, see
+     `main-button.ts`. Where there are two of them, as before a game, Enter does nothing. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { pressMain } from './main-button';
 
   interface Props {
     /** Where it leads, or what it does */
@@ -18,20 +17,12 @@
 
   let { href, onclick, disabled = false, labelledby, describedby, children }: Props = $props();
 
-  // Each button needs a function of its own: the window takes the same one only once, and it would be
-  // gone for all of them as soon as the first button is.
-  function onkeydown(event: KeyboardEvent) {
-    pressMain(event);
-  }
-
   const about = $derived({
     'aria-labelledby': labelledby,
     'aria-describedby': describedby,
     'data-main': '',
   });
 </script>
-
-<svelte:window {onkeydown} />
 
 {#if href}
   <a {href} {...about}>{@render children()}</a>

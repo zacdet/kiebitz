@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 /**
- * Checks what goes for every page with the new look, by day and by night. Only before a game, there
+ * Checks what goes for every page, by day and by night. Only before a game, there
  * are two buttons in colour, and Enter clicks on none of them. Whoever expects that gives their names.
  */
 export async function looksRight(page: Page, mainButtons: string[] = []): Promise<void> {

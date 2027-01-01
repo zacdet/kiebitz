@@ -80,10 +80,10 @@
   {:else if round}
     <div class="test">
       <div><Flow {round} onlast={remember} onover={finish} /></div>
-      <div class="look skip"><GreyButton href="#mixed">{t.skip}</GreyButton></div>
+      <div class="skip"><GreyButton href="#mixed">{t.skip}</GreyButton></div>
     </div>
   {:else}
-    <div class="look question">
+    <div class="question">
       <h2>{t.question}</h2>
       <p>{t.purpose}</p>
       <p>{t.effect}</p>

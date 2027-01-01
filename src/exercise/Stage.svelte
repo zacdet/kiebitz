@@ -27,7 +27,7 @@
   const isExample = $derived(!isShort && !choices);
 </script>
 
-<div class={{ look: true, exercise: true, short: isShort, example: isExample }}>
+<div class={{ exercise: true, short: isShort, example: isExample }}>
   <BoardAndText {below} {board}>
     {#snippet text()}
       <div class="around">

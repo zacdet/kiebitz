@@ -26,7 +26,7 @@
   const t = $derived(texts({ de, en }));
 </script>
 
-<div class="look">
+<div class="column end">
   {#if done}<h2>{done.solved} {t.of} {done.count} {t.solved}</h2>{/if}
   {#if notKept}<p role="alert">{t.notKept}</p>{/if}
   {@render children()}
@@ -38,20 +38,17 @@
 </div>
 
 <style>
-  /* As wide as the list of exercises. What is in here can go by this width. */
-  .look {
-    max-width: 38.5rem;
-    padding-bottom: 1.75rem;
-    margin: auto;
+  /* What is in here can go by this width. */
+  .end {
     container-type: inline-size;
   }
 
-  .look :global(:is(h1, h2)) {
+  .end :global(:is(h1, h2)) {
     font-size: 1.375rem;
   }
 
   /* The first box belongs to the title. */
-  .look :global(h2 + section) {
+  .end :global(h2 + section) {
     margin-top: 0.875rem;
   }
 

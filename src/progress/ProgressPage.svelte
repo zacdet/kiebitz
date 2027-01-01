@@ -50,7 +50,7 @@
   }
 </script>
 
-<div class="look">
+<div class="column">
   <PageName name={t.progress} back="profile" />
   <Box note="{isWebsite ? t.inBrowser : t.onMac} {t.readingIn}">
     <li><Solved bind:this={numbers} /></li>
@@ -65,13 +65,6 @@
 </div>
 
 <style>
-  /* As wide as the profile */
-  .look {
-    max-width: 38.5rem;
-    padding-bottom: 1.75rem;
-    margin: auto;
-  }
-
   li {
     padding: 0.5rem 0.875rem;
   }

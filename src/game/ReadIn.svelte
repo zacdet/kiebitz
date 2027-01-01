@@ -127,7 +127,7 @@
   }
 </script>
 
-<div class="look">
+<div class="column">
   {#if !isChosen}
     <p>{t.choose}</p>
     <Box>
@@ -157,7 +157,6 @@
     key={(i) => i}
     prepare={(games, signal) => lookAt(file, games, signal)}
     bind:heights
-    isBox
   >
     {#snippet row(i)}
       {const game = $derived(file.seen(i))}
@@ -177,12 +176,6 @@
 {/if}
 
 <style>
-  /* As wide as the list */
-  .look {
-    max-width: 38.5rem;
-    margin: auto;
-  }
-
   p {
     margin: 0.5rem 0.875rem 0;
   }

@@ -6,7 +6,6 @@ import { replaceEngine } from './support/engine';
 import { beginGame, sensible } from './support/game';
 import { suggestsSomething } from './support/home';
 import { manyGames } from './support/openings';
-import { oldLook } from './support/old-look';
 import { keep, readUnfinishedGame } from './support/progress';
 import { openGame, reviewedGame } from './support/review';
 import { forTheTest, openFirstPuzzle, servePuzzles } from './support/round';
@@ -30,8 +29,8 @@ const windows = [
 
 /**
  * How wide the board was in each of them before the app got its tabs, in pixels. This is what GitHub
- * has found then, so nobody changes any of these numbers any more. The places are called as in
- * `e2e/support/old-look.ts`.
+ * has found then, so nobody changes any of these numbers any more. Where an address has more than one
+ * thing to see, each of them has a line, and "…" is whatever follows the slash.
  */
 const before = {
   // In alphabetical order, so that two branches rarely change neighbouring lines.
@@ -51,11 +50,10 @@ const before = {
 type Place = keyof typeof before;
 
 /**
- * The same for every place that has its new look by now, so that nobody makes the board there smaller
- * again. Whoever gives a page its new look takes the numbers from what GitHub finds, where this test
- * prints them.
+ * And this is how wide it has been since then, so that nobody makes it smaller again. Whoever makes it
+ * larger takes the numbers from what GitHub finds, where this test prints them.
  */
-const since: Partial<Record<Place, number[]>> = {
+const since: Record<Place, number[]> = {
   '#analysis': [328, 360, 440, 464, 472, 472, 680, 592, 616, 768],
   '#analysis, a picture': [328, 360, 440, 464, 472, 472, 680, 592, 616, 768],
   '#analysis, setting up': [328, 360, 440, 464, 472, 472, 680, 592, 616, 768],
@@ -146,14 +144,10 @@ for (const place of Object.keys(before) as Place[]) {
     await expect(page.locator('cg-board')).toBeVisible();
     const widths: number[] = [];
     for (const [width, height] of windows) widths.push(await widthIn(page, width, height));
-    // Whoever gives a page its new look puts this line into the pull request.
+    // Whoever changes them puts this line into the pull request.
     console.log(`| ${place} (${browserName}) | ${widths.join(' | ')} |`);
-    const isOld = oldLook.has(place);
-    expect(isOld, 'its numbers are there as soon as it has its new look').toBe(!since[place]);
     const tooNarrow = windows.flatMap(([width, height], i) => {
-      // As long as a page has its old look, the tabs at the bottom may take some room from its board.
-      if (isOld && width < 560) return [];
-      const least = Math.max(before[place][i]!, since[place]?.[i] ?? 0);
+      const least = Math.max(before[place][i]!, since[place][i]!);
       return widths[i]! < least ? [`${width} x ${height}: ${widths[i]} instead of ${least}`] : [];
     });
     expect(tooNarrow).toEqual([]);

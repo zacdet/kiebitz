@@ -261,7 +261,7 @@
     onbegin={begin}
   />
 {:else}
-  <div class="look">
+  <div class="game">
     <BoardAndText {below}>
       {#snippet board()}
         <Board
@@ -358,7 +358,7 @@
 <style>
   /* With a mouse, small letters leave more room to the board, also in a narrow window. */
   @media not (pointer: coarse) {
-    .look {
+    .game {
       font-size: 0.8125rem;
     }
   }

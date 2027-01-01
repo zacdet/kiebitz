@@ -67,7 +67,7 @@
 
 {#snippet warning()}<span role="alert">{t.notKept}</span>{/snippet}
 
-<div class="look">
+<div class="column">
   <Box label={t.newGame}>
     <li>
       <div>
@@ -136,13 +136,6 @@
 </div>
 
 <style>
-  /* As wide as the list of exercises */
-  .look {
-    max-width: 38.5rem;
-    padding-bottom: 1.75rem;
-    margin: auto;
-  }
-
   li:not(.game, .place) {
     display: flex;
     flex-wrap: wrap;

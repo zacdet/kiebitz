@@ -12,7 +12,6 @@
   import { visited } from '../page';
   import BoardAndList from '../parts/BoardAndList.svelte';
   import type { Game } from './game';
-  import Failure from './Failure.svelte';
   import GameList from './GameList.svelte';
   import { loadGame } from './load';
   import { originOf, placeIn, type Place } from './place';
@@ -59,8 +58,6 @@
       .catch(() => undefined);
 </script>
 
-{#snippet nothing()}{/snippet}
-
 {#if part}
   {#key part}
     {const origin = untrack(() => originOf(visited, placeIn(part).id))}
@@ -68,13 +65,10 @@
     <Loaded load={() => load(part)} failed={t.notLoaded} isCode>
       {#snippet waiting()}
         <!-- As large as that of a review -->
-        <div class="look">
-          <BoardAndList tools={nothing} list={nothing}>
-            {#snippet board()}<EmptyBoard />{/snippet}
-          </BoardAndList>
-        </div>
+        <BoardAndList>
+          {#snippet board()}<EmptyBoard />{/snippet}
+        </BoardAndList>
       {/snippet}
-      {#snippet failing(text, retry)}<Failure {text} {retry} />{/snippet}
       {#snippet children({ View, place, game, openings })}
         {#if game}
           {#if !game.isOver}
@@ -82,7 +76,7 @@
           {/if}
           <View {...place} {game} {openings} />
         {:else}
-          <div class="look"><p>{t.notHere}</p></div>
+          <p>{t.notHere}</p>
         {/if}
       {/snippet}
     </Loaded>

@@ -7,7 +7,6 @@
 
 <style>
   div {
-    width: calc(100% - var(--beside));
     aspect-ratio: 1;
     background: url('./squares.svg') 0 0 / 25% 25%;
   }
