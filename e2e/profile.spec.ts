@@ -5,8 +5,9 @@ import type { Box } from './support/board';
 import { brightness, contrast, contrastBetween } from './support/colours';
 import { choose } from './support/language';
 import { countedGames } from './support/game';
+import { manyGames } from './support/openings';
 import { playerAfter, pointsOf, progressAfter } from './support/profile';
-import { blockStorage, keepStorageBusy, readIn } from './support/progress';
+import { blockStorage, keep, keepStorageBusy, readIn } from './support/progress';
 import { answer, servePuzzles } from './support/round';
 import { arrow, hasTab, isCalled, tab } from './support/tabs';
 import { enlargeLetters, everythingInReach } from './support/window';
@@ -407,17 +408,16 @@ for (const { change, height, left } of [
 // Texts of another length make the page longer or shorter above the buttons for the language.
 test('whoever changes the language at the end of the page stays there', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto('./#progress');
-  const games = countedGames(Date.now() - 9 * 3_600_000, [4, true], [4, false]);
-  await readIn(page, toFile(playerAfter(4), games));
-  await expect(page.getByRole('status')).toContainText('New or continued games: 2');
+  await keep(page, playerAfter(20), manyGames);
   await page.goto('./#profile');
   await expect(page.getByRole('region', { name: 'With White' })).toHaveCount(1);
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   const box = aboutTheApp(page);
   const place = async () => Math.round((await box.boundingBox())!.y);
-  const before = await place();
-  for (const language of ['Deutsch', 'English', 'Deutsch'] as const) {
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const heights: number[] = [];
+  for (const language of ['Deutsch', 'English'] as const) {
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const before = await place();
     await choose(page, language);
     await expect(page.locator('html')).toHaveAttribute(
       'lang',
@@ -425,7 +425,10 @@ test('whoever changes the language at the end of the page stays there', async ({
     );
     await nextPictures(page);
     expect(await place(), language).toBe(before);
+    heights.push(await height());
   }
+  // Otherwise, this would show nothing.
+  expect(heights[1]).toBeLessThan(heights[0]!);
 });
 
 /** Reads a file with these results in and goes on to the profile. */

@@ -39,7 +39,7 @@ test('the review names the opening above the moves, from its first moment on', a
     () =>
       new Promise<string>((done) => {
         const watch = () => {
-          const list = document.querySelector<HTMLElement>('.list');
+          const list = document.querySelector<HTMLElement>('.side');
           if (list) done(list.innerText);
           else requestAnimationFrame(watch);
         };

@@ -4,7 +4,7 @@
   import type { Command } from '../progress/mac-shell';
 
   interface Props {
-    /** Where it leads, or what it does */
+    /** Where it leads, or what it does. With both, it does that before it leads there. */
     href?: string;
     onclick?: () => void;
     /** Nothing happens at the moment. The keyboard can still choose it, and stays there. */
@@ -25,6 +25,7 @@
     role={disabled ? 'link' : undefined}
     tabindex={disabled ? 0 : undefined}
     aria-disabled={disabled || undefined}
+    onclick={() => disabled || onclick?.()}
   >
     {@render children()}
   </a>
