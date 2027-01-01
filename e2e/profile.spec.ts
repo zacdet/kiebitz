@@ -411,6 +411,8 @@ test('whoever changes the language at the end of the page stays there', async ({
   await keep(page, playerAfter(20), manyGames);
   await page.goto('./#profile');
   await expect(page.getByRole('region', { name: 'With White' })).toHaveCount(1);
+  // Until then, another sentence stands there, which is as long in both languages.
+  await expect(page.getByText('Still looking through some of your games')).toHaveCount(0);
   const box = aboutTheApp(page);
   const place = async () => Math.round((await box.boundingBox())!.y);
   const height = () => page.evaluate(() => document.documentElement.scrollHeight);
