@@ -47,7 +47,7 @@
   {#if games?.length === 0 && !notRead}<p>{t.noGames}</p>{/if}
 </div>
 {#if games?.length}
-  <Games {games} notes={describeCounting(games, eloTexts)} isBox />
+  <Games {games} notes={describeCounting(games, eloTexts)} />
 {/if}
 
 <style>

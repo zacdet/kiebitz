@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { otherLanguage, speak } from './language';
 import { oldLook } from './old-look';
 
 /** Sets letters that are about as wide as on most phones. Those that every test has are wider. */
@@ -280,7 +281,7 @@ export async function everythingInReach(
     await largeLettersFit(page, also);
   };
   await fits();
-  await page.getByRole('button', { name: /^(Deutsch|English)$/ }).click();
+  await speak(page, await otherLanguage(page));
   await fits();
 }
 

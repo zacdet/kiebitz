@@ -34,12 +34,16 @@
 <!-- Meanwhile, puzzles may have been solved in another window. -->
 <svelte:window onfocus={refresh} />
 
-<span>{t.today}: <b>{solved?.today ?? '–'}</b></span>
-<span>{t.total}: <b>{solved?.total ?? '–'}</b></span>
+<div>
+  <span>{t.today}: <b>{solved?.today ?? '–'}</b></span>
+  <span>{t.total}: <b>{solved?.total ?? '–'}</b></span>
+</div>
 
 <style>
-  span {
-    display: block;
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
     color: var(--quiet);
   }
 

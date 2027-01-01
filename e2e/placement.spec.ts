@@ -5,7 +5,7 @@ import type { Result } from '../src/progress/result';
 import { ScreenBoard } from './support/board';
 import { skipDemo } from './support/demo';
 import { replaceEngine } from './support/engine';
-import { goodStart, suggests } from './support/home';
+import { goodStart, suggests, suggestsSomething } from './support/home';
 import { packs } from './support/packs';
 import {
   blockStorage,
@@ -272,7 +272,7 @@ test('whoever leaves after the last puzzle has still finished the test', async (
   // In a new window, the app starts as on any other day.
   const later = await context.newPage();
   await later.goto('./');
-  await expect(later.getByRole('link', { name: 'Sources' })).toBeVisible();
+  await suggestsSomething(later);
   await page.reload();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('20 of 20 solved');
 });

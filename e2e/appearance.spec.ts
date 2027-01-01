@@ -3,6 +3,7 @@ import { openBoard, ScreenBoard, START } from './support/board';
 import { brightness, contrast } from './support/colours';
 import { replaceEngine } from './support/engine';
 import { suggestsSomething } from './support/home';
+import { speak } from './support/language';
 import { blockStorage } from './support/progress';
 import { openFirstPuzzle, servePuzzles } from './support/round';
 import { tab } from './support/tabs';
@@ -33,7 +34,7 @@ const languages = [
     flip: 'Flip board',
     practice: 'Practice does not change your rating.',
   },
-];
+] as const;
 
 for (const { locale, lang, turn, flip } of languages) {
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -65,13 +66,13 @@ test('changes the language without touching the board', async ({ page }) => {
   await board.click('e5', 'right');
   await expect(page.getByText('Black to move')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Deutsch' }).click();
+  await speak(page, 'Deutsch');
   await expect(page.getByText('Schwarz am Zug')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await board.shows('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
   expect(await board.drawings()).toEqual(['e5']);
 
-  await page.getByRole('button', { name: 'English' }).click();
+  await speak(page, 'English');
   await expect(page.getByText('Black to move')).toBeVisible();
 });
 
@@ -85,7 +86,7 @@ for (const asked of languages) {
       context,
     }) => {
       await openAnalysis(page);
-      await page.getByRole('button', { name: chosen.name }).click();
+      await speak(page, chosen.name);
       await expect(page.getByText(chosen.turn)).toBeVisible();
 
       await context.addInitScript(listen);
@@ -141,7 +142,7 @@ for (const [where, prepare] of [
     page.on('pageerror', (error) => errors.push(error));
     await prepare(page);
     await openAnalysis(page);
-    await page.getByRole('button', { name: 'Deutsch' }).click();
+    await speak(page, 'Deutsch');
     await expect(page.getByText('Weiß am Zug')).toBeVisible();
     // All it cannot do is remember that.
     await page.reload();

@@ -3,6 +3,8 @@ import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import type { Box } from './support/board';
 import { brightness, contrast, contrastBetween } from './support/colours';
+import { choose, speak } from './support/language';
+import { countedGames } from './support/game';
 import { playerAfter, pointsOf, progressAfter } from './support/profile';
 import { blockStorage, keepStorageBusy, readIn } from './support/progress';
 import { answer, servePuzzles } from './support/round';
@@ -279,7 +281,7 @@ for (const viewport of [
     test('everything fits', async ({ page }) => {
       await openWith(page, playerAfter(12));
       // German has the longer words.
-      await page.getByRole('button', { name: 'Deutsch' }).click();
+      await speak(page, 'Deutsch');
       await expect(page.getByText('wahrscheinlich schwächer')).toBeVisible();
       await allInSight(page, '#profile');
     });
@@ -302,6 +304,103 @@ test('with large letters, the average still runs through all the boxes', async (
   }
 });
 
+/** What is at the very bottom of the profile */
+const aboutTheApp = (page: Page) => page.getByRole('main').locator('section').last();
+
+/** Checks that the last box has everything, and that all of it works. */
+async function lastBoxWorks(page: Page): Promise<void> {
+  const box = aboutTheApp(page);
+  await expect(box.getByRole('heading')).toHaveText('Freibauer');
+  const [german, english] = ['Deutsch', 'English'].map((name) => box.getByRole('button', { name }));
+  await expect(english!).toHaveAttribute('aria-pressed', 'true');
+  await choose(page, 'Deutsch');
+  await expect(german!).toHaveAttribute('aria-pressed', 'true');
+  await expect(box.getByRole('link')).toHaveText([
+    'Fortschritt sichern oder einlesen',
+    'Quellen und Lizenzen',
+  ]);
+  await choose(page, 'English');
+  for (const [link, name] of [
+    ['Back up or read in your progress', 'Progress'],
+    ['Sources and licences', 'Sources'],
+  ] as const) {
+    await box.getByRole('link', { name: link }).click();
+    await isCalled(page, name);
+    await arrow(page).click();
+    await isCalled(page, 'Profile');
+  }
+}
+
+test('the language, the backup and the sources are there for everybody', async ({ page }) => {
+  await openWith(page, []);
+  await lastBoxWorks(page);
+  await openWith(page, playerAfter(12));
+  await expect(page.getByText('probably weaker')).toBeVisible();
+  await lastBoxWorks(page);
+});
+
+test('they are also there when nothing can be read, and as long as it takes', async ({ page }) => {
+  await openWith(page, playerAfter(4));
+  await expect(bars(page)).toHaveCount(4);
+  const storage = await page.evaluateHandle(keepStorageBusy, 'freibauer');
+  await tab(page, 'Start').click();
+  await tab(page, 'Profile').click();
+  await isCalled(page, 'Profile');
+  await expect(bars(page)).toHaveCount(0);
+  await lastBoxWorks(page);
+  await storage.evaluate(({ release }) => release());
+
+  await page.addInitScript(blockStorage);
+  await page.reload();
+  await expect(page.getByRole('alert')).toHaveText(['Your games could not be loaded']);
+  await lastBoxWorks(page);
+});
+
+for (const width of [360, 800]) {
+  test(`nothing moves when the Elo comes late, ${width} pixels wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('./#progress');
+    const games = countedGames(Date.now() - 9 * 3_600_000, [4, true], [4, false], [3, true]);
+    await readIn(page, toFile(playerAfter(4), games));
+    await expect(page.getByRole('status')).toContainText('New or continued games: 3');
+    const storage = await page.evaluateHandle(keepStorageBusy, 'freibauer.games');
+    await tab(page, 'Profile').click();
+    await expect(bars(page)).toHaveCount(4);
+    const places = async () => [
+      await page.getByRole('img', { name: 'Start' }).boundingBox(),
+      await page.getByRole('heading', { name: 'Strengths and weaknesses' }).boundingBox(),
+      await page.getByRole('heading', { name: 'Openings' }).boundingBox(),
+    ];
+    const before = await places();
+    await storage.evaluate(({ release }) => release());
+    await expect(page.getByRole('term').nth(1)).toHaveText('Elo against the computer');
+    expect(await places()).toEqual(before);
+  });
+}
+
+test('whoever is at the last box stays there when something comes above it', async ({ page }) => {
+  await page.goto('./#progress');
+  const games = countedGames(Date.now() - 9 * 3_600_000, [4, true], [4, false]);
+  await readIn(page, toFile(playerAfter(4), games));
+  await expect(page.getByRole('status')).toContainText('New or continued games: 2');
+  const { promise: held, resolve: letGo } = Promise.withResolvers<void>();
+  await page.route(/\/openings-[\w-]{8}\.json$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('./#profile');
+  await expect(bars(page)).toHaveCount(4);
+  const box = aboutTheApp(page);
+  // By a little less than all of it, so that there is room in both directions.
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight - innerHeight - 40));
+  await expect(box).toBeInViewport();
+  const place = async () => Math.round((await box.boundingBox())!.y);
+  const before = await place();
+  letGo();
+  await expect(page.getByRole('region', { name: 'With White' })).toHaveCount(1);
+  await expect.poll(place).toBe(before);
+});
+
 /** Reads a file with these results in and goes on to the profile. */
 async function openWith(page: Page, results: Result[]): Promise<void> {
   await page.goto('./#progress');
@@ -320,13 +419,14 @@ const bars = (page: Page) => page.getByRole('img', { name: /of 5|still empty/ })
  */
 async function shows(page: Page, rating: string, areas: Record<string, string[]>): Promise<void> {
   await isCalled(page, 'Profile');
-  await expect(page.getByRole('term')).toHaveText(['Rating', ...Object.keys(areas), 'Opening']);
+  await expect(page.getByRole('term')).toHaveText(['Rating', ...Object.keys(areas)]);
   const boxes = Object.values(areas).map(([filled]) => filled!);
   for (const [i, filled] of boxes.entries()) {
     await expect(bars(page).nth(i)).toHaveAccessibleName(filled);
   }
   // A bar has no text of its own.
   const said = Object.values(areas).flatMap(([, ...words]) => ['', ...words]);
-  const fromGames = 'comes from your own games';
-  await expect(page.getByRole('definition')).toHaveText([rating, ...said, fromGames]);
+  const solved = /^Solved today: \d+\s*In total: \d+$/;
+  await expect(page.getByRole('definition')).toHaveText([rating, solved, ...said]);
+  await expect(page.getByText('comes from your own games')).toBeVisible();
 }

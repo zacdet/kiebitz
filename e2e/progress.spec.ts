@@ -3,6 +3,7 @@ import type { Result } from '../src/progress/result';
 import { firstFile } from '../src/progress/storage.checks';
 import type { ScreenBoard } from './support/board';
 import { solvePuzzles } from './support/home';
+import { choose, speak } from './support/language';
 import { blockStorage, databases, forget, openDialog, readIn, save } from './support/progress';
 import { openPuzzle } from './support/puzzle';
 import { tab } from './support/tabs';
@@ -19,7 +20,7 @@ test('what was solved is still there after a restart, and can be saved and read 
   await page.reload();
   await shows(page, { today: 1, total: 1 });
 
-  await page.getByRole('link', { name: 'Solved today' }).click();
+  await page.getByRole('link', { name: 'Back up or read in your progress' }).click();
   await expect(page.getByText('Your results and games are kept only here.')).toBeVisible();
   const { name, content } = await save(page);
   expect(name).toMatch(/^freibauer-\d{4}-\d\d-\d\d\.json$/);
@@ -140,9 +141,9 @@ test('a file that cannot be read in changes nothing and says why', async ({ page
     await readIn(page, content);
     await expect(status).toContainText(english);
     await shows(page, { today: 0, total: 0 });
-    await page.getByRole('button', { name: 'Deutsch' }).click();
+    await speak(page, 'Deutsch');
     await expect(status).toContainText(german);
-    await page.getByRole('button', { name: 'English' }).click();
+    await speak(page, 'English');
   }
 });
 
@@ -253,7 +254,9 @@ test('the chosen language stays on the device: no file has it, and none changes 
   await solve(page);
   await page.goto('./#progress');
   const { content } = await save(page);
-  await page.getByRole('button', { name: 'Deutsch' }).click();
+  await tab(page, 'Profile').click();
+  await choose(page, 'Deutsch');
+  await page.getByRole('link', { name: 'Fortschritt sichern oder einlesen' }).click();
   expect((await save(page)).content).toBe(content);
 
   await forget(page);
@@ -267,7 +270,7 @@ test('the chosen language stays on the device: no file has it, and none changes 
 test('what other websites keep under the same address stays as it is', async ({ page }) => {
   await page.goto('./#sources');
   // Whoever has chosen a language wants it to stay, even if the browser has asked for the same.
-  for (const name of ['Deutsch', 'English']) await page.getByRole('button', { name }).click();
+  for (const name of ['Deutsch', 'English'] as const) await speak(page, name);
   await page.evaluate(() => {
     localStorage.setItem('other', 'theirs');
     return new Promise((resolve) => {

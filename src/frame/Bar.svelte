@@ -3,7 +3,7 @@
 <script lang="ts">
   import de from '../i18n/de/frame';
   import en from '../i18n/en/frame';
-  import { language, languages, texts } from '../i18n/language.svelte';
+  import { texts } from '../i18n/language.svelte';
   import { tabs, type Tab } from '../page';
   import { isWebsite } from '../platform';
   import RoundCounter from '../session/RoundCounter.svelte';
@@ -18,7 +18,6 @@
   let { tab }: Props = $props();
 
   const t = $derived(texts({ de, en }));
-  const other = $derived(language.current === 'de' ? 'en' : 'de');
 
   const page = $derived(latest());
   const isFirst = $derived(page?.isFirst ?? !page?.back);
@@ -96,7 +95,6 @@
   </nav>
   <div class="end">
     <RoundCounter />
-    <button lang={other} onclick={() => (language.current = other)}>{languages[other]}</button>
   </div>
 </header>
 
@@ -155,14 +153,14 @@
     margin-left: -6%;
   }
 
-  /* They stand in the middle of the window, or as far to the left of it as the counter and the
-     language need. Nothing moves them, neither what is beside them nor a scroll bar that takes some
+  /* They stand in the middle of the window, or as far to the left of it as the counter
+     needs. Nothing moves them, neither what is beside them nor a scroll bar that takes some
      of the width from a long page. */
   nav {
     position: absolute;
     top: 50%;
     left: 50vw;
-    translate: min(-50%, 50vw - 10.75rem - 100%) -50%;
+    translate: min(-50%, 50vw - 5.5rem - 100%) -50%;
     display: flex;
     padding: 0.125rem;
     border-radius: 99rem;
@@ -201,8 +199,7 @@
   }
 
   .back:active,
-  nav a:active,
-  .end button:active {
+  nav a:active {
     color: var(--ink);
     background: var(--down);
   }
@@ -221,12 +218,6 @@
     margin-left: auto;
     white-space: nowrap;
     color: var(--quiet);
-  }
-
-  .end button {
-    min-height: min(2rem, var(--header));
-    padding: 0 0.5rem;
-    margin-right: -0.5rem;
   }
 
   /* In the Mac app, it is the title bar of the window as well. The buttons of the window are at its left
@@ -254,10 +245,6 @@
       box-sizing: border-box;
       min-width: 2.75rem;
       line-height: 2.75rem;
-    }
-
-    .end button {
-      min-height: min(2.75rem, var(--header));
     }
   }
 

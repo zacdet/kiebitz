@@ -1,7 +1,7 @@
 <script lang="ts">
   import { COLORS, type Color } from 'chessops/types';
   import { tick } from 'svelte';
-  import Row from '../game/Row.svelte';
+  import GameRow from '../game/GameRow.svelte';
   import deGame from '../i18n/de/game';
   import de from '../i18n/de/openings';
   import deProfile from '../i18n/de/profile';
@@ -11,6 +11,7 @@
   import { language, texts } from '../i18n/language.svelte';
   import type { Openings } from '../openings/openings';
   import { beginClicks } from '../page';
+  import Box from '../parts/Box.svelte';
   import { follow, type Listed } from './following.svelte';
   import { addressOf } from './own-openings';
   import { describeOpening } from './wording';
@@ -52,51 +53,52 @@
 <!-- This comes first, because the numbers are too small until then. Something always stands here, so
      that nothing moves. If the app does not even know all games, the profile says so at its top. -->
 {#if missing === 'toCome'}
-  <p role="status">{t.stillLooking}</p>
+  <p role="status" data-waits>{t.stillLooking}</p>
 {:else if missing === 'unreadable' && isAll}
   <p role="alert">{gameTexts.notRead}</p>
 {:else}
-  <p>{profileTexts.fromGames}</p>
+  <p data-waits={found.named ? undefined : ''}>{profileTexts.fromGames}</p>
 {/if}
 {#each COLORS as side (side)}
   {const own = $derived(found.named?.[side] ?? [])}
+  {const isCut = $derived(own.length > FIRST && !all[side])}
   {#if own.length}
-    <h2 id={side}>{t[side]}</h2>
-    <ul aria-labelledby={side} bind:this={lists[side]}>
-      {#each all[side] ? own : own.slice(0, FIRST) as opening (opening.family)}
-        {const name = $derived(openings.translate(opening.family, language.current))}
-        <li>
-          <Row href={addressOf(side, opening)} lines={describeOpening(name, opening, t)} />
-        </li>
-      {/each}
-    </ul>
-    {#if own.length > FIRST && !all[side]}
-      <button onclick={() => showAll(side)}>{t.showAll.replace('{n}', `${own.length}`)}</button>
-    {/if}
+    <div bind:this={lists[side]}>
+      <Box label={t[side]} aria-label={t[side]}>
+        {#each isCut ? own.slice(0, FIRST) : own as opening, i (opening.family)}
+          <li>
+            <GameRow
+              href={addressOf(side, opening)}
+              name={openings.translate(opening.family, language.current)}
+              {...describeOpening(opening, t)}
+              isFirst={i === 0}
+              isLast={!isCut && i === own.length - 1}
+            />
+          </li>
+        {/each}
+        {#if isCut}
+          <li>
+            <GameRow
+              onclick={() => showAll(side)}
+              name={t.showAll.replace('{n}', `${own.length}`)}
+              isFirst={false}
+              isLast
+            />
+          </li>
+        {/if}
+      </Box>
+    </div>
   {/if}
 {/each}
 
 <style>
-  h2 {
-    margin: 0.75rem 0 0;
-    font-size: 1rem;
-  }
-
-  ul {
-    padding: 0;
-    margin: 0;
-    list-style: none;
-  }
-
-  button {
-    min-height: 2.75rem;
-    padding: 0 0.5rem;
-    margin-left: -0.5rem;
+  div {
+    margin-top: 0.875rem;
   }
 
   p {
-    margin: 0;
-    font-size: 0.875rem;
+    margin: 0 0.875rem;
+    font-size: var(--small);
     color: var(--quiet);
   }
 

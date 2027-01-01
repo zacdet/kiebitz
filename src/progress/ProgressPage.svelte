@@ -3,6 +3,9 @@
   import de from '../i18n/de/progress';
   import en from '../i18n/en/progress';
   import { texts } from '../i18n/language.svelte';
+  import Box from '../parts/Box.svelte';
+  import GreyButton from '../parts/GreyButton.svelte';
+  import MainButton from '../parts/MainButton.svelte';
   import { isWebsite } from '../platform';
   import { progress } from '.';
   import type { Flaw } from './flaw';
@@ -47,20 +50,41 @@
   }
 </script>
 
-<PageName name={t.progress} back="profile" />
-<p><Solved bind:this={numbers} /></p>
-<p>{isWebsite ? t.inBrowser : t.onMac} {t.readingIn}</p>
-<button class="primary" onclick={() => show(save())}>{t.save}</button>
-<button onclick={() => show(progress.readIn(() => (feedback = 'reading')))}>{t.readIn}</button>
-<p role="status">{message}</p>
+<div class="look">
+  <PageName name={t.progress} back="profile" />
+  <Box note="{isWebsite ? t.inBrowser : t.onMac} {t.readingIn}">
+    <li><Solved bind:this={numbers} /></li>
+  </Box>
+  <div class="buttons">
+    <MainButton onclick={() => show(save())}>{t.save}</MainButton>
+    <GreyButton onclick={() => show(progress.readIn(() => (feedback = 'reading')))}>
+      {t.readIn}
+    </GreyButton>
+  </div>
+  <p role="status">{message}</p>
+</div>
 
 <style>
-  [role='status'] {
-    white-space: pre-line;
+  /* As wide as the profile */
+  .look {
+    max-width: 38.5rem;
+    padding-bottom: 1.75rem;
+    margin: auto;
   }
 
-  button {
-    height: 2.75rem;
-    padding: 0 1rem;
+  li {
+    padding: 0.5rem 0.875rem;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1.25rem 0.875rem 0;
+  }
+
+  [role='status'] {
+    margin: 0.75rem 0.875rem 0;
+    white-space: pre-line;
   }
 </style>

@@ -4,6 +4,7 @@ import { begin, play } from '../src/game/game.test-support';
 import { ScreenBoard } from './support/board';
 import { replaceEngine } from './support/engine';
 import { beginGame, findingsFor, goodMoves, sensible } from './support/game';
+import { speak } from './support/language';
 import { gamesAlike, manyGames, threeGames } from './support/openings';
 import { failToRead, keep } from './support/progress';
 import { bringGame, keptAs, openGame } from './support/review';
@@ -48,7 +49,7 @@ test('the review names the opening above the moves, from its first moment on', a
   await page.goto('./#games/one');
   expect(await first).toContain('Sicilian Defense: Najdorf Variation');
   await expect(opening(page)).toHaveText('Sicilian Defense: Najdorf Variation');
-  await page.getByRole('button', { name: 'Deutsch' }).click();
+  await speak(page, 'Deutsch');
   await expect(opening(page)).toHaveText('Sizilianische Verteidigung: Najdorf-Variante');
 });
 
@@ -72,7 +73,7 @@ test('the review has room for the longest name', async ({ page }) => {
 
 /** The openings on the profile that the player has had with one side. */
 const own = (page: Page, side: string) =>
-  page.getByRole('list', { name: side }).getByRole('listitem');
+  page.getByRole('region', { name: side }).getByRole('listitem');
 
 /** Runs in the page: somebody comes back to its window. */
 const lookAgain = () => window.dispatchEvent(new Event('focus'));
@@ -85,8 +86,8 @@ for (const viewport of [
     test.use({ viewport });
 
     test('the profile leads to an opening, and that to its games', async ({ page }) => {
-      const inGerman = () => page.getByRole('button', { name: 'Deutsch' }).click();
-      const inEnglish = () => page.getByRole('button', { name: 'English' }).click();
+      const inGerman = () => speak(page, 'Deutsch');
+      const inEnglish = () => speak(page, 'English');
       const says = async (side: string, words: string) =>
         await expect(own(page, side)).toHaveText([words], { useInnerText: true });
       const title = page.getByRole('heading', { level: 1 });
@@ -96,13 +97,16 @@ for (const viewport of [
 
       await page.goto('./#profile');
       const few = 'says little so far';
-      await says('With White', `Bishop's Opening 2 games 1 won, 1 lost ${few} afterwards better`);
-      await says('With Black', `Ruy Lopez 1 game 1 lost ${few} afterwards slightly worse`);
+      await says(
+        'With White',
+        `Bishop's Opening 1 won, 1 lost · ${few} · afterwards better 2 games`,
+      );
+      await says('With Black', `Ruy Lopez 1 lost · ${few} · afterwards slightly worse 1 game`);
       await inGerman();
       const wenig = 'sagt noch wenig';
-      const white = `Läuferspiel 2 Partien 1 gewonnen, 1 verloren ${wenig} danach besser`;
+      const white = `Läuferspiel 1 gewonnen, 1 verloren · ${wenig} · danach besser 2 Partien`;
       await says('Mit Weiß', white);
-      const black = `Spanische Partie 1 Partie 1 verloren ${wenig} danach etwas schlechter`;
+      const black = `Spanische Partie 1 verloren · ${wenig} · danach etwas schlechter 1 Partie`;
       await says('Mit Schwarz', black);
 
       await own(page, 'Mit Schwarz').getByRole('link').click();
@@ -153,18 +157,18 @@ test('the most frequent openings come first, and the others on request', async (
   await page.goto('./#profile');
   const white = own(page, 'With White');
   const [bishops, blumenfeld, ...others] = [
-    /^Bishop's Opening\s*3 games/,
-    /^Blumenfeld Countergambit Accepted\s*3 games/,
-    /^Grob Opening\s*1 game/,
-    /^Bird Opening\s*1 game/,
-    /^Polish Opening\s*1 game/,
-    /^English Opening\s*1 game/,
+    /^Bishop's Opening\s.*3 games$/,
+    /^Blumenfeld Countergambit Accepted\s.*3 games$/,
+    /^Grob Opening\s.*1 game$/,
+    /^Bird Opening\s.*1 game$/,
+    /^Polish Opening\s.*1 game$/,
+    /^English Opening\s.*1 game$/,
   ];
-  await expect(white).toHaveText([bishops!, blumenfeld!, ...others.slice(0, 3)]);
+  const showAll = /^Show all \d$/;
+  await expect(white).toHaveText([bishops!, blumenfeld!, ...others.slice(0, 3), showAll]);
   // These numbers are too small, and the page says so before anybody reads them.
-  const looking = /^Opening\s*Still looking through some of your games\s*With White/;
-  const area = page.getByText('Opening', { exact: true }).locator('..');
-  await expect(area).toHaveText(looking, { useInnerText: true });
+  const looking = /Openings\s*Still looking through some of your games\s*With White/;
+  await expect(page.getByRole('main')).toHaveText(looking, { useInnerText: true });
   // So does the page of an opening that is not among them, next to an empty board.
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('./#profile/white/Nimzo-Indian%20Defense');
@@ -185,9 +189,11 @@ test('the most frequent openings come first, and the others on request', async (
   expect(await place.boundingBox()).toEqual(before);
   await expect(status).toBeHidden();
   await arrow(page).click();
-  const nimzo = 'Nimzo-Indian Defense 4 games 1 won, 1 drawn, 1 lost, 1 abandoned';
-  await expect(white.first()).toHaveText(`${nimzo} says little so far`, { useInnerText: true });
-  await expect(white).toHaveText([/^Nimzo/, bishops!, blumenfeld!, ...others.slice(0, 2)]);
+  const nimzo = 'Nimzo-Indian Defense 1 won, 1 drawn, 1 lost, 1 abandoned';
+  await expect(white.first()).toHaveText(`${nimzo} · says little so far 4 games`, {
+    useInnerText: true,
+  });
+  await expect(white).toHaveText([/^Nimzo/, bishops!, blumenfeld!, ...others.slice(0, 2), showAll]);
   await expect(status).toBeHidden();
 });
 
@@ -217,7 +223,7 @@ test('nothing moves when the openings arrive', async ({ page }) => {
     await route.continue();
   });
   await page.goto('./#profile');
-  const words = page.getByText(/^(Opening|comes from your own games)$/);
+  const words = page.getByText(/^(Openings|comes from your own games)$/);
   await expect(words).toHaveCount(2);
   const places = async () => await Promise.all((await words.all()).map((one) => one.boundingBox()));
   const before = await places();
@@ -257,7 +263,7 @@ test('if some games cannot be read, no page claims that the others are all', asy
   const alert = page.getByRole('alert');
   await expect(alert).toHaveText('Your games could not be loaded');
   const nimzo = own(page, 'With White');
-  await expect(nimzo).toHaveText(/^Nimzo-Indian Defense\s*4 games/);
+  await expect(nimzo).toHaveText(/^Nimzo-Indian Defense\s.*4 games$/);
   await nimzo.getByRole('link').click();
   const games = page.getByRole('listitem');
   await expect(games).toHaveCount(4);

@@ -169,15 +169,41 @@ export function goodMoves(games: string[], except: Record<string, WrittenFinding
  * So many games of 40 moves for each side, as somebody has played them one after the other. In none
  * of them there is any plan, and in the end the player resigns. What the engine has found is more
  * than half of a real game, once somebody has looked at its review. But few tests need it, nor that
- * each of them has stopped twice.
+ * each of them has stopped twice, nor that no two of them have the same moves.
  */
 export function longGames(
   count: number,
-  { areEvaluated = false, haveStopped = false } = {},
+  { areDifferent = false, ...what }: { areDifferent?: boolean } & WhatIsInIt = {},
 ): KeptEntry[] {
+  const always = longGame(0, what);
+  const device = newId();
+  return Array.from({ length: count }, (_, i) => {
+    const entries = areDifferent ? longGame(i, what) : always;
+    const id = newId();
+    const began = Date.parse('2026-01-01T12:00:00Z') + i * 3_600_000;
+    const ids = entries.map(newId);
+    return entries.map((entry, j) => ({
+      ...entry,
+      ...(j > 0 && { after: shortId(ids[j - 1]!) }),
+      version: 1 as const,
+      id: ids[j]!,
+      game: id,
+      device,
+      time: began + j * 3000,
+    })) as KeptEntry[];
+  }).flat();
+}
+
+interface WhatIsInIt {
+  areEvaluated?: boolean;
+  haveStopped?: boolean;
+}
+
+/** What happens in one of them. With another first move, all the others are different, too. */
+function longGame(first: number, { areEvaluated, haveStopped }: WhatIsInIt): Entry[] {
   let game = begin('white');
   let review: Entry[] = [];
-  for (let i = 0; game.line.ply < 80; i++) {
+  for (let i = first; game.line.ply < 80; i++) {
     const moves = allMoves(game.line.position);
     const uci = moves[i % moves.length]!;
     const next = game.play(move(uci), 2500);
@@ -202,22 +228,7 @@ export function longGames(
       longer.map((ply) => ({ ask: line.at(ply), nodes: NODES, finding: found(ply, 20) })),
     );
   }
-  const entries: Entry[] = [...game.resign().entries, ...review];
-  const device = newId();
-  return Array.from({ length: count }, (_, i) => {
-    const id = newId();
-    const began = Date.parse('2026-01-01T12:00:00Z') + i * 3_600_000;
-    const ids = entries.map(newId);
-    return entries.map((entry, j) => ({
-      ...entry,
-      ...(j > 0 && { after: shortId(ids[j - 1]!) }),
-      version: 1 as const,
-      id: ids[j]!,
-      game: id,
-      device,
-      time: began + j * 3000,
-    })) as KeptEntry[];
-  }).flat();
+  return [...game.resign().entries, ...review];
 }
 
 /** Something that White does wrong. */

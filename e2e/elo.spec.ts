@@ -16,6 +16,7 @@ import {
   stoppedAtDraw,
 } from './support/game';
 import { openHome, suggests, suggestsSomething, threeRounds } from './support/home';
+import { speak } from './support/language';
 import { failToRead, keep, keepStorageBusy, readIn, save } from './support/progress';
 import { tab } from './support/tabs';
 import { goOnTo, lineOf } from './support/window';
@@ -32,8 +33,9 @@ const HOUR = 60 * 60 * 1000;
 
 /** Checks what the profile says about the Elo, and that nobody has to scroll for it. */
 async function profileSays(page: Page, name: string, elo: string, about: string): Promise<void> {
-  await expect(page.getByRole('term').first()).toHaveText(name);
-  const [number, words] = [0, 1].map((i) => page.getByRole('definition').nth(i));
+  // It comes after the rating, which also says how many puzzles the player has solved.
+  await expect(page.getByRole('term').nth(1)).toHaveText(name);
+  const [number, words] = [2, 3].map((i) => page.getByRole('definition').nth(i));
   await expect(number!).toHaveText(elo);
   await expect(words!).toHaveText(about);
   for (const one of [number!, words!]) await expect(one).toBeInViewport({ ratio: 1 });
@@ -71,8 +73,8 @@ for (const viewport of [
         'probably 1840 at most, from one game. ' +
           'It only holds against this computer and is no club rating.',
       );
-      await expect(page.getByRole('term').nth(1)).toHaveText('Rating from puzzles');
-      await button(page, 'Deutsch').click();
+      await expect(page.getByRole('term').first()).toHaveText('Rating from puzzles');
+      await speak(page, 'Deutsch');
       await profileSays(
         page,
         'Elo gegen den Computer',
@@ -95,7 +97,7 @@ test('how strict the stops are depends on the Elo, and the number of games is th
   await readIn(page, toFile(threeRounds(), games));
   await expect(status(page)).toHaveText('New results: 40 New or continued games: 3');
   await page.goto('./#profile');
-  await expect(page.getByRole('definition').first()).toHaveText('1250');
+  await expect(page.getByRole('definition').nth(2)).toHaveText('1250');
   await expect(page.getByText('probably between 840 and 1660, from 3 games.')).toBeVisible();
 
   await page.goto('./#play');

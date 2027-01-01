@@ -96,7 +96,7 @@ test('the page keeps the language that the player has chosen, and the menu that 
 }) => {
   const before = await mac.start();
   await before.speak('Deutsch');
-  await before.shows(german.question);
+  await before.shows('Sprache');
   await before.quit();
 
   const after = await mac.start();
@@ -165,7 +165,7 @@ test('a click with a key opens no second window, so the tab of the analysis boar
 }) => {
   const app = await mac.openStartPage();
   // The click that leads there comes later than what the test does right after it.
-  await app.shows('Sources');
+  await app.shows(home.test);
   const address = '#analysis/4k3/4p3/8/8/8/8/4P3/4K3_w_-_-_0_1';
   await app.evaluate((address) => void (location.hash = address), address);
   await app.shows('Best moves for White');
@@ -181,7 +181,7 @@ test('a click with a key opens no second window, so the tab of the analysis boar
 
 test('links to websites open in the browser', async ({ mac }) => {
   const app = await mac.openStartPage();
-  await app.click('Sources');
+  await app.toSources();
   await app.click('Lichess puzzle database');
   await expect.poll(() => app.links).toEqual(['https://database.lichess.org/#puzzles']);
   await app.shows('Lichess puzzle database');
@@ -189,7 +189,7 @@ test('links to websites open in the browser', async ({ mac }) => {
 
 test('the licences of what the app contains are inside the app', async ({ mac }) => {
   const app = await mac.openStartPage();
-  await app.click('Sources');
+  await app.toSources();
   await app.shows('Text of the licence');
   await app.evaluate(() => {
     for (const details of document.querySelectorAll('details')) details.open = true;

@@ -12,9 +12,10 @@ import {
   mated,
   sensible,
 } from './support/game';
+import { choose, type Spoken } from './support/language';
 import { keep, readUnfinishedGame } from './support/progress';
 import { bringGame, reviewedGame } from './support/review';
-import { forTheTest, servePuzzles } from './support/round';
+import { answer, forTheTest, servePuzzles } from './support/round';
 import { arrow, hasTab, isCalled, tab, tabNames, test, type Tab } from './support/tabs';
 import { enlargeLetters, tabKey } from './support/window';
 
@@ -256,7 +257,7 @@ test('from everywhere, one click leads to every tab, and no more than two to wha
   const link = (name: string) => main.getByRole('link', { name });
   /** What the tab leads to, and what comes after one more click there. */
   const ways: [Tab, string, [Locator, string][]][] = [
-    ['Start', 'Start', [[link('Sources'), 'Sources']]],
+    ['Start', 'Start', []],
     [
       'Practise',
       'Practise',
@@ -268,7 +269,14 @@ test('from everywhere, one click leads to every tab, and no more than two to wha
     // The game goes on there. Without one, there is a link to all games.
     ['Play', game, [[arrow(page), 'Your games']]],
     ['Analyse', 'Analyse', []],
-    ['Profile', 'Profile', [[link('Solved today'), 'Progress']]],
+    [
+      'Profile',
+      'Profile',
+      [
+        [link('Back up or read in your progress'), 'Progress'],
+        [link('Sources and licences'), 'Sources'],
+      ],
+    ],
   ];
   for (const [name, first, behind] of ways) {
     await tab(page, name).click();
@@ -281,6 +289,41 @@ test('from everywhere, one click leads to every tab, and no more than two to wha
       await isCalled(page, first);
     }
   }
+});
+
+test('from a game, a round and the test, the language is two clicks away, and then it all goes on', async ({
+  page,
+}) => {
+  await replaceEngine(page, ...findingsFor(foolsMate, 'black'));
+  const { board, play } = await beginGame(page, sensible, 'white');
+  await play('f2f3 e7e5');
+  const changeLanguage = async (language: Spoken) => {
+    await tab(page, 'Profile').click();
+    await choose(page, language);
+  };
+  await changeLanguage('Deutsch');
+  await tab(page, 'Play').click();
+  await isCalled(page, `Partie gegen Gegner ${sensible}`);
+  await board.shows('rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR');
+
+  await servePuzzles(page, forTheTest);
+  const counter = page.getByRole('banner');
+  await page.goto('./#mixed');
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Nächste Aufgabe' }).click();
+  await expect(counter).toContainText('2 von 10');
+  await changeLanguage('English');
+  await page.goto('./#mixed');
+  await expect(counter).toContainText('2 of 10');
+
+  await page.goto('./#test');
+  await page.getByRole('button', { name: 'I know the rules' }).click();
+  await answer(page, () => true);
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  await expect(counter).toContainText('2 of 20');
+  await changeLanguage('Deutsch');
+  await page.goto('./#test');
+  await expect(counter).toContainText('2 von 20');
 });
 
 test('in a narrow window, the tabs are at the bottom, where each has a drawing and its name', async ({
@@ -380,7 +423,7 @@ test('the page stays where it is while the keyboard goes through the bar', async
       // As soon as the page is long enough for that
       await expect.poll(() => scrollTo(300)).toBe(300);
       await arrow(page).focus();
-      for (const next of [...tabNames.en.map((name) => tab(page, name)), button(page, 'Deutsch')]) {
+      for (const next of tabNames.en.map((name) => tab(page, name))) {
         await page.keyboard.press(tabKey(browserName));
         await expect(next).toBeFocused();
         expect(await scrollTo(), `${address}, ${width} wide`).toBe(300);
@@ -408,8 +451,7 @@ test.describe('with a finger', () => {
 
   test('everything in the bar is large enough for it, wherever the tabs are', async ({ page }) => {
     await page.goto('./#games');
-    const language = button(page, 'Deutsch');
-    const all = [arrow(page), language, ...tabNames.en.map((name) => tab(page, name))];
+    const all = [arrow(page), ...tabNames.en.map((name) => tab(page, name))];
     for (const width of [1280, 590, 360]) {
       await page.setViewportSize({ width, height: 640 });
       for (const one of all) {
@@ -470,7 +512,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         [360, 640],
       ] as const) {
         await page.setViewportSize({ width, height });
-        for (const text of [counter, bar.getByText('Deutsch'), ...(await names.all())]) {
+        for (const text of [counter, ...(await names.all())]) {
           const about = `${await text.textContent()}, ${width} pixels`;
           const size = await text.evaluate((one) => parseFloat(getComputedStyle(one).fontSize));
           expect.soft(size, about).toBeGreaterThanOrEqual(11);
@@ -510,12 +552,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       browserName,
     }) => {
       await page.goto('./#games');
-      const [back, other, language] = [arrow(page), tab(page, 'Profile'), button(page, 'Deutsch')];
-      /** Checks words or a drawing, that many pixels away from the edge of what they are in. */
-      const isEasyToRead = async (words: Locator, edge: number, about: string) => {
-        const { x, y, width, height } = (await words.boundingBox())!;
-        const inside = { width: width - 2 * edge, height: height - 2 * edge };
-        const ratio = await contrast(page, { x: x + edge, y: y + edge, ...inside });
+      const [back, other] = [arrow(page), tab(page, 'Profile')];
+      /** Checks words or a drawing. */
+      const isEasyToRead = async (words: Locator, about: string) => {
+        const ratio = await contrast(page, (await words.boundingBox())!);
         expect.soft(ratio, about).toBeGreaterThanOrEqual(4.5);
       };
       for (const size of [
@@ -523,11 +563,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
         { width: 360, height: 640 },
       ]) {
         await page.setViewportSize(size);
-        for (const [thing, words, edge] of [
-          [back, back.locator('svg'), 0],
-          [other, other.locator('span'), 0],
-          // Its words have no box of their own.
-          [language, language, 5],
+        for (const [thing, words] of [
+          [back, back.locator('svg')],
+          [other, other.locator('span')],
         ] as const) {
           const { x, y, width, height } = (await thing.boundingBox())!;
           const name = await thing.textContent();
@@ -535,7 +573,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           const look = async (when: string) => {
             // Inside, where neither a name nor a drawing is
             looks.push(await brightness(page, { x: x + width / 2, y: y + 3 }));
-            await isEasyToRead(words, edge, `${name}, ${when}, ${size.width} wide`);
+            await isEasyToRead(words, `${name}, ${when}, ${size.width} wide`);
           };
           await page.mouse.move(0, 0);
           await look('at rest');
@@ -557,10 +595,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
         const ring = { x: x + width / 2, y: y - 2, width: 4, height: 6 };
         expect.soft(await contrast(page, ring)).toBeGreaterThanOrEqual(3);
       }
-      // With a key, somebody can press a button that the mouse is not on.
-      await language.focus();
-      await page.keyboard.down('Space');
-      await isEasyToRead(language, 5, 'pressed with a key');
     });
   });
 }

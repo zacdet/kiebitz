@@ -4,6 +4,7 @@ import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { skipDemo } from './support/demo';
 import { bishopLost, stoppedGame } from './support/game';
+import { speak } from './support/language';
 import { areDue } from './support/mistakes';
 import { blockStorage, keep, keepStorageBusy, readIn } from './support/progress';
 import { reveal } from './support/puzzle';
@@ -203,8 +204,8 @@ test('in a row with more than one line, there is room above and below the letter
   await keep(page, results);
   await tab(page, 'Practise').click();
   await expect(page.getByText('20 of 20')).toBeVisible();
-  for (const language of ['Deutsch', 'English']) {
-    await page.getByRole('button', { name: language }).click();
+  for (const language of ['Deutsch', 'English'] as const) {
+    await speak(page, language);
     const rooms = await page.getByRole('listitem').evaluateAll((all) =>
       all.map((row) => {
         const range = document.createRange();
@@ -388,7 +389,7 @@ test('the list fits on a narrow screen, even with many results, long ago', async
   );
   await expect(page.getByRole('link', { name: 'Your mistakes' })).toBeVisible();
   expect(await tooWide(page)).toBe(0);
-  await page.getByRole('button', { name: 'Deutsch' }).click();
+  await speak(page, 'Deutsch');
   expect(await tooWide(page)).toBe(0);
   await largeLettersFit(page);
 });

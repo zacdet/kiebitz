@@ -22,6 +22,7 @@ import frame from '../../src/i18n/en/frame';
 import game from '../../src/i18n/en/game';
 import halt from '../../src/i18n/en/halt';
 import practice from '../../src/i18n/en/practice';
+import profile from '../../src/i18n/en/profile';
 import type { Tab } from '../../src/page';
 
 export { expect };
@@ -221,9 +222,10 @@ export class App {
     await this.clickIn('header', frame.backTo.replace('{page}', page));
   }
 
-  /** Clicks the button with the name of the other language. */
+  /** Goes to the profile and chooses the language with this name. */
   async speak(language: string): Promise<void> {
-    await this.clickIn('header', language);
+    await this.toProfile();
+    await this.click(language);
   }
 
   /** Clicks whatever has this in its name, in one part of the window. */
@@ -254,7 +256,13 @@ export class App {
   /** The same, and on to the page that saves progress and reads it in. */
   async toProgress(): Promise<void> {
     await this.toProfile();
-    await this.click('In total: ');
+    await this.click(profile.keep);
+  }
+
+  /** The same, and on to the page that says what comes from whom. */
+  async toSources(): Promise<void> {
+    await this.toProfile();
+    await this.click(profile.sources);
   }
 
   /** Goes to the single puzzles, as the player does. */

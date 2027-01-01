@@ -5,14 +5,13 @@
   import EmptyBoard from '../board/EmptyBoard.svelte';
   import PageName from '../frame/PageName.svelte';
   import Games from '../game/Games.svelte';
-  import Layout from '../game/Layout.svelte';
-  import Row from '../game/Row.svelte';
   import deGame from '../i18n/de/game';
   import de from '../i18n/de/openings';
   import enGame from '../i18n/en/game';
   import en from '../i18n/en/openings';
   import { language, texts } from '../i18n/language.svelte';
   import type { Openings } from '../openings/openings';
+  import BoardAndList from '../parts/BoardAndList.svelte';
   import { progress } from '../progress';
   import { follow, type Listed } from './following.svelte';
   import { openingAt } from './own-openings';
@@ -55,7 +54,8 @@
 {#snippet looking()}<p role="status">{t.stillLooking}</p>{/snippet}
 {#if shown && position}
   {const { side, opening } = $derived(shown)}
-  <Layout>
+  {const { small, aside } = $derived(describeOpening(opening, t))}
+  <BoardAndList>
     {#snippet board()}
       <Board
         {position}
@@ -65,55 +65,50 @@
         onmove={() => {}}
       />
     {/snippet}
-    {#snippet rest()}
-      <div class="name">
+    {#snippet tools()}
+      <div class="about">
         <PageName name={openings.translate(opening.family, language.current)} back="profile" />
-      </div>
-      <div class="list">
-        <!-- Before the numbers, because they are too small until then -->
+        <p>{t[side]}, {aside}</p>
+        <p class="results">{small}</p>
+        <!-- As long as some are missing, the numbers are too small. -->
         {#if missing === 'toCome'}{@render looking()}{:else}<p>{t.since}</p>{/if}
         {#if missing === 'unreadable'}{@render alert()}{/if}
-        <Row lines={describeOpening(t[side], opening, t)} />
-        <Games games={opening.games} />
       </div>
     {/snippet}
-  </Layout>
+    {#snippet list()}<Games games={opening.games} />{/snippet}
+  </BoardAndList>
 {:else if missing === 'unreadable'}
   {@render alert()}
 {:else if found.named && !missing}
   <p>{t.notHere}</p>
 {:else}
-  <Layout>
+  <BoardAndList>
     {#snippet board()}<EmptyBoard />{/snippet}
-    {#snippet rest()}
-      {#if missing}{@render looking()}{/if}
+    {#snippet tools()}
+      {#if missing}<div class="about">{@render looking()}</div>{/if}
     {/snippet}
-  </Layout>
+    {#snippet list()}{/snippet}
+  </BoardAndList>
 {/if}
 
 <style>
-  .name :global(h1) {
+  .about :global(h1) {
     margin: 0;
     line-height: 1.2;
   }
 
   p {
     margin: 0;
+    font-size: var(--small);
     color: var(--quiet);
+  }
+
+  .results {
+    font-size: inherit;
+    color: inherit;
   }
 
   [role='alert'] {
     color: var(--wrong);
-  }
-
-  /* It scrolls on its own and never makes the page higher. */
-  .list {
-    position: relative;
-    flex: 1;
-    min-height: 7rem;
-    padding: 0 0.5rem;
-    margin: 0 -0.5rem;
-    overflow-y: auto;
-    container-type: size;
   }
 </style>
