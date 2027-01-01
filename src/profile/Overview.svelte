@@ -477,7 +477,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.25rem 1rem;
-    padding: 0.1875rem 0.1875rem 0.1875rem 0.875rem;
+    padding: 0.1875rem 0.875rem;
   }
 
   @media (pointer: coarse) {
