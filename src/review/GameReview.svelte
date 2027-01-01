@@ -210,7 +210,13 @@
   function keepBlunderInSight(item: HTMLElement) {
     void [room, reason];
     blunder = item;
-    if (blunderWasInSight) keepInSight(item);
+    if (!blunderWasInSight) return;
+    keepInSight(item);
+    // With very large letters, there is not enough room for all of it. Then the reason is what is new.
+    const around = item.offsetParent!;
+    const { top, bottom } = edgesOf(item);
+    const said = item.querySelector<HTMLElement>('p');
+    if (bottom > top && said) around.scrollTop = Math.min(bottom, edgesOf(said).top);
   }
 
   let blunder: HTMLElement | undefined;
@@ -239,7 +245,8 @@
     if (!item?.offsetParent) return false;
     const { top, bottom } = edgesOf(item);
     const { scrollTop } = item.offsetParent;
-    return scrollTop >= bottom - 1 && scrollTop <= top + 1;
+    // What is higher than the room for it can only fill that.
+    return scrollTop >= Math.min(top, bottom) - 1 && scrollTop <= Math.max(top, bottom) + 1;
   }
 
   /**
@@ -310,7 +317,7 @@
   <GreyButton href={analysisOf(place)} onclick={leave}>{gameTexts.analyse}</GreyButton>
 {/snippet}
 
-<div class="look">
+<div class="look review">
   <BoardAndList>
     {#snippet board()}
       <Board
@@ -402,6 +409,12 @@
 </div>
 
 <style>
+  /* With very large letters, the page scrolls after all. Chromium would take it back to its top as soon
+     as the reason appears in the list. */
+  :global(html:has(> body .review)) {
+    overflow-anchor: none;
+  }
+
   p {
     margin: 0;
   }

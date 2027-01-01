@@ -26,7 +26,14 @@ import {
   unseenGame,
   veryLongGame,
 } from './support/review';
-import { isInSight, nothingOutside, placesOf, tabKey, tenWindows } from './support/window';
+import {
+  enlargeLetters,
+  isInSight,
+  nothingOutside,
+  placesOf,
+  tabKey,
+  tenWindows,
+} from './support/window';
 
 const wide = { width: 1280, height: 720 };
 
@@ -559,6 +566,33 @@ for (const hasTouch of [false, true]) {
     });
   }
 }
+
+test('on a phone with very large letters, the list shows the reason', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await blockEngine(page);
+  await openGame(page, veryLongGame());
+  await enlargeLetters(page);
+  for (const i of [9, 0]) {
+    const blunder = blunders(page).nth(i);
+    await blunder.click();
+    await expect(blunder).toHaveAttribute('aria-pressed', 'true');
+    await expect(reason(page)).not.toBeEmpty();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done(0))));
+    // At least its first line
+    await expect(async () => {
+      const isSeen = await reason(page).evaluate((one) => {
+        const range = document.createRange();
+        range.selectNodeContents(one);
+        const { left, top, bottom } = range.getClientRects()[0]!;
+        return [top + 1, bottom - 1].every((y) =>
+          one.contains(document.elementFromPoint(left + 1, y)),
+        );
+      });
+      expect(isSeen).toBe(true);
+    }).toPass({ timeout: 2_000 });
+    await blunder.click();
+  }
+});
 
 test('on the chosen line, “Taken back” is easy to read', async ({ page }) => {
   await blockEngine(page);
