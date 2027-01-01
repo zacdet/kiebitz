@@ -147,7 +147,9 @@ test('Enter twice in a row leads to the next page, and does nothing there', asyn
   await page.keyboard.press('Enter');
   const save = button(page, 'Save as a file');
   // A file would only come a moment later, when this test may be over.
-  await save.evaluate((it) => it.addEventListener('click', () => (it.title = 'clicked')));
+  await save.evaluate((it) =>
+    it.addEventListener('click', () => it.setAttribute('title', 'clicked')),
+  );
   await page.keyboard.press('Enter');
   await expect(save).not.toHaveAttribute('title');
   await page.clock.runFor(1000);
