@@ -24,7 +24,7 @@ import { unclear } from './support/picture';
 import { playerAfter } from './support/profile';
 import { fillStorage, keep, lastingStorage, readIn, readUnfinishedGame } from './support/progress';
 import { chooseGames } from './support/read-in';
-import { openGame, reviewedGame } from './support/review';
+import { openGame, reviewedGame, veryLongGame } from './support/review';
 import { answer, forTheTest, openFirstPuzzle, openOutcome, servePuzzles } from './support/round';
 import {
   arrow,
@@ -327,6 +327,12 @@ const visitors: Visitor[] = [
     sees: 'Your blunders',
   },
   {
+    name: 'a player who looks at a blunder again',
+    prepare: (page) => openGame(page, veryLongGame()),
+    visits: [{ address: '#games/one', place: '#games/…, a review', goOn: chooseBlunder }],
+    sees: 'Your blunders',
+  },
+  {
     name: 'a player with games from elsewhere',
     prepare: async (page) => {
       await page.goto('./#read-in');
@@ -528,6 +534,13 @@ test.describe('with a finger', () => {
       then: `for a player ${who}`,
     })),
     { ...testPuzzle, prepare: undefined },
+    {
+      address: '#games/one',
+      place: '#games/…, a review',
+      prepare: (page: Page) => openGame(page, veryLongGame()),
+      goOn: chooseBlunder,
+      then: 'with a blunder',
+    },
     ...outcomes,
   ];
   // Whoever has taken the test is not asked before it any more.
@@ -555,6 +568,13 @@ test.describe('with a finger', () => {
     });
   }
 });
+
+/** The board plays through a blunder that the player has taken back. */
+async function chooseBlunder(page: Page) {
+  const blunder = page.locator('.blunders button').filter({ hasText: 'Taken back' }).first();
+  await blunder.click();
+  await expect(blunder).toHaveAttribute('aria-pressed', 'true');
+}
 
 /** Every page shows a board, a picture or what it is about, but not before it is there. */
 const isThere = (page: Page) =>

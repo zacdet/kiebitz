@@ -112,8 +112,8 @@
     padding-top: 0.5rem;
   }
 
-  /* On a phone with large letters, the words need all the room that the numbers leave. */
-  @container (width < 18rem) {
+  /* In a narrow column, and on a phone with large letters, the words need all the room that the numbers leave. */
+  @container (width < 15rem) {
     table {
       font-size: 0.875em;
       table-layout: fixed;

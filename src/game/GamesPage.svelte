@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack, type Component } from 'svelte';
+  import EmptyBoard from '../board/EmptyBoard.svelte';
   import Loaded from '../exercise/Loaded.svelte';
   import PageName from '../frame/PageName.svelte';
   import de from '../i18n/de/game';
@@ -9,12 +10,12 @@
   import { texts } from '../i18n/language.svelte';
   import type { Openings } from '../openings/openings';
   import { visited } from '../page';
+  import BoardAndList from '../parts/BoardAndList.svelte';
   import type { Game } from './game';
   import Failure from './Failure.svelte';
   import GameList from './GameList.svelte';
   import { loadGame } from './load';
   import { originOf, placeIn, type Place } from './place';
-  import Room from './Room.svelte';
   import { nameGame } from './wording';
 
   interface Props {
@@ -58,25 +59,33 @@
       .catch(() => undefined);
 </script>
 
+{#snippet nothing()}{/snippet}
+
 {#if part}
   {#key part}
     {const origin = untrack(() => originOf(visited, placeIn(part).id))}
     <PageName name={t.review} back={wayBack(origin)} isHidden />
-    <Room isLong>
-      <Loaded load={() => load(part)} failed={t.notLoaded} isCode>
-        {#snippet failing(text, retry)}<Failure {text} {retry} />{/snippet}
-        {#snippet children({ View, place, game, openings })}
-          {#if game}
-            {#if !game.isOver}
-              <PageName name={nameGame(game, t)} back={wayBack(origin)} isHidden />
-            {/if}
-            <View {...place} {game} {openings} />
-          {:else}
-            <div class="look"><p>{t.notHere}</p></div>
+    <Loaded load={() => load(part)} failed={t.notLoaded} isCode>
+      {#snippet waiting()}
+        <!-- As large as that of a review -->
+        <div class="look">
+          <BoardAndList tools={nothing} list={nothing}>
+            {#snippet board()}<EmptyBoard />{/snippet}
+          </BoardAndList>
+        </div>
+      {/snippet}
+      {#snippet failing(text, retry)}<Failure {text} {retry} />{/snippet}
+      {#snippet children({ View, place, game, openings })}
+        {#if game}
+          {#if !game.isOver}
+            <PageName name={nameGame(game, t)} back={wayBack(origin)} isHidden />
           {/if}
-        {/snippet}
-      </Loaded>
-    </Room>
+          <View {...place} {game} {openings} />
+        {:else}
+          <div class="look"><p>{t.notHere}</p></div>
+        {/if}
+      {/snippet}
+    </Loaded>
   {/key}
 {:else}
   <GameList />

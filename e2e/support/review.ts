@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import type { Color } from 'chessops/types';
 import { makeUci } from 'chessops/util';
+import type { Line } from '../../src/board/line';
 import { NODES } from '../../src/engine/engine';
 import { shortId, type KeptEntry } from '../../src/game/entry';
 import { evaluationsOf } from '../../src/game/evaluation';
@@ -55,6 +56,42 @@ export const unseenGame = (): Game =>
     begin('white', { opponent: { number: 5, version: OPPONENTS_VERSION } }),
     caseOf('iTDDjZFj').moves,
   ).resign();
+
+/**
+ * A game of 100 moves for each side that somebody has looked at already, with ten blunders of the
+ * player. Two of them were taken back. Most games are over long before that.
+ */
+export function veryLongGame(): Game {
+  let game = begin('white');
+  const wrong = new Set<Line>();
+  for (let i = 0; game.line.ply < 200; i++) {
+    const moves = allMoves(game.line.position);
+    const [uci, other] = [moves[i % moves.length]!, moves[(i + 1) % moves.length]!];
+    const { ply } = game.line;
+    const next = game.play(move(uci), 2500);
+    if (next.end) continue;
+    game = next;
+    if (ply % 20 !== 10) continue;
+    wrong.add(game.line);
+    if (ply % 100 === 50) game = game.takeBack().play(move(other), 2500);
+  }
+  // White is ahead all the time, but after each of these moves, Black is.
+  const all = [...game.line.steps(), ...game.own.map(({ line }) => line)].map((ask) => {
+    const [next] = ask.rest;
+    const moves = allMoves(ask.position);
+    const better = moves.find((one) => !next || one !== makeUci(next)) ?? moves[0]!;
+    const isAhead = wrong.has(ask) || ask.position.turn === 'white';
+    return { ask, finding: { score: { cp: isAhead ? 300 : -300 }, moves: [move(better)] } };
+  });
+  return [NODES, TWICE].reduce(
+    (game, nodes) =>
+      evaluationsOf(all.map((one) => ({ ...one, nodes }))).reduce(
+        (game, evaluation) => game.note(evaluation),
+        game,
+      ),
+    game.resign(),
+  );
+}
 
 /** Brings this game in a file, as the only one, and opens its page. */
 export async function openGame(page: Page, game: Game): Promise<void> {
