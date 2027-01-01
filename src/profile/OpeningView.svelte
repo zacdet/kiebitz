@@ -106,8 +106,15 @@
   }
 
   .results {
-    font-size: inherit;
     color: inherit;
+  }
+
+  /* On a phone, a long name and everything that can be said about it still leave the list its room. */
+  @container (width < 34rem) {
+    .about :global(h1) {
+      font-size: 1.0625rem;
+      line-height: 1.15;
+    }
   }
 
   [role='alert'] {

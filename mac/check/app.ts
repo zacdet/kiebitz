@@ -237,9 +237,12 @@ export class App {
           const element = all.find((element) =>
             (element.getAttribute('aria-label') ?? element.textContent).includes(name),
           );
+          const before = element?.getBoundingClientRect().y;
           element?.scrollIntoView({ block: 'nearest' });
           const box = element?.getBoundingClientRect();
-          return box && { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+          // Right after a page has begun, WebKit may take back how far it has scrolled. So look again.
+          if (!box || box.y !== before) return undefined;
+          return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
         },
         part,
         name,

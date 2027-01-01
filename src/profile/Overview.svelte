@@ -41,7 +41,7 @@
   const eloTexts = $derived(texts({ de: deElo, en: enElo }));
   const gameTexts = $derived(texts({ de: deGame, en: enGame }));
 
-  const about = $derived(texts({ de: deRating, en: enRating }));
+  const ratingTexts = $derived(texts({ de: deRating, en: enRating }));
 
   const areas = [...measuredAreas, 'strategy'] as const;
 
@@ -52,6 +52,8 @@
 
   let player = $state.raw<ReturnType<typeof lookAt>>();
   let list = $state.raw<Listed>({ games: [], isAll: true });
+  /** Whether the games are in there by now. Until then, nobody knows if there are any. */
+  let isListed = $state(false);
   let elo = $state.raw<Elo>();
   let notKept = $state(false);
   /** The rest was there before anybody knew whether there is an Elo. From then on, it has its place. */
@@ -63,12 +65,14 @@
   const spoken = (Object.keys(languages) as Language[]).map((value) => ({
     value,
     label: languages[value],
+    lang: value,
   }));
 
   /** Has a new look at the results and games. Meanwhile, more may have come from another window. */
   async function refresh() {
     const listing = progress.games.list().then((latest) => {
       list = latest;
+      isListed = true;
       elo = eloOf(latest.games);
     });
     const results = await progress.resultsKeptOrNot();
@@ -150,7 +154,7 @@
         {#if trail.length > 1}<Trail {trail} scaleStart={start} />{/if}
       </div>
       <!-- What the range is, wherever the whole of it is on the rank -->
-      {#if fits}<p class="small">{about.meaning}</p>{/if}
+      {#if fits}<p class="small">{ratingTexts.meaning}</p>{/if}
       <div class="heading">
         <h2>{t.strengths}</h2>
         {#if overall.count > 0}<span class="average">{t.average}</span>{/if}
@@ -197,7 +201,7 @@
           {#snippet children({ View, openings })}<View {...list} {openings} />{/snippet}
         </Loaded>
       {:else}
-        <p class="small">{t.fromGames}</p>
+        <p class="small" data-waits={isListed ? undefined : ''}>{t.fromGames}</p>
       {/if}
     {:else}
       <div data-waits></div>

@@ -361,34 +361,48 @@ for (const width of [360, 800]) {
       await page.getByRole('heading', { name: 'Openings' }).boundingBox(),
     ];
     const before = await places();
+    // As long as openings may still come, the last box is not in their way.
+    await expect(aboutTheApp(page)).not.toBeInViewport();
     await storage.evaluate(({ release }) => release());
     await expect(page.getByRole('term').nth(1)).toHaveText('Elo against the computer');
     expect(await places()).toEqual(before);
   });
 }
 
-test('whoever is at the last box stays there when something comes above it', async ({ page }) => {
-  await page.goto('./#progress');
-  const games = countedGames(Date.now() - 9 * 3_600_000, [4, true], [4, false]);
-  await readIn(page, toFile(playerAfter(4), games));
-  await expect(page.getByRole('status')).toContainText('New or continued games: 2');
-  const { promise: held, resolve: letGo } = Promise.withResolvers<void>();
-  await page.route(/\/openings-[\w-]{8}\.json$/, async (route) => {
-    await held;
-    await route.continue();
+// In a high window, the last box waits further down than it is in the end. Whoever is at the end of the
+// page then stays there, although the page gets shorter.
+for (const { change, height, left } of [
+  { change: 'higher', height: 640, left: 40 },
+  { change: 'lower', height: 1100, left: 0 },
+]) {
+  test(`whoever is at the last box stays there when what is above it gets ${change}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height });
+    await page.goto('./#progress');
+    const games = countedGames(Date.now() - 9 * 3_600_000, [4, true], [4, false]);
+    await readIn(page, toFile(playerAfter(4), games));
+    await expect(page.getByRole('status')).toContainText('New or continued games: 2');
+    const { promise: held, resolve: letGo } = Promise.withResolvers<void>();
+    await page.route(/\/openings-[\w-]{8}\.json$/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto('./#profile');
+    await expect(bars(page)).toHaveCount(4);
+    const box = aboutTheApp(page);
+    await page.evaluate(
+      (left) => scrollTo(0, document.documentElement.scrollHeight - innerHeight - left),
+      left,
+    );
+    await expect(box).toBeInViewport();
+    const place = async () => Math.round((await box.boundingBox())!.y);
+    const before = await place();
+    letGo();
+    await expect(page.getByRole('region', { name: 'With White' })).toHaveCount(1);
+    await expect.poll(place).toBe(before);
   });
-  await page.goto('./#profile');
-  await expect(bars(page)).toHaveCount(4);
-  const box = aboutTheApp(page);
-  // By a little less than all of it, so that there is room in both directions.
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight - innerHeight - 40));
-  await expect(box).toBeInViewport();
-  const place = async () => Math.round((await box.boundingBox())!.y);
-  const before = await place();
-  letGo();
-  await expect(page.getByRole('region', { name: 'With White' })).toHaveCount(1);
-  await expect.poll(place).toBe(before);
-});
+}
 
 /** Reads a file with these results in and goes on to the profile. */
 async function openWith(page: Page, results: Result[]): Promise<void> {

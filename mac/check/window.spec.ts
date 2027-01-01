@@ -58,7 +58,7 @@ for (const language of ['en', 'de']) {
         await resize(app, width, 700);
         const { height, boxes } = await inBar(app);
         // The tabs are only up there if they have room.
-        expect(boxes, `${width}`).toHaveLength((width < 600 ? 1 : 6) + 2 * arrows);
+        expect(boxes, `${width}`).toHaveLength((width < 600 ? 0 : 5) + 2 * arrows);
         const buttons = boxes.filter(({ isText }) => !isText);
         const found = await app.whoGets(buttons.map(middleOf));
         expect(found, `${width}`).toEqual(buttons.map(() => 'page'));
