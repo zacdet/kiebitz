@@ -6,17 +6,18 @@ const TAKES_KEYS = 'a, button, input, select, summary, textarea, [contenteditabl
 /** So long after a key, the same one may still be meant for the page before, in milliseconds. */
 const IN_A_ROW = 500;
 
-/** The last Enter, and how many pages had begun by then. */
+/** The last Enter, and how many pages had begun before the first one in a row. */
 let last = { time: -Infinity, pages: 0 };
 
 /**
- * Whether it is the second one in a row, and the first one has already brought another page. As with
+ * Whether it follows another one in a row, and the first one has already brought another page. As with
  * the second click of a double click, that page needs a key of its own.
  */
 function isRest({ timeStamp }: KeyboardEvent): boolean {
-  const before = last;
-  last = { time: timeStamp, pages: pagesBegun() };
-  return last.pages > before.pages && timeStamp - before.time < IN_A_ROW;
+  const pages = pagesBegun();
+  const isRest = pages > last.pages && timeStamp - last.time < IN_A_ROW;
+  last = { time: timeStamp, pages: isRest ? last.pages : pages };
+  return isRest;
 }
 
 /** What there is in the middle of an element, if that is inside of the window. */
