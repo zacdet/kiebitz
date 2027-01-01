@@ -14,6 +14,12 @@ export const MOVES = 3;
 export const SOON = 100_000;
 export const THOROUGH = 3_000_000;
 
+/**
+ * After so many milliseconds at the same position, the engine is unloaded. It would take 70 MB for as long
+ * as somebody thinks, and the next answer comes only a moment later without it.
+ */
+const PATIENCE = 5000;
+
 /** What is known about a position. */
 export interface Analysis {
   /** The best moves, from the best on down. */
@@ -44,7 +50,10 @@ export class Analyst {
   ): Promise<void> {
     const fen = makeFen(position.toSetup());
     const known = this.done.get(fen);
-    if (known) return tell(known);
+    if (known) {
+      tell(known);
+      return this.unloadLater(signal);
+    }
     this.latest = signal;
     let moves: Finding[] = [];
     for (const nodes of [SOON, THOROUGH]) {
@@ -61,5 +70,11 @@ export class Analyst {
       if (analysis.isFinal && found.length) this.done.set(fen, analysis);
       tell(analysis);
     }
+    await this.unloadLater(signal);
+  }
+
+  private async unloadLater(signal: AbortSignal): Promise<void> {
+    await this.rest(PATIENCE);
+    if (!signal.aborted) this.engine.unload();
   }
 }
