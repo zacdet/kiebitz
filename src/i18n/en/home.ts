@@ -1,5 +1,4 @@
 export default {
-  sources: 'Sources',
   notKept: 'Not saved',
 
   // What the button does

@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { playedAt } from '../src/home/played.test-support';
 import type { Occasion } from '../src/progress/result';
 import { piecesOnBoard, ScreenBoard, START } from './support/board';
-import { openHome, otherLinks, suggests, suggestsSomething } from './support/home';
+import { openHome, suggests, suggestsSomething } from './support/home';
+import { speak } from './support/language';
 import { blockStorage, keep, keepStorageBusy, lastingStorage } from './support/progress';
 import { answer, servePuzzles } from './support/round';
 import { tab } from './support/tabs';
@@ -70,16 +71,13 @@ for (const viewport of [
       page,
     }) => {
       await openLongest(page, false);
-      await page.getByRole('button', { name: 'Deutsch' }).click();
-      await page.getByRole('link', { name: 'Quellen' }).click();
+      await speak(page, 'Deutsch');
+      await tab(page, 'Profile').click();
       const storage = await page.evaluateHandle(keepStorageBusy);
       await tab(page, 'Start').click();
-      const places = async () => [
-        await page.locator('.picture').boundingBox(),
-        await page.getByRole('link', { name: 'Quellen' }).boundingBox(),
-      ];
+      const places = () => page.locator('.picture').boundingBox();
       const pieces = page.locator('cg-board piece');
-      await expect(links(page)).toHaveCount(otherLinks.length);
+      await expect(links(page)).toHaveCount(0);
       await page.evaluate(() => new Promise(requestAnimationFrame));
       const before = await places();
       await expect(pieces).toHaveCount(0);
@@ -92,7 +90,7 @@ for (const viewport of [
       );
       await expect(pieces).not.toHaveCount(0);
       const board = await page.locator('cg-board').boundingBox();
-      expect(board).toEqual(before[0]);
+      expect(board).toEqual(before);
       expect(await places()).toEqual(before);
 
       // Another suggestion brings another picture, and that does not glide there either.
@@ -100,7 +98,7 @@ for (const viewport of [
       const other = await page.context().newPage();
       // Both speak the same language, and this one is to read in the file in English.
       await other.goto('./#progress');
-      await other.getByRole('button', { name: 'English' }).click();
+      await speak(other, 'English');
       await keep(other, [...playedAt(Date.now(), practised('noHint'), { calculation: [6, 10] })]);
       await page.evaluate(() => dispatchEvent(new Event('focus')));
       await expect(page.locator('#next')).toHaveText('Gemischte Runde');
@@ -131,10 +129,8 @@ for (const viewport of [
     });
 
     test('everything is in the same place with a message as without', async ({ page, browser }) => {
-      const places = async (page: Page) => [
-        await page.locator('cg-board').boundingBox(),
-        await page.getByRole('link', { name: 'Sources' }).boundingBox(),
-      ];
+      // What the app suggests may be another thing, so only the board can be compared.
+      const places = (page: Page) => page.locator('cg-board').boundingBox();
       await openLongest(page, false);
       const without = await places(page);
       const { baseURL } = test.info().project.use;

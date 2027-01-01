@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import type { KeptEntry } from '../../src/game/entry';
+import profile from '../../src/i18n/en/profile';
 import texts from '../../src/i18n/en/progress';
 import { toFile } from '../../src/progress/file';
 import type { Request } from '../../src/progress/mac-shell';
@@ -42,7 +43,8 @@ test('if the app is open twice, both count together', async ({ mac }) => {
     await app.toProfile();
   }
   await second.shows('In total: 2');
-  await first.click('In total: ');
+  await first.goTo('start');
+  await first.toProfile();
   await first.shows('In total: 2');
 });
 
@@ -116,13 +118,13 @@ test('a file moves progress from the browser to the Mac app and back', async ({
   await page.getByRole('button', { name: 'Next puzzle' }).click();
   await solveOwnPuzzle(page);
   await tab(page, 'Profile').click();
-  await page.getByRole('link', { name: 'In total: 2' }).click();
+  await page.getByRole('link', { name: profile.keep }).click();
   const file = join(mac.home, 'from the browser.json');
   writeFileSync(file, (await save(page)).content);
 
   const app = await mac.start();
-  await app.toProfile();
-  await app.click('In total: 0');
+  await app.toProgress();
+  await app.shows('In total: 0');
   await app.shows('Your results and games are kept in files on this Mac.');
   await app.pickNext(file);
   await app.click('Read in a file');
@@ -135,8 +137,8 @@ test('a file moves progress from the browser to the Mac app and back', async ({
 
   await app.toPuzzles();
   await app.solvePuzzle();
-  await app.toProfile();
-  await app.click('In total: 3');
+  await app.toProgress();
+  await app.shows('In total: 3');
   const back = join(mac.home, 'from the Mac.json');
   await app.pickNext(back);
   await app.click('Save as a file');
@@ -231,8 +233,8 @@ test('a file for another disk needs no room on the one of the Mac', async ({ mac
 
 test('whoever closes a dialog again changes nothing', async ({ mac }) => {
   const app = await mac.start();
-  await app.toProfile();
-  await app.click('In total: 0');
+  await app.toProgress();
+  await app.shows('In total: 0');
   await app.click('Save as a file');
   await app.click('Read in a file');
   await expect.poll(() => app.dialogs).toEqual([expect.stringContaining('save as'), 'open']);

@@ -18,6 +18,7 @@ import { knownMovesOf, type KnownMove } from '../../src/game/test-games.test-sup
 import aftermath from '../../src/i18n/en/aftermath';
 import board from '../../src/i18n/en/board';
 import halt from '../../src/i18n/en/halt';
+import openings from '../../src/i18n/en/openings';
 import picture from '../../src/i18n/en/picture';
 import texts from '../../src/i18n/en/placement';
 import practice from '../../src/i18n/en/practice';
@@ -433,6 +434,36 @@ test('the start page looks for blunders in 500 games, and nobody notices', async
   expect(known.usually - without.usually).toBeLessThan(0.5);
   expect(unknown.atMost - without.usually).toBeLessThan(0.5);
 });
+
+for (const { name, frame, withoutEngine: limits } of windows) {
+  test(`in a window ${name}, the profile with 500 games needs little, too`, async ({ mac }) => {
+    // The app rests after every game that it looks through.
+    test.setTimeout(300_000);
+    await fillWithGames(mac, longGames(500, { areEvaluated: true, areDifferent: true }));
+    const app = await mac.start();
+    // A click right before that would get lost.
+    if (frame) await app.move(frame);
+    await app.toProfile();
+    await app.shows(openings.white);
+    const isComplete = () =>
+      app.evaluate((text) => !document.body.innerText.includes(text), openings.stillLooking);
+    await expect.poll(isComplete, { timeout: 120_000 }).toBe(true);
+    console.log(`    With 500 games, in a window ${name}, on the profile:`);
+    const onProfile = await needsSoFar(app);
+    const opening = await app.evaluate(
+      () => document.querySelector<HTMLElement>('main [href^="#profile/"] b')!.innerText,
+    );
+    await app.click(opening);
+    await app.shows(openings.since);
+    console.log('    And on the page of an opening:');
+    const onOpening = await needsSoFar(app);
+    for (const needs of [onProfile, onOpening]) {
+      expect(needs.atMost).toBeLessThan(limits.atMost);
+      expect(needs.atRest).toBeLessThan(limits.atRest);
+      expect(needs.processor).toBeLessThan(processor);
+    }
+  });
+}
 
 test('the engine does not fall asleep behind another window', async ({ mac }) => {
   // Most of it is waiting.

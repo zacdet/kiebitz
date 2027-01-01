@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { otherLanguage, speak } from './language';
 import { oldLook } from './old-look';
 
 /** Sets letters that are about as wide as on most phones. Those that every test has are wider. */
@@ -53,6 +54,11 @@ const outside = (page: Page) =>
 /** Checks that nothing lies outside the window, so that nobody has to scroll. */
 export async function nothingOutside(page: Page): Promise<void> {
   expect(await outside(page)).toEqual([0, 0]);
+}
+
+/** Checks the same for a page that may be longer than the window, but never wider. */
+export async function nothingBeside(page: Page): Promise<void> {
+  expect((await outside(page))[0]).toBe(0);
 }
 
 /** The boards that somebody sees on the page. While a demo is there, the one behind it is hidden. */
@@ -280,7 +286,7 @@ export async function everythingInReach(
     await largeLettersFit(page, also);
   };
   await fits();
-  await page.getByRole('button', { name: /^(Deutsch|English)$/ }).click();
+  await speak(page, await otherLanguage(page));
   await fits();
 }
 

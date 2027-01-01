@@ -35,13 +35,25 @@
     cursor: pointer;
   }
 
+  @media (pointer: coarse) {
+    summary {
+      line-height: 2.75rem;
+      padding: 0;
+    }
+  }
+
+  [role='alert'] {
+    margin: 0.25rem 0;
+    color: var(--wrong);
+  }
+
   pre {
     max-height: 60vh;
     padding: 1rem;
     margin: 0.25rem 0 1rem;
     overflow: auto;
     border-radius: 0.375rem;
-    font-size: 0.8125rem;
+    font-size: var(--small);
     white-space: pre-wrap;
     background: var(--press);
   }

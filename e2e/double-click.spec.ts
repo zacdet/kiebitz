@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { demos } from '../content/demos';
 import { skipDemo } from './support/demo';
-import { otherLinks } from './support/home';
+import { suggestsSomething } from './support/home';
 import { blockStorage } from './support/progress';
 import { answer, servePuzzles } from './support/round';
 import { arrow, isCalled, tab, textOn } from './support/tabs';
@@ -31,7 +31,7 @@ test('on the way to an exercise and back, a double click goes only one step', as
   await expect(exercise).toBeVisible();
   await clickAgain(page);
   await tab(page, 'Start').click();
-  await expect(page.getByRole('link', { name: 'Quellen' })).toBeVisible();
+  await suggestsSomething(page);
 });
 
 test('where the page before has an arrow as well, a double click goes only one step back', async ({
@@ -69,23 +69,16 @@ test('a double click does nothing on the outcome of an exercise, nor in the roun
   await page.getByRole('button', { name: 'Auswertung' }).click();
   await page.getByRole('link', { name: 'Weiter' }).click();
   await clickAgain(page);
-  await expect(page.getByRole('link', { name: 'Quellen' })).toBeVisible();
+  await suggestsSomething(page);
 });
 
-test('a double click on any link of the start page goes only one step', async ({ page }) => {
+test('a double click on the link of the start page goes only one step', async ({ page }) => {
   await servePuzzles(page);
   await page.goto('./#start');
-  const links = page.getByRole('main').getByRole('link');
-  const back = tab(page, 'Start');
-  const count = 1 + otherLinks.length;
-  for (let i = 0; i < count; i++) {
-    // What is next is the first of them, and it comes a moment later than the others.
-    await expect(links).toHaveCount(count);
-    await links.nth(i).click();
-    await back.hover();
-    await clickAgain(page);
-    await back.click();
-  }
+  await page.getByRole('main').getByRole('link').click();
+  await tab(page, 'Start').hover();
+  await clickAgain(page);
+  await expect(page).not.toHaveURL(/#start$/);
 });
 
 test('in the test, a double click does nothing on the first puzzle, nor on the outcome', async ({
@@ -120,7 +113,7 @@ test('whoever uses the keyboard gets from page to page as well', async ({ page }
   await page.getByRole('link', { name: 'Doppelangriff und Abzug' }).press('Enter');
   await arrow(page).press('Enter');
   await tab(page, 'Start').press('Enter');
-  await expect(page.getByRole('link', { name: 'Quellen' })).toBeVisible();
+  await suggestsSomething(page);
 });
 
 // On a wide screen, the buttons stand beside the board, and on a narrow one below it.

@@ -1,14 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { suggestsSomething } from './support/home';
-import { tab } from './support/tabs';
+import { arrow, isCalled } from './support/tabs';
 import { builtFrom } from './support/website';
 
-test('the start page leads to the sources, and their page leads back', async ({ page }) => {
+test('the profile leads to the sources, and their page leads back', async ({ page }) => {
   // So low that the link lies outside, and opening the sources starts from the lower end.
   await page.setViewportSize({ width: 1000, height: 300 });
-  await page.goto('./#start');
-  await suggestsSomething(page);
-  await page.getByRole('link', { name: 'Sources' }).click();
+  await page.goto('./#profile');
+  await page.getByRole('link', { name: 'Sources and licences' }).click();
   await expect(page.getByRole('heading', { name: 'Sources' })).toBeInViewport();
   const works = page.getByRole('definition');
   // Both are there once more, because positions from them have taught or test the net.
@@ -33,8 +31,8 @@ test('the start page leads to the sources, and their page leads back', async ({ 
     'https://spdx.org/licenses/GPL-2.0-or-later.html',
   );
 
-  await tab(page, 'Start').click();
-  await expect(page.getByRole('link', { name: 'Sources' })).toBeVisible();
+  await arrow(page).click();
+  await isCalled(page, 'Profile');
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Sources' })).toBeVisible();
 });

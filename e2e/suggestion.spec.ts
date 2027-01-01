@@ -9,15 +9,7 @@ import type { Result } from '../src/progress/result';
 import { ScreenBoard, START } from './support/board';
 import { skipDemo } from './support/demo';
 import { bishopLost, blunderAgain, countedGames, stoppedGame } from './support/game';
-import {
-  goodStart,
-  missedAgain,
-  missedAt,
-  openHome,
-  otherLinks,
-  suggests,
-  threeRounds,
-} from './support/home';
+import { goodStart, missedAgain, missedAt, openHome, suggests, threeRounds } from './support/home';
 import { packs } from './support/packs';
 import { blockStorage, lastingStorage } from './support/progress';
 import { answer, servePuzzles } from './support/round';
@@ -108,7 +100,7 @@ for (const {
     const [round, why] = suggestion;
     const button = await suggests(page, round, why);
     // Everything else is one click away.
-    await expect(page.getByRole('main').getByRole('link')).toHaveText(['Begin', ...otherLinks]);
+    await expect(page.getByRole('main').getByRole('link')).toHaveText(['Begin']);
 
     await button.click();
     if (isNew) await skipDemo(page);
@@ -273,7 +265,7 @@ test.describe('if the mistakes that are due', () => {
     await openLater(page, missed);
     await expect.poll(() => requests).toBeGreaterThan(0);
     await page.clock.runFor(1999);
-    await expect(page.getByRole('main').getByRole('link')).toHaveText(otherLinks);
+    await expect(page.getByRole('main').getByRole('link')).toHaveCount(0);
     await page.clock.runFor(1);
     await suggests(page, ...goodStart);
   });

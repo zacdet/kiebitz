@@ -3,8 +3,11 @@
   interface Props {
     /** What the choice is about, for screen readers */
     name: string;
-    /** What a label does not say by itself, screen readers get as its name. */
-    options: readonly { value: T; label: string; name?: string }[];
+    /**
+     * What a label does not say by itself, screen readers get as its name. If it is in another
+     * language than the page, they have to know in which one.
+     */
+    options: readonly { value: T; label: string; name?: string; lang?: string }[];
     value: T | undefined;
     onchoose: (value: T) => void;
     /** Nothing can be chosen at the moment. The keyboard stays where it is. */
@@ -17,6 +20,7 @@
 <div role="group" aria-label={name}>
   {#each options as option (option.value)}
     <button
+      lang={option.lang}
       aria-label={option.name}
       aria-pressed={option.value === value}
       aria-disabled={disabled || undefined}

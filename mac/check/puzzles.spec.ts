@@ -25,8 +25,7 @@ test('every pack of puzzles arrives in the window', async ({ mac }) => {
   const file = join(mac.home, 'missed.json');
   writeFileSync(file, toFile(missed('tactics', 'calculation', 'endgame', 'strategy')));
   const app = await mac.start();
-  await app.toProfile();
-  await app.click('In total: 0');
+  await app.toProgress();
   await app.pickNext(file);
   await app.click('Read in a file');
   await app.shows('New results: 4');

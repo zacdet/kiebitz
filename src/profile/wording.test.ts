@@ -7,57 +7,45 @@ import { describeOpening } from './wording';
 /** What there is to say about so many games. */
 const say = (count: number, results: number[], afterwards?: { chances: number; games: number }) => {
   const [won = 0, drawn = 0, lost = 0, abandoned = 0] = results;
-  const games = Array<Summary>(count);
-  const since = { position: '' };
-  const opening = { family: '', games, won, drawn, lost, abandoned, since, afterwards };
-  const [german, english] = [de, en].map((t) => describeOpening('Its name', opening, t));
-  // The first line is the same for all of them.
-  return { first: [german![0], english![0]], german: german!.slice(1), english: english!.slice(1) };
+  const opening = { games: Array<Summary>(count), won, drawn, lost, abandoned, afterwards };
+  const [german, english] = [de, en].map((t) => describeOpening(opening, t));
+  return { german: german!, english: english! };
 };
 
 test('says how many games there are', () => {
-  expect(say(1, [1]).first).toEqual([
-    ['Its name', '1 Partie'],
-    ['Its name', '1 game'],
-  ]);
-  expect([2, 31].flatMap((count) => say(count, [count]).first)).toEqual([
-    ['Its name', '2 Partien'],
-    ['Its name', '2 games'],
-    ['Its name', '31 Partien'],
-    ['Its name', '31 games'],
-  ]);
+  const counts = [1, 2, 31].map((count) => say(count, [count]));
+  expect(counts.map(({ german }) => german.aside)).toEqual(['1 Partie', '2 Partien', '31 Partien']);
+  expect(counts.map(({ english }) => english.aside)).toEqual(['1 game', '2 games', '31 games']);
 });
 
 test('says what has come of them, and nothing about what has never happened', () => {
-  expect(say(13, [6, 2, 4, 1])).toMatchObject({
-    german: [['6 gewonnen, 2 remis, 4 verloren, 1 abgebrochen']],
-    english: [['6 won, 2 drawn, 4 lost, 1 abandoned']],
-  });
-  expect(say(5, [0, 0, 5]).german).toEqual([['5 verloren']]);
+  const { german, english } = say(13, [6, 2, 4, 1]);
+  expect(german.small).toBe('6 gewonnen, 2 remis, 4 verloren, 1 abgebrochen');
+  expect(english.small).toBe('6 won, 2 drawn, 4 lost, 1 abandoned');
+  expect(say(5, [0, 0, 5]).german.small).toBe('5 verloren');
 });
 
 test('says that fewer than five games do not say much', () => {
-  expect(say(4, [1, 0, 3], { chances: 40, games: 3 })).toMatchObject({
-    german: [['1 gewonnen, 3 verloren', 'sagt noch wenig'], ['danach im Schnitt etwas schlechter']],
-    english: [['1 won, 3 lost', 'says little so far'], ['afterwards slightly worse on average']],
-  });
+  const few = say(4, [1, 0, 3], { chances: 40, games: 3 });
+  expect(few.german.small).toBe(
+    '1 gewonnen, 3 verloren · sagt noch wenig · danach im Schnitt etwas schlechter',
+  );
+  expect(few.english.small).toBe(
+    '1 won, 3 lost · says little so far · afterwards slightly worse on average',
+  );
   // Of the others, nobody knows how the player stood.
-  expect(say(5, [5], { chances: 60, games: 4 }).german).toEqual([
-    ['5 gewonnen'],
-    ['danach im Schnitt etwas besser', 'sagt noch wenig'],
-  ]);
-  expect(say(5, [5], { chances: 60, games: 5 }).german).toEqual([
-    ['5 gewonnen'],
-    ['danach im Schnitt etwas besser'],
-  ]);
+  expect(say(5, [5], { chances: 60, games: 4 }).german.small).toBe(
+    '5 gewonnen · danach im Schnitt etwas besser · sagt noch wenig',
+  );
+  expect(say(5, [5], { chances: 60, games: 5 }).german.small).toBe(
+    '5 gewonnen · danach im Schnitt etwas besser',
+  );
 });
 
 test('one game has no average', () => {
   const { german, english } = say(1, [1], { chances: 60, games: 1 });
-  expect([german[1], english[1]]).toEqual([
-    ['danach etwas besser'],
-    ['afterwards slightly better'],
-  ]);
+  expect(german.small).toMatch(/ · danach etwas besser$/);
+  expect(english.small).toMatch(/ · afterwards slightly better$/);
 });
 
 // The limits are those of the analysis board.
@@ -79,6 +67,6 @@ test.each([
   [0, 'auf Verlust', 'losing'],
 ])('with winning chances of %d, the player was %s', (chances, german, english) => {
   const said = say(9, [9], { chances, games: 9 });
-  expect(said.german[1]).toEqual([`danach im Schnitt ${german}`]);
-  expect(said.english[1]).toEqual([`afterwards ${english} on average`]);
+  expect(said.german.small).toBe(`9 gewonnen · danach im Schnitt ${german}`);
+  expect(said.english.small).toBe(`9 won · afterwards ${english} on average`);
 });

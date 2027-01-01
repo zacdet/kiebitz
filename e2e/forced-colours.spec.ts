@@ -211,10 +211,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
 /** Checks that a part of the page looks the same with the colours of the system. */
 async function staysAsItIs(page: Page, part: Locator): Promise<void> {
+  await part.scrollIntoViewIfNeeded();
   const box = (await part.boundingBox())!;
-  // Pixels at the edge may show something of the page as well.
-  const [left, top] = [Math.ceil(box.x), Math.ceil(box.y)];
-  const [right, bottom] = [box.x + box.width, box.y + box.height].map(Math.floor);
+  // Pixels at the edge may show something of the page as well, and so do round corners.
+  const corner = 6;
+  const [left, top] = [Math.ceil(box.x) + corner, Math.ceil(box.y)];
+  const [right, bottom] = [box.x + box.width - corner, box.y + box.height].map(Math.floor);
   const clip = { x: left, y: top, width: right! - left, height: bottom! - top };
   await page.emulateMedia({ forcedColors: 'none' });
   const before = await page.screenshot({ clip });

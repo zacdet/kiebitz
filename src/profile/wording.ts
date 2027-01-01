@@ -1,34 +1,36 @@
 import { leadFor, type Lead } from '../analysis/wording';
 import type { EndForPlayer } from '../game/summary';
-import type { RowLine } from '../game/wording';
 import type texts from '../i18n/en/openings';
 import type { OwnOpening } from './own-openings';
 
 /** Fewer games than this do not say much. */
 const ENOUGH = 5;
 
-/**
- * How many games there are with an opening, what has come of them, and how the player stood after it
- * if anybody knows. Wherever that does not say much, it comes with a word about it.
- */
+/** What a row says about an opening. */
+export interface OpeningWording {
+  /** What has come of its games, and how the player stood after it if anybody knows */
+  small: string;
+  /** How many games there are with it */
+  aside: string;
+}
+
+/** Wherever a number does not say much, a word about it comes right after it. */
 export function describeOpening(
-  title: string,
-  { games, afterwards, ...results }: OwnOpening,
+  { games, afterwards, ...results }: Omit<OwnOpening, 'family' | 'since'>,
   t: typeof texts,
-): RowLine[] {
-  const count = games.length === 1 ? t.oneGame : t.games.replace('{n}', `${games.length}`);
+): OpeningWording {
   const isFew = games.length < ENOUGH;
-  const lines: RowLine[] = [[title, count], withDoubt(describeResults(results, t), isFew, t)];
+  const parts = [describeResults(results, t), isFew && t.tooFew];
   if (afterwards) {
     // One word about both of them is enough.
     const isUnsure = !isFew && afterwards.games < ENOUGH;
-    lines.push(withDoubt(describeAfterwards(afterwards, t), isUnsure, t));
+    parts.push(describeAfterwards(afterwards, t), isUnsure && t.tooFew);
   }
-  return lines;
+  return {
+    small: parts.filter(Boolean).join(' · '),
+    aside: games.length === 1 ? t.oneGame : t.games.replace('{n}', `${games.length}`),
+  };
 }
-
-const withDoubt = (words: string, isUnsure: boolean, t: typeof texts): RowLine =>
-  isUnsure ? [words, t.tooFew] : [words];
 
 const ends = ['won', 'drawn', 'lost', 'abandoned'] as const satisfies EndForPlayer[];
 

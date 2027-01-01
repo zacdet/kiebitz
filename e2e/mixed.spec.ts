@@ -3,7 +3,8 @@ import { toFile } from '../src/progress/file';
 import type { Result } from '../src/progress/result';
 import { ScreenBoard } from './support/board';
 import { brightness } from './support/colours';
-import { solvePuzzles } from './support/home';
+import { solvePuzzles, suggestsSomething } from './support/home';
+import { speak } from './support/language';
 import { allPacksOpened, packs } from './support/packs';
 import { playerAfter, progressOf } from './support/profile';
 import {
@@ -23,7 +24,7 @@ import {
   servePuzzles,
   showsOutcome,
 } from './support/round';
-import { tab } from './support/tabs';
+import { isCalled, tab } from './support/tabs';
 import { enlargeLetters, largeLettersFit, nothingOutside } from './support/window';
 
 // Most of this is not about how the board looks, and WebKit takes much longer to draw a large one.
@@ -305,7 +306,7 @@ test('works without a place to keep results, and says so', async ({ page }) => {
   await showsOutcome(page, outcome);
   await expect(page.getByRole('alert')).toHaveText('Not saved');
   await tab(page, 'Start').click();
-  await expect(page.getByRole('link', { name: 'Sources' })).toBeVisible();
+  await suggestsSomething(page);
   await page.goBack();
   await showsOutcome(page, outcome);
 });
@@ -348,7 +349,7 @@ test('where no room is left, every round still counts until the app starts again
   // As soon as there is room, all of it is kept, and that changes nothing.
   await storage.evaluate(({ makeRoom }) => makeRoom());
   await tab(page, 'Start').click();
-  await expect(page.getByRole('link', { name: 'Sources' })).toBeVisible();
+  await suggestsSomething(page);
   await page.goBack();
   await showsOutcome(page, outcome);
   await expect(warning).toBeHidden();
@@ -446,9 +447,9 @@ test('whoever does not wait for the outcome is left alone on the next page', asy
   await answer(page, () => true);
   await page.getByRole('button', { name: 'Outcome' }).click();
   await tab(page, 'Start').click();
-  await expect(page.getByRole('link', { name: 'Sources' })).toBeVisible();
+  await isCalled(page, 'Start');
   await page.goto('./#mixed');
-  await expect(page.getByRole('link', { name: 'Sources' })).toBeHidden();
+  await isCalled(page, 'Mixed round');
   // So low that the page can be scrolled
   await page.setViewportSize({ width: 640, height: 320 });
   const scrolled = await page.evaluate(() => (scrollTo(0, 1000), scrollY));
@@ -480,7 +481,7 @@ test('whoever leaves while the app looks for another puzzle is left alone as wel
   await answer(page, () => true);
   await tab(page, 'Start').click();
   // Whoever comes back before the app has changed the page has never left.
-  const start = page.getByRole('link', { name: 'Sources' });
+  const start = page.locator('#why');
   await expect(start).toBeVisible();
   await page.goto('./#mixed');
   await expect(start).toBeHidden();
@@ -536,7 +537,7 @@ test('with large letters, the outcome breaks none of its words apart', async ({ 
   await keep(page, playerAfter(12));
   await openOutcome(page, { round: '11', count: 10 });
   // German has the longer words.
-  await page.getByRole('button', { name: 'Deutsch' }).click();
+  await speak(page, 'Deutsch');
   const names = page.getByRole('term');
   await expect(names.last()).toHaveText('Strategie (eigene Skala)');
   for (const times of [1.5, 2]) {

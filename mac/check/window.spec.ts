@@ -58,7 +58,7 @@ for (const language of ['en', 'de']) {
         await resize(app, width, 700);
         const { height, boxes } = await inBar(app);
         // The tabs are only up there if they have room.
-        expect(boxes, `${width}`).toHaveLength((width < 600 ? 1 : 6) + 2 * arrows);
+        expect(boxes, `${width}`).toHaveLength((width < 600 ? 0 : 5) + 2 * arrows);
         const buttons = boxes.filter(({ isText }) => !isText);
         const found = await app.whoGets(buttons.map(middleOf));
         expect(found, `${width}`).toEqual(buttons.map(() => 'page'));
@@ -156,10 +156,10 @@ test('the first window is as large as before, and called like its page', async (
   await expect.poll(async () => (await app.look()).title).toBe('Placement test');
   await app.goTo('start');
   await expect.poll(async () => (await app.look()).title).toBe('Start');
-  await app.click('Sources');
+  await app.toSources();
   await expect.poll(async () => (await app.look()).title).toBe('Sources');
   await app.speak('Deutsch');
-  await expect.poll(async () => (await app.look()).title).toBe('Quellen');
+  await expect.poll(async () => (await app.look()).title).toBe('Profil');
 });
 
 /** How wide the board was in windows of this size when they still had a title bar of their own. */

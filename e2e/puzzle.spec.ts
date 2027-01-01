@@ -11,6 +11,7 @@ import { ScreenBoard } from './support/board';
 import { contrast } from './support/colours';
 import { engineFiles } from './support/engine';
 import { solvePuzzles, suggestsSomething } from './support/home';
+import { speak } from './support/language';
 import { packs } from './support/packs';
 import { blockStorage } from './support/progress';
 import { openPuzzle, reveal } from './support/puzzle';
@@ -305,7 +306,7 @@ for (const viewport of [
 
     test('everything fits, and nothing moves when the puzzle is over', async ({ page }) => {
       await page.goto('./#start');
-      await fits(page, ['Beginnen Test', 'Quellen']);
+      await fits(page, ['Beginnen Test']);
 
       const board = await openPuzzle(page, 'fork');
       await board.shows(fork[0]);
@@ -355,7 +356,7 @@ for (const viewport of [
       await reveal(page);
       await expect(page.getByRole('status')).toHaveText('Lösung: Das gewinnt Material');
       await warns('Nicht gespeichert');
-      await page.getByRole('button', { name: 'English' }).click();
+      await speak(page, 'English');
       await warns('Not saved');
       await page.getByRole('button', { name: 'Next puzzle' }).click();
       await expect(page.getByRole('status')).toHaveText('Find the best move for White');

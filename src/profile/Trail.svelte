@@ -49,6 +49,8 @@
     forced-color-adjust: none;
     aspect-ratio: 8 / 3;
     container-type: inline-size;
+    border-radius: 0 0 0.375rem 0.375rem;
+    overflow: clip;
     background: url('../board/squares.svg') 0 100% / 25% calc(200% / 3);
   }
 

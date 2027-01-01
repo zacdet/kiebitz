@@ -117,7 +117,6 @@
         </div>
         <div class="last">
           <OfflineReady />
-          <a href="#sources">{t.sources}</a>
         </div>
       </div>
     {/snippet}
@@ -191,7 +190,7 @@
     color: var(--quiet);
   }
 
-  /* It takes all that is left, so the link stays at the edge, also in a line of its own. */
+  /* It takes all that is left. */
   .news {
     flex: 9999 1 18rem;
   }
@@ -199,9 +198,7 @@
   .last {
     display: flex;
     flex: 1 1 auto;
-    justify-content: space-between;
     align-items: center;
-    gap: 1rem;
     min-height: 1.5rem;
   }
 
@@ -214,21 +211,5 @@
 
   [role='alert'] {
     color: var(--wrong);
-  }
-
-  .end a {
-    margin-left: auto;
-    color: inherit;
-  }
-
-  @media (pointer: coarse) {
-    .end a {
-      /* In front of the reminder, whose link reaches down here */
-      position: relative;
-      z-index: 1;
-      min-width: 2.75rem;
-      line-height: 2.75rem;
-      text-align: end;
-    }
   }
 </style>

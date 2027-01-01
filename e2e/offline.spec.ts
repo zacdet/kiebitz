@@ -9,7 +9,14 @@ import { reasonOf } from '../src/why/cases.test-support';
 import { cases, showsWhatFollows } from './support/cases';
 import { skipDemo } from './support/demo';
 import { engineFiles } from './support/engine';
-import { missedAgain, missedAt, openHome, solvePuzzles, suggests } from './support/home';
+import {
+  missedAgain,
+  missedAt,
+  openHome,
+  solvePuzzles,
+  suggests,
+  suggestsSomething,
+} from './support/home';
 import { solveOwnPuzzle } from './support/own-puzzles';
 import { threeGames } from './support/openings';
 import { inOrder, packs, replacePacks } from './support/packs';
@@ -107,7 +114,7 @@ test('once it says so, the app works without the internet', async ({ page, websi
   const withIt = await places();
   await ready(page).evaluate((text) => (text.style.display = 'none'));
   expect(await places()).toEqual(withIt);
-  expect(withIt).toHaveLength(3);
+  expect(withIt).toHaveLength(2);
   await website.stop();
 
   await page.reload();
@@ -173,7 +180,7 @@ test('without the internet, every exercise and every other way to get puzzles st
     await page.goto(`./${address}`);
     await expect(status).toHaveText(begun);
     await tab(page, 'Start').click();
-    await expect(page.getByRole('link', { name: 'Sources' })).toBeVisible();
+    await suggestsSomething(page);
   }
   for (const { area, key } of exercises) {
     await page.goto(`./#practice/${key}`);
@@ -477,7 +484,7 @@ test('if the browser cannot get at what it has saved, the website still comes fr
   await tab(page, 'Profile').click();
   await expect(page.getByText('Solved today: 1')).toBeVisible();
   await tab(page, 'Start').click();
-  await expect(page.getByRole('link', { name: 'Sources' })).toBeVisible();
+  await suggestsSomething(page);
   await expect(ready(page)).toBeHidden();
 });
 
@@ -545,8 +552,7 @@ test('a new version comes with the next visit and leaves a puzzle alone that has
   await page.reload();
   await tab(page, 'Profile').click();
   await expect(page.getByText('Solved today: 1')).toBeVisible();
-  await tab(page, 'Start').click();
-  await page.getByRole('link', { name: 'Sources' }).click();
+  await page.getByRole('link', { name: 'Sources and licences' }).click();
   await expect(version(page)).toContainText('next');
 });
 

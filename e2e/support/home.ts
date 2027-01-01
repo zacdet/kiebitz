@@ -35,9 +35,6 @@ export async function suggests(
   return button;
 }
 
-/** Its other links, in English and in this order. */
-export const otherLinks = ['Sources'];
-
 /** Goes to the single puzzles from any page, as the player does. */
 export async function solvePuzzles(page: Page): Promise<void> {
   await tab(page, 'Practise').click();

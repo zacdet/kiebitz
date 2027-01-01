@@ -30,14 +30,16 @@
   <span class="main">
     {#if small}<b>{name}</b> <small>{small}</small>{:else}{name}{/if}
   </span>
-  {#if refusal}{@render refusal()}{:else if aside !== undefined}<span class="aside">
-      {aside}
-    </span>{/if}
-  {#if href || onclick}
-    <svg class={{ open: expanded }} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M8 4l8 8-8 8" />
-    </svg>
-  {/if}
+  <span class="end">
+    {#if refusal}{@render refusal()}{:else if aside !== undefined}<span class="aside">
+        {aside}
+      </span>{/if}
+    {#if href || onclick}
+      <svg class={{ open: expanded }} viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 4l8 8-8 8" />
+      </svg>
+    {/if}
+  </span>
 {/snippet}
 
 {#if href}
@@ -128,8 +130,15 @@
     color: var(--quiet);
   }
 
-  .aside {
+  /* The arrow never gets to a line without what stands before it. */
+  .end {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
     margin-left: auto;
+  }
+
+  .aside {
     font-variant-numeric: tabular-nums;
     color: var(--quiet);
   }
