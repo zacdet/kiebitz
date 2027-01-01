@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { INITIAL_FEN, makeBoardFen } from 'chessops/fen';
 import { begin, play } from '../src/game/game.test-support';
 import { TWICE } from '../src/why/ask';
@@ -16,9 +16,17 @@ import {
   mated,
   sensible,
 } from './support/game';
+import { looksRight } from './support/look';
 import { fillStorage } from './support/progress';
-import { bringGame, openGame, reviewedGame, skipRest, unseenGame } from './support/review';
-import { placesOf, tabKey } from './support/window';
+import {
+  bringGame,
+  openGame,
+  reviewedGame,
+  skipRest,
+  unseenGame,
+  veryLongGame,
+} from './support/review';
+import { isInSight, nothingOutside, placesOf, tabKey, tenWindows } from './support/window';
 
 const wide = { width: 1280, height: 720 };
 
@@ -385,46 +393,157 @@ test('a blunder that was taken back is in the list as well, but does not count',
   await board.shows(after(`${before} f1b5`));
 });
 
-test('the list always shows the move on the board, and the curve stays in front of it', async ({
+/** What scrolls around the blunders and around the moves. In some windows, that is the same. */
+const around = (locator: Locator) =>
+  locator.evaluateHandle((element) => {
+    const isScrolling = (one: Element) =>
+      getComputedStyle(one).overflowY === 'auto' && one.scrollHeight > one.clientHeight;
+    let one = element.parentElement!;
+    while (!isScrolling(one) && one !== document.body) one = one.parentElement!;
+    return one;
+  });
+
+test('the list always shows the move on the board, also in a window of another size', async ({
   page,
 }) => {
-  await page.setViewportSize(wide);
+  await page.setViewportSize({ width: 800, height: 790 });
   await blockEngine(page);
   await openGame(page, unseenGame());
-  await expect(caption(page)).toContainText('Start of the game');
-  // As long as nobody looks at the moves, the numbers stay where they are.
+  const moves = page.getByRole('list', { name: 'Moves' }).getByRole('button');
+  for (const ply of [80, 3, 40]) {
+    await slider(page).fill(`${ply}`);
+    await expect(moves.nth(ply - 1)).toHaveAttribute('aria-current');
+    await isInSight(moves.nth(ply - 1));
+  }
+  for (const [width, height] of [
+    [360, 640],
+    [590, 758],
+    [1280, 688],
+    [360, 640],
+    [800, 790],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await isInSight(moves.nth(39));
+  }
+});
+
+test('on a phone, the curve stays in front of the list, and nothing moves before one sees the moves', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await blockEngine(page);
+  await openGame(page, unseenGame());
+  const moves = page.getByRole('list', { name: 'Moves' }).getByRole('button');
+  const list = await around(moves.first());
   await page.keyboard.press('ArrowRight');
   await expect(caption(page)).toContainText('1. ');
-  expect(await page.locator('.list').evaluate(({ scrollTop }) => scrollTop)).toBe(0);
-
-  const moves = page.getByRole('list', { name: 'Moves' }).getByRole('button');
+  expect(await list.evaluate(({ scrollTop }) => scrollTop)).toBe(0);
   await moves.last().scrollIntoViewIfNeeded();
   for (const ply of [80, 3, 40]) {
     await slider(page).fill(`${ply}`);
     await expect(moves.nth(ply - 1)).toHaveAttribute('aria-current');
-    expect(await page.evaluate(coveredInList), `after ${ply} half-moves`).toEqual([]);
+    await isInSight(moves.nth(ply - 1));
+    expect(await list.evaluate(inFrontOfCurve), `after ${ply} half-moves`).toEqual([]);
   }
 });
 
-/** What there is of the move on the board that nobody sees, and what lies on the curve. */
-function coveredInList(): string[] {
-  const [list, head, move] = ['.list', '.head', '.list [aria-current]'].map((one) =>
-    document.querySelector(one)!,
-  );
-  const [around, covering, place] = [list!, head!, move!].map((one) => one.getBoundingClientRect());
-  const found: string[] = [];
-  if (place!.top < covering!.bottom - 1) found.push('the move is behind the curve');
-  if (place!.bottom > around!.bottom + 1) found.push('the move is below the end of the list');
-  // The small pieces of the moves have a layer of their own. At the right edge, WebKit finds the
-  // scroll bar of the list instead, even if nobody sees it.
-  const withoutScrollBar = covering!.right - 24;
-  for (let x = covering!.left + 1; x < withoutScrollBar; x += 4) {
-    for (let y = covering!.top + 1; y < covering!.bottom; y += 4) {
+/** What lies on the curve. The small pieces of the moves have a layer of their own. */
+function inFrontOfCurve(list: Element): string[] {
+  const head = list.querySelector('.head')!;
+  const { left, right, top, bottom } = head.getBoundingClientRect();
+  const found = new Set<string>();
+  // At the right edge, WebKit finds the scroll bar of the list, even if nobody sees it.
+  for (let x = left + 1; x < right - 24; x += 4) {
+    for (let y = top + 1; y < bottom; y += 4) {
       const inFront = document.elementFromPoint(x, y)!;
-      if (!head!.contains(inFront)) found.push(`${inFront.tagName} is in front of the curve`);
+      if (!head.contains(inFront)) found.add(inFront.tagName);
     }
   }
-  return [...new Set(found)];
+  return [...found];
+}
+
+for (const hasTouch of [false, true]) {
+  test.describe(hasTouch ? 'with a finger' : 'with a mouse', () => {
+    test.use({ hasTouch });
+
+    test('after a very long game with ten blunders, only the lists scroll', async ({ page }) => {
+      test.slow();
+      await blockEngine(page);
+      await openGame(page, veryLongGame());
+      const board = page.locator('cg-board');
+      const moves = page.getByRole('list', { name: 'Moves' }).getByRole('button');
+      await expect(blunders(page)).toHaveCount(10);
+      await expect(moves).toHaveCount(200);
+      for (const { width, height } of tenWindows) {
+        await test.step(`${width} x ${height}`, async () => {
+          await page.setViewportSize({ width, height });
+          await expect(() => nothingOutside(page)).toPass({ timeout: 2_000 });
+          await expect(board).toBeInViewport({ ratio: 1 });
+          const before = await board.boundingBox();
+          for (const i of [9, 0, 5]) {
+            const blunder = blunders(page).nth(i);
+            await blunder.click();
+            await expect(blunder).toHaveAttribute('aria-pressed', 'true');
+            // None of the sentences there is longer.
+            await reason(page).evaluate((one, text) => (one.textContent = text), longestReason);
+            await isInSight(blunder);
+            await isInSight(reason(page));
+            const move = page.locator('ol button[aria-current]');
+            // In these windows, the moves have a list of their own.
+            if (width >= 41 * 16 && width > height) await isInSight(move);
+            await blunder.click();
+          }
+          await page.getByRole('link', { name: 'Analyse' }).last().scrollIntoViewIfNeeded();
+          expect(await page.evaluate(() => scrollY)).toBe(0);
+          expect(await board.boundingBox()).toEqual(before);
+        });
+      }
+    });
+  });
+}
+
+test('on the chosen line, “Taken back” is easy to read', async ({ page }) => {
+  await blockEngine(page);
+  await openGame(page, veryLongGame());
+  const blunder = blunders(page).filter({ hasText: 'Taken back' }).first();
+  await blunder.click();
+  await expect(blunder).toHaveAttribute('aria-pressed', 'true');
+  await looksRight(page);
+});
+
+for (const [what, says] of [
+  ['once everything is calculated', undefined],
+  ['without the engine', 'The chess engine does not start'],
+  ['without room for what the engine finds', 'Not saved'],
+] as const) {
+  test(`nothing moves the board, the steps or the curve: ${what}`, async ({ page }) => {
+    await page.goto('./#sources');
+    await replaceEngine(page, goodMoves([twoBlunders], found));
+    if (what === 'without the engine') await blockEngine(page);
+    await bringGame(page, play(begin('white'), twoBlunders).resign());
+    if (says === 'Not saved') await page.evaluateHandle(fillStorage);
+    await page.goto('./#games/one');
+    await slider(page).waitFor();
+    const places = async () => {
+      const all: unknown[] = [];
+      for (const { width, height } of tenWindows) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => new Promise(requestAnimationFrame));
+        for (const one of [page.locator('cg-board'), button(page, 'Forward'), slider(page)]) {
+          all.push([`${width} x ${height}`, await one.boundingBox()]);
+        }
+      }
+      return all;
+    };
+    // The engine still rests.
+    await expect(page.getByRole('alert')).toBeHidden();
+    const before = await places();
+    await page.clock.fastForward(1000);
+    await expect(page.getByText('Still calculating')).toBeHidden();
+    if (says) await expect(page.getByRole('alert')).toHaveText(says);
+    else await expect(blunders(page)).toHaveCount(2);
+    expect(await places()).toEqual(before);
+  });
 }
 
 test('there is a review even if nobody has made a move', async ({ page }) => {
@@ -473,7 +592,7 @@ test.describe('in German', () => {
     await replaceEngine(page, goodMoves([twoBlunders], found));
     await openGame(page, play(begin('white'), twoBlunders).resign());
     await expect(numbers(page).first()).toHaveText('Genauigkeit 40 % 99 %', { useInnerText: true });
-    const all = page.locator('cg-board, .buttons :is(a, button), .list');
+    const all = page.locator('cg-board, .buttons button, .side');
     const inReview = () => placesOf(page, '#games/…, a review', all);
     const places = await inReview();
 

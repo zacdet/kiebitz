@@ -11,7 +11,6 @@
   import type { Game } from '../game/game';
   import { describeHalt, whyHalt } from '../game/halt-wording';
   import { Halting } from '../game/halting';
-  import Layout from '../game/Layout.svelte';
   import { analysisOf, reviewOf } from '../game/place';
   import { describeGame } from '../game/wording';
   import deAftermath from '../i18n/de/aftermath';
@@ -28,6 +27,9 @@
   import enWhy from '../i18n/en/why';
   import { language, texts } from '../i18n/language.svelte';
   import type { Openings } from '../openings/openings';
+  import BoardAndList from '../parts/BoardAndList.svelte';
+  import GreyButton from '../parts/GreyButton.svelte';
+  import { narrow } from '../parts/narrow';
   import { progress } from '../progress';
   import Curve from './Curve.svelte';
   import { plyAt } from './curve';
@@ -125,6 +127,11 @@
     reviewing.explain(blunder);
   }
 
+  /** What a halt says is one line about its cost, once that is known, and one about the board. */
+  const [headline, ...more] = $derived(
+    (halting ? describeHalt(halting, haltTexts) : describeGame(game, gameTexts)).split('\n'),
+  );
+
   const place = $derived({ id, ply: line.ply });
 
   /** The player goes on to the analysis board. */
@@ -167,165 +174,304 @@
   /** The last move of a line. The player may have taken it back since, so it need not be in the list. */
   const nameOf = once((line) => oneByOne(writeDown(line.withoutRest())).at(-1)!);
 
-  let head: HTMLElement;
+  let head = $state<HTMLElement>();
+  let moveBox = $state<HTMLElement>();
+  /** How much room there is for all of this, and for the moves. It changes with the window. */
+  let room = $state.raw<DOMRectReadOnly>();
+  let roomForMoves = $state.raw<DOMRectReadOnly>();
 
-  /** The list around this scrolls as little as it takes to have all of it in sight. The page stays. */
+  /** What is around this scrolls as little as it takes to have all of it in sight. The page stays. */
   function keepInSight(item: HTMLElement) {
-    const list = item.offsetParent!;
-    // Where there is room enough, the curve stays at the top of the list and covers what is there.
-    const covered = getComputedStyle(head).position === 'sticky' ? head.offsetHeight : 0;
-    const top = item.offsetTop - covered;
-    const bottom = item.offsetTop + item.offsetHeight - list.clientHeight;
-    if (list.scrollTop < bottom) list.scrollTop = bottom;
-    if (list.scrollTop > top) list.scrollTop = top;
+    const around = item.offsetParent!;
+    const { top, bottom } = edgesOf(item);
+    if (around.scrollTop < bottom) around.scrollTop = bottom;
+    if (around.scrollTop > top) around.scrollTop = top;
   }
 
-  /** Whoever goes through the game with the moves in sight always sees the one on the board. */
+  /** From the first of these places to the second one, all of it is in sight. */
+  function edgesOf(item: HTMLElement) {
+    const around = item.offsetParent!;
+    // On a phone, the curve may stay at the top and cover what is there.
+    const covers = head && around.contains(head) && getComputedStyle(head).position === 'sticky';
+    return {
+      top: item.offsetTop - (covers ? head!.offsetHeight : 0),
+      bottom: item.offsetTop + item.offsetHeight - around.clientHeight,
+    };
+  }
+
+  const reason = $derived(halting && whyHalt(halting, haltTexts));
+
+  /**
+   * In a window of another size, the blunder that somebody has chosen is somewhere else. And with large
+   * letters, the reason may take more lines than there is room for before it comes.
+   */
+  function keepBlunderInSight(item: HTMLElement) {
+    void [room, reason];
+    keepInSight(item);
+  }
+
+  const moveOnBoard = () => moveBox?.querySelector<HTMLElement>('[aria-current]');
+
+  /** What the list has last shown and how, and whether the player has had it in sight since. */
+  let followed: { line: Line; chosen: string | undefined; areAlone: boolean } | undefined;
+  let wasInSight = false;
+
+  function look() {
+    const move = moveOnBoard();
+    if (!move) return void (wasInSight = false);
+    const { top, bottom } = edgesOf(move);
+    const { scrollTop } = move.offsetParent!;
+    wasInSight = scrollTop >= bottom - 1 && scrollTop <= top + 1;
+  }
+
+  /**
+   * Whoever goes through the game always sees the move on the board. Where the moves have no room of
+   * their own, that only goes for whoever has them in sight. And in a window of another size, they stay
+   * where they were.
+   */
   function follow(moves: HTMLElement) {
-    void line;
-    const { clientHeight, scrollTop } = moves.offsetParent!;
-    if (chosen || moves.offsetTop > scrollTop + clientHeight) return;
-    const move = moves.querySelector<HTMLElement>('[aria-current]');
-    if (move) keepInSight(move);
+    void [room, roomForMoves];
+    const around = moves.offsetParent!;
+    const areAlone = around === moves.parentElement;
+    const isNew =
+      line !== followed?.line || chosen !== followed.chosen || (areAlone && !followed.areAlone);
+    followed = { line, chosen, areAlone };
+    const move = moveOnBoard();
+    if (!move && areAlone) around.scrollTop = 0;
+    const areInSight = moves.offsetTop <= around.scrollTop + around.clientHeight;
+    const isWanted = isNew ? areInSight : wasInSight;
+    if (move && isWanted && (areAlone || !chosen)) keepInSight(move);
+    look();
   }
 </script>
 
-<Layout>
-  {#snippet board()}
-    <Board
-      position={shown.position}
-      lastMove={shown.lastMove}
-      {orientation}
-      canMove={false}
-      marks={halting?.marks}
-      onmove={() => {}}
-    />
-  {/snippet}
-  {#snippet rest()}
-    <div class={{ message: true, tight: notKept || scene.hasFailed }}>
-      <p role="status">
-        {halting ? describeHalt(halting, haltTexts) : describeGame(game, gameTexts)}
-      </p>
-      {#if scene.hasFailed}<p role="alert">{gameTexts.noEngine}</p>{/if}
-      {#if notKept}<p role="alert">{gameTexts.notKept}</p>{/if}
+{#snippet chances()}
+  <div class="head" bind:this={head}>
+    <div class="curve">
+      <Curve
+        review={scene.review}
+        {side}
+        description={describeCurve(scene.review, side, words)}
+        {names}
+        at={line.ply}
+        {pointed}
+      />
+      <!-- It does not show. But whoever cannot use a mouse goes through the game with it, and a screen
+           reader says where the board is. -->
+      <input
+        type="range"
+        min="0"
+        max={last}
+        value={line.ply}
+        aria-label={t.chances}
+        aria-valuetext={describe(line.ply)}
+        oninput={({ currentTarget }) => goTo(line.at(currentTarget.valueAsNumber))}
+        onclick={(event) => goTo(line.at(plyUnder(event)))}
+        onpointermove={(event) => (pointed = plyUnder(event))}
+        onpointerleave={() => (pointed = undefined)}
+      />
     </div>
-    <div class="buttons">
-      <Controls bind:line={() => line, goTo} bind:orientation />
-      <a href={analysisOf(place)} onclick={leave}>{gameTexts.analyse}</a>
-    </div>
-    <div class="list">
-      <div class="head" bind:this={head}>
-        <div class="curve">
-          <Curve
-            review={scene.review}
-            {side}
-            description={describeCurve(scene.review, side, words)}
-            {names}
-            at={line.ply}
-            {pointed}
-          />
-          <!-- It does not show. But whoever cannot use a mouse goes through the game with it, and a
-               screen reader says where the board is. -->
-          <input
-            type="range"
-            min="0"
-            max={last}
-            value={line.ply}
-            aria-label={t.chances}
-            aria-valuetext={describe(line.ply)}
-            oninput={({ currentTarget }) => goTo(line.at(currentTarget.valueAsNumber))}
-            onclick={(event) => goTo(line.at(plyUnder(event)))}
-            onpointermove={(event) => (pointed = plyUnder(event))}
-            onpointerleave={() => (pointed = undefined)}
-          />
-        </div>
-        <!-- A screen reader gets this from the curve. -->
-        <p class="caption" aria-hidden="true">
-          {#if shownMove}
-            <span>
-              {shownMove.number}
-              <Notation san={shownMove.san} />{remark(shownPly)?.sign}
-            </span>
-          {:else}
-            <span>{t.beginning}</span>
-          {/if}
-          <span class="quiet">{describeChance(scene.review.chances[shownPly], side, words)}</span>
-        </p>
-      </div>
-      <Numbers beginning={game.beginning} {scene} percent={words.percent} />
-      <h2 id="blunders">{t.yourBlunders}</h2>
-      <p class="quiet">{t.yardsticks}</p>
-      {#if scene.blunders.length}
-        <ol class="blunders" aria-labelledby="blunders">
-          {#each scene.blunders as blunder (blunder.id)}
-            {const move = $derived(nameOf(blunder.line))}
-            {const cost = $derived(haltTexts.aftermath[blunder.cost])}
-            {const isChosen = $derived(blunder.id === chosen)}
-            <li {@attach isChosen && keepInSight}>
-              <button
-                aria-label={inWords(move, cost, blunder.isTakenBack && t.takenBack)}
-                aria-pressed={isChosen}
-                onclick={(event) => toggle(blunder, event)}
-              >
-                <span>{move.number} <Notation san={move.san} /></span>
-                <span>{cost}</span>
-                {#if blunder.isTakenBack}<span class="quiet">{t.takenBack}</span>{/if}
-              </button>
-              {#if isChosen}
-                <p aria-live="polite">{halting && whyHalt(halting, haltTexts)}</p>
-              {/if}
-            </li>
-          {/each}
-        </ol>
+    <!-- A screen reader gets this from the curve. -->
+    <p class="caption" aria-hidden="true">
+      {#if shownMove}
+        <span>
+          {shownMove.number}
+          <Notation san={shownMove.san} />{remark(shownPly)?.sign}
+        </span>
       {:else}
-        <p>{scene.isComplete ? t.none : t.noneSoFar}</p>
+        <span>{t.beginning}</span>
       {/if}
-      <h2>{analysisTexts.moves}</h2>
-      {#if opening}<p>{openings?.translate(opening.name, language.current)}</p>{/if}
-      <div {@attach follow}>
-        <MoveList {line} onchoose={(ply) => goTo(line.at(ply))} {remark} />
+      <span class="quiet">{describeChance(scene.review.chances[shownPly], side, words)}</span>
+    </p>
+  </div>
+{/snippet}
+
+{#snippet analyse()}
+  <GreyButton href={analysisOf(place)} onclick={leave}>{gameTexts.analyse}</GreyButton>
+{/snippet}
+
+<div class="look">
+  <BoardAndList>
+    {#snippet board()}
+      <Board
+        position={shown.position}
+        lastMove={shown.lastMove}
+        {orientation}
+        canMove={false}
+        marks={halting?.marks}
+        onmove={() => {}}
+      />
+    {/snippet}
+    {#snippet tools()}
+      <div class="tools">
+        <div class="top">
+          <div class={{ message: true, tight: notKept || scene.hasFailed }}>
+            <p role="status">
+              <b>{headline}</b>{#if more.length}<small>{`\n${more.join('\n')}`}</small>{/if}
+            </p>
+            <div class="warnings">
+              {#if scene.hasFailed}<p role="alert">{gameTexts.noEngine}</p>{/if}
+              {#if notKept}<p role="alert">{gameTexts.notKept}</p>{/if}
+            </div>
+          </div>
+          <div class="buttons">
+            <Controls bind:line={() => line, goTo} bind:orientation />
+            <!-- The list has no room for it on a phone, and its end is far away. -->
+            {#if narrow.current}{@render analyse()}{/if}
+          </div>
+        </div>
+        {#if !narrow.current}{@render chances()}{/if}
       </div>
-    </div>
-  {/snippet}
-</Layout>
+    {/snippet}
+    {#snippet list()}
+      <div class="side">
+        <div class="parts" bind:contentRect={room} onscroll={look}>
+          {#if narrow.current}{@render chances()}{/if}
+          <div class="about">
+            <div class="box numbers">
+              <Numbers beginning={game.beginning} {scene} percent={words.percent} />
+            </div>
+            <h2 id="blunders">{t.yourBlunders}</h2>
+            {#if scene.blunders.length}
+              <ol class="box blunders" aria-labelledby="blunders">
+                {#each scene.blunders as blunder (blunder.id)}
+                  {const move = $derived(nameOf(blunder.line))}
+                  {const cost = $derived(haltTexts.aftermath[blunder.cost])}
+                  {const isChosen = $derived(blunder.id === chosen)}
+                  <li {@attach isChosen && keepBlunderInSight}>
+                    <button
+                      aria-label={inWords(move, cost, blunder.isTakenBack && t.takenBack)}
+                      aria-pressed={isChosen}
+                      onclick={(event) => toggle(blunder, event)}
+                    >
+                      <span>{move.number} <Notation san={move.san} /></span>
+                      <span class="cost">
+                        {cost}
+                        {#if blunder.isTakenBack}<small>{t.takenBack}</small>{/if}
+                      </span>
+                    </button>
+                    {#if isChosen}
+                      <p class="quiet" aria-live="polite">
+                        {reason}
+                      </p>
+                    {/if}
+                  </li>
+                {/each}
+              </ol>
+            {:else}
+              <p class="box none">{scene.isComplete ? t.none : t.noneSoFar}</p>
+            {/if}
+            <p class="note">{t.yardsticks}</p>
+          </div>
+          <div class="moves">
+            <div class="title">
+              <h2>{analysisTexts.moves}</h2>
+              {#if opening}<p>{openings?.translate(opening.name, language.current)}</p>{/if}
+            </div>
+            <div class="box" bind:this={moveBox} bind:contentRect={roomForMoves} onscroll={look}>
+              <div {@attach follow}>
+                <MoveList {line} onchoose={(ply) => goTo(line.at(ply))} {remark} />
+              </div>
+            </div>
+          </div>
+        </div>
+        {#if !narrow.current}<div class="end">{@render analyse()}</div>{/if}
+      </div>
+    {/snippet}
+  </BoardAndList>
+</div>
 
 <style>
   p {
     margin: 0;
   }
 
+  .tools {
+    --curve: 3.75rem;
+    container-type: inline-size;
+  }
+
+  .top {
+    display: grid;
+    gap: 0.25rem 0.75rem;
+  }
+
   /* So high that nothing below it moves when it says what a blunder costs, or that something does not
      work. */
   .message {
     align-content: center;
-    min-height: 3rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    line-height: 1.3;
+  }
+
+  [role='status'] {
+    font-size: 0.9375rem;
     white-space: pre-line;
   }
 
-  .tight {
-    font-size: 0.875rem;
-    line-height: 1rem;
+  b {
+    font-weight: 600;
+  }
+
+  [role='status'] small {
+    font-size: 0.8125rem;
+    color: var(--quiet);
+  }
+
+  .warnings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
   }
 
   [role='alert'] {
     color: var(--wrong);
   }
 
-  /* The curve reaches from one edge to the other, and at its ends the dots stick out. */
-  .head {
-    padding: 0.5rem 0.5rem 0.25rem;
-    margin: 0 -0.5rem;
-    background: var(--ground);
+  .tight :is(p, small) {
+    font-size: 0.75rem;
+    line-height: 0.875rem;
   }
 
-  /* In a low window, it makes room for the rest as soon as somebody scrolls. */
-  @container (height >= 16rem) {
-    .head {
-      position: sticky;
-      top: 0;
-      /* Above the pieces in the list, which Chessground puts on a layer of their own */
-      z-index: 3;
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    --side: 0.75rem;
+  }
+
+  /* There, both warnings take a line each. */
+  @container (width < 20rem) {
+    .message {
+      min-height: 3.5rem;
     }
+
+    .head {
+      --curve: 3.25rem;
+    }
+
+    .caption {
+      font-size: var(--small);
+    }
+  }
+
+  /* Here, the steps have room beside the longest message. */
+  @container (width >= 25rem) {
+    .top {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+
+    .head {
+      --curve: clamp(6rem, 14.5dvh, 8rem);
+    }
+  }
+
+  .head {
+    padding-top: 0.375rem;
   }
 
   .curve {
@@ -361,83 +507,229 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0 1rem;
+    gap: 0 0.5rem;
   }
 
   .quiet {
     color: var(--quiet);
   }
 
-  .buttons {
+  .side {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 1rem;
-  }
-
-  a {
-    margin-left: auto;
-    line-height: 2.75rem;
-    color: var(--quiet);
+    flex-direction: column;
+    height: 100%;
+    container-type: size;
   }
 
   /* It scrolls on its own and never makes the page higher. */
-  .list {
+  .parts {
     position: relative;
     flex: 1;
-    min-height: 7rem;
-    padding: 0 0.5rem;
-    margin: -0.5rem -0.5rem 0;
+    min-height: 0;
     overflow-y: auto;
-    container-type: size;
-    font-size: 0.875rem;
+  }
+
+  /* The curve reaches from one edge to the other, and at its ends the dots stick out. */
+  .parts > .head {
+    --curve: 3rem;
+    padding: 0.5rem 0.5rem 0.25rem;
+    background: var(--ground);
+  }
+
+  /* In a low window, it makes room for the rest as soon as somebody scrolls. */
+  @container (height >= 16rem) {
+    .parts > .head {
+      position: sticky;
+      top: 0;
+      /* Above the pieces in the list, which Chessground puts on a layer of their own */
+      z-index: 3;
+    }
+  }
+
+  .box {
+    margin: 0;
+    border-radius: 0.75rem;
+    background: var(--box);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .numbers {
+    padding: 0.375rem 0.875rem 0.5rem;
   }
 
   h2 {
-    margin: 1rem 0 0.25rem;
-    font-size: 1rem;
+    margin: 0.875rem 0.875rem 0.375rem;
+    font-size: inherit;
+    font-weight: 600;
+  }
+
+  .none {
+    padding: 0.5rem 0.875rem;
+  }
+
+  .note {
+    margin: 0.375rem 0.875rem 0;
+    font-size: var(--small);
+    line-height: 1.3;
+    color: var(--quiet);
   }
 
   .blunders {
     padding: 0;
-    margin: 0.5rem 0 0;
     list-style: none;
   }
 
-  li + li {
-    margin-top: 0.25rem;
+  /* The line between two rows ends where their text does. */
+  li:not(:first-child) {
+    background: linear-gradient(var(--line), var(--line)) no-repeat 0.875rem 0 /
+      calc(100% - 1.75rem) 1px;
   }
 
   li button {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
     gap: 0 0.75rem;
     width: 100%;
-    min-height: 2.75rem;
-    padding: 0.25rem 0.5rem;
+    min-height: 2.25rem;
+    padding: 0.375rem 0.875rem;
+    border-radius: 0;
+    line-height: 1.3;
     text-align: left;
-    color: var(--ink);
+    color: inherit;
+  }
+
+  li:first-child button {
+    border-radius: 0.75rem 0.75rem 0 0;
+  }
+
+  li:last-child button:last-child {
+    border-bottom-right-radius: 0.75rem;
+    border-bottom-left-radius: 0.75rem;
+  }
+
+  .cost {
+    margin-left: auto;
+    text-align: right;
+    color: var(--quiet);
+  }
+
+  .cost small {
+    display: block;
+    font-size: var(--small);
+  }
+
+  li button:hover:enabled {
+    --quiet: var(--quiet-under-mouse);
     background: var(--press);
   }
 
-  /* In the colour in which the board shows the last move, also under the mouse */
-  .blunders [aria-pressed='true'] {
-    background: var(--range);
+  li button:active:enabled,
+  li [aria-pressed='true'],
+  li [aria-pressed='true']:hover:enabled {
+    --quiet: var(--ink);
+    background: var(--down);
   }
 
-  /* Two lines high, even before it says anything */
+  /* Two lines high, even before it says anything, and more where the longest reason needs them */
   li p {
     min-height: 2lh;
-    padding: 0.25rem 0.5rem 0;
+    padding: 0.25rem 0.875rem 0.5rem;
+    line-height: 1.3;
+  }
+
+  @container (width < 21rem) {
+    li p {
+      min-height: 3lh;
+    }
+  }
+
+  @container (width < 15rem) {
+    li p {
+      min-height: 4lh;
+    }
+  }
+
+  /* The name of the opening stands beside that of the list, or below if it is longer. */
+  .title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.5rem;
+    margin: 0.875rem 0.875rem 0.375rem;
+    line-height: 1.3;
+  }
+
+  .title h2 {
+    margin: 0;
+  }
+
+  .title p {
+    font-size: var(--small);
+    color: var(--quiet);
+  }
+
+  .moves .box {
+    padding: 0.25rem 0.5rem;
+  }
+
+  .end {
+    flex: none;
+    padding-top: 0.5rem;
+    text-align: right;
+  }
+
+  /* With enough room, the moves scroll on their own. So whoever reads about a blunder sees its move
+     there as well. */
+  @container (height >= 22rem) {
+    .parts {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .about {
+      position: relative;
+      flex: 0 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .moves {
+      display: flex;
+      flex: 1 1 9rem;
+      flex-direction: column;
+      min-height: max(9rem, 30cqh);
+    }
+
+    .moves .box {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+  }
+
+  @media (pointer: coarse) {
+    li button {
+      min-height: 2.75rem;
+    }
   }
 
   @media (forced-colors: active) {
-    li button {
-      border: 1px solid;
+    .box {
+      outline: 1px solid;
+      outline-offset: -1px;
     }
 
-    .blunders [aria-pressed='true'] {
+    li:not(:first-child) {
+      border-top: 1px solid;
+    }
+
+    li [aria-pressed='true'],
+    li [aria-pressed='true']:hover:enabled {
+      --quiet: Canvas;
       color: Canvas;
       background: CanvasText;
       outline-color: Canvas;

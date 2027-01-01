@@ -38,7 +38,7 @@ export async function buildApp(app: string): Promise<void> {
 /**
  * The buttons of the window take some of the bar at the top. So here, the tabs already go to the
  * bottom below 600 points, and not only below 560 as on the website. Conditions in styles know nothing
- * but the size of the window, so this has to change them.
+ * but the size of the window, so this has to change them, and the one that the code asks about.
  */
 function tabsGoDownSooner(): Plugin {
   const website = '(width < 35rem)';
@@ -47,14 +47,15 @@ function tabsGoDownSooner(): Plugin {
     name: 'tabs-go-down-sooner',
     enforce: 'pre',
     transform(code, id) {
-      if (!id.endsWith('.css') || !code.includes(website)) return undefined;
+      const mayHaveIt = id.endsWith('.css') || id.endsWith('/src/parts/narrow.ts');
+      if (!mayHaveIt || !code.includes(website)) return undefined;
       found++;
       return { code: code.replaceAll(website, '(width < 37.5rem)'), map: null };
     },
     buildEnd(error) {
       // src/app.css, src/App.svelte, src/analysis/SetUp.svelte, src/frame/Bar.svelte, src/home/Home.svelte,
-      // src/parts/BoardAndList.svelte and src/parts/BoardAndText.svelte.
-      if (!error && found !== 7) throw new Error(`${website} is in ${found} files instead of 7`);
+      // src/parts/BoardAndList.svelte, src/parts/BoardAndText.svelte and src/parts/narrow.ts.
+      if (!error && found !== 8) throw new Error(`${website} is in ${found} files instead of 8`);
     },
   };
 }
