@@ -138,13 +138,19 @@ test('on the first puzzle of a round, nothing but a move counts', async ({ page 
 
 // The page before has no button in colour, and the next one saves a file with it.
 test('Enter twice in a row leads to the next page, and does nothing there', async ({ page }) => {
+  await page.clock.install();
   await page.goto('./#profile');
-  await page.getByRole('link', { name: 'Back up or read in your progress' }).focus();
+  const link = page.getByRole('link', { name: 'Back up or read in your progress' });
+  await link.focus();
+  // However slow the machine is, both keys come in a row.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await page.keyboard.press('Enter');
-  await expect(button(page, 'Save as a file')).toBeVisible();
-  let saved = 0;
-  page.on('download', () => saved++);
+  const save = button(page, 'Save as a file');
+  // A file would only come a moment later, when this test may be over.
+  await save.evaluate((it) => it.addEventListener('click', () => (it.title = 'clicked')));
   await page.keyboard.press('Enter');
-  await expect(status(page)).toBeEmpty();
-  expect(saved).toBe(0);
+  await expect(save).not.toHaveAttribute('title');
+  await page.clock.runFor(1000);
+  await page.keyboard.press('Enter');
+  await expect(save).toHaveAttribute('title');
 });
