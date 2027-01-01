@@ -58,7 +58,7 @@
               <!-- Without a board, the tab leads to one. -->
               <PageName name={tabNames.analyse} {back} isHidden />
               <!-- While a game goes on, nobody gets any help. -->
-              <p>{game ? gameTexts.goesOn : gameTexts.notHere}</p>
+              <div class="column"><p>{game ? gameTexts.goesOn : gameTexts.notHere}</p></div>
             {/if}
           {/snippet}
         </Loaded>

@@ -15,8 +15,9 @@ export const SOON = 100_000;
 export const THOROUGH = 3_000_000;
 
 /**
- * After so many milliseconds at the same position, the engine is unloaded. It would take 70 MB for as long
- * as somebody thinks, and the next answer comes only a moment later without it.
+ * So many milliseconds after its last answer, the engine is unloaded. It would take 70 MB for as long as
+ * somebody thinks. The next search loads it without any rest, as the first one does when the page opens,
+ * so its answer comes only a moment later.
  */
 const PATIENCE = 5000;
 

@@ -76,7 +76,7 @@
           {/if}
           <View {...place} {game} {openings} />
         {:else}
-          <p>{t.notHere}</p>
+          <div class="column"><p>{t.notHere}</p></div>
         {/if}
       {/snippet}
     </Loaded>

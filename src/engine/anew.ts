@@ -17,10 +17,10 @@ export const START = 250_000;
  * left behind. It also keeps whatever it has just drawn twice, and gives one of them back only after
  * a good second. In a large window, that is 20 MB in the page and more in the process that draws it.
  */
-const BEFORE = 1500;
+const REST_BEFORE = 1500;
 
 /** So long it takes to translate most of the engine once that is loaded. */
-const AFTER = 1000;
+const REST_AFTER = 1000;
 
 /** Whether the engine has worked so much that it has to start anew before a search like that. */
 export const hasToStartAnew = ({ worked }: SharedEngine, nodes: number): boolean =>
@@ -36,9 +36,9 @@ export async function startAnew(
   rest: Rest,
 ): Promise<void> {
   engine.unload();
-  await rest(BEFORE);
+  await rest(REST_BEFORE);
   if (!isNeeded()) return;
   // At a single position there is nothing to find. This only loads the engine.
   const [anything] = await engine.inBackground.bestMoves(Chess.default(), 1, 1);
-  if (anything) await rest(AFTER);
+  if (anything) await rest(REST_AFTER);
 }
