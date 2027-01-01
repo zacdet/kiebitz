@@ -348,14 +348,24 @@ test('beside the board, the arrow of a game stays with its result, however long 
   expect(middle).toBeLessThan(result.y + result.height);
 });
 
-test('the longest name and the most that is said about it fit on a phone', async ({ page }) => {
-  await keep(page, [], manyGames);
-  await page.goto('./#profile/white/Blumenfeld%20Countergambit%20Accepted');
-  await isCalled(page, 'Blumenfeld Countergambit Accepted');
-  // German has the longer words.
-  await speak(page, 'Deutsch');
-  const most =
-    '1 gewonnen, 1 unentschieden, 1 verloren, 1 abgebrochen · sagt noch wenig · danach im Schnitt etwas schlechter';
-  await page.getByText('3 verloren').evaluate((text, most) => (text.textContent = most), most);
-  await nothingOutside(page);
-});
+for (const hasFinger of [false, true]) {
+  test.describe(hasFinger ? 'with a finger' : 'with a mouse', () => {
+    test.use({
+      viewport: { width: 360, height: 640 },
+      hasTouch: hasFinger,
+      isMobile: hasFinger,
+    });
+
+    test('the longest name and the most that is said about it fit on a phone', async ({ page }) => {
+      await keep(page, [], manyGames);
+      await page.goto('./#profile/white/Blumenfeld%20Countergambit%20Accepted');
+      await isCalled(page, 'Blumenfeld Countergambit Accepted');
+      // German has the longer words.
+      await speak(page, 'Deutsch');
+      const most =
+        '1 gewonnen, 1 unentschieden, 1 verloren, 1 abgebrochen · sagt noch wenig · danach im Schnitt etwas schlechter';
+      await page.getByText('3 verloren').evaluate((text, most) => (text.textContent = most), most);
+      await nothingOutside(page);
+    });
+  });
+}

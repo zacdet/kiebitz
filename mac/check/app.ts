@@ -247,8 +247,14 @@ export class App {
         part,
         name,
       );
-    await expect.poll(find, { ...often, message: `a link or button with “${name}”` }).toBeTruthy();
-    await this.clickAt((await find())!);
+    let place: Awaited<ReturnType<typeof find>>;
+    await expect
+      .poll(async () => (place = await find()), {
+        ...often,
+        message: `a link or button with “${name}”`,
+      })
+      .toBeTruthy();
+    await this.clickAt(place!);
   }
 
   /** Goes to the profile, as the player does. The numbers are there. */
