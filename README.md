@@ -24,7 +24,7 @@ A chess trainer that finds out where you stand, gives you the one round to do ne
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/review-dark.webp">
-    <img src="docs/images/review-light.webp" width="270" alt="The review of a game: a curve of the winning chances, and below it the blunders">
+    <img src="docs/images/review-light.webp" width="270" alt="The review of a game: a curve of the winning chances, and the move at which the game has turned">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/analysis-dark.webp">

@@ -217,6 +217,18 @@ Text has a contrast of at least 4.5 to 1, by day and by night, and at least 11 p
 
 ## How it works
 
+### A game and all that comes of it
+
+These are the folders that a game goes through, and where to begin reading in each of them. The sections below say more.
+
+- **The game:** `src/game/game.ts` works out everything from a list of entries that never change. `playing.ts` says whose turn it is and lets the opponent move, and `opponents.ts` how each of the eight chooses. [More](#playing-against-the-computer)
+- **The blunder check:** After every move of the player, `src/blunder/check.ts` decides whether it was a blunder, and `src/game/halting.ts` what the board shows if the game stops there. Why it was wrong comes from `src/why/game.ts`. [More](#stopping-at-blunders)
+- **The review:** `src/review/reviewing.ts` has the engine look at what it has not seen yet, and `review.ts` makes the curve, the phases and the numbers of it. [More](#looking-back-at-a-game)
+- **Games from elsewhere:** `src/game/game-file.ts` finds them in a file and `pgn.ts` reads them. After that, they are games like all others. [More](#reading-in-games)
+- **The picture:** `src/image/find-board.ts` finds the board on a screenshot, `net.ts` reads its squares and `decide.ts` says what is not certain. Its position goes to the analysis board in `src/analysis/`. [More](#reading-a-screenshot)
+
+None of them asks the engine directly: all go through `src/engine/`. And all that lasts goes through `src/progress/`. `e2e/everything.spec.ts` takes one way through all of it, without the internet.
+
 ### Getting around
 
 The same five tabs are on every page, and each leads to its first page. A game that is not over goes on there, and so does the placement test. A round that has begun does not: what you have solved counts, but the next one begins anew. Whoever clicks on the tab of a page that is its first one already stays there, and nothing is lost: neither a game that has just ended nor a position on the [analysis board](#analysis-board) with all its moves.
@@ -500,6 +512,21 @@ There are 165 German names, and the file has 157 of them. The others belong to n
 3. `pnpm opponents:measure` plays the test games. All of them took six and a half hours on a busy Mac, and should take about half of that on a quiet one. You can stop at any time, and the next time it goes on from there. After a small change, it plays only those again in which somebody plays differently now. At the end it writes down who has won and how strong everybody is. What it says then belongs in the pull request.
 4. `pnpm game:cases` plays the games for the browser tests again.
 5. `pnpm test` compares all of that with the opponents of today. It wants every opponent to get at least 70 % of the points against the next weaker one, and the program that thinks no further than its next move to get at least 60 % against 1. Everybody has to take back most of the time where that wins a piece, and may give away the queen within ten moves in a quarter of the games at most. How long they think, `pnpm mac:check --project=measures --no-deps` shows: at most 1.5 seconds on average.
+
+## Measuring again, and adding a case
+
+Some numbers in here only hold as long as nobody changes the rules behind them. This is how to get each of them again, and where a case goes that the app has to get right from now on.
+
+| What                                                                | How to measure it                                      | Where a case goes                                               |
+| ------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------- |
+| [How strong the opponents are](#changing-the-opponents)             | `pnpm opponents:measure`                               | `src/game/cases.json`, then `pnpm game:cases`                   |
+| [How often a stop is right](#stopping-at-blunders)                  | `pnpm blunder:sample --seed … --games …`               | `src/blunder/cases.json`, then `pnpm blunder:cases`             |
+| [How often the reasons are right](#how-often-the-reasons-are-right) | `pnpm why:sample --seed …`, for games with `--games …` | `src/why/cases.json`, then `pnpm why:cases`                     |
+| [Whether the review counts like Lichess](#looking-back-at-a-game)   | `pnpm test review`                                     | `src/review/cases.json`, then `pnpm review:cases`               |
+| [How good the best moves are](#analysis-board)                      | `pnpm analysis:cases`                                  | `src/analysis/cases.json`, then the same command                |
+| [How many screenshots come out right](#teaching-the-recogniser)     | `pnpm test image`                                      | nowhere by itself: `pnpm screenshots second` draws another half |
+
+A case is one entry in such a file. Write down only what nobody can work out: for a blunder the id of the game, its moves, how strong the player was, what it is an example of and whether the game has to stop there, and for the review only the id of the game on Lichess. The command adds what the engine finds, or what Lichess says, and `pnpm test` shows whether the app agrees. Look at the cases that are there already: they have the same form.
 
 ## A new version of the engine
 

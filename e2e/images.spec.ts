@@ -98,6 +98,12 @@ test('takes the picture of a stop at a blunder', async ({ page }) => {
 test('takes the picture of a review', async ({ page }) => {
   await openGame(page, reviewedGame('white'));
   await page.locator('.blunders').getByRole('button').first().waitFor();
+  // The curve falls there, so the board shows where the game has turned.
+  const { x, y, width, height } = (await page.getByRole('slider').boundingBox())!;
+  await page.mouse.click(x + 0.77 * width, y + height / 2);
+  await page.mouse.move(0, 0);
+  await expect(page.locator('.caption')).not.toContainText('Start of the game');
+  await page.clock.runFor(1000);
   await photograph(page, 'review');
 });
 
