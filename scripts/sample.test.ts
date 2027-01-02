@@ -2,11 +2,11 @@ import { makeFen } from 'chessops/fen';
 import { describe, expect, test } from 'vitest';
 import { NODES, type Engine } from '../src/engine/engine';
 import { readPack } from '../src/exercise/puzzle';
-import { engineFor, lineOf, twoReplies } from '../src/why/blunders.test-support';
+import { engineFor, lineOf, twoReplies, why } from '../src/why/blunders.test-support';
 import cases from '../src/why/cases.json';
 import { gameUpTo, readFinding, type Case } from '../src/why/cases.test-support';
 import { play } from '../src/why/play.test-support';
-import { whatTheAppSays, whyItWasABlunder } from './sample';
+import { astray, whatTheAppSays, whyItWasABlunder } from './sample';
 
 /** What the app says about a wrong move in `cases.json`, with an engine that knows only that one. */
 async function said(id: string) {
@@ -104,10 +104,13 @@ describe('about a blunder from a game', () => {
       last: 'f8g8',
       blunder: 'd3e5',
       best,
+      shown: 'd3b4',
       reply,
       halts: true,
       lost: 'newSquare',
       loses: 'Dein Springer wird auf dem neuen Feld geschlagen.',
+      strayProof: [],
+      strayMarks: [],
     });
   });
 
@@ -133,6 +136,37 @@ describe('about a blunder from a game', () => {
     const said = await whyItWasABlunder(line, engineFor(twoReplies, line).engine, 2627);
     expect(said.reply.split(' ')[0]).toBe('f2e3');
     expect(said.proof, 'the bishop goes on from there').toEqual(['c2g2', 'e3g5', 'g5']);
+  });
+
+  test('an arrow from another reply than the one on the board is astray', async () => {
+    // The second look has the bishop go to h4 instead of e3, and take from there.
+    const second = { ...twoReplies, looks: [twoReplies.looks[1]!, twoReplies.looks[1]!] };
+    const { marks } = (await why(second))!.lost!;
+    const shown = (reply: string) => [play(twoReplies.fen, `d2c2 c1g5 ${reply}`)];
+    expect(astray(marks, shown('f2e3'))).toEqual(['h4g5']);
+    expect(astray(marks, shown('f2h4'))).toEqual([]);
+  });
+
+  test('none is astray where the app shows what it has found at the first look', async () => {
+    const line = lineOf(twoReplies);
+    const said = await whyItWasABlunder(line, engineFor(twoReplies, line).engine, 2627);
+    expect(said).toMatchObject({ lost: 'theirMotif', strayProof: [] });
+  });
+
+  test('at the solution, an arrow from another better move than the one on the board is astray', async () => {
+    // Either knight can attack the king and the rook: one from d6, the other one from f6.
+    const fen = '4k3/p6p/8/1N2r2N/8/8/PP3PPP/6K1 b - - 0 30';
+    const after = { cp: 300, moves: 'e4e7 b2b3 a7a6 b5c3 e8f7 h5f4' };
+    const d6 = { cp: 900, moves: 'b5d6 e8d7 d6e4 d7e6 e4c3 e6f7' };
+    const f6 = { cp: 900, moves: 'h5f6 e8f7 f6e4 f7e6 e4c3 e6f7' };
+    const blunder = { fen, last: 'e5e4', move: 'h2h3' };
+    const list = async (...found: (typeof d6)[]) => {
+      const line = lineOf({ ...blunder, looks: [] });
+      const looks = found.map((before) => ({ before, after }));
+      return whyItWasABlunder(line, engineFor({ looks }, line).engine, 1534);
+    };
+    expect(await list(d6, f6)).toMatchObject({ shown: 'b5d6', strayMarks: ['f6e8', 'f6e4'] });
+    expect(await list(f6, f6)).toMatchObject({ shown: 'h5f6', strayMarks: [] });
   });
 
   test('the app halts there if the first look is enough for it, as in a game', async () => {
