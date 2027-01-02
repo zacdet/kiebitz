@@ -11,7 +11,7 @@ const folder = (process.env.FREIBAUER_CHECK ??= newFolder());
  * Whether this is the whole check, and not only what somebody has named after `pnpm mac:check`. The
  * test processes get other arguments, so they have to hear of it.
  */
-const isWhole = (process.env.FREIBAUER_CHECK_PART ??= namesPart() ? 'yes' : 'no') === 'no';
+const isWhole = (process.env.FREIBAUER_CHECK_WHOLE ??= asksForAll() ? 'yes' : 'no') === 'yes';
 
 export default defineConfig({
   testDir: 'mac/check',
@@ -47,8 +47,8 @@ function newFolder(): string {
   return folder;
 }
 
-/** How many tests run side by side changes nothing about which ones do. */
-function namesPart(): boolean {
-  const added = process.argv.slice(process.argv.indexOf('playwright.mac.config.ts') + 1);
-  return added.some((argument) => !argument.startsWith('--workers='));
+/** Whether nothing chooses among the tests. How many run side by side does not. */
+function asksForAll(): boolean {
+  const command = process.argv.join(' ').replace(/ (--workers|-j)[ =]?\d+%?/g, '');
+  return command.endsWith(' -c playwright.mac.config.ts');
 }

@@ -20,7 +20,11 @@ export function newCheckFolder(parent: string): string {
   for (const name of readdirSync(parent)) {
     const folder = join(parent, name);
     if (name.startsWith(NAME) && isOld(folder) && !isAtWork(folder)) {
-      rmSync(folder, { recursive: true, force: true });
+      try {
+        rmSync(folder, { recursive: true, force: true });
+      } catch {
+        // Then it stays. That is no reason not to begin.
+      }
     }
   }
   // WebKit cannot do anything with links, so this is where the folder really is.
