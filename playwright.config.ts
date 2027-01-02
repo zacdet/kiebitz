@@ -1,4 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
+import { zoneWhereItIsLateMorning } from './scripts/daytime';
+
+// The test processes read this file again, maybe an hour later, and have to get the same zone. They
+// calculate with dates as well, so it is theirs, too.
+process.env.TZ = process.env.FREIBAUER_ZONE ??= zoneWhereItIsLateMorning();
 
 export default defineConfig({
   testDir: 'e2e',
@@ -18,6 +23,7 @@ export default defineConfig({
   use: {
     baseURL: process.env.FREIBAUER_URL,
     actionTimeout: 5_000,
+    timezoneId: process.env.FREIBAUER_ZONE,
     // What a browser has kept would come before what a test has prepared. e2e/support/website.ts
     // allows it where that is what a test is about.
     serviceWorkers: 'block',

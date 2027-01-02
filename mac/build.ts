@@ -1,13 +1,28 @@
 import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { promisify } from 'node:util';
 import { build, type Plugin } from 'vite';
 import manifest from '../package.json' with { type: 'json' };
 
 const run = promisify(execFile);
 const root = join(import.meta.dirname, '..');
+
+/** How styles and `src/parts/narrow.ts` ask whether the window is narrow. */
+export const NARROW_ON_THE_WEBSITE = '(width < 35rem)';
+
+/** The files that do. `pnpm test` fails when one is missing here or does not ask any more. */
+export const filesThatKnowNarrow = [
+  'src/App.svelte',
+  'src/analysis/SetUp.svelte',
+  'src/app.css',
+  'src/frame/Bar.svelte',
+  'src/home/Home.svelte',
+  'src/parts/BoardAndList.svelte',
+  'src/parts/BoardAndText.svelte',
+  'src/parts/narrow.ts',
+];
 
 /** The oldest macOS the app runs on. WebKit has known `Map.groupBy` since then. */
 const system = '14.4';
@@ -41,21 +56,23 @@ export async function buildApp(app: string): Promise<void> {
  * but the size of the window, so this has to change them, and the one that the code asks about.
  */
 function tabsGoDownSooner(): Plugin {
-  const website = '(width < 35rem)';
-  let found = 0;
+  const found = new Set<string>();
   return {
     name: 'tabs-go-down-sooner',
     enforce: 'pre',
     transform(code, id) {
-      const mayHaveIt = id.endsWith('.css') || id.endsWith('/src/parts/narrow.ts');
-      if (!mayHaveIt || !code.includes(website)) return undefined;
-      found++;
-      return { code: code.replaceAll(website, '(width < 37.5rem)'), map: null };
+      const mayHaveIt =
+        id.endsWith('.css') || (id.startsWith(join(root, 'src/')) && id.endsWith('.ts'));
+      if (!mayHaveIt || !code.includes(NARROW_ON_THE_WEBSITE)) return undefined;
+      found.add(relative(root, id.split('?')[0]!));
+      return { code: code.replaceAll(NARROW_ON_THE_WEBSITE, '(width < 37.5rem)'), map: null };
     },
     buildEnd(error) {
-      // src/app.css, src/App.svelte, src/analysis/SetUp.svelte, src/frame/Bar.svelte, src/home/Home.svelte,
-      // src/parts/BoardAndList.svelte, src/parts/BoardAndText.svelte and src/parts/narrow.ts.
-      if (!error && found !== 8) throw new Error(`${website} is in ${found} files instead of 8`);
+      if (error) return;
+      const missing = filesThatKnowNarrow.filter((file) => !found.has(file));
+      if (missing.length > 0) {
+        throw new Error(`${NARROW_ON_THE_WEBSITE} has not been changed in ${missing.join(', ')}`);
+      }
     },
   };
 }
