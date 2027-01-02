@@ -367,8 +367,9 @@ This is how to test a kind again, or a new one:
 
 1. Put it into `src/why/kinds.ts` for the time being, and settle the rules, the sentence and the seed. Write down which commit that is, before anybody judges.
 2. Draw until there are 60 sentences of this kind, and take the first 60. At puzzles, 5,000 wrong moves have to be enough for that. In games, it may take all blunders that the command finds in one month, a little more than 10,000. If those are too few, at most 5,000 from another month come on top, before anybody judges. If there are still no 60, the kind is too rare to tell.
-3. Have them judged by somebody who does not know the rules, with lines from at least eight million positions for each move. A sentence is right if nothing in it is wrong and if it names what matters most, or something that matters about as much. Next to the reply that is the most important of what the move loses, and at the solution also what it misses.
-4. Do not change a verdict afterwards, and do not leave a case out. With fewer than 54 the kind goes out of the list again.
+3. Have them judged by somebody who does not know the rules, with lines from at least eight million positions for each move. An agent has to start in a folder outside of any Git repository. Otherwise Claude Code tells it the name of the branch and the titles of the last commits, which give the rules away, sometimes only after a summary in the middle of the work. A sentence is right if nothing in it is wrong and if it names what matters most, or something that matters about as much. Next to the reply that is the most important of what the move loses, and at the solution also what it misses.
+4. Before anybody counts, `pnpm why:judges` with the logs of all judges says who has seen the branch or commits, and ends with 1 if there is anyone. What such a judge says does not count, and a new one judges the same sentences.
+5. Do not change a verdict afterwards, and do not leave a case out. With fewer than 54 the kind goes out of the list again.
 
 To add a case that the rules must get right, write the puzzle and the wrong move into `src/why/cases.json`, have `pnpm why:cases` ask the engine about it, and write the sentence into the test by hand. The browser plays the first 46 of them with the real engine, so new ones belong at the end.
 
