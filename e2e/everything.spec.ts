@@ -129,7 +129,7 @@ test('without the internet, one way leads through everything, and another browse
   await board.shows('4k3/8/8/3q4/8/8/8/5RK1');
   await button(page, 'Black to move').click();
   await button(page, 'Done').click();
-  await expect(status(page)).toHaveText(/^Black is winning/, PATIENCE);
+  await expect(status(page)).toHaveText(/^Black is better/, PATIENCE);
   await expect(best(page)).toHaveCount(3, PATIENCE);
 
   // A position from a screenshot
