@@ -92,6 +92,28 @@ test('the page of sources names who drew the pieces, with their licence', () => 
   }
 });
 
+test('the page of sources names whatever others wrote that is in the code of the app', () => {
+  const code = import.meta.glob<string>(['../src/**/*.{ts,svelte}', '!../src/sources/**'], {
+    eager: true,
+    query: '?raw',
+    import: 'default',
+  });
+  const from = Object.values(code)
+    .join()
+    .match(/https:\/\/github\.com\/[\w.-]+\/[\w-]+/g)!;
+  expect(from).toContain('https://github.com/lichess-org/scalachess');
+  // Vite adds some of its own code to every app that it puts together.
+  const vite = readJson(findPackage('vite', join(import.meta.dirname, '../package.json')));
+  const byVite = works.find(({ name }) => name === 'vite');
+  expect(byVite).toMatchObject({ license: vite.license, licenseFile: expect.any(String) });
+  // Nobody finds their licence in a package, so its text has to come with the app.
+  const described = { by: expect.any(String), license: expect.any(String) };
+  for (const url of from) {
+    const work = works.find((work) => work.url === url);
+    expect(work, url).toMatchObject({ ...described, licenseFile: expect.any(String) });
+  }
+});
+
 /** The package.json of a package, as the file `from` would find it. */
 function findPackage(name: string, from: string): string {
   const folders = createRequire(from).resolve.paths(name)!;

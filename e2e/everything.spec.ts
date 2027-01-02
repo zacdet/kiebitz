@@ -2,7 +2,7 @@ import { expect, type Browser, type Page } from '@playwright/test';
 import { inFile } from '../src/game/pgn.test-support';
 import { named, pathOf } from '../src/image/screenshots.test-support';
 import { best, isRead, status } from './support/analysis';
-import { ScreenBoard, START } from './support/board';
+import { START } from './support/board';
 import {
   allGames,
   beginGame,
@@ -96,6 +96,7 @@ test('without the internet, one way leads through everything, and another browse
 
   // A game from a file, and its review
   await tab(page, 'Play').click();
+  await allGames(page).click();
   await page.getByRole('link', { name: /^Read in games/ }).click();
   const players = { White: 'InventedRook', Black: 'MadeUpPawn' };
   await chooseGames(page, inFile(players, '1. e4 e5 2. Ba6 Nxa6 3. Nf3 Nf6 0-1'));
