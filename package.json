@@ -33,6 +33,7 @@
     "opponents:measure": "node scripts/run.ts scripts/opponents-measure.ts",
     "review:cases": "node scripts/run.ts scripts/review-cases.ts",
     "why:cases": "node scripts/run.ts scripts/why-cases.ts",
+    "why:judges": "node scripts/run.ts scripts/why-judges.ts",
     "why:measure": "node scripts/run.ts scripts/why-measure.ts",
     "why:sample": "node scripts/run.ts scripts/why-sample.ts"
   },
