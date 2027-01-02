@@ -12,7 +12,7 @@ const root = join(import.meta.dirname, '..');
 /** How styles and `src/parts/narrow.ts` ask whether the window is narrow. */
 export const NARROW_ON_THE_WEBSITE = '(width < 35rem)';
 
-/** The files that do. `pnpm test` fails when one is missing here. */
+/** The files that do. `pnpm test` fails when one is missing here or does not ask any more. */
 export const filesThatKnowNarrow = [
   'src/App.svelte',
   'src/analysis/SetUp.svelte',
@@ -61,7 +61,8 @@ function tabsGoDownSooner(): Plugin {
     name: 'tabs-go-down-sooner',
     enforce: 'pre',
     transform(code, id) {
-      const mayHaveIt = id.endsWith('.css') || id.endsWith('/src/parts/narrow.ts');
+      const mayHaveIt =
+        id.endsWith('.css') || (id.startsWith(join(root, 'src/')) && id.endsWith('.ts'));
       if (!mayHaveIt || !code.includes(NARROW_ON_THE_WEBSITE)) return undefined;
       found.add(relative(root, id.split('?')[0]!));
       return { code: code.replaceAll(NARROW_ON_THE_WEBSITE, '(width < 37.5rem)'), map: null };

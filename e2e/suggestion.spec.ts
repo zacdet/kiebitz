@@ -21,7 +21,7 @@ test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
-/** Any evening, and that is when the player opens the app. */
+/** Any day, and that is when the player opens the app. */
 const NOW = Date.UTC(2026, 0, 10, 18);
 
 const firstTest = ['Placement test', '20 puzzles show you where you stand.'] as const;
