@@ -17,17 +17,40 @@ A chess trainer that finds out where you stand, gives you the one round to do ne
   </picture>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/halt-dark.webp">
+    <img src="docs/images/halt-light.webp" width="270" alt="A game stops after a blunder: the board shows the reply, and a sentence says what was overlooked">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/review-dark.webp">
+    <img src="docs/images/review-light.webp" width="270" alt="The review of a game: a curve of the winning chances, and the move at which the game has turned">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/analysis-dark.webp">
+    <img src="docs/images/analysis-light.webp" width="270" alt="The analysis board says who is better and shows the three best moves">
+  </picture>
+</p>
+
 - **Where you stand:** A test with 20 puzzles finds your rating, and your profile shows what you are better or worse at. Your games against the computer give you an Elo as well, and you see which openings you play and what comes of them.
 - **What is next:** The start page names one round, or a game for a change, and says why.
 - **Practice:** 23 exercises, each with a short example on the board, and about 33,000 puzzles.
 - **Your mistakes:** After a wrong move you see the best reply and what your move costs, and then you search on. Once you have found what was better, or had it shown, the app says why, if it is sure of it. What you have missed in a round comes again three days later, and so does every blunder from your games.
 - **Just for fun:** Single puzzles, from easy to hard, without a round around them.
-- **Games:** Play against the computer, with eight opponents from very easy to very strong. The app knows which one suits you, and you can take back whatever you like. If you want it to, the game stops when you blunder, shows you the reply and lets you look for something better. Go on another day, and look at old games again.
-- **Review:** After a game, a curve shows where it has turned. You see how accurate you were in the opening, the middlegame and the endgame, and what each of your blunders cost. Games from Lichess and Chess.com get the same, if you read in a file with them.
-- **Analysis board:** Move for both sides, take a game of yours along, set up any position or read one from a screenshot, and see who is better, what the best moves are and how it can go on.
-- **Yours alone:** No account. Your progress stays on your device, and you can save it as a file.
+- **Play:** Eight opponents, from very easy to very strong, the app knows which one suits you, and you can take back moves or go on another day.
+- **Stop at blunders:** If you want it to, a game stops when you blunder, shows you the reply, says why if it is sure of it, and lets you look for something better.
+- **Review:** After a game, a curve shows where it has turned, how accurate you were in every phase and what each of your blunders cost.
+- **Analyse:** Move for both sides, or set up any position, and see who is better, what the best moves are and how it can go on.
+- **Screenshot:** Paste a picture of a board from anywhere, and the app reads the position from it.
+- **Read in games:** A file from Lichess or Chess.com brings your games from there, and they get the same review.
 
-It speaks English and German and works without the internet. _Freibauer_ is German for passed pawn.
+It speaks English and German. _Freibauer_ is German for passed pawn.
+
+## What it does not do
+
+- **No account:** There is nothing to sign up for. Your progress stays on your device, and you can save it as a file.
+- **No internet:** Once it is there, everything works without it, and nothing you do leaves your device.
+- **No AI model that writes:** The reasons come from rules that anybody can read in the code, and from a chess engine. If the rules are not sure, the app says so.
 
 ## Start
 

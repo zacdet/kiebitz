@@ -30,7 +30,7 @@ A new rule needs a check that fails without it. Break the rule once on purpose a
 
 Where `pnpm test` covers the code, `pnpm proof` does that for you: it puts small faults into the files that you have changed, one at a time, and shows those that no test notices. Some of these are harmless, all others need a test. Your files stay as they are. [`scripts/proof.ts`](scripts/proof.ts) says how to name other files or faults of your own.
 
-If a page in the pictures of the README looks different now, `pnpm images` takes all of them again, with progress that is made up.
+If a page in the pictures of the README looks different now, `pnpm images` takes all of them again, with progress that is made up and a game from Lichess.
 
 ## What is where
 
@@ -216,6 +216,18 @@ A click with the mouse on a tab, or on a button or a checkbox of a page, does no
 Text has a contrast of at least 4.5 to 1, by day and by night, and at least 11 pixels. Whatever a finger can touch has at least 44 pixels in both directions. `e2e/every-page.spec.ts` checks that, and the button in colour, on every page.
 
 ## How it works
+
+### A game and all that comes of it
+
+These are the folders that a game goes through, and where to begin reading in each of them. The sections below say more.
+
+- **The game:** `src/game/game.ts` works out everything from a list of entries that never change. `playing.ts` says whose turn it is and lets the opponent move, and `opponents.ts` how each of the eight chooses. [More](#playing-against-the-computer)
+- **The blunder check:** After every move of the player, `src/blunder/check.ts` decides whether it was a blunder, and `src/game/halting.ts` what the board shows if the game stops there. Why it was wrong comes from `src/why/game.ts`. [More](#stopping-at-blunders)
+- **The review:** `src/review/reviewing.ts` has the engine look at what it has not seen yet, and `review.ts` makes the curve, the phases and the numbers of it. [More](#looking-back-at-a-game)
+- **Games from elsewhere:** `src/game/game-file.ts` finds them in a file and `pgn.ts` reads them. After that, they are games like all others. [More](#reading-in-games)
+- **The picture:** `src/image/find-board.ts` finds the board on a screenshot, `net.ts` reads its squares and `decide.ts` says what is not certain. Its position goes to the analysis board in `src/analysis/`. [More](#reading-a-screenshot)
+
+Whoever needs the chess engine asks `src/engine/`, and every game is kept by `src/progress/`. `e2e/everything.spec.ts` takes one way through all of it, without the internet.
 
 ### Getting around
 
@@ -501,6 +513,21 @@ There are 165 German names, and the file has 157 of them. The others belong to n
 3. `pnpm opponents:measure` plays the test games. All of them took six and a half hours on a busy Mac, and should take about half of that on a quiet one. You can stop at any time, and the next time it goes on from there. After a small change, it plays only those again in which somebody plays differently now. At the end it writes down who has won and how strong everybody is. What it says then belongs in the pull request.
 4. `pnpm game:cases` plays the games for the browser tests again.
 5. `pnpm test` compares all of that with the opponents of today. It wants every opponent to get at least 70 % of the points against the next weaker one, and the program that thinks no further than its next move to get at least 60 % against 1. Everybody has to take back most of the time where that wins a piece, and may give away the queen within ten moves in a quarter of the games at most. How long they think, `pnpm mac:check --project=measures --no-deps` shows: at most 1.5 seconds on average.
+
+## Measuring again, and adding a case
+
+Some numbers in here only hold as long as nobody changes the rules behind them. This is how to get each of them again, and where a case goes that the app has to get right from now on.
+
+| What                                                                | How to measure it                                      | Where a case goes                                                                               |
+| ------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| [How strong the opponents are](#changing-the-opponents)             | `pnpm opponents:measure`                               | The browser plays the games in `src/game/cases.json` again. `pnpm game:cases` finds their moves |
+| [How often a halt is right](#stopping-at-blunders)                  | `pnpm blunder:sample --seed … --games …`               | `src/blunder/cases.json`, then `pnpm blunder:cases`                                             |
+| [How often the reasons are right](#how-often-the-reasons-are-right) | `pnpm why:sample --seed …`, for games with `--games …` | `src/why/cases.json`, at the end, then `pnpm why:cases`                                         |
+| [Whether the review counts like Lichess](#looking-back-at-a-game)   | `pnpm test review`                                     | `src/review/cases.json`, then `pnpm review:cases`                                               |
+| [How good the best moves are](#analysis-board)                      | `pnpm analysis:cases`, then `pnpm test analysis`       | `src/analysis/cases.json`, then the same two                                                    |
+| [How many screenshots come out right](#teaching-the-recogniser)     | `pnpm test image`                                      | `pnpm screenshots` draws them, and needs another seed and new pieces for new ones               |
+
+A case is one entry in such a file, and those that are there already show its form. Write down only what nobody can work out: for a blunder the id of the game, its moves, how strong the player was, what it is an example of and whether the game has to stop there, and for the review only the id of the game on Lichess. The command adds what the engine finds, or what Lichess says, and `pnpm test` shows whether the app agrees. For a reason, you also write down what the move costs, and [the sentence goes into the test](#how-often-the-reasons-are-right).
 
 ## A new version of the engine
 
