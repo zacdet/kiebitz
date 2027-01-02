@@ -102,7 +102,7 @@ test('takes the picture of a review', async ({ page }) => {
   const { x, y, width, height } = (await page.getByRole('slider').boundingBox())!;
   await page.mouse.click(x + 0.77 * width, y + height / 2);
   await page.mouse.move(0, 0);
-  await expect(page.locator('.caption')).not.toContainText('Start of the game');
+  await expect(page.locator('.caption')).toContainText('??');
   await page.clock.runFor(1000);
   await photograph(page, 'review');
 });
