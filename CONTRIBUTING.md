@@ -30,7 +30,7 @@ A new rule needs a check that fails without it. Break the rule once on purpose a
 
 Where `pnpm test` covers the code, `pnpm proof` does that for you: it puts small faults into the files that you have changed, one at a time, and shows those that no test notices. Some of these are harmless, all others need a test. Your files stay as they are. [`scripts/proof.ts`](scripts/proof.ts) says how to name other files or faults of your own.
 
-If a page in the pictures of the README looks different now, `pnpm images` takes all of them again, with progress that is made up.
+If a page in the pictures of the README looks different now, `pnpm images` takes all of them again, with progress that is made up and a game from Lichess.
 
 ## What is where
 
@@ -227,7 +227,7 @@ These are the folders that a game goes through, and where to begin reading in ea
 - **Games from elsewhere:** `src/game/game-file.ts` finds them in a file and `pgn.ts` reads them. After that, they are games like all others. [More](#reading-in-games)
 - **The picture:** `src/image/find-board.ts` finds the board on a screenshot, `net.ts` reads its squares and `decide.ts` says what is not certain. Its position goes to the analysis board in `src/analysis/`. [More](#reading-a-screenshot)
 
-None of them asks the engine directly: all go through `src/engine/`. And all that lasts goes through `src/progress/`. `e2e/everything.spec.ts` takes one way through all of it, without the internet.
+Whoever needs the chess engine asks `src/engine/`, and every game is kept by `src/progress/`. `e2e/everything.spec.ts` takes one way through all of it, without the internet.
 
 ### Getting around
 
@@ -517,16 +517,16 @@ There are 165 German names, and the file has 157 of them. The others belong to n
 
 Some numbers in here only hold as long as nobody changes the rules behind them. This is how to get each of them again, and where a case goes that the app has to get right from now on.
 
-| What                                                                | How to measure it                                      | Where a case goes                                               |
-| ------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------- |
-| [How strong the opponents are](#changing-the-opponents)             | `pnpm opponents:measure`                               | `src/game/cases.json`, then `pnpm game:cases`                   |
-| [How often a stop is right](#stopping-at-blunders)                  | `pnpm blunder:sample --seed … --games …`               | `src/blunder/cases.json`, then `pnpm blunder:cases`             |
-| [How often the reasons are right](#how-often-the-reasons-are-right) | `pnpm why:sample --seed …`, for games with `--games …` | `src/why/cases.json`, then `pnpm why:cases`                     |
-| [Whether the review counts like Lichess](#looking-back-at-a-game)   | `pnpm test review`                                     | `src/review/cases.json`, then `pnpm review:cases`               |
-| [How good the best moves are](#analysis-board)                      | `pnpm analysis:cases`                                  | `src/analysis/cases.json`, then the same command                |
-| [How many screenshots come out right](#teaching-the-recogniser)     | `pnpm test image`                                      | nowhere by itself: `pnpm screenshots second` draws another half |
+| What                                                                | How to measure it                                      | Where a case goes                                                                               |
+| ------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| [How strong the opponents are](#changing-the-opponents)             | `pnpm opponents:measure`                               | The browser plays the games in `src/game/cases.json` again. `pnpm game:cases` finds their moves |
+| [How often a halt is right](#stopping-at-blunders)                  | `pnpm blunder:sample --seed … --games …`               | `src/blunder/cases.json`, then `pnpm blunder:cases`                                             |
+| [How often the reasons are right](#how-often-the-reasons-are-right) | `pnpm why:sample --seed …`, for games with `--games …` | `src/why/cases.json`, at the end, then `pnpm why:cases`                                         |
+| [Whether the review counts like Lichess](#looking-back-at-a-game)   | `pnpm test review`                                     | `src/review/cases.json`, then `pnpm review:cases`                                               |
+| [How good the best moves are](#analysis-board)                      | `pnpm analysis:cases`, then `pnpm test analysis`       | `src/analysis/cases.json`, then the same two                                                    |
+| [How many screenshots come out right](#teaching-the-recogniser)     | `pnpm test image`                                      | `pnpm screenshots` draws them, and needs another seed and new pieces for new ones               |
 
-A case is one entry in such a file. Write down only what nobody can work out: for a blunder the id of the game, its moves, how strong the player was, what it is an example of and whether the game has to stop there, and for the review only the id of the game on Lichess. The command adds what the engine finds, or what Lichess says, and `pnpm test` shows whether the app agrees. Look at the cases that are there already: they have the same form.
+A case is one entry in such a file, and those that are there already show its form. Write down only what nobody can work out: for a blunder the id of the game, its moves, how strong the player was, what it is an example of and whether the game has to stop there, and for the review only the id of the game on Lichess. The command adds what the engine finds, or what Lichess says, and `pnpm test` shows whether the app agrees. For a reason, you also write down what the move costs, and [the sentence goes into the test](#how-often-the-reasons-are-right).
 
 ## A new version of the engine
 

@@ -1,16 +1,19 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { inFile } from '../src/game/pgn.test-support';
 import { named, pathOf } from '../src/image/screenshots.test-support';
-import { best, isRead, status } from './support/analysis';
+import { best, hand, isRead, status } from './support/analysis';
 import { START } from './support/board';
 import {
   allGames,
   beginGame,
   foolsMate,
-  games as knownGames,
+  games as gamesWithLots,
   mated,
   sensible,
 } from './support/game';
+import { solvePuzzles } from './support/home';
+import { solveOwnPuzzle } from './support/own-puzzles';
 import { readIn, save } from './support/progress';
 import { chooseGames } from './support/read-in';
 import { isCalled, tab } from './support/tabs';
@@ -24,7 +27,7 @@ test.use(small);
 const PATIENCE = { timeout: 60_000 };
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const games = (page: Page) => page.getByRole('listitem');
+const rows = (page: Page) => page.getByRole('listitem');
 const blunders = (page: Page) => page.locator('.blunders').getByRole('button');
 const accuracy = (page: Page) => page.locator('tbody').getByRole('row').first();
 
@@ -36,11 +39,11 @@ async function openAnew(browser: Browser, website: Website): Promise<Page> {
     serviceWorkers: 'allow',
   });
   const page = await context.newPage();
-  await load(page);
+  await loadAll(page);
   return page;
 }
 
-async function load(page: Page): Promise<void> {
+async function loadAll(page: Page): Promise<void> {
   await page.goto('./#start');
   await expect(page.getByText('Ready offline')).toBeVisible(PATIENCE);
 }
@@ -60,7 +63,7 @@ async function toProgress(page: Page): Promise<void> {
 }
 
 /** What is in a file with progress, whenever and in whatever order it was written. */
-const inOrder = (content: string) => {
+const allIn = (content: string) => {
   const { results, entries } = JSON.parse(content) as Record<string, { id: string }[]>;
   return [results!, entries!].map((all) => all.toSorted((a, b) => (a.id < b.id ? -1 : 1)));
 };
@@ -72,12 +75,15 @@ test('without the internet, one way leads through everything, and another browse
 }) => {
   test.setTimeout(300_000);
   website.cacheControl = 'no-store';
-  await load(page);
+  await loadAll(page);
   const other = await openAnew(browser, website);
   await website.stop();
 
+  await solvePuzzles(page);
+  await solveOwnPuzzle(page);
+
   // A game that stops at a blunder. With this lot, the opponent always plays the same.
-  const { lot, opponent } = knownGames.find(
+  const { lot, opponent } = gamesWithLots.find(
     ({ moves, opponent }) => moves === foolsMate && opponent === sensible,
   )!;
   const { board } = await beginGame(page, opponent, 'white', { lot, halts: true });
@@ -100,7 +106,7 @@ test('without the internet, one way leads through everything, and another browse
   await page.getByRole('link', { name: /^Read in games/ }).click();
   const players = { White: 'InventedRook', Black: 'MadeUpPawn' };
   await chooseGames(page, inFile(players, '1. e4 e5 2. Ba6 Nxa6 3. Nf3 Nf6 0-1'));
-  await games(page).first().getByRole('button').click();
+  await rows(page).first().getByRole('button').click();
   await button(page, 'InventedRook White').click();
   await button(page, 'Open the game').click();
   const readInAccuracy = await reviewed(page);
@@ -128,9 +134,7 @@ test('without the internet, one way leads through everything, and another browse
 
   // A position from a screenshot
   const screenshot = named('first/light-6');
-  const dialog = page.waitForEvent('filechooser');
-  await button(page, 'Open a screenshot …').click();
-  await (await dialog).setFiles(pathOf(screenshot));
+  await hand(page, 'paste', readFileSync(pathOf(screenshot)));
   await isRead(page);
   await board.shows(screenshot.fen!);
   await button(page, 'Black to move').click();
@@ -143,23 +147,23 @@ test('without the internet, one way leads through everything, and another browse
   const { content } = await save(page);
   await toProgress(other);
   await readIn(other, content);
-  await expect(status(other)).toHaveText('New or continued games: 2');
+  await expect(status(other)).toHaveText('New results: 1 New or continued games: 2');
 
   // There, every game has its review, and nobody has to calculate anything.
   await tab(other, 'Play').click();
   await allGames(other).click();
   await isCalled(other, 'Your games');
-  await expect(games(other)).toHaveCount(2);
+  await expect(rows(other)).toHaveCount(2);
   for (const [name, numbers] of [
     ['MadeUpPawn', readInAccuracy],
     [`Opponent ${opponent}`, ownAccuracy],
   ] as const) {
-    await games(other).filter({ hasText: name }).getByRole('link').click();
+    await rows(other).filter({ hasText: name }).getByRole('link').click();
     await expect(blunders(other)).toHaveCount(1);
     await expect(accuracy(other)).toHaveText(numbers, { useInnerText: true });
     await other.goBack();
   }
   await toProgress(other);
-  expect(inOrder((await save(other)).content)).toEqual(inOrder(content));
+  expect(allIn((await save(other)).content)).toEqual(allIn(content));
   await other.context().close();
 });
