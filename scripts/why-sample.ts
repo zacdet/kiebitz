@@ -17,6 +17,10 @@
  * goes on with the same one. Once everything is there, it counts all of them within a minute or two,
  * also after a change to the reasons.
  *
+ * In games, it also names every blunder with an arrow that begins where no piece stands, and ends
+ * with 1 if there is one. Such an arrow belongs to another reply or better move
+ * than the board shows.
+ *
  * No puzzle and no game is drawn that is in scripts/why-used.txt, and those that it draws are added
  * there: once somebody has looked at one to make the reasons better, it no longer tells how good
  * they are.
@@ -78,6 +82,24 @@ if (month) {
   console.log('\nOnly where the app would halt');
   const halts = rows.filter((row) => row.halts);
   report(halts, places, 'strength');
+  const faults = rows.flatMap((row) => {
+    const { id, blunder, reply, shown, proof = [], marks = [], strayProof, strayMarks } = row;
+    const move = `  ${id} ${blunder}`;
+    return [
+      ...(strayProof.length
+        ? [`${move}, reply ${reply.split(' ')[0]}: ${strayProof.join(' ')} of ${proof.join(' ')}`]
+        : []),
+      ...(strayMarks.length
+        ? [`${move}, better ${shown}: ${strayMarks.join(' ')} of ${marks.join(' ')}`]
+        : []),
+    ];
+  });
+  const marked = rows.filter(({ proof, marks }) => proof || marks).length;
+  console.log(['', ...faults].join('\n'));
+  console.log(
+    `Arrows that begin where no piece stands: ${faults.length}, ${marked} blunders with marks`,
+  );
+  if (faults.length) process.exitCode = 1;
 } else {
   const draws = draw(puzzles, seed, count, used);
   const ids = draws.map(({ puzzle }) => puzzle.id);

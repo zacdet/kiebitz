@@ -1,8 +1,9 @@
 /** Writes down what the app says about a wrong move. */
 import { makeFen } from 'chessops/fen';
-import { makeUci } from 'chessops/util';
+import { makeSquare, makeUci } from 'chessops/util';
 import { check } from '../src/blunder/check';
 import type { Line } from '../src/board/line';
+import type { Mark } from '../src/board/marks';
 import { written } from '../src/board/marks.test-support';
 import { NODES, type Engine } from '../src/engine/engine';
 import { Attempt } from '../src/exercise/attempt';
@@ -87,6 +88,8 @@ export interface SaidInGame {
   blunder: string;
   /** What the engine would have played. If it has looked twice, that is what it says in the end. */
   best: string;
+  /** The better move that the board shows. A longer look may have found another one. */
+  shown?: string;
   /** The reply that the board shows, and what the first look expects after it. */
   reply: string;
   /**
@@ -104,6 +107,18 @@ export interface SaidInGame {
   missed?: Missed['kind'];
   misses?: string;
   marks?: string[];
+  /** Arrows that belong to another move than the board shows, next to the reply and at the solution. */
+  strayProof: string[];
+  strayMarks: string[];
+}
+
+/** Of these marks, the arrows that begin on an empty square in every one of these positions. */
+export function astray(marks: Mark[] = [], shown: Line[]): string[] {
+  return marks.flatMap((mark) =>
+    mark.kind === 'arrow' && !shown.some(({ position }) => position.board.has(mark.from))
+      ? [makeSquare(mark.from) + makeSquare(mark.to)]
+      : [],
+  );
 }
 
 /** Asks the engine about a move in a game, and lets it look for as long as it needs. */
@@ -118,11 +133,14 @@ export async function whyItWasABlunder(
   if (!why) throw new Error('The engine does not work');
   const { look, lost, missed } = why;
   const before = move.back();
+  const [reply] = first.after?.moves ?? [];
+  const [better] = first.before.moves;
   return {
     fen: makeFen(before.position.toSetup()),
     last: before.lastMove && makeUci(before.lastMove),
     blunder: makeUci(move.lastMove!),
     best: look.before.moves.map(makeUci).join(' '),
+    shown: better && makeUci(better),
     reply: first.after?.moves.map(makeUci).join(' ') ?? '',
     halts: check(move, first, elo).isBlunder,
     lost: lost?.kind,
@@ -131,5 +149,8 @@ export async function whyItWasABlunder(
     missed: missed?.kind,
     misses: missed && sentence(missed, de),
     marks: missed && written(missed.marks),
+    strayProof: astray(lost?.marks, [reply ? move.play(reply) : move]),
+    // Here the board also shows the better move, and an arrow may go on from where that leads.
+    strayMarks: astray(missed?.marks, [before, better ? before.play(better) : before]),
   };
 }
