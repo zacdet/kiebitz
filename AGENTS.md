@@ -10,7 +10,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 
 - `pnpm check`: 7 seconds, on GitHub 20
 - `pnpm e2e`: on GitHub up to 17 minutes in Chromium, and between 6 and 13 for each half of WebKit, side by side. Leave the whole run to GitHub. Before you push, run only the files that your change could break, such as `pnpm e2e demo --project=webkit`
-- `pnpm mac:check`: 42 minutes, 40 of them for the measurements at the end, which need a quiet Mac. `pnpm mac:check --project=measures --no-deps` repeats only those
+- `pnpm mac:check`: 42 minutes, 40 of them for the measurements at the end, which need a quiet Mac. They also run when a check before them has failed. `pnpm mac:check --project=measures --no-deps` repeats only those, and `pnpm mac:check --project=checks` leaves them out
 - `pnpm proof`: between 2 and 5 minutes for 100 faults. After 5 it stops and says what is missing
 - `pnpm size`: 10 seconds
 - `pnpm test`: a minute, on GitHub six
@@ -47,7 +47,7 @@ These are the times on a fast Mac and on GitHub, in December 2026.
 - **Field for a file on an iPhone:** Its dialog goes by the type of a file and not by its name. WebKit makes up a type for an ending that the system does not know, such as `.pgn`. No file has that one, so all of them are grey, and no browser test shows it. With `application/octet-stream` next to it, the dialog offers every file, as in `src/game/ReadIn.svelte`.
 - **Files of the shell during the Mac check:** It builds the app first. If you change something in `mac/Freibauer/` meanwhile, it stops with “was modified during the build”.
 - **Finger in browser tests:** Playwright can only tap. Dragging with a finger works in Chromium alone, as `dragWithFinger` in `e2e/set-up.spec.ts` does it. And over a piece on the board, a finger causes no `click`.
-- **Folder of the Mac check:** When `pnpm mac:check` fails or you stop it, its folder `freibauer-check-…` stays in the temporary directory, with up to half a gigabyte. Delete yours once you have looked at it.
+- **Folder of the Mac check:** When `pnpm mac:check` fails or you stop it, its folder `freibauer-check-…` stays in the temporary directory, with up to half a gigabyte. The next run removes it, but not before it is a day old. If you need the room sooner, delete yours once you have looked at it.
 - **Font of the browser tests:** They have [one of their own](scripts/test-font.ts). What only goes wrong with the font of a Mac does not show there, and a test may pass although the rule against it is missing. The comma that began a line of the list was such a case. So `widthsWithCommaAhead` in `e2e/games.spec.ts` makes the text itself narrower, and then it shows with every font.
 - **Forced colours:** The browser puts a ground of its own behind all letters then. Where you choose both colours yourself, the letters may disappear on it. `forced-color-adjust: none` keeps it away.
 - **Full storage in browser tests:** Chromium goes on for half a minute with the room that it has found once. So a limit from `Storage.overrideQuotaForOrigin` has to be there before the app opens its database. `fillStorage` from `e2e/support/progress.ts` needs none, and works in WebKit as well.
